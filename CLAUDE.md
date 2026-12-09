@@ -1,0 +1,42 @@
+# CLAUDE.md
+
+## Project
+
+kaoiro-client-ng — a next-generation web client for kaoiro. Agents can show
+interactive UI (question cards, approvals, and similar) inside the client.
+The UI payload uses the A2UI 1.0 wire format with a kaoiro-owned component
+catalog ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)).
+
+Status: bootstrap only. No specification or code yet.
+
+## Stack
+
+- Language: TypeScript (web).
+- UI framework: not decided
+  ([open question](docs/open-questions/ui-framework.md)).
+- Upstream: kaoiro server (Phoenix Channels V2 over WebSocket). The kaoiro
+  repository's `docs/reference/protocol/` is the source of truth for the
+  protocol.
+
+## Documentation
+
+- [docs/specs/](docs/specs/) — functional specs by topic (none yet)
+- [docs/plans/](docs/plans/) — phase-by-phase implementation plans (none yet)
+- [docs/open-questions/](docs/open-questions/) — unresolved decisions
+- [docs/adr/](docs/adr/) — architecture decision records
+
+## Commands
+
+None yet. Add lint, test, and build commands here when the toolchain is
+chosen.
+
+## Workflow rules
+
+- This repository will become public. Write ALL repository text in English:
+  docs, code comments, commit messages, issues, and PRs. Never include
+  operator-specific environment details (host names, internal domains, IP
+  addresses, home paths).
+- Commit messages: Conventional Commits (`type(scope): summary`).
+- Never hardcode tokens or cookies.
+- Do not start implementation before the relevant open questions are decided
+  and a spec exists under `docs/specs/`.
