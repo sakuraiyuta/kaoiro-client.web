@@ -16,13 +16,9 @@ decisions needed before a first spec are listed in
 
 ## Direction
 
-- Wire format: [A2UI](https://a2ui.org/) 1.0 (`createSurface`,
-  `updateComponents`, `updateDataModel`, `deleteSurface`, `action`, and the
-  function call messages).
-- Component catalog: owned by this project and kept small. Agents can place
-  only components and functions the catalog registers.
-- Upstream dependency is kept replaceable: the project pins the A2UI 1.0
-  schema and can keep working on it if upstream development stops.
+Agents send UI in the [A2UI](https://a2ui.org/) 1.0 wire format, limited to a
+small catalog owned by this project. The decision and its reasons are in
+[ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md).
 
 ## Documentation
 
