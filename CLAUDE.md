@@ -9,7 +9,7 @@ catalog ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). It is a
 separate dashboard next to the bundled reference dashboard
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 
-Status: bootstrap only. No specification or code yet.
+Status: specification in progress. No code yet.
 
 ## Stack
 
@@ -22,7 +22,7 @@ Status: bootstrap only. No specification or code yet.
 
 ## Documentation
 
-- [docs/specs/](docs/specs/) — functional specs by topic (none yet)
+- [docs/specs/](docs/specs/) — functional specs by topic (drafts)
 - [docs/plans/](docs/plans/) — phase-by-phase implementation plans and the
   [roadmap](docs/plans/roadmap.md)
 - [docs/open-questions/](docs/open-questions/) — unresolved decisions

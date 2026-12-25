@@ -27,4 +27,5 @@ Project documentation. Each subdirectory has its own README index.
 | [0001](adr/0001-a2ui-wire-format-own-catalog.md) | Use the A2UI 1.0 wire format with a kaoiro-owned catalog | accepted |
 | [0002](adr/0002-separate-next-generation-dashboard.md) | Build a separate next-generation dashboard next to the bundled reference dashboard | accepted |
 | [0003](adr/0003-two-kinds-of-question-cards.md) | Treat waiting and non-waiting questions as two kinds of card | accepted |
+| [0004](adr/0004-self-contained-question-cards.md) | Keep everything about a question on one card and answer a counter-question with a revision | accepted |
 <!-- adr-index:end -->
