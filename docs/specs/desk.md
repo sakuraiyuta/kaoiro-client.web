@@ -10,8 +10,7 @@ related_adrs: [4, 5]
 
 The desk is the main screen for one matter
 ([ADR-0005](../adr/0005-matter-desk-as-main-screen.md)). This draft follows a
-mock-up that the operator accepted as the base. Sections marked "proposal" are
-not decided.
+mock-up that the operator accepted as the base.
 
 ## List of desks
 
@@ -36,7 +35,9 @@ comes first, then desks with open questions, then desks with changes.
 - The operator can point at a place on the state sheet or in a result, write a
   comment there, and hand over several comments at once.
 
-## Talking to a single agent (proposal)
+## Talking to a single agent
+
+Decided by the operator on 2026-12-26.
 
 - The input on the desk goes to the lead.
 - Selecting any agent opens a direct conversation with that agent. The lead does
