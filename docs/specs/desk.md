@@ -17,11 +17,18 @@ starting values.
 
 ## What a matter is
 
-- One goal, one lead, one desk. The goal has an end: a desk states in one
-  sentence when it is closed. An ongoing activity without an end is not a
-  matter; a period or a milestone of it is.
+- A desk belongs to a **team**: a room whose agents often stay together for a long
+  time, with one lead. This is how the operator works today.
+- The team works on one **matter** after another. The desk shows the current one.
+- The operator closes a matter by hand when it suits, or never. The desk works
+  without a boundary, because the state sheet shows the present and does not
+  grow. The lead may suggest a boundary; nothing closes by itself.
+- Closing a matter keeps its last sheet, decisions and record readable, and
+  starts an empty sheet for the same team. In the same step the operator can
+  choose to close the conversations of the room and reset the sessions of its
+  agents.
 - Units of work inside a matter are rows on the desk, not desks of their own.
-- Split a matter when it mixes independent goals and no common next milestone can
+- Two matters fit better than one when it mixes independent goals and no common next milestone can
   be named in one line. A finished unit of work is not a reason to split.
 - A question or a result belongs to the matter and can be tied to several units.
   A question that stops three units is still one question to answer.
@@ -156,8 +163,10 @@ Not yet confirmed by the operator:
 
 ## Not decided
 
-- Agents who help at several desks, such as reviewers, and a lead with several
-  goals ([matter-and-room](../open-questions/matter-and-room.md)).
+- Several goals of one team at the same time, and reviewers from another team
+  ([matter-and-room](../open-questions/matter-and-room.md)).
+- Starting a whole team in one step
+  ([team-setup](../open-questions/team-setup.md)).
 - Notification while the client is not open, and several devices or operators.
 - One drawing standard for personas behind a desk (size of the head, eye level,
   no furniture in the image).

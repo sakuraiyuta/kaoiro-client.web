@@ -33,6 +33,29 @@ Reading the kaoiro documents on 2026-12-26 added three facts:
 - A matter is a separate object that holds exactly one room while it is active.
   An agent still works on one matter at a time.
 
+## Direction (2026-12-26)
+
+The operator keeps fixed teams and mostly works without boundaries. So the room
+is the lasting part and the matter is a period of its work: a matter is its own
+record, a room has at most one open matter, and closing a matter does not touch
+the room. This is the third option, seen from the room.
+
+Work across teams is planned in kaoiro
+[issue 537](https://github.com/sakuraiyuta/kaoiro/issues/537), section
+"Representatives": each room has a representative, representatives can talk to each
+other, and a representative of the lobby reaches all of them. It is decided there
+and not built. Until then each team has its own agents.
+
+What it covers:
+
+| Case | Covered |
+|------|---------|
+| A lead with several matters | Yes. The lead of the lobby directs the leads of the rooms |
+| Asking a reviewer of another team | In part. The request goes through the two representatives. Where reviewers sit is still open there |
+
+In the client, the list of desks is the place of the lobby's lead, and the waiting
+room is the lobby.
+
 ## Impact
 
 With the first option a finished matter disappears with its room, and its goal,
@@ -56,9 +79,8 @@ agent that leads several matters is not possible.
 
 ## Inputs needed
 
-A design in the kaoiro repository, and the operator's decision, because the
-record of a matter is new stored data on the server. Three agents recommend the
-third option (2026-12-26).
+The design in the kaoiro repository. The operator approved starting it on
+2026-12-26.
 
 ## Interim policy
 

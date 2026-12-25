@@ -14,8 +14,8 @@ Status: specification in progress. No code yet.
 ## Stack
 
 - Language: TypeScript (web).
-- UI framework: not decided
-  ([open question](docs/open-questions/ui-framework.md)).
+- UI framework: Svelte 5 with the official A2UI web components
+  ([ADR-0006](docs/adr/0006-svelte-5.md)).
 - Upstream: kaoiro server (Phoenix Channels V2 over WebSocket). The kaoiro
   repository's `docs/reference/protocol/` is the source of truth for the
   protocol.

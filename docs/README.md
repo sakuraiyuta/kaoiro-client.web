@@ -30,4 +30,5 @@ Project documentation. Each subdirectory has its own README index.
 | [0003](adr/0003-two-kinds-of-question-cards.md) | Treat waiting and non-waiting questions as two kinds of card | accepted |
 | [0004](adr/0004-self-contained-question-cards.md) | Keep everything about a question on one card and answer a counter-question with a revision | accepted |
 | [0005](adr/0005-matter-desk-as-main-screen.md) | Make the desk of a matter the main screen | accepted |
+| [0006](adr/0006-svelte-5.md) | Build the client with Svelte 5 and the official A2UI web components | accepted |
 <!-- adr-index:end -->
