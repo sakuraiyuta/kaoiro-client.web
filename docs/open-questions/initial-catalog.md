@@ -14,6 +14,10 @@ The A2UI basic catalog has 18 components (layout, display, input) and 14
 functions. Candidate kaoiro-specific components: question card with choices,
 approval request, diff view, agent status card.
 
+The operator decided the order of the first cards on 2026-12-26: question card
+with comparison, work report card, review card
+([roadmap](../plans/roadmap.md)).
+
 ## Options
 
 - Basic catalog only at first.
@@ -26,8 +30,8 @@ Every custom component needs client code and tests. Function permissions
 
 ## Inputs needed
 
-Use cases from the operator (for example, replacing form-based questions to
-the operator).
+The content of the question card, after
+[card-lifecycle](card-lifecycle.md) is decided.
 
 ## Interim policy
 

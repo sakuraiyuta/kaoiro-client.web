@@ -14,6 +14,11 @@ A2UI 1.0 has official web renderers for React, Angular, and Lit. The bundled
 kaoiro dashboard uses Svelte 5; a Svelte renderer for A2UI exists only as a
 community project.
 
+As of `@a2ui/web_core` 0.19.1 (2026-12-24), the 18 components of the 1.0 basic
+catalog are web components shared by the official renderers. Svelte can host web
+components, so a Svelte client may not need a renderer of its own. This is not
+tested yet.
+
 ## Options
 
 - React with `@a2ui/react`.
@@ -28,9 +33,10 @@ maintains if upstream stops.
 
 ## Inputs needed
 
-- Relationship to the bundled dashboard
-  ([dashboard-relationship](dashboard-relationship.md)).
-- Operator preference.
+- A prototype that renders a 1.0 surface with the shared web components in
+  Svelte 5.
+- Operator preference. The relationship to the bundled dashboard is decided
+  ([ADR-0002](../adr/0002-separate-next-generation-dashboard.md)).
 
 ## Interim policy
 

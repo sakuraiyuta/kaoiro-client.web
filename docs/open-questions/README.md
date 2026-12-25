@@ -9,11 +9,16 @@ Options / Impact / Inputs needed / Interim policy, and its frontmatter carries
 | slug | Urgency | Blocks | Opened |
 |------|---------|--------|--------|
 | [ui-framework](ui-framework.md) | high | spec-0 | 2026-12-10 |
-| [dashboard-relationship](dashboard-relationship.md) | high | spec-0 | 2026-12-10 |
 | [agent-ui-emission](agent-ui-emission.md) | high | spec-0 | 2026-12-10 |
+| [card-lifecycle](card-lifecycle.md) | high | spec-0 | 2026-12-26 |
+| [approval-boundary](approval-boundary.md) | high | spec-0 | 2026-12-26 |
 | [auth](auth.md) | medium | spec-0 | 2026-12-10 |
 | [initial-catalog](initial-catalog.md) | medium | spec-0 | 2026-12-10 |
+| [fallback-and-roles](fallback-and-roles.md) | medium | spec-0 | 2026-12-26 |
 
 ## Recently decided
 
 When decided, promote the file into `../adr/`, or delete it if rejected.
+
+- 2026-12-26: dashboard-relationship →
+  [ADR-0002](../adr/0002-separate-next-generation-dashboard.md)

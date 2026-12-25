@@ -1,0 +1,37 @@
+---
+title: Roadmap
+description: The order in which the client gains its new experiences and its first agent-driven components.
+status: draft
+last_updated: 2026-12-26
+---
+
+# Roadmap
+
+The order below was decided by the operator on 2026-12-26. It is a guide, not
+a strict sequence. Scope and dates of each step are not decided.
+
+## Experiences
+
+| Order | Experience | Goal |
+|-------|------------|------|
+| 1 | Expressive conversation | Communication between a peer and the operator becomes more comfortable and visually clearer, using A2UI |
+| 2 | Attention in one place | Questions, approvals and reports from all agents are gathered in one view. Overlaps with 1: it shows the same cards |
+| 3 | Persona presentation | A more appealing presentation, possibly with 3D persona models. Last, because it needs large persona and server changes and is not an essential function |
+
+## First components of the expressive conversation
+
+| Order | Component | Purpose |
+|-------|-----------|---------|
+| 1 | Question card with comparison | Show background, a comparison of options and a recommendation; the operator answers in place. Also tests whether it can replace form-based questions |
+| 2 | Work report card | Show progress, direction and remaining work, so the operator can check often without managing details; the next instruction can be sent from the card |
+| 3 | Review card | Comment on lines of a diff or paragraphs of a document and return the comments to the peer |
+
+## Proposals, not decided
+
+- Full coverage of the bundled dashboard is the final goal, not a condition for
+  the first release. The first release has the minimum for daily operation plus
+  one new experience.
+- Extract the dashboard's protocol client into a framework-independent package
+  in the kaoiro repository and use it from both clients.
+- Keep the current persona images in the first release, behind an interface
+  that a later 3D renderer can implement.

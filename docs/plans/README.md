@@ -1,4 +1,8 @@
 # Plans
 
-Phase-by-phase implementation plans and status. None yet: plans follow the
+Phase-by-phase implementation plans and status. Implementation plans follow the
 first spec.
+
+| Plan | Contents |
+|------|----------|
+| [roadmap](roadmap.md) | Order of experiences and first components |

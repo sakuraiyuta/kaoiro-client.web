@@ -5,7 +5,9 @@
 kaoiro-client-ng — a next-generation web client for kaoiro. Agents can show
 interactive UI (question cards, approvals, and similar) inside the client.
 The UI payload uses the A2UI 1.0 wire format with a kaoiro-owned component
-catalog ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)).
+catalog ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). It is a
+separate dashboard next to the bundled reference dashboard
+([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 
 Status: bootstrap only. No specification or code yet.
 
@@ -21,7 +23,8 @@ Status: bootstrap only. No specification or code yet.
 ## Documentation
 
 - [docs/specs/](docs/specs/) — functional specs by topic (none yet)
-- [docs/plans/](docs/plans/) — phase-by-phase implementation plans (none yet)
+- [docs/plans/](docs/plans/) — phase-by-phase implementation plans and the
+  [roadmap](docs/plans/roadmap.md)
 - [docs/open-questions/](docs/open-questions/) — unresolved decisions
 - [docs/adr/](docs/adr/) — architecture decision records
 

@@ -13,7 +13,10 @@ Project documentation. Each subdirectory has its own README index.
 
 1. [adr/0001-a2ui-wire-format-own-catalog.md](adr/0001-a2ui-wire-format-own-catalog.md)
    — why A2UI and an own catalog
-2. [open-questions/README.md](open-questions/README.md) — decisions needed
+2. [adr/0002-separate-next-generation-dashboard.md](adr/0002-separate-next-generation-dashboard.md)
+   — relationship to the bundled dashboard
+3. [plans/roadmap.md](plans/roadmap.md) — what comes first
+4. [open-questions/README.md](open-questions/README.md) — decisions needed
    before the first spec
 
 ## ADR index
@@ -22,4 +25,6 @@ Project documentation. Each subdirectory has its own README index.
 | # | Title | Status |
 |---|-------|--------|
 | [0001](adr/0001-a2ui-wire-format-own-catalog.md) | Use the A2UI 1.0 wire format with a kaoiro-owned catalog | accepted |
+| [0002](adr/0002-separate-next-generation-dashboard.md) | Build a separate next-generation dashboard next to the bundled reference dashboard | accepted |
+| [0003](adr/0003-two-kinds-of-question-cards.md) | Treat waiting and non-waiting questions as two kinds of card | accepted |
 <!-- adr-index:end -->

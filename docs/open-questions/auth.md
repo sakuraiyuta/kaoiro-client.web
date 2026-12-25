@@ -26,7 +26,10 @@ Security boundary of the client; affects deployment (same origin or not).
 
 ## Inputs needed
 
-kaoiro server's current auth options.
+How the server will serve this client. The kaoiro server answers no CORS
+preflight, and its WebSocket accepts configured origins only. Serving the client
+from the same origin can reuse the session cookie; another origin needs server
+changes.
 
 ## Interim policy
 

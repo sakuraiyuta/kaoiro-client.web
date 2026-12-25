@@ -7,6 +7,9 @@ text: question cards with choices, approval buttons, diff views, and similar.
 Agents describe the UI as declarative data; the client renders it with its
 own components. Agents cannot send executable code.
 
+It is a full dashboard of its own, next to the reference dashboard bundled with
+kaoiro ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
+
 ## Status
 
 Bootstrap only. There is no specification and no code yet. The direction is
