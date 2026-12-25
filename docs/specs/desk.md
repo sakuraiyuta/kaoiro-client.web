@@ -10,9 +10,10 @@ related_adrs: [3, 4, 5]
 
 The desk is the main screen for one matter
 ([ADR-0005](../adr/0005-matter-desk-as-main-screen.md)). The operator accepted
-the desk, the list of desks and the direct conversations on a mock-up. The other
-rules here were agreed between three agents while the operator was away and
-**wait for the operator's confirmation**. Numbers are starting values.
+the desk, the list of desks and the direct conversations on a mock-up. Everything
+else here was drafted by one agent and discussed with two others while the
+operator was away, and **waits for the operator's confirmation**. Numbers are
+starting values.
 
 ## What a matter is
 
@@ -20,12 +21,14 @@ rules here were agreed between three agents while the operator was away and
   sentence when it is closed. An ongoing activity without an end is not a
   matter; a period or a milestone of it is.
 - Units of work inside a matter are rows on the desk, not desks of their own.
-- Split a matter when its next milestone cannot be named in one line, or when a
-  part of it closes on its own.
+- Split a matter when it mixes independent goals and no common next milestone can
+  be named in one line. A finished unit of work is not a reason to split.
+- A question or a result belongs to the matter and can be tied to several units.
+  A question that stops three units is still one question to answer.
 
 ## List of desks
 
-- Desks where work is stopped come first, then desks with open questions, then
+- Desks where work is stopped for the operator come first, then desks with open questions, then
   desks with changes. Stopped and other questions are counted separately.
 - One list shows the open questions of all desks: stopped work first, then by
   due date, then questions that wait for an agent's reply to a counter-question.
@@ -41,7 +44,8 @@ rules here were agreed between three agents while the operator was away and
   Seats do not move while the operator is looking.
 - A question lies as a paper in front of the agent who asked. The face and the
   name plate always open the conversation, the paper opens the question.
-- Agents are told apart by agent id. The same persona can sit at several desks.
+- Agents are told apart by agent id. Two agents with the same persona can sit at
+  different desks; they are separate agents with separate sessions and memory.
 - Only abnormal states are marked: disconnected, error, rate limit, context
   nearly full, waiting for a tool permission. A tool permission does not look
   like a question card ([approval-boundary](../open-questions/approval-boundary.md)).
@@ -53,7 +57,7 @@ slot; they do not append. An update that exceeds a slot is returned to the agent
 
 | Slot | Content | Starting limit | Written by |
 |------|---------|----------------|------------|
-| Where it stands | What was reached, the next step, stopped work | 2 sentences | Lead |
+| Where it stands | What was reached and the next step. The system adds stopped work below it | 2 sentences | Lead |
 | Course | Steps to the goal, or rows of parallel units with who, stage and evidence | 7 steps or 8 rows | Lead; an agent writes the row of its own unit |
 | Changes of direction | Before, after, reason | Unseen ones | Lead |
 | Concerns | Open ones | 3 | Any agent of the desk |
@@ -66,13 +70,22 @@ slot; they do not append. An update that exceeds a slot is returned to the agent
   where there is no sheet.
 - **Marks of change come from the system.** They are computed from the versions
   of the sheet, not set by the agent.
-- **Stopped work comes from the system.** It is derived from known states: an
-  open waiting question, a tool permission, an error, a rate limit, waiting for
-  another agent. After an answer the work is "answered, not yet resumed" until
+- **Stopped work comes from the system**, never from the text of an agent. Two
+  kinds are kept apart:
+  - *Stopped for the operator*: an open waiting question, a tool permission, or
+    an error or limit that only the operator can clear. Only this kind is red and
+    moves a desk to the front of the list.
+  - *Waiting for others*: another agent, a CI run, a limit that ends by itself.
+    It is shown as a normal state of the unit.
+
+  After an answer the work is "answered, not yet resumed" until
   the agent reports that it resumed.
-- **Evidence for what is said to be done.** Three levels: reported only, with
-  evidence (commit, CI run, file), confirmed by another agent. They appear only
-  on what was reached, finished units and results. The level is derived from the
+- **Evidence for what is said to be done.** Three levels: reported only, with a
+  link to evidence but not checked, and confirmed by another agent. The second
+  level means only that the agent gave a reference (commit, CI run, file); the
+  label says that nobody has checked it. The system reads the result of a CI run
+  itself instead of taking it from the agent. The levels appear only on what was
+  reached, finished units and results, not on work in progress. The level is derived from the
   fields of the report, and the third one from the report of the other agent. A
   new version does not inherit a confirmation.
 - **Age of the sheet.** The system shows the time of the last update and the
@@ -104,7 +117,7 @@ there, and hand over several comments at once.
 
 Decided by the operator on 2026-12-26.
 
-- The input on the desk goes to the lead, and the addressee is always visible.
+- The input on the desk goes to the lead.
 - Selecting any agent opens a direct conversation with that agent. The lead does
   not relay it.
 - For an agent at a desk the operator says whether the message is about the
@@ -113,9 +126,12 @@ Decided by the operator on 2026-12-26.
 - Agents without a desk are listed in a waiting room. A conversation there can
   be turned into a new matter, with the conversation as its first record.
 
-The same panel holds the functions for one agent: interrupt, model, effort,
-session, and the full log, which opens as a page of its own. A session reset says
-what is lost and that the desk keeps its sheet and record.
+Not yet confirmed by the operator:
+
+- The addressee of the input is always visible.
+- The same panel holds the functions for one agent: interrupt, model, effort,
+  session, and the full log, which opens as a page of its own. A session reset
+  says what is lost and that the desk keeps its sheet and record.
 
 ## States to design
 
