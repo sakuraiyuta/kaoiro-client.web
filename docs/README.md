@@ -15,8 +15,9 @@ Project documentation. Each subdirectory has its own README index.
    — why A2UI and an own catalog
 2. [adr/0002-separate-next-generation-dashboard.md](adr/0002-separate-next-generation-dashboard.md)
    — relationship to the bundled dashboard
-3. [plans/roadmap.md](plans/roadmap.md) — what comes first
-4. [open-questions/README.md](open-questions/README.md) — decisions needed
+3. [specs/desk.md](specs/desk.md) — the main screen
+4. [plans/roadmap.md](plans/roadmap.md) — what comes first
+5. [open-questions/README.md](open-questions/README.md) — decisions needed
    before the first spec
 
 ## ADR index
@@ -28,4 +29,5 @@ Project documentation. Each subdirectory has its own README index.
 | [0002](adr/0002-separate-next-generation-dashboard.md) | Build a separate next-generation dashboard next to the bundled reference dashboard | accepted |
 | [0003](adr/0003-two-kinds-of-question-cards.md) | Treat waiting and non-waiting questions as two kinds of card | accepted |
 | [0004](adr/0004-self-contained-question-cards.md) | Keep everything about a question on one card and answer a counter-question with a revision | accepted |
+| [0005](adr/0005-matter-desk-as-main-screen.md) | Make the desk of a matter the main screen | accepted |
 <!-- adr-index:end -->

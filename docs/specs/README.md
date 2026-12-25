@@ -5,4 +5,5 @@ Functional specs by topic. Implementation waits for the
 
 | Spec | Status | Contents |
 |------|--------|----------|
+| [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |

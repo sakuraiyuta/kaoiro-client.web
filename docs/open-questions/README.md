@@ -10,6 +10,7 @@ Options / Impact / Inputs needed / Interim policy, and its frontmatter carries
 |------|---------|--------|--------|
 | [ui-framework](ui-framework.md) | high | spec-0 | 2026-12-10 |
 | [agent-ui-emission](agent-ui-emission.md) | high | spec-0 | 2026-12-10 |
+| [matter-and-room](matter-and-room.md) | high | spec-0 | 2026-12-26 |
 | [card-lifecycle](card-lifecycle.md) | high | spec-0 | 2026-12-26 |
 | [approval-boundary](approval-boundary.md) | high | spec-0 | 2026-12-26 |
 | [auth](auth.md) | medium | spec-0 | 2026-12-10 |
