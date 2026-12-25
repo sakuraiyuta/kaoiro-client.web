@@ -29,6 +29,8 @@ to such an agent needs a place to stay.
   matters, and what the operator sees.
 - **Late answers**: how an answer reaches an agent that is busy, offline or in a
   new session.
+- **Passed due date**: whether the provisional choice of a non-waiting question
+  becomes final when its date passes.
 - **From non-waiting to waiting**: an agent can run out of other work while a
   question is open. The proposal is to change the kind of the same card instead
   of posting a second one.

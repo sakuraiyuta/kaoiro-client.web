@@ -34,7 +34,17 @@ object rules to the one of the kaoiro server.
 | Markup in a text field | Shown as text |
 | Size of the script, compressed | 159 kB with the basic catalog and Lit; 114 kB with only the own card |
 
-Not tested: many surfaces at once, phones, and the other two frameworks.
+Many cards at once, time until all were shown (three runs each):
+
+| Cards | Normal | Processor slowed to a quarter |
+|-------|--------|-------------------------------|
+| 10 | 29-31 ms | 35-42 ms |
+| 50 | 50-70 ms | 128-177 ms |
+| 100 | 66-89 ms | 239-297 ms |
+
+Changing one card took at most 23 ms in all runs.
+
+Not tested: a real phone, and the other two frameworks.
 
 ## Options
 
@@ -42,6 +52,16 @@ Not tested: many surfaces at once, phones, and the other two frameworks.
 - Lit with `@a2ui/lit` (web components; usable from other frameworks).
 - Svelte 5, matching the bundled dashboard, with Lit web components or an own
   renderer.
+
+## Recommendation
+
+Three agents recommend Svelte 5 (2026-12-26). The official components are web
+components, so the main reason for React is gone, and the bundled dashboard uses
+the same tools. Conditions:
+
+- Render A2UI through the official web components, not a community renderer.
+- Refuse unknown component names on the server, before the client sees them.
+- Pin the exact versions of the A2UI packages.
 
 ## Impact
 

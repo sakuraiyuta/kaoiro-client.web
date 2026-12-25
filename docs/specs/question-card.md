@@ -43,7 +43,11 @@ the log.
   answer.
 - When the question asks for an order, the operator rearranges the options and
   returns the order.
-- Ask back. The question goes to the agent, and the card stays open.
+- Ask back. The question goes to the agent, and the card stays open. It needs a
+  text. Until the revision arrives the card does not count as waiting for the
+  operator.
+- An answer belongs to the revision that was shown. If the card changed in the
+  meantime, the draft is kept and has to be confirmed again.
 
 ## Revisions
 

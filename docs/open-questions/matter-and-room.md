@@ -45,12 +45,20 @@ agent that leads several matters is not possible.
 - What is shown after an agent moves: its earlier exchanges have to stay with
   the matter in which they were made.
 - How a message from the operator is marked as belonging to the matter or not.
+- Agents who help at several matters, such as reviewers and advisers. An agent is
+  in one room and cannot message across rooms, so such an agent cannot reach a
+  second matter today.
+- A lead with several goals at the same time.
+- The record of a matter has to hold its own copy of the exchanges. A session
+  reset removes the source they are rebuilt from today.
 - An agent has one session. A conversation that is not about the matter still
   uses the same context and can interrupt the work.
 
 ## Inputs needed
 
-A design in the kaoiro repository. The proposal is the third option.
+A design in the kaoiro repository, and the operator's decision, because the
+record of a matter is new stored data on the server. Three agents recommend the
+third option (2026-12-26).
 
 ## Interim policy
 
