@@ -19,16 +19,26 @@ to a matter. Two rules of rooms matter here:
 
 The lobby, where agents without another room are, is close to the waiting room.
 
+Reading the kaoiro documents on 2026-12-26 added three facts:
+
+- The server stores only the id, the name and the members of a room.
+- Deleting a room returns its members to the lobby. Nothing of the room remains.
+- The display history belongs to an agent and is rebuilt from the transcript of
+  its session. It does not record the room in which something was said.
+
 ## Options
 
 - One matter is one room. An agent works on one matter at a time.
 - A matter is a separate object that refers to agents in any room.
+- A matter is a separate object that holds exactly one room while it is active.
+  An agent still works on one matter at a time.
 
 ## Impact
 
-With the first option the goal, state sheet, questions, decisions and
-delegations are stored per room. An agent that leads several matters is not
-possible.
+With the first option a finished matter disappears with its room, and its goal,
+decisions and record have no place of their own. With the third option they stay
+with the matter, and the room can be deleted when the matter ends. In both, an
+agent that leads several matters is not possible.
 
 ## Points to decide
 
@@ -40,8 +50,7 @@ possible.
 
 ## Inputs needed
 
-A check of the first option in the kaoiro repository. The proposal is to start
-with it.
+A design in the kaoiro repository. The proposal is the third option.
 
 ## Interim policy
 
