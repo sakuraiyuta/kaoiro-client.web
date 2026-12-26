@@ -17,6 +17,9 @@ starting values.
 
 ## What a matter is
 
+Decided by the operator on 2026-12-26: a desk belongs to a team, and a matter is
+closed by hand.
+
 - A desk belongs to a **team**: a room whose agents often stay together for a long
   time, with one lead. This is how the operator works today.
 - The team works on one **matter** after another. The desk shows the current one.

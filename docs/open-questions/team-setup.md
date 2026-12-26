@@ -30,7 +30,8 @@ several agents at once needs a clear result when only some of them start.
 
 ## Inputs needed
 
-Operator decision. The proposal is to start with copying a team.
+The operator decided on 2026-12-26 to start with copying a team. Open: what is
+shown when only some of the agents start, and whether saved templates follow.
 
 ## Interim policy
 
