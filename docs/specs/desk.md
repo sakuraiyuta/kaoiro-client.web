@@ -31,6 +31,8 @@ closed by hand.
   choose to close the conversations of the room and reset the sessions of its
   agents.
 - Units of work inside a matter are rows on the desk, not desks of their own.
+- Closing with open questions shows their number first. The mock-up moves them to
+  the record, where they can no longer be answered; this is not decided.
 - Two matters fit better than one when it mixes independent goals and no common next milestone can
   be named in one line. A finished unit of work is not a reason to split.
 - A question or a result belongs to the matter and can be tied to several units.

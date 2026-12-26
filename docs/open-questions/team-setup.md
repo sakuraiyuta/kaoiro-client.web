@@ -22,6 +22,13 @@ directory and permissions (kaoiro `docs/reference/protocol/runner-control.md`).
 - **Saved templates**: name a composition, edit it, and start it.
 - Both, with "save this team as a template" as the way to make one.
 
+## Mock-up (2026-12-26)
+
+- The dialog lists the agents with engine and effort. Each can be left out. The
+  conversations and the matter are not copied.
+- Each agent shows its own result. When some fail, the operator can try those
+  again or open the desk with the others.
+
 ## Impact
 
 Copying can be built in the client from the existing requests. Saved templates
