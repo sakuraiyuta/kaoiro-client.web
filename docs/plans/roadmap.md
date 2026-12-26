@@ -2,7 +2,7 @@
 title: Roadmap
 description: The order in which the client gains its new experiences and its first agent-driven components.
 status: draft
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 ---
 
 # Roadmap
@@ -29,6 +29,15 @@ built on it.
 | 1 | Question card with comparison | Show background, a comparison of options and a recommendation; the operator answers in place. Also tests whether it can replace form-based questions |
 | 2 | Work report card | Show progress, direction and remaining work, so the operator can check often without managing details; the next instruction can be sent from the card |
 | 3 | Review card | Comment on lines of a diff or paragraphs of a document and return the comments to the peer |
+
+## Work in the kaoiro repository
+
+The operator decided on 2026-12-27 that this project files issues in the kaoiro
+repository and does not implement there. When a server feature arrives is therefore
+open.
+
+- [Issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012): the record of a
+  team's work (matters, state sheet, non-waiting questions, decisions, exchanges).
 
 ## Proposals, not decided
 

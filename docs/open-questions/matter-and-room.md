@@ -79,9 +79,9 @@ agent that leads several matters is not possible.
 
 ## Inputs needed
 
-The design in the kaoiro repository
-([issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012)). The operator
-approved starting it on 2026-12-26.
+The server feature in the kaoiro repository
+([issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012)). It is filed and
+not being worked on; see the [roadmap](../plans/roadmap.md#work-in-the-kaoiro-repository).
 
 ## Interim policy
 
