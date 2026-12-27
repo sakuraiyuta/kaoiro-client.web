@@ -87,6 +87,9 @@ and if something was started there before from this browser. Another engine open
   the warning of a [start](starting-agents.md#permission), and, if there is a value for it, that
   this value is not asked for: as one that the agent was asked to have, or as one that it has.
 - The words of a row say which it is: "as asked for" or "as reported".
+- A Claude Code agent reports a mode that was changed while it was idle only with its next work
+  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). Until then the row
+  has the mode before, "as reported", and that is what is asked for.
 
 ## The dialog
 
