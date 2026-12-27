@@ -239,7 +239,6 @@ export class Attachments {
 
   /** Ends a send before its dispatch: the instruction is not sent. */
   #abandon(send: Send, why: Why): void {
-    if (send.over) return;
     send.over = true;
     clearTimeout(send.deadline);
     this.#pending.delete(send.agentId);
@@ -322,7 +321,7 @@ export class Attachments {
   #match(send: Send): void {
     const latest = this.#link().lobby?.agents.get(send.agentId);
     const why = latest === undefined ? null : refusalOf(latest, send);
-    if (why === null || send.over) return;
+    if (why === null) return;
     if (!send.dispatched) return this.#abandon(send, why);
     // The reason of a file says more than that of the whole message.
     if (send.why !== null && (send.why.name !== null || why.name === null)) return;
@@ -334,7 +333,7 @@ export class Attachments {
   /** Shows the state, unless the line under the input is about a later message. */
   #tell(send: Send, state: SendState): void {
     const now = this.#sends.get(send.agentId);
-    if (this.#pending.has(send.agentId) || (now !== undefined && now !== send.shown)) return;
+    if (now !== undefined && now !== send.shown) return;
     this.#show(send, state);
   }
 

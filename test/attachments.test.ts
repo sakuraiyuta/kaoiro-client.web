@@ -191,6 +191,19 @@ describe("a send that works", () => {
     expect(r.workspace.drafts.has("a")).toBe(false);
   });
 
+  it("drops the line about a message once the person writes again", async () => {
+    const r = ready();
+    await r.workspace.send("a");
+    r.workspace.write("a", "next");
+    expect(r.sent()).toBeUndefined();
+    r.files.add("a", [image()]);
+    r.socket.current = false;
+    await r.workspace.send("a");
+    expect(r.sent()?.kind).toBe("not_sent");
+    r.workspace.write("a", "again");
+    expect(r.sent()).toBeUndefined();
+  });
+
   it("can send files without text", async () => {
     const r = rig();
     r.files.add("a", [image()]);
@@ -324,6 +337,18 @@ describe("before the dispatch, the instruction is not sent", () => {
     await r.finish();
     expect(r.sent()).toEqual(notSent(code));
     kept(r);
+  });
+
+  it("asks for nothing more when the answer arrives after it ended", async () => {
+    const r = ready(caps(), image("a.png"), image("b.png"));
+    r.held.add("attach_close");
+    const sending = r.workspace.send("a");
+    const close = await r.asked("attach_close");
+    r.files.cancel("a", "cancelled");
+    close.answer(done);
+    await sending;
+    expect(r.of("attach_open")).toHaveLength(1);
+    expect(r.sent()).toEqual(notSent("cancelled"));
   });
 
   it("also when the former state comes back", async () => {
@@ -507,6 +532,13 @@ describe("after the dispatch", () => {
     r.push(refused("instruction_rejected", payload(r.ids()) as Json));
     expect(r.sent()?.kind).toBe("passed_on");
     expect(r.notes()).toEqual([]);
+  });
+
+  it("ignores a refusal with as many ids of which one is another", async () => {
+    const r = ready(caps(), image("a.png"), image("b.png"));
+    await r.workspace.send("a");
+    r.push(refused("instruction_rejected", { attachment_ids: [r.ids()[0], "x"], reason: "t" }));
+    expect(r.sent()?.kind).toBe("passed_on");
   });
 
   it("ignores a refusal that names no file of it", async () => {
