@@ -11,6 +11,8 @@ export interface Target {
   /** Whether its host is connected. */
   host: boolean | null;
   room: string | null;
+  /** By the directory, which has the names that were given. */
+  name: string | null;
 }
 
 export function targetOf(lobby: LobbyState, agentId: string): Target {
@@ -24,14 +26,22 @@ export function targetOf(lobby: LobbyState, agentId: string): Target {
     isConnected: connected(lobby, agentId),
     host: host || (hosts?.incomplete === false ? false : null),
     room: rooms?.memberships.get(agentId) ?? (rooms?.incomplete === false ? LOBBY : null),
+    name: directory?.get(agentId)?.displayName ?? null,
   };
 }
 
+/** The same for a deletion. A reply of this connection can tell of one before any list. */
+export function deletable(lobby: LobbyState, agentId: string, told: boolean): Target {
+  const target = targetOf(lobby, agentId);
+  return told && !lobby.deleted.has(agentId) ? { ...target, exists: true } : target;
+}
+
+/** What matters for ending an agent. */
 const FACTS = ["exists", "isConnected", "host", "room"] as const;
 
 /** Whether something is known now that is not what the person was asked about. */
-export const isChanged = (asked: Target, now: Target) =>
-  FACTS.some((fact) => now[fact] !== null && asked[fact] !== null && now[fact] !== asked[fact]);
+export const isChanged = (asked: Target, now: Target, facts: readonly (keyof Target)[] = FACTS) =>
+  facts.some((fact) => now[fact] !== null && asked[fact] !== null && now[fact] !== asked[fact]);
 
 /** What was asked about, with what became known since. */
 export const learned = (asked: Target, now: Target): Target => ({
@@ -39,4 +49,5 @@ export const learned = (asked: Target, now: Target): Target => ({
   isConnected: asked.isConnected ?? now.isConnected,
   host: asked.host ?? now.host,
   room: asked.room ?? now.room,
+  name: asked.name ?? now.name,
 });

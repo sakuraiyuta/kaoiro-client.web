@@ -26,7 +26,8 @@ Only operators see any of this.
 
 ## Name
 
-- "Rename" is next to the name in the conversation. It can be sent if the server's directory has
+- "Rename" is next to the name in the conversation, on a [phone](phone-layout.md) in its
+  settings. It can be sent if the server's directory has
   a row for the agent, connected or not, also if the directory was cut after that row. If it was
   cut without such a row, or has not arrived, that is not known: what was typed stays, and it
   cannot be sent yet. An agent that is connected without having been started by a host may have
@@ -37,8 +38,8 @@ Only operators see any of this.
 - **The reply says what was saved, and changes no name on the page.** The names come from the
   directory and from the reports of the agents, as before. So a late reply does not undo what
   somebody else wrote after it.
-- Without a reply the field keeps what was typed and the page says that the server may have
-  taken it, as for the name of a desk.
+- After a refusal the field stays as it was typed. Without a reply the dialog closes, and a note
+  says that the server may have taken the name, and which one it was.
 - Two agents may have one name; the page says so and does not forbid it, since the id tells them
   apart.
 
@@ -55,7 +56,8 @@ Only operators see any of this.
 - It is open for this agent in this state. If the agent connects, is renamed, is known to have
   moved, or is deleted meanwhile, it closes with a word about it. A new connection alone does not
   close it, and neither does a list that has not arrived.
-- What is known afterwards:
+- It closes when "Delete" is pressed. What is known afterwards is in a note that the person can
+  close:
 
   | Known | Said | Offered again |
   |-------|------|---------------|

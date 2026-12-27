@@ -314,10 +314,35 @@ export const en = {
       engine_auth_unsupported: "this kind of sign-in is not supported",
       error: "it failed",
     } as Record<string, string>,
-    entryStays: "Its entry stays on the server. The bundled dashboard can delete it.",
-    dashboard: "Open the dashboard",
+    entryStays: "Its entry stays on the server until it is deleted.",
     again: "Start again with these choices",
     reportsNone: "Has not reported what it may do",
+  },
+  change: {
+    rename: "Rename",
+    renameNamed: (name: string) => `Rename ${name}`,
+    waitsForNames: "The names of the server have not all arrived. It cannot be sent yet.",
+    noEntry:
+      "The server has no entry for this agent, so it cannot be renamed. It was not started by a host.",
+    twin: "Another agent has this name.",
+    uncertainName: (name: string) => `The new name of ${name} may or may not have been saved.`,
+    remove: "Delete",
+    removeNamed: (name: string) => `Delete ${name}`,
+    removeHeading: (name: string) => `Delete ${name}?`,
+    removeGone:
+      "Gone for good: its entry, its conversation here, what is needed to restore it, and its right to connect.",
+    removeStays:
+      "What stays: what it said to others, in their conversations; the record of its starts and sessions on the server; its files and what its engine kept on the host.",
+    removeProcess: "A process that still runs on the host goes on and cannot connect any more.",
+    over: (name: string) => `${name} has changed since you were asked, so nothing was sent.`,
+    removed: (name: string) => `${name} was deleted.`,
+    notRemoved: (name: string, reason: string) =>
+      `${name} was not deleted, and nothing was changed. ${reason}`,
+    wasConnected: (name: string) =>
+      `The server found ${name} connected and did not finish the deletion. Its right to connect may be gone.`,
+    notThere: (name: string) => `The server does not know ${name}.`,
+    partly: (name: string) =>
+      `It is not known what was deleted of ${name}. Parts may be gone. The lists show what the server still has.`,
   },
   copy: {
     open: "Start a team like this",

@@ -291,6 +291,22 @@ describe("requests", () => {
         { kind: "error", reply: { reason: "action_marker_unavailable" } },
         { kind: "unconfirmed" },
       ],
+      ...[
+        "forbidden",
+        "invalid_agent_id",
+        "missing_agent_id",
+        "unknown_agent",
+        "not_disconnected",
+      ].map(
+        (reason) =>
+          ["delete_agent", { kind: "error", reply: { reason } }, { kind: "refused", reason }] as [
+            string,
+            PushReply,
+            unknown,
+          ],
+      ),
+      ["delete_agent", { kind: "error", reply: { reason: "timeout" } }, { kind: "unconfirmed" }],
+      ["delete_agent", { kind: "error", reply: null }, { kind: "unconfirmed" }],
     ];
     for (const [event, reply, outcome] of answers) {
       const result = connection.request(event, { agent_id: "a" });
@@ -298,6 +314,20 @@ describe("requests", () => {
       expect(push.payload).toEqual({ agent_id: "a", version: "0" });
       push.answer(reply);
       expect(await result).toEqual(outcome);
+    }
+  });
+
+  it("take a deletion in from its reply, and nothing brings the agent back", async () => {
+    const connection = await live();
+    for (const reply of [
+      { kind: "error", reply: { reason: "not_disconnected" } },
+      { kind: "ok", reply: null },
+    ] satisfies PushReply[]) {
+      const result = connection.request("delete_agent", { agent_id: "a" });
+      last().pushes.at(-1)!.answer(reply);
+      await result;
+      last().on.event("envelope", wire("a"));
+      expect(connection.view.lobby!.agents.has("a")).toBe(reply.kind === "error");
     }
   });
 

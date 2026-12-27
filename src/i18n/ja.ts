@@ -310,10 +310,34 @@ export const ja: Messages = {
       engine_auth_unsupported: "この種類のログインは使えません",
       error: "失敗しました",
     },
-    entryStays: "サーバーに項目が残っています。同梱のダッシュボードで消せます。",
-    dashboard: "ダッシュボードを開く",
+    entryStays: "サーバーに項目が残っています。削除するまで残ります。",
     again: "同じ内容で、もう一度起動",
     reportsNone: "できることの知らせは、まだありません",
+  },
+  change: {
+    rename: "名前を変える",
+    renameNamed: (name) => `${name} の名前を変える`,
+    waitsForNames: "名前の一覧がまだ揃っていないので、今は送れません。",
+    noEntry:
+      "サーバーにこのエージェントの項目がないので、名前を変えられません。ホストから起動したものではありません。",
+    twin: "同じ名前のエージェントがいます。",
+    uncertainName: (name) => `${name} の新しい名前は、保存されたかどうか分かりません。`,
+    remove: "削除",
+    removeNamed: (name) => `${name} を削除`,
+    removeHeading: (name) => `${name} を削除しますか?`,
+    removeGone:
+      "元に戻せません。項目、ここでの会話、復元に必要な情報、接続する資格がなくなります。",
+    removeStays:
+      "残るもの: ほかの相手に話した内容 (相手の会話の中)、サーバーにある起動とセッションの記録、ホストにあるファイルとエンジンの保存分。",
+    removeProcess: "ホストでまだ動いているプロセスは、そのまま動き続け、もう接続できません。",
+    over: (name) => `お尋ねした後に ${name} の状態が変わったので、何も送っていません。`,
+    removed: (name) => `${name} を削除しました。`,
+    notRemoved: (name, reason) => `${name} は削除されず、何も変わっていません。${reason}`,
+    wasConnected: (name) =>
+      `サーバーが確かめたとき、${name} は接続中でした。削除は最後まで行われていません。接続する資格は、なくなったかもしれません。`,
+    notThere: (name) => `サーバーは ${name} を知りません。`,
+    partly: (name) =>
+      `${name} の何が削除されたか分かりません。一部がなくなったかもしれません。今サーバーにあるものは、一覧に出ます。`,
   },
   copy: {
     open: "同じ構成のチームを作る",

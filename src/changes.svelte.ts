@@ -1,4 +1,4 @@
-import { SvelteMap } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { Json, ResetRun } from "./protocol/types";
 
@@ -10,7 +10,18 @@ export type Note =
   | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" }
   /** A session reset that was accepted and whose result did not arrive. */
   | { kind: "reset"; agentId: string }
+  | { kind: "name"; agentId: string; tried: string }
+  /** One that did not happen, or null as the reason if that is not known. */
+  | { kind: "deletion"; agentId: string; name: string; reason: string | null }
+  | { kind: "deleted"; agentId: string; name: string }
   | { kind: "moved"; agentId: string | null; closed: number; members: number };
+
+/** An agent whose deletion the person is asked about. `told` is explained in `deletable`. */
+export interface Doomed {
+  agentId: string;
+  name: string;
+  told: boolean;
+}
 
 /** The note with the numbers that the server reports after a move or a deletion. */
 export function movedNote(agentId: string | null, reply: Json): Note {
@@ -37,6 +48,8 @@ type Change = (event: string, payload: Json) => Promise<Outcome>;
 /** The changes to teams and agents of one login, and the notes about them. */
 export class Changes {
   notes = $state.raw<readonly Note[]>([]);
+  /** The deletion that is being asked about. */
+  doomed = $state.raw<Doomed | null>(null);
   /** The last own reset of each agent. */
   readonly resets = new SvelteMap<string, OwnReset>();
   /**
@@ -46,6 +59,12 @@ export class Changes {
   readonly lastEnds = new SvelteMap<string, { id: string; failure: string | null }>();
   /** Runs that cannot be the own reset: they began before it was asked for or were over. */
   #earlier = new Map<string, ReadonlySet<string>>();
+  /** Deletions that wait for their reply. */
+  readonly #deleting = new SvelteSet<string>();
+  /** Agents that the server does not know, as long as this connection lasts. */
+  readonly #unknown = new SvelteSet<string>();
+  /** Agents that are known to be deleted. An id is never given again. */
+  #gone = new Set<string>();
   #change: Change;
   #link: () => Pick<ConnectionView, "phase" | "lobby">;
   #ended = false;
@@ -61,6 +80,74 @@ export class Changes {
     const outcome = await this.#change(event, payload);
     if (outcome.kind === "unconfirmed") this.add(note);
     return outcome;
+  }
+
+  canDelete(agentId: string): boolean {
+    const isOpen = this.#deleting.has(agentId) || this.#unknown.has(agentId);
+    return this.#link().phase === "live" && !isOpen;
+  }
+
+  askToDelete(doomed: Doomed | null): void {
+    if (doomed !== null) this.#forget(doomed.agentId);
+    this.doomed = doomed;
+  }
+
+  /** The agent is another one than the person was asked about. Nothing was sent. */
+  dropDeletion(): void {
+    if (this.doomed === null) return;
+    const { agentId, name } = this.doomed;
+    this.doomed = null;
+    if (this.#isGone(agentId)) this.deleted(agentId, name);
+    else this.add({ kind: "deletion", agentId, name, reason: "changed" });
+  }
+
+  #forget(agentId: string): void {
+    const isOld = (note: Note) => note.kind === "deletion" && note.agentId === agentId;
+    this.notes = this.notes.filter((note) => !isOld(note));
+  }
+
+  /** Deletes an agent for good. The note keeps the name, which goes with it. */
+  async delete(agentId: string, name: string): Promise<void> {
+    if (!this.canDelete(agentId)) return;
+    this.doomed = null;
+    this.#forget(agentId);
+    this.#deleting.add(agentId);
+    const outcome = await this.#change("delete_agent", { agent_id: agentId });
+    this.#deleting.delete(agentId);
+    if (this.#ended) return;
+    // Whoever deleted it: that is the last word, also if the own reply says something else.
+    if (outcome.kind === "done" || this.#isGone(agentId)) return this.deleted(agentId, name);
+    const reason = outcome.kind === "refused" ? outcome.reason : null;
+    if (reason === "unknown_agent") this.#unknown.add(agentId);
+    this.add({ kind: "deletion", agentId, name, reason });
+  }
+
+  /** The person was looking at this agent, or asked for its deletion. */
+  deleted(agentId: string, name: string): void {
+    this.#gone.add(agentId);
+    this.#settle();
+    const isTold = this.notes.some((note) => note.kind === "deleted" && note.agentId === agentId);
+    if (!isTold) this.add({ kind: "deleted", agentId, name });
+  }
+
+  #isGone(agentId: string): boolean {
+    return this.#gone.has(agentId) || this.#link().lobby?.deleted.has(agentId) === true;
+  }
+
+  /** Nothing is said about a change of an agent that is gone. */
+  #settle(): void {
+    if (!this.notes.some((note) => this.#isVoid(note))) return;
+    this.notes = this.notes.flatMap((note): Note[] => {
+      if (!this.#isVoid(note)) return [note];
+      return note.kind === "deletion"
+        ? [{ kind: "deleted", agentId: note.agentId, name: note.name }]
+        : [];
+    });
+  }
+
+  #isVoid(note: Note): boolean {
+    const isAbout = "agentId" in note && note.agentId !== null && this.#isGone(note.agentId);
+    return isAbout && note.kind !== "deleted";
   }
 
   /** Asks for a new session. The reply says only that it was accepted. */
@@ -92,6 +179,9 @@ export class Changes {
   observe(): void {
     const { phase, lobby } = this.#link();
     const live = phase === "live";
+    for (const agentId of lobby?.deleted ?? []) this.#gone.add(agentId);
+    this.#settle();
+    if (!live) this.#unknown.clear();
     for (const [agentId, runs] of lobby?.resetRuns ?? []) {
       const last = runs.findLast(({ end }) => end !== null);
       if (last?.end == null || this.lastEnds.get(agentId)?.id === last.id) continue;
@@ -120,7 +210,7 @@ export class Changes {
   }
 
   add(note: Note): void {
-    if (!this.#ended) this.notes = [...this.notes, note];
+    if (!this.#ended && !this.#isVoid(note)) this.notes = [...this.notes, note];
   }
 
   dismiss(note: Note): void {
@@ -130,6 +220,7 @@ export class Changes {
   end(): void {
     this.#ended = true;
     this.notes = [];
+    this.doomed = null;
     this.resets.clear();
     this.lastEnds.clear();
   }

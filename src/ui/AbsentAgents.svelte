@@ -1,6 +1,7 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import DeleteAgent from "./DeleteAgent.svelte";
   import { nameOf } from "./desks";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { placeLink } from "./router.svelte";
@@ -18,6 +19,7 @@
       <span>
         <a href={placeLink({ desk, agent: id })}>{nameOf(lobby, id)}</a>
         <RestoreAgent {lobby} agentId={id} />
+        <DeleteAgent {lobby} agentId={id} />
       </span>
     {/each}
   </div>

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import { isListed, isPlaced, type LaunchNote } from "../launches.svelte";
   import { useApp } from "./context";
+  import DeleteAgent from "./DeleteAgent.svelte";
   import { LOBBY, nameOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import type { Draft } from "./launch";
@@ -101,7 +101,9 @@
     <div class="actions">
       {#if toRepeat}
         <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
-        <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
+        {#if note.agentId !== null && lobby !== null}
+          <DeleteAgent {lobby} agentId={note.agentId} named told />
+        {/if}
       {/if}
       {#if note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
@@ -134,9 +136,5 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
   }
 </style>

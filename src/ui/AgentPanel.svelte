@@ -6,9 +6,11 @@
   import AgentSettings from "./AgentSettings.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
+  import DeleteAgent from "./DeleteAgent.svelte";
   import { contextUse, isPresent, isWorking, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
+  import RenameAgent from "./RenameAgent.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow } from "./screen";
   import Transcript from "./Transcript.svelte";
@@ -36,6 +38,17 @@
     stopping = false;
   }
 
+  // There is nothing left to look at. Its name goes with it.
+  const isDeleted = $derived(lobby.deleted.has(agentId));
+  let lastName = "";
+  $effect(() => {
+    if (!isDeleted) lastName = name;
+    else {
+      app.changes?.deleted(agentId, lastName || agentId);
+      onclose();
+    }
+  });
+
   // Opening the conversation is how a person looks at an error.
   $effect(() => {
     for (const item of waitingOf(lobby, app.workspace?.seenErrors ?? new Set())) {
@@ -54,7 +67,10 @@
       height={narrow.current ? 48 : 104}
     />
     <div>
-      <h2 {id}>{name}</h2>
+      <div class="name">
+        <h2 {id}>{name}</h2>
+        {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
+      </div>
       {#if agent !== undefined}
         <p>
           {t.states[agent.state] ?? agent.state}
@@ -95,7 +111,12 @@
         <Composer {agentId} {name} headed />
       {:else}
         <p>{i18n.reason("agent_unavailable")}</p>
-        {#if persona !== null}<div class="back"><RestoreAgent {lobby} {agentId} full /></div>{/if}
+        {#if persona !== null}
+          <div class="back">
+            <RestoreAgent {lobby} {agentId} full />
+            <DeleteAgent {lobby} {agentId} named />
+          </div>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -128,7 +149,7 @@
     background: var(--wall);
     color: var(--wall-ink);
   }
-  header div {
+  header > div {
     flex: 1;
     min-width: 0;
     padding-bottom: 10px;
@@ -138,6 +159,12 @@
   h2 {
     font-size: 19px;
     overflow-wrap: anywhere;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
   }
   header form {
     align-self: flex-start;
@@ -169,7 +196,7 @@
     header :global(.face) {
       align-self: flex-end;
     }
-    header div {
+    header > div {
       padding-bottom: 6px;
     }
     header form {
