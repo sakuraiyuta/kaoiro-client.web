@@ -180,7 +180,13 @@ const observed = (sandbox: string, network_access: boolean, approval = "never"):
   permission: { sandbox, approval, enforcement: "os" },
   network_access,
 });
-const control = (status: string, sandbox: string, more: Json = {}): Json => ({
+const control = (
+  status: string,
+  sandbox: string,
+  more: Json = {},
+): Json & {
+  permission_control: Json;
+} => ({
   permission_control: {
     revision: 2,
     requested: { sandbox, network_access: true },
@@ -293,6 +299,11 @@ describe("the section", () => {
     expect(text()).toContain(t.lastMode(l.modes.plan!));
     expect(text()).toContain(t.modeNotTold);
     expect(text()).not.toContain("In force");
+    const isEmpty = () => field(l.mode).selectedIndex === 0;
+    expect([isEmpty(), go().disabled]).toEqual([true, true]);
+    fake.push(row({ ...CLAUDE, permission_mode: "plan" }, { seq: 2 }));
+    await tick();
+    expect(isEmpty()).toBe(true);
     await choose(l.mode, "bypassPermissions");
     expect(text()).toContain(l.warnOpen);
     expect(text()).toContain(t.onlyIfAllowed);
@@ -303,10 +314,12 @@ describe("the section", () => {
     ]);
     expect(text()).toContain(t.askedMode(l.modes.bypassPermissions!));
     expect(text()).toContain(t.lastMode(l.modes.plan!));
+    expect(isEmpty()).toBe(true);
     fake.push(row({ ...CLAUDE, permission_mode: "bypassPermissions" }));
     await tick();
     expect(text()).toContain(t.lastMode(l.modes.bypassPermissions!));
     expect(text()).toContain(t.modeNotTold);
+    expect(isEmpty()).toBe(true);
     await toggle(true);
     expect(text()).toContain(t.accepted);
     await toggle(false);
@@ -356,8 +369,59 @@ describe("the section", () => {
       expect(text()).toContain(t.setting(wanted, said));
       expect(text()).toContain(`${t.inForce(force)} `);
       expect(text()).toContain(`${t.canBeBehind} ${t.canAsk}`);
-      expect(text()).not.toContain(l.sandboxes["danger-full-access"]! + " ·");
+      // Only an option may name it: what was gone back to is not shown.
+      const lines = screen
+        .getByRole("region", { name: l.permission, hidden: true })
+        .querySelectorAll("p");
+      const words = [...lines].map((line) => line.textContent).join(" ");
+      expect(words).not.toContain(l.sandboxes["danger-full-access"]);
+      expect(field(l.sandbox).selectedIndex).toBe(0);
     }
+  });
+
+  it("lets no report change what is chosen or sent", async () => {
+    const fake = open(CODEX);
+    const effective = observed("read-only", false);
+    const numbered = (revision: number, ...of: Parameters<typeof control>) => {
+      const ext = control(...of);
+      return row({
+        ...CODEX,
+        permission_control: { ...ext.permission_control, revision },
+      });
+    };
+    const reports = [
+      numbered(3, "pending", "danger-full-access", { effective }),
+      numbered(3, "applying", "danger-full-access"),
+      numbered(3, "applied", "danger-full-access", { effective }),
+      // The same one again, as after a new start of the agent, and a lower one.
+      numbered(3, "pending", "danger-full-access"),
+      numbered(1, "failed", "read-only", { reason: "policy_mismatch" }),
+    ];
+    for (const report of reports) {
+      fake.push(report);
+      await tick();
+      expect([field(l.sandbox).selectedIndex, go().disabled]).toEqual([0, true]);
+    }
+    expect(text()).toContain(`${l.sandboxes["read-only"]} – ${t.states.failed}`);
+    await choose(l.sandbox, "workspace-write");
+    await choose(l.networkField, "off");
+    for (const report of reports) {
+      fake.push(report);
+      await tick();
+      expect(field(l.sandbox).value).toBe("workspace-write");
+      expect(field(l.networkField).value).toBe("off");
+    }
+    await fireEvent.click(go());
+    // Somebody else asks for something before the reply, and the agent reports after it.
+    fake.push(numbered(5, "pending", "danger-full-access"));
+    await settle();
+    fake.push(numbered(4, "pending", "workspace-write"));
+    await tick();
+    expect(field(l.sandbox).selectedIndex).toBe(0);
+    expect(text()).toContain(t.accepted);
+    expect(sent(fake)).toEqual([
+      ["set_permission", { agent_id: "pc.a", sandbox: "workspace-write", network_access: false }],
+    ]);
   });
 
   it("names what cannot be changed here", async () => {
@@ -378,6 +442,7 @@ describe("the section", () => {
     await tick();
     expect(text()).toContain(t.nothing);
     expect(text()).not.toContain(t.canAsk);
+    expect(text()).not.toContain(t.networkNotKnown);
     expect(text()).toContain(t.fixed(l.sandbox));
     expect(section().queryByRole("button", { hidden: true })).toBeNull();
   });
@@ -418,12 +483,19 @@ describe("the section", () => {
   });
 
   it("warns in words at the widest level only", async () => {
-    open(CODEX);
+    const fake = open(CODEX);
     await choose(l.sandbox, "read-only");
     expect(text()).not.toContain(l.warnOpen);
     await choose(l.sandbox, "danger-full-access");
     expect(text()).toContain(l.warnOpen);
     expect(text()).not.toContain(t.onlyIfAllowed);
+    // Without its field there is nothing to warn about, but only the agent can take that away.
+    fake.push(row({}, { type: "instruction_rejected" }));
+    await tick();
+    expect(text()).toContain(l.warnOpen);
+    fake.push(row({ session_capabilities: {} }));
+    await tick();
+    expect(text()).not.toContain(l.warnOpen);
   });
 
   it("keeps what was chosen while the agent names no abilities, and sends nothing", async () => {

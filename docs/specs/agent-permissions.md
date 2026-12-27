@@ -93,7 +93,8 @@ The newest state of the agent, under the words "last reported". A state without 
 | Refused | The reason. The fields stay as they were typed |
 | No reply, or `persistence_failed` | It is not known whether the server has it; for the second, that it may still store it. The note is the one that a change of the model has |
 
-- After `ok`, and when the outcome is not known, the fields are empty again.
+- After `ok`, and when the outcome is not known, the fields are empty again, unless the person
+  changed one of them while the request waited: that is another choice, and all of them stay.
 - This line changes none of the others, and stays until the next request or until the settings
   are closed.
 - A request is sent once. While one waits for its reply, no other is possible for the permission

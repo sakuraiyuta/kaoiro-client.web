@@ -37,6 +37,8 @@
   const abilities = $derived(now ?? last);
   let wanted = $state({ ...NOTHING });
   const shown = $derived(abilities === null ? [] : shownFields(abilities, wanted));
+  /** What is chosen in a field that is there. One that went away says nothing any more. */
+  const chosen = (field: Field) => (shown.includes(field) ? wanted[field] : null);
   const names = $derived<Record<Field, string>>({
     mode: l.mode,
     sandbox: l.sandbox,
@@ -146,11 +148,11 @@
     </select>
   {/each}
   {#each fixed as field (field)}<p class="sub">{reported(field)}</p>{/each}
-  {#if wanted.sandbox === MIDDLE && !shown.includes("network")}<p>{t.networkNotKnown}</p>{/if}
-  {#if wanted.mode === "bypassPermissions" || wanted.sandbox === "danger-full-access"}
+  {#if chosen("sandbox") === MIDDLE && !shown.includes("network")}<p>{t.networkNotKnown}</p>{/if}
+  {#if chosen("mode") === "bypassPermissions" || chosen("sandbox") === "danger-full-access"}
     <p>
       <strong>{l.warnOpen}</strong>
-      {#if wanted.mode !== null}{t.onlyIfAllowed}{/if}
+      {#if chosen("mode") !== null}{t.onlyIfAllowed}{/if}
     </p>
   {/if}
   {#if abilities === null || now === null}
