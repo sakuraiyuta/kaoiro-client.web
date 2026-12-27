@@ -90,9 +90,12 @@ export function waitingKey(waiting: Waiting): string {
   }
 }
 
-/** Identifies a request: an answer and a draft belong to exactly one. */
-export function cardKey({ kind, agentId, requestId }: Card): string {
-  return JSON.stringify([kind, agentId, requestId]);
+/**
+ * Identifies a request with all that the card shows. A draft and an answer belong to
+ * that, so they never pass to another content, even under the same id.
+ */
+export function cardKey(card: Card): string {
+  return JSON.stringify(card);
 }
 
 /**
@@ -109,7 +112,8 @@ export function cardStatus(lobby: LobbyState | null, card: Card): "waiting" | "u
     return "over";
   }
   const now = requestOf(lobby!, agent, card.kind);
-  return JSON.stringify(now) === JSON.stringify(card) ? "waiting" : "unknown";
+  const same = now !== null && now !== "unreadable" && cardKey(now) === cardKey(card);
+  return same ? "waiting" : "unknown";
 }
 
 /** Nobody can allow what the card does not show. */

@@ -71,8 +71,7 @@
             {#if item.kind === "mark" && canClear}
               <button
                 class="btn"
-                disabled={app.link.phase !== "live" ||
-                  app.workspace?.clearing.has(waitingKey(item))}
+                disabled={!app.workspace?.canClear(item)}
                 onclick={() => app.workspace?.clearMark(item)}
               >
                 {t.clear}

@@ -81,8 +81,11 @@ export interface LobbyState {
   rooms: Rooms | null;
   matters: Matters;
   statusLines: ReadonlyMap<string, StatusLine> | null;
+  /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;
   markers: ReadonlyMap<string, AgentMarkers> | null;
+  /** The whole list has not arrived; an agent without a row may have marks. */
+  markersIncomplete: boolean;
   transcripts: ReadonlyMap<string, readonly Envelope[]>;
   historyReceived: boolean;
   historyIncomplete: boolean;

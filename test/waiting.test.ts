@@ -5,6 +5,7 @@ import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import type { Json, LobbyState } from "../src/protocol/types";
 import {
   answersOf,
+  cardKey,
   cardStatus,
   isStopped,
   waitingKey,
@@ -205,7 +206,7 @@ describe("sending an answer", () => {
     });
     expect(reply(workspace)).toEqual([{ kind: "passed_on" }]);
     const second = create(() => open);
-    second.workspace.remarks.set(JSON.stringify(["permission", "a", "p1"]), " because ");
+    second.workspace.remarks.set(cardKey(card), " because ");
     await second.workspace.decide(card, true);
     expect(second.request).toHaveBeenLastCalledWith("permission_decision", {
       agent_id: "a",
@@ -304,17 +305,31 @@ describe("clearing a mark", () => {
     expect(reconnect).not.toHaveBeenCalled();
   });
 
-  it("notes a refusal without connecting again, and lets the person try again", async () => {
+  it("notes a refusal without connecting again", async () => {
     const { request, reconnect, workspace } = create();
     const first = workspace.clearMark(mark);
     answer({ kind: "refused", reason: "unknown_action_marker" });
     await first;
     expect([...workspace.markNotes.values()]).toEqual([{ mark, refused: "unknown_action_marker" }]);
     expect(reconnect).not.toHaveBeenCalled();
-    void workspace.clearMark(mark);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(workspace.markNotes.size).toBe(0);
+    expect(request).toHaveBeenCalledOnce();
   });
+
+  it.each([{ kind: "refused", reason: "forbidden" }, { kind: "unconfirmed" }] as Outcome[])(
+    "asks again only after the person closed the note: %o",
+    async (outcome) => {
+      const { request, workspace } = create();
+      const first = workspace.clearMark(mark);
+      answer(outcome);
+      await first;
+      await workspace.clearMark(mark);
+      expect(request).toHaveBeenCalledOnce();
+      expect(workspace.markNotes.size).toBe(1);
+      workspace.markNotes.clear();
+      void workspace.clearMark(mark);
+      expect(request).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("notes an unknown outcome and connects again", async () => {
     const { reconnect, workspace } = create();
