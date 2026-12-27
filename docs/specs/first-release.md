@@ -71,7 +71,8 @@ to the bundled dashboard, where they are listed and closed.
 **Where the controls are.** An agent is moved in the settings of its conversation.
 An agent that loses its connection keeps its seat. Agents that the server knows only
 by name are listed below the seats of their desk or of the waiting room, so that they
-can be opened and moved. The waiting room cannot be renamed.
+can be opened and moved. A room is
+renamed and deleted at the end of its desk. The waiting room cannot be renamed.
 
 **Notes about changes.** The numbers of a move or deletion, and every change whose
 end is unknown, stay as a note above the page and in the conversation concerned

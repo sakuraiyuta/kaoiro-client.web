@@ -45,7 +45,6 @@
       </p>{/if}
   </div>
   <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
-  <RoomControls room={team.room} />
   <MatterSheet {lobby} {roomId} />
 
   {#if waiting.length > 0}<div class="waits"><WaitingList {lobby} items={waiting} /></div>{/if}
@@ -98,6 +97,8 @@
       {/if}
     </div>
   {/if}
+
+  <div class="room"><RoomControls room={team.room} /></div>
 {/if}
 
 <style>
@@ -170,6 +171,9 @@
   }
   li:first-child {
     border-top: 0;
+  }
+  .room {
+    margin-top: 22px;
   }
   .talk {
     margin-top: 22px;
