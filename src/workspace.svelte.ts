@@ -6,6 +6,7 @@ import {
   canAllow,
   cardKey,
   cardStatus,
+  requestKey,
   waitingKey,
   type AnswerDraft,
   type Card,
@@ -14,6 +15,12 @@ import {
 
 export type SendState =
   { kind: "sending" | "passed_on" | "unconfirmed" } | { kind: "refused"; reason: string };
+
+/** How an answer went, and the content (`cardKey`) that was answered. */
+export interface Reply {
+  content: string;
+  state: SendState;
+}
 
 type Mark = Waiting & { kind: "mark" };
 
@@ -39,8 +46,8 @@ export class Workspace {
   readonly answers = new SvelteMap<string, AnswerDraft>();
   /** Unsent words about a permission by card. */
   readonly remarks = new SvelteMap<string, string>();
-  /** How the answer to a card went. */
-  readonly replies = new SvelteMap<string, SendState>();
+  /** The last answer to each request, by `requestKey`. */
+  readonly replies = new SvelteMap<string, Reply>();
   /** Errors the person has looked at. */
   readonly seenErrors = new SvelteSet<string>();
   /** Marks whose removal is on its way or was accepted. No mark gets an old id again. */
@@ -117,21 +124,23 @@ export class Workspace {
 
   /**
    * Sends one answer to exactly the request of the card. It is not sent if the agent
-   * no longer waits for it, or if an answer is on its way or was passed on.
+   * no longer waits for it, or if an answer is on its way or was passed on, also one to
+   * another content of the same request.
    */
   async #reply(card: Card, event: string, payload: Json): Promise<void> {
-    const key = cardKey(card);
-    const kind = this.replies.get(key)?.kind;
+    const key = requestKey(card);
+    const content = cardKey(card);
+    const kind = this.replies.get(key)?.state.kind;
     if (kind === "sending" || kind === "passed_on") return;
     if (!this.#live || cardStatus(this.#link().lobby, card) !== "waiting") return;
-    this.replies.set(key, { kind: "sending" });
+    this.replies.set(key, { content, state: { kind: "sending" } });
     const { agentId, requestId } = card;
     const outcome = await this.#request(event, {
       agent_id: agentId,
       request_id: requestId,
       ...payload,
     });
-    if (!this.#ended) this.replies.set(key, stateOf(outcome));
+    if (!this.#ended) this.replies.set(key, { content, state: stateOf(outcome) });
   }
 
   /** Not while a removal is on its way, and not before the person closed the note on one. */

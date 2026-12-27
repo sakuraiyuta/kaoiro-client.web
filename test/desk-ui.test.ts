@@ -12,6 +12,7 @@ import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import Root from "../src/ui/Root.svelte";
 import { parsePlace, placeLink, type Place } from "../src/ui/router.svelte";
 import { Workspace } from "../src/workspace.svelte";
+import { waitingOf } from "../src/ui/waiting";
 import { FakeApp } from "./fake-app.svelte";
 import { watched } from "./watch.svelte";
 import { at, log, message, permission, question, result, wire } from "./envelope";
@@ -608,6 +609,31 @@ describe("what waits for the person", () => {
       request_id: "q1",
       answers: { "Which one?": "Second" },
     });
+  });
+
+  it.each([
+    ["on its way", null],
+    ["passed on", { kind: "done", reply: {} } as Outcome],
+  ])("sends no second answer to changed content while the first is %s", async (_, outcome) => {
+    request.mockImplementation(() => new Promise((resolve) => outcome && resolve(outcome)));
+    const { app } = open("#/", { events });
+    await answerFirst();
+    const options = [{ label: "Different" }, { label: "Second" }];
+    const changed = { questions: [{ question: "Which one?", header: "Choice", options }] };
+    push(app, ["envelope", question("a", "q1", changed)]);
+    await tick();
+    await fireEvent(screen.getByRole("dialog"), new Event("close"));
+    await fireEvent.click(await screen.findByRole("button", { name: en.waiting.answer }));
+    expect(screen.getByText(en.cards.earlier)).toBeTruthy();
+    expect(screen.queryByText(en.cards.passedOn)).toBeNull();
+    const [second] = waitingOf(app.link.lobby!, new Set());
+    if (second?.kind !== "card") throw new Error("no card");
+    await app.workspace!.answer(second.card, { "Which one?": "Second" });
+    expect(request).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText<HTMLInputElement>(/Second/).disabled).toBe(true);
+    push(app, goesOn);
+    expect(await screen.findByText(en.cards.over)).toBeTruthy();
+    expect(screen.queryByText(en.cards.notAnswered)).toBeNull();
   });
 
   it("offers a mark for clearing only once", async () => {

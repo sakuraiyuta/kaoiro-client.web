@@ -172,6 +172,8 @@ export const en = {
     offline: "Not connected. What you wrote stays here and is not sent.",
     over: "The agent is no longer waiting for this.",
     notAnswered: "You did not answer it here.",
+    earlier:
+      "You answered this request before its content changed. That answer may already have settled it.",
     unknown: "It is not known whether the agent still waits for this. Nothing can be sent now.",
     passedOnOnly:
       "Your answer was passed on to the agent's computer. It is not known whether it counted.",

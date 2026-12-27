@@ -40,7 +40,9 @@ question only if its wrapper offers the dialog. An envelope that does not name
 server derives counts as the offer. Otherwise the rows of the marks and the
 `permission_request` and `question_request` envelopes are hints and make no card. A
 draft and an answer belong to one agent and one request with the content that was shown;
-the client checks again when it sends. After `ok` the card says "passed on" and stays until the state of the agent
+the client checks again when it sends. The request itself takes one answer: while one is on
+its way or was passed on, no other is sent, also not to changed content under the same id,
+and the card says so. After `ok` the card says "passed on" and stays until the state of the agent
 no longer has the request. A request that replaces another one starts without a draft,
 and the old draft is shown for copying. When a request disappears, the note says "no
 longer waiting", with what is known of the own answer: none, refused, passed on, or
