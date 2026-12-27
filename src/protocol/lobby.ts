@@ -89,31 +89,24 @@ const REDUCERS: Record<string, Reducer> = {
 
   history(state, payload) {
     if (!isRecord(payload.agents)) return null;
-    const clearWatermarks = new Map(state.clearWatermarks);
+    const clearWatermarks = new Map<string, string>();
     if (isRecord(payload.clear_watermarks)) {
       for (const [pane, ts] of Object.entries(payload.clear_watermarks)) {
-        if (typeof ts === "string") raise(clearWatermarks, pane, ts);
+        if (typeof ts === "string") clearWatermarks.set(pane, ts);
       }
     }
-    const known = { ...state, clearWatermarks };
-    const transcripts = new Map<string, readonly Envelope[]>();
-    // Until now there were only live rows. The watermarks apply to them, not to the history.
-    for (const [pane, rows] of state.transcripts) {
-      transcripts.set(
-        pane,
-        rows.filter((row) => !hidden(known, pane, row)),
-      );
-    }
     let dropped = 0;
+    const transcripts = new Map<string, readonly Envelope[]>();
     for (const [pane, rows] of Object.entries(payload.agents)) {
       const parsed = list(rows).map(parseEnvelope);
       const entries = parsed.filter((row) => row !== null);
       dropped += parsed.length - entries.length;
-      transcripts.set(pane, merge(entries, transcripts.get(pane) ?? []));
+      transcripts.set(pane, entries.reduce(insert, []));
     }
     return {
-      ...known,
+      ...state,
       transcripts,
+      clearWatermarks,
       historyReceived: true,
       historyIncomplete: payload.history_incomplete === true,
       dropped: state.dropped + dropped,
@@ -282,6 +275,9 @@ function withPane(
   pane: string,
   change: (rows: readonly Envelope[]) => readonly Envelope[],
 ): LobbyState {
+  // The server sends the history before any other event about transcripts, and it
+  // contains everything until then.
+  if (!state.historyReceived) return state;
   const rows = state.transcripts.get(pane) ?? [];
   const changed = change(rows);
   if (changed === rows) return state;
@@ -323,15 +319,6 @@ export function entryKey(entry: Envelope): string {
 function compare(a: Envelope, b: Envelope): number {
   if (a.ts !== b.ts) return a.ts < b.ts ? -1 : 1;
   return a.seq - b.seq;
-}
-
-function merge(first: readonly Envelope[], second: readonly Envelope[]): readonly Envelope[] {
-  const byKey = new Map<string, Envelope>();
-  for (const entry of [...first, ...second]) {
-    const key = entryKey(entry);
-    if (!byKey.has(key)) byKey.set(key, entry);
-  }
-  return [...byKey.values()].sort(compare).slice(-MAX_TRANSCRIPT);
 }
 
 function insert(rows: readonly Envelope[], entry: Envelope): readonly Envelope[] {

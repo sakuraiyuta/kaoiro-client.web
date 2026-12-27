@@ -14,7 +14,7 @@ export const en = {
     cancel: "Cancel",
     ended: "Your login has ended. Please log in again.",
     onlyHere:
-      "Only this tab was logged out, because the browser refused to save it. Close the other tabs of this client and clear its site data.",
+      "This tab is logged out. The browser refused to save that, so the logout of the other tabs is not certain. Close them and clear the site data of this client.",
     failures: {
       unavailable: "This server does not offer the login for this client right now.",
       denied: "The login was denied.",

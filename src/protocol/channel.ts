@@ -1,4 +1,5 @@
 import type { OpenTransport, PushReply } from "./connection";
+import { isRecord } from "./parse";
 import type { Json } from "./types";
 
 const TOPIC = "agents:lobby";
@@ -30,6 +31,7 @@ export function channelTransport(url: string, version: string): OpenTransport {
       over = true;
       clearInterval(timer);
       socket.close();
+      for (const settle of [...replies.values()]) settle({ kind: "timeout" });
       return true;
     };
     const end = () => {
@@ -54,16 +56,19 @@ export function channelTransport(url: string, version: string): OpenTransport {
       const frame = parseFrame(data);
       if (frame === null) return;
       const [joinRef, ref, topic, event, payload] = frame;
-      if (event === "phx_reply" && ref !== null) {
+      if (event === "phx_reply") {
         const { status, response } = payload as { status?: unknown; response?: unknown };
-        const ok = status === "ok";
-        if (ref === heartbeat) {
-          heartbeat = null;
-        } else if (ref === JOIN_REF) {
-          if (ok) handlers.joined(response);
-          else end();
+        if ((status !== "ok" && status !== "error") || !isRecord(response)) return;
+        if (topic === "phoenix") {
+          if (joinRef === null && ref === heartbeat && status === "ok") heartbeat = null;
+        } else if (topic !== TOPIC || joinRef !== JOIN_REF || ref === null) {
+          return;
+        } else if (ref !== JOIN_REF) {
+          replies.get(ref)?.({ kind: status, reply: response });
+        } else if (status === "ok") {
+          handlers.joined(response);
         } else {
-          replies.get(ref)?.({ kind: ok ? "ok" : "error", reply: response });
+          end();
         }
       } else if (topic === TOPIC && (joinRef === null || joinRef === JOIN_REF)) {
         if (event === "phx_error" || event === "phx_close") end();
