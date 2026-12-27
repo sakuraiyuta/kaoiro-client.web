@@ -16,3 +16,4 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [copying-a-team](copying-a-team.md) | draft | A new desk with agents like those of another one |
 | [changing-agents](changing-agents.md) | draft | Name and deletion of one agent |
 | [agent-permissions](agent-permissions.md) | draft | Changing what a connected agent may do |
+| [notifications](notifications.md) | draft | Telling a person who looks elsewhere that something new waits |
