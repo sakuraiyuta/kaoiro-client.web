@@ -323,6 +323,11 @@ describe("the section", () => {
     const never = l.approvals.never!;
     expect(text()).toContain(t.inForce(`${reads} · ${never}`));
     expect(text()).not.toContain("Setting last reported");
+    // What an older report says beside a control is not in force.
+    const old = { permission: { sandbox: "read-only", approval: "never" } };
+    fake.push(row({ ...CODEX, ...old, ...control("pending", "danger-full-access") }));
+    await tick();
+    expect(text()).toContain(`${t.inForce(t.notKnown)} `);
     const effective = observed("read-only", false);
     const inForce = `${reads} · ${l.networkOff} · ${never}`;
     const wanted = `${l.sandboxes["workspace-write"]} · ${l.networkOn}`;
@@ -377,6 +382,21 @@ describe("the section", () => {
     expect(section().queryByRole("button", { hidden: true })).toBeNull();
   });
 
+  it("names a network that can be changed only with the sandbox, which cannot", () => {
+    const axes = { network_access: { max: true }, approval: { max: "never" } };
+    open({ session_capabilities: { ...AXES, permission_switch_axes: axes } });
+    expect(text()).toContain(t.fixed(l.networkField));
+    expect(text()).not.toContain(t.fixed(l.approval));
+    expect([has(l.networkField), has(l.approval)]).toEqual([false, true]);
+  });
+
+  it("is there also if nothing else can be set", () => {
+    const fake = new FakeApp("#/agent/pc.a", [], {});
+    fake.push(["snapshot", { agents: { "pc.a": wire("pc.a", { ext: CODEX }) } }]);
+    render(Root, { app: Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() }).app });
+    expect(has(l.sandbox)).toBe(true);
+  });
+
   it("says why Grok does not take the middle level without the network", async () => {
     open({ ...CODEX, engine: "grok" });
     await choose(l.sandbox, "workspace-write");
@@ -385,6 +405,7 @@ describe("the section", () => {
     expect(off.textContent).toContain(t.needsNetwork);
     await choose(l.networkField, "on");
     expect(go().disabled).toBe(false);
+    expect(text()).not.toContain(t.networkNotKnown);
   });
 
   it("names the mode of an agent whose mode cannot be changed here", () => {
@@ -458,6 +479,11 @@ describe("the section", () => {
     await choose(l.sandbox, "danger-full-access");
     expect(go().disabled).toBe(true);
     expect(text()).toContain(t.sending);
+    // It holds up nothing else, for this agent or another one.
+    expect(fake.changes.rename("pc.a", "Eve")).not.toBeNull();
+    const note = { kind: "setting", agentId: "pc.b", setting: "permission" } as const;
+    expect(fake.changes.once("permission", "x", { agent_id: "pc.b" }, note)).not.toBeNull();
+    fake.request.mock.calls.splice(1);
     give(DONE);
     await settle();
     expect(text()).not.toContain(t.sending);

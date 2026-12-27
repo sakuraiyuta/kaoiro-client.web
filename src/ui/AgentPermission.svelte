@@ -1,6 +1,5 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
-  import { connected } from "../launches.svelte";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { permissionOf } from "./launch";
@@ -61,10 +60,9 @@
   });
 
   const waits = $derived(app.changes?.isWaiting("permission", agentId) === true);
+  /** Null also for an agent that no list has, which names no abilities. */
   const request = $derived(now === null ? null : requestFor(now, wanted));
-  const ready = $derived(
-    app.link.phase === "live" && connected(lobby, agentId) === true && request !== null && !waits,
-  );
+  const ready = $derived(app.link.phase === "live" && request !== null && !waits);
   /** What came of the own request, with the mode that was asked for. */
   let sent = $state.raw<{ refused: string | null; mode: string | null } | null>(null);
   $effect(() => {
