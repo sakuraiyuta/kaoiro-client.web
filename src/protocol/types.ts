@@ -1,0 +1,94 @@
+/** The parts of the kaoiro protocol this client reads. See docs/specs/connection.md. */
+
+export type Json = Record<string, unknown>;
+
+export interface Persona {
+  id: string;
+  name: string;
+  spriteSet: string;
+}
+
+export interface Envelope {
+  agentId: string;
+  sessionId: string | null;
+  persona: Persona;
+  displayName: string;
+  ts: string;
+  seq: number;
+  type: string;
+  state: string;
+  payload: Json;
+  ext: Json;
+}
+
+export interface Room {
+  id: string;
+  /** Null for a lobby that was never named. */
+  name: string | null;
+}
+
+export interface Rooms {
+  rooms: readonly Room[];
+  memberships: ReadonlyMap<string, string>;
+  incomplete: boolean;
+}
+
+export interface Matter {
+  id: string;
+  roomId: string;
+  roomName: string | null;
+  title: string;
+  goal: string | null;
+  openedAt: string;
+  closedAt: string | null;
+}
+
+/** "Unknown" is never shown as "none". */
+export type Matters =
+  { kind: "unknown" } | { kind: "unavailable" } | { kind: "known"; open: readonly Matter[] };
+
+export interface StatusLine {
+  seq: number;
+  updatedAt: string;
+  /** Null when the agent cleared its line. */
+  head: string | null;
+  truncated: boolean;
+}
+
+export interface Marker {
+  id: string;
+  reason: string;
+  updatedAt: string;
+}
+
+export type OperatorRequest = "permission" | "question" | "permission_recovery";
+
+export interface AgentMarkers {
+  markers: readonly Marker[];
+  requests: readonly OperatorRequest[];
+}
+
+export interface DirectoryEntry {
+  persona: Persona;
+  displayName: string;
+}
+
+export interface LobbyState {
+  agents: ReadonlyMap<string, Envelope>;
+  agentsIncomplete: boolean;
+  /** Every agent the server has known, or null before it arrived. */
+  directory: ReadonlyMap<string, DirectoryEntry> | null;
+  rooms: Rooms | null;
+  matters: Matters;
+  statusLines: ReadonlyMap<string, StatusLine> | null;
+  statusLinesIncomplete: boolean;
+  markers: ReadonlyMap<string, AgentMarkers> | null;
+  transcripts: ReadonlyMap<string, readonly Envelope[]>;
+  historyReceived: boolean;
+  historyIncomplete: boolean;
+  clearWatermarks: ReadonlyMap<string, string>;
+  /** Agents whose session is being reset. */
+  resets: ReadonlySet<string>;
+  /** Events and rows that were dropped because they were malformed. */
+  dropped: number;
+}

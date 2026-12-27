@@ -1,0 +1,374 @@
+import {
+  isRecord,
+  list,
+  parseDirectoryEntry,
+  parseEnvelope,
+  parseMarkers,
+  parseMatter,
+  parseRoom,
+  parseStatusLine,
+} from "./parse";
+import type { Envelope, Json, LobbyState, StatusLine } from "./types";
+
+/** The newest entries kept for each agent. The server keeps 200. */
+export const MAX_TRANSCRIPT = 1_000;
+
+/** Types that hold the latest state of an agent. */
+const STATE_TYPES = new Set([
+  "state_change",
+  "permission_request",
+  "question_request",
+  "attach_rejected",
+  "instruction_rejected",
+]);
+
+/** Types shown in the transcript of an agent. */
+const TRANSCRIPT_TYPES = new Set([
+  "log",
+  "result",
+  "inter_agent_message",
+  "session_boundary",
+  "instruction_rejected",
+]);
+
+export function emptyLobby(): LobbyState {
+  return {
+    agents: new Map(),
+    agentsIncomplete: false,
+    directory: null,
+    rooms: null,
+    matters: { kind: "unknown" },
+    statusLines: null,
+    statusLinesIncomplete: false,
+    markers: null,
+    transcripts: new Map(),
+    historyReceived: false,
+    historyIncomplete: false,
+    clearWatermarks: new Map(),
+    resets: new Set(),
+    dropped: 0,
+  };
+}
+
+type Reducer = (state: LobbyState, payload: Json) => LobbyState | null;
+
+/** Applies one server event. Unknown events change nothing, malformed ones are counted. */
+export function applyEvent(state: LobbyState, event: string, payload: unknown): LobbyState {
+  const reducer = Object.hasOwn(REDUCERS, event) ? REDUCERS[event] : undefined;
+  if (reducer === undefined) return state;
+  const next = isRecord(payload) ? reducer(state, payload) : null;
+  return next ?? { ...state, dropped: state.dropped + 1 };
+}
+
+const REDUCERS: Record<string, Reducer> = {
+  snapshot(state, payload) {
+    if (!isRecord(payload.agents)) return null;
+    const { rows, dropped } = parseMap(payload.agents, parseEnvelope);
+    return {
+      ...state,
+      agents: rows,
+      agentsIncomplete: payload.snapshot_incomplete === true,
+      dropped: state.dropped + dropped,
+    };
+  },
+
+  envelope(state, payload) {
+    const envelope = parseEnvelope(payload);
+    if (envelope === null) return null;
+    let next = state;
+    if (STATE_TYPES.has(envelope.type)) {
+      next = { ...next, agents: new Map(next.agents).set(envelope.agentId, envelope) };
+    }
+    if (TRANSCRIPT_TYPES.has(envelope.type)) {
+      for (const pane of panesOf(envelope)) {
+        if (!hidden(next, pane, envelope)) next = addToPane(next, pane, envelope);
+      }
+    }
+    return next;
+  },
+
+  history(state, payload) {
+    if (!isRecord(payload.agents)) return null;
+    let dropped = 0;
+    const transcripts = new Map<string, readonly Envelope[]>();
+    for (const [pane, rows] of Object.entries(payload.agents)) {
+      const parsed = list(rows).map(parseEnvelope);
+      const entries = parsed.filter((row) => row !== null);
+      dropped += parsed.length - entries.length;
+      transcripts.set(pane, merge(entries, state.transcripts.get(pane) ?? []));
+    }
+    for (const [pane, rows] of state.transcripts) {
+      if (!transcripts.has(pane)) transcripts.set(pane, rows);
+    }
+    const clearWatermarks = new Map(state.clearWatermarks);
+    if (isRecord(payload.clear_watermarks)) {
+      for (const [pane, ts] of Object.entries(payload.clear_watermarks)) {
+        if (typeof ts === "string") raise(clearWatermarks, pane, ts);
+      }
+    }
+    return {
+      ...state,
+      transcripts,
+      clearWatermarks,
+      historyReceived: true,
+      historyIncomplete: payload.history_incomplete === true,
+      dropped: state.dropped + dropped,
+    };
+  },
+
+  history_replay_envelope(state, payload) {
+    const envelope = parseEnvelope(payload.envelope);
+    if (envelope === null || typeof payload.pane_agent_id !== "string") return null;
+    return addToPane(state, payload.pane_agent_id, envelope);
+  },
+
+  /** The wrapper sends the whole transcript again after this. */
+  history_reset(state, payload) {
+    if (typeof payload.agent_id !== "string") return null;
+    return withPane(state, payload.agent_id, () => []);
+  },
+
+  history_cleared(state, payload) {
+    const { agent_id: agentId, session_id: sessionId, clear_watermark: watermark } = payload;
+    if (typeof agentId !== "string" || typeof sessionId !== "string") return null;
+    const next = withWatermark(state, agentId, watermark);
+    return withPane(next, agentId, (rows) =>
+      rows.filter((row) => row.sessionId === sessionId && !hidden(next, agentId, row)),
+    );
+  },
+
+  session_reset_started(state, payload) {
+    return withReset(state, payload.agent_id, true);
+  },
+
+  session_reset_failed(state, payload) {
+    return withReset(state, payload.agent_id, false);
+  },
+
+  session_reset_completed(state, payload) {
+    const agentId = payload.agent_id;
+    const next = withReset(state, agentId, false);
+    if (next === null || typeof agentId !== "string" || payload.mode !== "clear") return next;
+    // The divider of this reset arrived earlier and is all that remains.
+    return withPane(withWatermark(next, agentId, payload.clear_watermark), agentId, (rows) =>
+      rows.filter((row) => row.type === "session_boundary").slice(-1),
+    );
+  },
+
+  agent_deleted(state, payload) {
+    const agentId = payload.agent_id;
+    if (typeof agentId !== "string") return null;
+    const resets = new Set(state.resets);
+    resets.delete(agentId);
+    return {
+      ...state,
+      agents: without(state.agents, agentId),
+      directory: state.directory && without(state.directory, agentId),
+      statusLines: state.statusLines && without(state.statusLines, agentId),
+      markers: state.markers && without(state.markers, agentId),
+      transcripts: without(state.transcripts, agentId),
+      clearWatermarks: without(state.clearWatermarks, agentId),
+      resets,
+    };
+  },
+
+  directory(state, payload) {
+    if (!isRecord(payload.entries)) return null;
+    const { rows, dropped } = parseMap(payload.entries, parseDirectoryEntry);
+    return { ...state, directory: rows, dropped: state.dropped + dropped };
+  },
+
+  rooms_snapshot(state, payload) {
+    if (!Array.isArray(payload.rooms) || !isRecord(payload.memberships)) return null;
+    const rooms = payload.rooms.flatMap((row) => parseRoom(row) ?? []);
+    const memberships = new Map<string, string>();
+    for (const [agentId, roomId] of Object.entries(payload.memberships)) {
+      if (typeof roomId === "string") memberships.set(agentId, roomId);
+    }
+    return {
+      ...state,
+      rooms: { rooms, memberships, incomplete: payload.snapshot_incomplete === true },
+      dropped: state.dropped + payload.rooms.length - rooms.length,
+    };
+  },
+
+  matters_snapshot(state, payload) {
+    if (payload.unavailable === true) return { ...state, matters: { kind: "unavailable" } };
+    if (!Array.isArray(payload.matters)) return null;
+    const open = payload.matters.flatMap((row) => parseMatter(row) ?? []);
+    return {
+      ...state,
+      matters: { kind: "known", open },
+      dropped: state.dropped + payload.matters.length - open.length,
+    };
+  },
+
+  status_line_snapshot(state, payload) {
+    if (!isRecord(payload.agents)) return null;
+    const { rows, dropped } = parseMap(payload.agents, parseStatusLine);
+    // A live line can arrive between the join and this snapshot.
+    for (const [agentId, line] of state.statusLines ?? []) putNewer(rows, agentId, line);
+    return {
+      ...state,
+      statusLines: rows,
+      statusLinesIncomplete: payload.snapshot_incomplete === true,
+      dropped: state.dropped + dropped,
+    };
+  },
+
+  status_line(state, payload) {
+    const line = parseStatusLine(payload);
+    if (line === null || typeof payload.agent_id !== "string") return null;
+    const statusLines = new Map(state.statusLines);
+    putNewer(statusLines, payload.agent_id, line);
+    return { ...state, statusLines };
+  },
+
+  action_marker_snapshot(state, payload) {
+    if (!isRecord(payload.agents)) return null;
+    const requests = isRecord(payload.requests) ? payload.requests : {};
+    const ids = new Set([...Object.keys(payload.agents), ...Object.keys(requests)]);
+    const agents = payload.agents;
+    return {
+      ...state,
+      markers: new Map(
+        [...ids].map((id) => [id, parseMarkers(own(agents, id), own(requests, id))]),
+      ),
+    };
+  },
+
+  action_marker_changed(state, payload) {
+    if (typeof payload.agent_id !== "string") return null;
+    const row = parseMarkers(payload.markers, payload.requests);
+    return { ...state, markers: new Map(state.markers).set(payload.agent_id, row) };
+  },
+};
+
+export const SERVER_EVENTS: readonly string[] = Object.keys(REDUCERS);
+
+/** A message between agents belongs to both of them. */
+function panesOf(envelope: Envelope): string[] {
+  if (envelope.type !== "inter_agent_message") return [envelope.agentId];
+  const to = envelope.payload.to;
+  const panes = new Set([envelope.agentId]);
+  if (typeof to === "string" && to !== "") panes.add(to);
+  // Notices of the server have no pane of their own.
+  panes.delete("server");
+  return [...panes];
+}
+
+/**
+ * Whether a live message was cleared for this agent. Rows of the history or a replay
+ * were selected by the server, in an order that their times do not show.
+ */
+function hidden(state: LobbyState, pane: string, entry: Envelope): boolean {
+  if (entry.type !== "inter_agent_message") return false;
+  const watermark = state.clearWatermarks.get(pane);
+  return watermark !== undefined && entry.ts <= watermark;
+}
+
+function addToPane(state: LobbyState, pane: string, entry: Envelope): LobbyState {
+  return withPane(state, pane, (rows) => insert(rows, entry));
+}
+
+function withPane(
+  state: LobbyState,
+  pane: string,
+  change: (rows: readonly Envelope[]) => readonly Envelope[],
+): LobbyState {
+  const rows = state.transcripts.get(pane) ?? [];
+  const changed = change(rows);
+  if (changed === rows) return state;
+  return { ...state, transcripts: new Map(state.transcripts).set(pane, changed) };
+}
+
+function withWatermark(state: LobbyState, agentId: string, ts: unknown): LobbyState {
+  if (typeof ts !== "string") return state;
+  const clearWatermarks = new Map(state.clearWatermarks);
+  raise(clearWatermarks, agentId, ts);
+  return { ...state, clearWatermarks };
+}
+
+function withReset(state: LobbyState, agentId: unknown, running: boolean): LobbyState | null {
+  if (typeof agentId !== "string") return null;
+  const resets = new Set(state.resets);
+  if (running) resets.add(agentId);
+  else resets.delete(agentId);
+  return { ...state, resets };
+}
+
+/**
+ * Two rows are the same entry when all of this is equal. The server can write
+ * several notices with one timestamp; receiver and conversation tell them apart.
+ */
+export function entryKey(entry: Envelope): string {
+  const notice = entry.agentId === "server" && entry.type === "inter_agent_message";
+  return JSON.stringify([
+    entry.agentId,
+    entry.sessionId,
+    entry.ts,
+    entry.seq,
+    entry.type,
+    notice ? entry.payload.to : null,
+    notice ? entry.payload.conversation_id : null,
+  ]);
+}
+
+function compare(a: Envelope, b: Envelope): number {
+  if (a.ts !== b.ts) return a.ts < b.ts ? -1 : 1;
+  return a.seq - b.seq;
+}
+
+function merge(first: readonly Envelope[], second: readonly Envelope[]): readonly Envelope[] {
+  const byKey = new Map<string, Envelope>();
+  for (const entry of [...first, ...second]) {
+    const key = entryKey(entry);
+    if (!byKey.has(key)) byKey.set(key, entry);
+  }
+  return [...byKey.values()].sort(compare).slice(-MAX_TRANSCRIPT);
+}
+
+function insert(rows: readonly Envelope[], entry: Envelope): readonly Envelope[] {
+  let at = rows.length;
+  while (at > 0 && compare(rows[at - 1]!, entry) > 0) at -= 1;
+  const key = entryKey(entry);
+  for (let i = at - 1; i >= 0 && compare(rows[i]!, entry) === 0; i -= 1) {
+    if (entryKey(rows[i]!) === key) return rows;
+  }
+  return [...rows.slice(0, at), entry, ...rows.slice(at)].slice(-MAX_TRANSCRIPT);
+}
+
+function parseMap<T>(value: Json, parse: (row: unknown) => T | null) {
+  const rows = new Map<string, T>();
+  let dropped = 0;
+  for (const [key, raw] of Object.entries(value)) {
+    const row = parse(raw);
+    if (row === null) dropped += 1;
+    else rows.set(key, row);
+  }
+  return { rows, dropped };
+}
+
+function own(value: Json, key: string): unknown {
+  return Object.hasOwn(value, key) ? value[key] : undefined;
+}
+
+function putNewer(lines: Map<string, StatusLine>, agentId: string, line: StatusLine): void {
+  const held = lines.get(agentId);
+  const newer =
+    held === undefined ||
+    line.updatedAt > held.updatedAt ||
+    (line.updatedAt === held.updatedAt && line.seq > held.seq);
+  if (newer) lines.set(agentId, line);
+}
+
+function raise(watermarks: Map<string, string>, agentId: string, ts: string): void {
+  const held = watermarks.get(agentId);
+  if (held === undefined || held < ts) watermarks.set(agentId, ts);
+}
+
+function without<T>(map: ReadonlyMap<string, T>, key: string): ReadonlyMap<string, T> {
+  const next = new Map(map);
+  next.delete(key);
+  return next;
+}

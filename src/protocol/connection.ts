@@ -1,0 +1,235 @@
+import { applyEvent, emptyLobby, SERVER_EVENTS } from "./lobby";
+import { isRecord } from "./parse";
+import type { Json, LobbyState } from "./types";
+
+/** Delays before the next attempt, in milliseconds. The last one repeats. */
+const DELAYS = [1_000, 2_000, 5_000, 10_000, 30_000];
+/** A connection that lived this long starts again with the first delay. */
+const STABLE_MS = 30_000;
+const ATTEMPT_TIMEOUT_MS = 20_000;
+export const REQUEST_TIMEOUT_MS = 10_000;
+
+export type TicketResult =
+  { kind: "ticket"; ticket: string } | { kind: "unauthorized" } | { kind: "failed" };
+
+/** One transport with one joined channel. It is used once and never reconnects. */
+export interface Transport {
+  push(event: string, payload: Json, timeoutMs: number): Promise<PushReply>;
+  close(): void;
+}
+
+export type PushReply =
+  { kind: "ok"; reply: unknown } | { kind: "error"; reply: unknown } | { kind: "timeout" };
+
+export interface TransportHandlers {
+  joined(reply: unknown): void;
+  event(name: string, payload: unknown): void;
+  /** The join was refused or the transport ended. Called at most once. */
+  ended(): void;
+}
+
+export type OpenTransport = (
+  ticket: string,
+  events: readonly string[],
+  handlers: TransportHandlers,
+) => Transport;
+
+/** Errors with which the server says that a change may have happened. */
+const UNCERTAIN_REASONS = new Set(["matter_change_unconfirmed", "room_change_unconfirmed"]);
+
+/** See "Requests" in docs/specs/connection.md. */
+export type Outcome =
+  { kind: "done"; reply: Json } | { kind: "refused"; reason: string } | { kind: "unconfirmed" };
+
+export type Phase = "connecting" | "live" | "waiting" | "stopped";
+
+export interface ConnectionView {
+  phase: Phase;
+  /** The last live state. It stays while a new connection is made. */
+  lobby: LobbyState | null;
+  /** When `lobby` stopped being current; null while live. */
+  staleSince: number | null;
+  capabilities: Readonly<Json>;
+}
+
+interface Attempt {
+  abort: AbortController;
+  transport: Transport | null;
+  lobby: LobbyState;
+  capabilities: Json;
+  joined: boolean;
+  hasSnapshot: boolean;
+  timer: ReturnType<typeof setTimeout>;
+  liveSince: number | null;
+  /** Settles the requests that are open when the attempt ends. */
+  pending: Set<() => void>;
+}
+
+export interface ConnectionOptions {
+  open: OpenTransport;
+  fetchTicket: (signal: AbortSignal) => Promise<TicketResult>;
+  onChange: (view: ConnectionView) => void;
+  onUnauthorized: () => void;
+  random?: () => number;
+}
+
+/** Owns the life of the connection. Every attempt has a new ticket, transport and state. */
+export class Connection {
+  #options: ConnectionOptions;
+  #attempt: Attempt | null = null;
+  #retry: ReturnType<typeof setTimeout> | undefined;
+  #failures = 0;
+  #view: ConnectionView = {
+    phase: "stopped",
+    lobby: null,
+    staleSince: null,
+    capabilities: {},
+  };
+
+  constructor(options: ConnectionOptions) {
+    this.#options = options;
+  }
+
+  get view(): ConnectionView {
+    return this.#view;
+  }
+
+  start(): void {
+    if (this.#view.phase === "stopped") this.#connect();
+  }
+
+  /** Ends the connection for good and forgets the state. */
+  stop(): void {
+    this.#drop();
+    this.#failures = 0;
+    this.#publish({ phase: "stopped", lobby: null, staleSince: null, capabilities: {} });
+  }
+
+  /** Tries now instead of waiting for the delay, for example when the network is back. */
+  retryNow(): void {
+    if (this.#view.phase === "waiting") this.#connect();
+  }
+
+  /** Replaces a connection that may be dead without knowing it. */
+  replace(): void {
+    if (this.#view.phase !== "stopped") this.#connect();
+  }
+
+  async request(event: string, payload: Json): Promise<Outcome> {
+    const attempt = this.#attempt;
+    if (this.#view.phase !== "live" || attempt?.transport == null) {
+      return { kind: "refused", reason: "not_connected" };
+    }
+    const reply = attempt.transport.push(event, { ...payload, version: "0" }, REQUEST_TIMEOUT_MS);
+    let settle = () => {};
+    const ended = new Promise<PushReply>((resolve) => {
+      settle = () => resolve({ kind: "timeout" });
+    });
+    attempt.pending.add(settle);
+    const result = await Promise.race([reply, ended]);
+    attempt.pending.delete(settle);
+    if (result.kind === "timeout") return { kind: "unconfirmed" };
+    const body = isRecord(result.reply) ? result.reply : {};
+    if (result.kind === "ok") return { kind: "done", reply: body };
+    const reason = typeof body.reason === "string" ? body.reason : "unknown_error";
+    const uncertain =
+      UNCERTAIN_REASONS.has(reason) ||
+      (event === "clear_action_marker" && reason === "action_marker_unavailable");
+    return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };
+  }
+
+  #connect(): void {
+    this.#drop();
+    const attempt: Attempt = {
+      abort: new AbortController(),
+      transport: null,
+      lobby: emptyLobby(),
+      capabilities: {},
+      joined: false,
+      hasSnapshot: false,
+      timer: setTimeout(() => this.#fail(attempt), ATTEMPT_TIMEOUT_MS),
+      liveSince: null,
+      pending: new Set(),
+    };
+    this.#attempt = attempt;
+    this.#publish({ phase: "connecting" });
+    void this.#options
+      .fetchTicket(attempt.abort.signal)
+      .catch((): TicketResult => ({ kind: "failed" }))
+      .then((result) => {
+        if (this.#attempt !== attempt) return;
+        if (result.kind === "ticket") this.#open(attempt, result.ticket);
+        else if (result.kind === "failed") this.#fail(attempt);
+        else {
+          this.stop();
+          this.#options.onUnauthorized();
+        }
+      });
+  }
+
+  #open(attempt: Attempt, ticket: string): void {
+    const current = () => this.#attempt === attempt;
+    attempt.transport = this.#options.open(ticket, SERVER_EVENTS, {
+      joined: (reply) => {
+        if (!current()) return;
+        attempt.joined = true;
+        attempt.capabilities = isRecord(reply) ? reply : {};
+        if (attempt.hasSnapshot) this.#live(attempt);
+      },
+      event: (name, payload) => {
+        if (!current()) return;
+        const before = attempt.lobby;
+        attempt.lobby = applyEvent(before, name, payload);
+        // A malformed snapshot leaves the agents as they were and does not count.
+        if (name === "snapshot" && attempt.lobby.agents !== before.agents) {
+          attempt.hasSnapshot = true;
+        }
+        if (attempt.liveSince !== null) this.#publish({ lobby: attempt.lobby });
+        else if (attempt.joined && attempt.hasSnapshot) this.#live(attempt);
+      },
+      ended: () => {
+        if (current()) this.#fail(attempt);
+      },
+    });
+  }
+
+  #live(attempt: Attempt): void {
+    clearTimeout(attempt.timer);
+    attempt.liveSince = Date.now();
+    this.#publish({
+      phase: "live",
+      lobby: attempt.lobby,
+      staleSince: null,
+      capabilities: attempt.capabilities,
+    });
+  }
+
+  #fail(attempt: Attempt): void {
+    const { liveSince } = attempt;
+    if (liveSince !== null && Date.now() - liveSince >= STABLE_MS) this.#failures = 0;
+    this.#drop();
+    const delay = DELAYS[Math.min(this.#failures, DELAYS.length - 1)]!;
+    this.#failures += 1;
+    const random = this.#options.random ?? Math.random;
+    this.#retry = setTimeout(() => this.#connect(), delay * (1 + 0.3 * random()));
+    this.#publish({ phase: "waiting" });
+  }
+
+  /** Gives up the current attempt. Its later events are ignored. */
+  #drop(): void {
+    clearTimeout(this.#retry);
+    const attempt = this.#attempt;
+    this.#attempt = null;
+    if (attempt === null) return;
+    clearTimeout(attempt.timer);
+    attempt.abort.abort();
+    for (const settle of attempt.pending) settle();
+    attempt.transport?.close();
+    if (attempt.liveSince !== null) this.#view = { ...this.#view, staleSince: Date.now() };
+  }
+
+  #publish(change: Partial<ConnectionView>): void {
+    this.#view = { ...this.#view, ...change };
+    this.#options.onChange(this.#view);
+  }
+}

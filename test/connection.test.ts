@@ -1,0 +1,272 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  Connection,
+  REQUEST_TIMEOUT_MS,
+  type PushReply,
+  type TicketResult,
+  type TransportHandlers,
+} from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import { wire } from "./envelope";
+
+class FakeTransport {
+  closed = false;
+  pushes: { event: string; payload: Json; answer: (reply: PushReply) => void }[] = [];
+  constructor(
+    readonly ticket: string,
+    readonly on: TransportHandlers,
+  ) {}
+  push(event: string, payload: Json): Promise<PushReply> {
+    return new Promise((answer) => this.pushes.push({ event, payload, answer }));
+  }
+  close(): void {
+    this.closed = true;
+  }
+  goLive(agent = "a"): void {
+    this.on.joined({ action_marker: "v1" });
+    this.on.event("snapshot", { agents: { [agent]: wire(agent) } });
+  }
+}
+
+let transports: FakeTransport[];
+let ticket: () => Promise<TicketResult>;
+const onUnauthorized = vi.fn();
+const flush = () => vi.advanceTimersByTimeAsync(0);
+const last = () => transports.at(-1)!;
+
+function create(): Connection {
+  return new Connection({
+    open: (value, _events, handlers) => {
+      const transport = new FakeTransport(value, handlers);
+      transports.push(transport);
+      return transport;
+    },
+    fetchTicket: () => ticket(),
+    onChange: () => {},
+    onUnauthorized,
+    random: () => 0,
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  onUnauthorized.mockReset();
+  transports = [];
+  let count = 0;
+  ticket = () => Promise.resolve({ kind: "ticket", ticket: `t${++count}` });
+});
+afterEach(() => vi.useRealTimers());
+
+async function live(): Promise<Connection> {
+  const connection = create();
+  connection.start();
+  await flush();
+  last().goLive();
+  return connection;
+}
+
+describe("becoming live", () => {
+  it("needs the join and a well-formed snapshot, in either order", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.event("snapshot", { agents: "broken" });
+    last().on.joined({ matters: "v1" });
+    last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+    expect(connection.view.phase).toBe("connecting");
+    last().on.event("snapshot", { agents: {} });
+    expect(connection.view.phase).toBe("live");
+    expect(connection.view.capabilities).toEqual({ matters: "v1" });
+    expect(connection.view.lobby?.rooms).not.toBeNull();
+
+    connection.replace();
+    await flush();
+    last().on.event("snapshot", { agents: {} });
+    expect(connection.view.phase).toBe("connecting");
+    last().on.joined({});
+    expect(connection.view.phase).toBe("live");
+  });
+
+  it("gives up an attempt that does not become live", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.joined({});
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(connection.view.phase).toBe("waiting");
+    expect(last().closed).toBe(true);
+  });
+});
+
+describe("losing the connection", () => {
+  it("keeps the last state, marked with its time, until the next one is live", async () => {
+    const connection = await live();
+    await vi.advanceTimersByTimeAsync(5_000);
+    const lostAt = Date.now();
+    last().on.ended();
+    expect(connection.view).toMatchObject({ phase: "waiting", staleSince: lostAt });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(transports).toHaveLength(2);
+    expect(last().ticket).toBe("t2");
+    expect(connection.view.lobby?.agents.has("a")).toBe(true);
+    last().goLive("b");
+    expect([...connection.view.lobby!.agents.keys()]).toEqual(["b"]);
+    expect(connection.view.staleSince).toBeNull();
+  });
+
+  it("waits longer after each failure and starts again after a stable connection", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    for (const delay of [1_000, 2_000, 5_000, 10_000, 30_000, 30_000]) {
+      const before = transports.length;
+      last().on.ended();
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(transports).toHaveLength(before);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(transports).toHaveLength(before + 1);
+    }
+    last().goLive();
+    await vi.advanceTimersByTimeAsync(30_000);
+    last().on.ended();
+    const before = transports.length;
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(transports).toHaveLength(before + 1);
+  });
+
+  it("does not start again with the first delay after a short connection", async () => {
+    await live();
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(1_000);
+    last().goLive();
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(transports).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(transports).toHaveLength(3);
+  });
+
+  it("ignores events of an attempt that was given up", async () => {
+    const connection = await live();
+    const old = last();
+    connection.replace();
+    connection.replace();
+    await flush();
+    expect(old.closed).toBe(true);
+    expect(transports).toHaveLength(2);
+    last().goLive("b");
+    old.on.event("snapshot", { agents: { x: wire("x") } });
+    old.on.ended();
+    expect(connection.view.phase).toBe("live");
+    expect([...connection.view.lobby!.agents.keys()]).toEqual(["b"]);
+  });
+
+  it("tries again at once when asked, and only while waiting", async () => {
+    const connection = await live();
+    connection.retryNow();
+    await flush();
+    expect(transports).toHaveLength(1);
+    last().on.ended();
+    connection.retryNow();
+    await flush();
+    expect(transports).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(transports).toHaveLength(2);
+  });
+
+  it("treats a failed ticket like a lost connection", async () => {
+    ticket = () => Promise.reject(new Error("network"));
+    const connection = create();
+    connection.start();
+    await flush();
+    expect(connection.view.phase).toBe("waiting");
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});
+
+describe("the end of the login", () => {
+  it("stops and forgets the state when the server refuses the token", async () => {
+    const connection = await live();
+    ticket = () => Promise.resolve({ kind: "unauthorized" });
+    connection.replace();
+    await flush();
+    expect(connection.view).toMatchObject({ phase: "stopped", lobby: null, staleSince: null });
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(transports).toHaveLength(1);
+  });
+
+  it("ignores a ticket that arrives after the stop", async () => {
+    let give = (_: TicketResult) => {};
+    ticket = () => new Promise((resolve) => (give = resolve));
+    const connection = create();
+    connection.start();
+    connection.stop();
+    give({ kind: "ticket", ticket: "late" });
+    await flush();
+    expect(transports).toHaveLength(0);
+    give({ kind: "unauthorized" });
+    await flush();
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});
+
+describe("requests", () => {
+  it("are refused and not sent while not live", async () => {
+    const connection = await live();
+    last().on.ended();
+    expect(await connection.request("interrupt", {})).toEqual({
+      kind: "refused",
+      reason: "not_connected",
+    });
+    expect(last().pushes).toHaveLength(0);
+  });
+
+  it("carry the protocol version and tell done, refused and unconfirmed apart", async () => {
+    const connection = await live();
+    const answers: [string, PushReply, unknown][] = [
+      ["x", { kind: "ok", reply: { matter: 1 } }, { kind: "done", reply: { matter: 1 } }],
+      ["x", { kind: "ok", reply: null }, { kind: "done", reply: {} }],
+      [
+        "x",
+        { kind: "error", reply: { reason: "forbidden" } },
+        { kind: "refused", reason: "forbidden" },
+      ],
+      ["x", { kind: "error", reply: null }, { kind: "refused", reason: "unknown_error" }],
+      ["x", { kind: "timeout" }, { kind: "unconfirmed" }],
+      [
+        "x",
+        { kind: "error", reply: { reason: "matter_change_unconfirmed" } },
+        { kind: "unconfirmed" },
+      ],
+      [
+        "x",
+        { kind: "error", reply: { reason: "room_change_unconfirmed" } },
+        { kind: "unconfirmed" },
+      ],
+      [
+        "clear_action_marker",
+        { kind: "error", reply: { reason: "action_marker_unavailable" } },
+        { kind: "unconfirmed" },
+      ],
+    ];
+    for (const [event, reply, outcome] of answers) {
+      const result = connection.request(event, { agent_id: "a" });
+      const push = last().pushes.at(-1)!;
+      expect(push.payload).toEqual({ agent_id: "a", version: "0" });
+      push.answer(reply);
+      expect(await result).toEqual(outcome);
+    }
+  });
+
+  it("end as unconfirmed when the connection ends, and are not sent again", async () => {
+    const connection = await live();
+    const result = connection.request("open_matter", {});
+    connection.replace();
+    expect(await result).toEqual({ kind: "unconfirmed" });
+    await flush();
+    last().goLive();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    expect(last().pushes).toHaveLength(0);
+  });
+});

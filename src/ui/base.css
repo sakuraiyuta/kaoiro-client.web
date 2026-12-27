@@ -1,0 +1,102 @@
+:root {
+  color-scheme: light dark;
+  --mat: #33483f;
+  --mat-ink: #f3f7f4;
+  --mat-sub: #c6d3cc;
+  --mat-edge: #1f2e28;
+  --paper: #fcfdfb;
+  --paper-2: #eff3ef;
+  --ink: #1c2622;
+  --sub: #55635c;
+  --line: #d3dbd5;
+  --red: #c4321a;
+  --act: #2f5c4b;
+  --act-ink: #fff;
+  --focus: #1f5fbf;
+  --shadow: 0 1px 2px rgb(12 28 22 / 0.25), 0 10px 26px rgb(12 28 22 / 0.2);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mat: #18231f;
+    --mat-ink: #e8f0ec;
+    --mat-sub: #adc0b7;
+    --mat-edge: #0c1411;
+    --paper: #313b37;
+    --paper-2: #3d4844;
+    --ink: #edf2ef;
+    --sub: #b3c0ba;
+    --line: #46524d;
+    --red: #ff8067;
+    --act: #9ccbb7;
+    --act-ink: #10231b;
+    --focus: #8fbcff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px rgb(0 0 0 / 0.4);
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--mat);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--mat-ink);
+  font:
+    15px/1.75 "Hiragino Sans",
+    "BIZ UDPGothic",
+    "Noto Sans JP",
+    "Noto Sans CJK JP",
+    "Yu Gothic UI",
+    system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.btn {
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.4;
+}
+.btn:hover {
+  background: var(--paper-2);
+}
+.btn.main {
+  border-color: var(--act);
+  background: var(--act);
+  color: var(--act-ink);
+  font-weight: 700;
+}
