@@ -182,12 +182,12 @@ const REDUCERS: Record<string, Reducer> = {
   },
 
   session_reset_completed(state, payload) {
-    const { agent_id: agentId, to_session_id: to } = payload;
+    const agentId = payload.agent_id;
     let next = withRunEnd(state, payload, null);
     if (next === null || typeof agentId !== "string") return next;
     // The new wrapper is not heard yet: what came before belongs to the old one.
     next = {
-      ...seen(next, agentId, typeof to === "string" ? to : null),
+      ...next,
       takes: without(next.takes, agentId),
       replays: without(next.replays, agentId),
     };

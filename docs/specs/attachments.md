@@ -50,8 +50,7 @@ is seen again. The client does not merge `ext` from earlier envelopes; what it h
 server's decision.
 
 **Seen sessions.** The session an agent was last seen in is that of the last report of its
-state, live transcript line, cleared history or completed reset. A line without a session
-id says nothing.
+state, live transcript line or cleared history. A line without a session id says nothing.
 
 **Replays.** The lines of a history replay say nothing either. A replay begins with
 `history_reset` and ends with the `history_replay_complete` of the same id, or, since it
