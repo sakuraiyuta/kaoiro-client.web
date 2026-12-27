@@ -11,7 +11,8 @@ related_specs: [question-card]
 
 What a [question card](question-card.md) needs from kaoiro. This project does not
 implement it; the operator decided on 2026-12-27 that it files issues for the kaoiro
-repository. This document is the input for such an issue. It says how the parts behave.
+repository. This document is the input for
+[issue 2053](https://github.com/sakuraiyuta/kaoiro/issues/2053). It says how the parts behave.
 Storage, message formats and field names are for the design there.
 
 ## What exists
