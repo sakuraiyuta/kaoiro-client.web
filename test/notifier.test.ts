@@ -242,6 +242,26 @@ describe("the switch", () => {
     expect(its.register).not.toHaveBeenCalled();
   });
 
+  it("stays off when the answer to an earlier press comes after it was turned off here", async () => {
+    its.Notification.permission = "default";
+    let answer = () => {};
+    its.Notification.requestPermission.mockImplementation(
+      () => new Promise((resolve) => (answer = () => resolve(its.Notification.permission))),
+    );
+    // The service worker is there already, so turning it on elsewhere sets nothing up here.
+    its.found = its.registration;
+    const notifier = await start();
+    const pressed = notifier.press();
+    its.change("granted");
+    elsewhere(notifier, "on");
+    await flush();
+    expect(notifier.state).toBe("on");
+    await notifier.press();
+    answer();
+    await pressed;
+    expect([notifier.state, localStorage.getItem(KEY)]).toEqual(["off", "off"]);
+  });
+
   it("sets up once for two presses while the browser asks the person", async () => {
     its.Notification.permission = "default";
     const answers: (() => void)[] = [];
@@ -336,13 +356,17 @@ describe("the switch", () => {
 describe("every order of what can happen", () => {
   const STEPS = ["press", "answer", "worker", "no worker", "off", "on", "block", "allow"] as const;
   const LENGTH = 4;
+  /** A press that waits for the answer of the person, while another tab turned it on. */
+  const WAITS = ["press", "on", "allow"] as const;
 
   async function run(
     steps: readonly (typeof STEPS)[number][],
     first: NotificationPermission,
+    found: boolean,
     signal: AbortSignal,
   ) {
     localStorage.clear();
+    its.found = found ? its.registration : undefined;
     its.Notification.permission = first;
     let answer = () => {};
     let give: ((registration: object | null) => void)[] = [];
@@ -361,12 +385,13 @@ describe("every order of what can happen", () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
     await settle();
-    /** Another tab turned it off, and nobody turned it on since. */
+    /** It was turned off, here or in another tab, and nobody turned it on since. */
     let isOver = false;
     for (const step of steps) {
       if (step === "press") {
+        if (notifier.state === "on") isOver = true;
+        else if (notifier.state !== "blocked") isOver = false;
         void notifier.press();
-        isOver = false;
       } else if (step === "answer") {
         if (its.Notification.permission === "default") its.Notification.permission = "granted";
         answer();
@@ -379,7 +404,7 @@ describe("every order of what can happen", () => {
       } else its.change(step === "block" ? "denied" : "granted");
       await settle();
       const now = [notifier.state, its.Notification.permission, localStorage.getItem(KEY)];
-      const told = `${first}: ${steps.join(", ")} at ${step}: ${now.join(" ")}`;
+      const told = `${first}, ${found}: ${steps.join(", ")} at ${step}: ${now.join(" ")}`;
       const isRight = now[0] !== "on" || (now[1] === "granted" && now[2] === "on");
       const stays = !isOver || (now[0] !== "on" && now[0] !== "preparing" && now[2] === "off");
       const isSaid = (now[1] === "denied") === (now[0] === "blocked");
@@ -388,16 +413,20 @@ describe("every order of what can happen", () => {
     return null;
   }
 
-  it("is on only with the permission and the choice, and stays off for another tab", async () => {
+  it("is on only with the permission and the choice, and stays off after it was turned off", async () => {
     let orders: (typeof STEPS)[number][][] = [[]];
     for (let i = 0; i < LENGTH; i += 1) {
       orders = orders.flatMap((order) => STEPS.map((step) => [...order, step]));
     }
     const wrong: string[] = [];
-    for (const first of ["default", "granted"] as const) {
+    for (const [first, found, before] of [
+      ["default", false, []],
+      ["granted", false, []],
+      ["default", true, WAITS],
+    ] as const) {
       for (const order of orders) {
         const own = new AbortController();
-        const told = await run(order, first, own.signal);
+        const told = await run([...before, ...order], first, found, own.signal);
         // Nothing of one order is left for the next.
         own.abort();
         vi.clearAllTimers();

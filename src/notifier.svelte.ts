@@ -79,11 +79,15 @@ export class Notifier {
     }
     this.#chosen = chosen;
     if (!chosen) {
-      // Also what this page began before it learned of that.
-      this.#attempt += 1;
-      this.#setup = "idle";
+      this.#end();
       this.closeOwn();
     } else this.#resume();
+  }
+
+  /** Turned off, here or in another tab: also what this page began before that is over. */
+  #end(): void {
+    this.#attempt += 1;
+    this.#setup = "idle";
   }
 
   /** Sets up what was chosen before, once the browser allows it. */
@@ -95,6 +99,7 @@ export class Notifier {
   async press(): Promise<void> {
     this.#look();
     if (this.state === "on") {
+      this.#end();
       this.#choose(false);
       this.#close(true);
       return;

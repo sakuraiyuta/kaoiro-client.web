@@ -68,6 +68,8 @@ was chosen before.
 - The choice is kept in the browser for all its tabs and logins; another open page follows it
   when it learns of it. A page that opens with the choice "on" sets the service worker up
   again in the same way.
+- Turning it off, here or in another tab, also ends what this page began before it: an answer
+  of the browser or a service worker that comes later turns nothing on.
 - A viewer has no list and no switch.
 
 ## What is new
@@ -194,7 +196,8 @@ was a page that a phone has paused.
 - Tests of the errors: a conversation that is open without the focus, and the focus after it.
 - Tests of the title and of the switch: each row of its table, a service worker that cannot be
   registered, one that does not become active, the press after that, the choice of another tab
-  before and after this page learns of it, a viewer, the permission of the browser taken back.
+  before and after this page learns of it, a press that is answered after the switch was turned
+  off, here and in another tab, a viewer, the permission of the browser taken back.
 - Tests of the telling: focus of this page, one entry that was new while somebody looked,
   several new ones, one after the other, an entry that is told again under the `tag` of the
   notification that is there, the words without any text of the entry, each way of closing.
