@@ -183,6 +183,22 @@ describe("transcripts", () => {
     expect(failed.resets.size).toBe(0);
   });
 
+  it("keeps how the last reset ended, until the next one starts", () => {
+    const ends = (event: string, more: object = {}): [string, unknown] => [
+      `session_reset_${event}`,
+      { agent_id: "a", mode: "new", ...more },
+    ];
+    expect(run([ends("failed", { reason: "timeout" })]).resetResults.get("a")).toEqual({
+      failure: "timeout",
+    });
+    expect(run([ends("failed")]).resetResults.get("a")).toEqual({ failure: "unknown_error" });
+    expect(run([ends("completed")]).resetResults.get("a")).toEqual({ failure: null });
+    expect(run([ends("completed"), ends("started")]).resetResults.has("a")).toBe(false);
+    const deleted = run([ends("completed"), ["agent_deleted", { agent_id: "a" }]]);
+    expect(deleted.resetResults.has("a")).toBe(false);
+    expect(run([ends("started", { agent_id: 1 })]).dropped).toBe(1);
+  });
+
   it("removes everything of a deleted agent", () => {
     const state = run([
       ["snapshot", { agents: { a: wire("a") } }],

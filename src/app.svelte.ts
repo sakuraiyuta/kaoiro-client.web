@@ -1,6 +1,7 @@
 import { AuthApi } from "./auth/api";
 import { LOGGED_OUT, Session, type SessionView } from "./auth/session";
 import { LoginStore } from "./auth/store";
+import { Changes } from "./changes.svelte";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
 import { Leads } from "./leads.svelte";
 import { PersonaImages } from "./personas.svelte";
@@ -26,6 +27,9 @@ export class App {
   readonly leads = new Leads(storage("localStorage"));
   /** Everything that belongs to one login and ends with it. */
   workspace = $state.raw<Workspace | null>(null);
+  changes = $state.raw<Changes | null>(null);
+  /** Counts the connections that went live; answers count for one only. */
+  generation = $state(0);
 
   #session: Session;
   #connection: Connection;
@@ -57,6 +61,7 @@ export class App {
       this.#session.cancel();
       this.#connection.stop();
       this.workspace?.end();
+      this.changes?.end();
     };
   }
 
@@ -94,16 +99,25 @@ export class App {
     this.#connection.stop();
     this.workspace?.end();
     this.workspace = null;
+    this.changes?.end();
+    this.changes = null;
     if (id === null) return;
     const images = new PersonaImages(SERVER, () => this.#session.token);
     this.workspace = new Workspace(images, (event, payload) => this.request(event, payload));
+    this.changes = new Changes(
+      (event, payload) => this.request(event, payload),
+      () => this.#connection.replace(),
+    );
     this.#connection.start();
   }
 
   #onLink(view: ConnectionView): void {
     const becameLive = view.phase === "live" && this.link.phase !== "live";
     this.link = view;
-    if (becameLive) void this.workspace?.images.refresh();
+    if (becameLive) {
+      this.generation += 1;
+      void this.workspace?.images.refresh();
+    }
   }
 
   #onStorage(event: StorageEvent): void {

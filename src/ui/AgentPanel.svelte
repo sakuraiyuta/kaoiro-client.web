@@ -1,6 +1,7 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import AgentSettings from "./AgentSettings.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import { contextUse, isPresent, isWorking, modelOf, nameOf, personaOf } from "./desks";
@@ -49,6 +50,7 @@
     <form method="dialog"><button class="btn">{t.agent.close}</button></form>
   </header>
   {#if app.operator}
+    <AgentSettings {lobby} {agentId} />
     <Transcript {lobby} {agentId} />
     <div class="write">
       {#if isWorking(agent)}

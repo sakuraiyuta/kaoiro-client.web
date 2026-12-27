@@ -43,6 +43,10 @@ export const i18n = {
   day(at: number | string): string {
     return format(at, { month: "long", day: "numeric", weekday: "short" });
   },
+  /** A date that can be years ago. */
+  date(at: number | string): string {
+    return format(at, { year: "numeric", month: "short", day: "numeric" });
+  },
   /** The reason of a refusal in words. */
   reason(code: string): string {
     const { reasons, unknownReason } = TABLES[current];

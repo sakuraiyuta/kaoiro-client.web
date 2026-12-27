@@ -1,0 +1,112 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { i18n } from "../i18n/index.svelte";
+  import { list, parseMatter } from "../protocol/parse";
+  import type { Matter } from "../protocol/types";
+  import { useApp } from "./context";
+  import Markdown from "./Markdown.svelte";
+
+  /** The closed matters of one room, or of all, newest first. */
+  let { roomId = null }: { roomId?: string | null } = $props();
+
+  const app = useApp();
+  const t = $derived(i18n.t.matters);
+
+  interface Page {
+    roomId: string | null;
+    rows: readonly Matter[];
+    next: string | null;
+  }
+  let page = $state.raw<Page | null>(null);
+  let loading = $state(false);
+  let failed = $state<string | null>(null);
+
+  const live = $derived(app.link.phase === "live");
+  const openIds = $derived.by(() => {
+    const matters = app.link.lobby?.matters;
+    return matters?.kind === "known" ? matters.open.map((matter) => matter.id).join() : null;
+  });
+  // What was asked for. A closed matter, a new connection or another room start again.
+  const wanted = $derived(JSON.stringify([app.generation, roomId, openIds]));
+  const shown = $derived(page !== null && page.roomId === roomId ? page : null);
+
+  async function load(after: string | null): Promise<void> {
+    const asked = wanted;
+    const room = roomId;
+    loading = true;
+    failed = null;
+    const outcome = await app.request("list_matters", {
+      ...(room === null ? {} : { room_id: room }),
+      ...(after === null ? {} : { after }),
+    });
+    if (asked !== wanted) return;
+    loading = false;
+    if (outcome.kind !== "done") {
+      failed = outcome.kind === "refused" ? i18n.reason(outcome.reason) : "";
+      return;
+    }
+    const rows = list(outcome.reply.matters).flatMap((row) => parseMatter(row) ?? []);
+    const next = typeof outcome.reply.next === "string" ? outcome.reply.next : null;
+    page = { roomId: room, rows: after === null ? rows : [...(shown?.rows ?? []), ...rows], next };
+  }
+
+  $effect(() => {
+    void wanted;
+    if (live) untrack(() => void load(null));
+  });
+</script>
+
+{#if shown === null}
+  {#if failed === null}<p>{t.listLoading}</p>{/if}
+{:else if shown.rows.length === 0}
+  <p>{t.closedNone}</p>
+{:else}
+  <ul>
+    {#each shown.rows as matter (matter.id)}
+      <li>
+        <h4>{matter.title}</h4>
+        <p class="sub">
+          {#if roomId === null}{t.roomThen(matter.roomName ?? t.unnamed)} ·
+          {/if}
+          {#if matter.closedAt !== null}{t.closedOn(i18n.date(matter.closedAt))}{/if}
+        </p>
+        {#if matter.goal !== null}
+          <details>
+            <summary>{t.goal}</summary>
+            <Markdown text={matter.goal} />
+          </details>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+  {#if shown.next !== null}
+    <button class="btn" disabled={loading || !live} onclick={() => load(shown.next)}>
+      {t.more}
+    </button>
+  {/if}
+{/if}
+{#if failed !== null}<p role="alert"><strong>{t.closedFailed(failed)}</strong></p>{/if}
+
+<style>
+  ul {
+    width: 100%;
+  }
+  li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  h4 {
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .sub {
+    color: var(--sub);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  summary {
+    cursor: pointer;
+    font-size: 13px;
+  }
+</style>

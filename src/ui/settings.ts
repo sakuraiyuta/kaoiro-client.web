@@ -1,0 +1,72 @@
+/** What an agent says about its model, effort and session. Missing means "cannot". */
+import { isRecord, list } from "../protocol/parse";
+import type { Envelope, Json } from "../protocol/types";
+
+export interface ModelChoice {
+  value: string;
+  name: string;
+}
+
+export type ResetMode = "new" | "clear";
+
+export interface SwitchError {
+  setting: "model" | "effort";
+  requested: string;
+  reason: string;
+  rolledBackTo: string | null;
+}
+
+const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
+const record = (value: unknown): Json => (isRecord(value) ? value : {});
+const capabilities = (agent: Envelope) => record(agent.ext.session_capabilities);
+
+function catalog(agent: Envelope): Json[] {
+  return list(agent.ext.models).filter(
+    (row): row is Json => isRecord(row) && text(row.value) !== null && !!text(row.display_name),
+  );
+}
+
+export function modelChoices(agent: Envelope): readonly ModelChoice[] {
+  if (capabilities(agent).supports_model_switch !== true) return [];
+  return catalog(agent).map((row) => ({
+    value: row.value as string,
+    name: row.display_name as string,
+  }));
+}
+
+/** The levels of the model in use, or of the one that was asked for. */
+export function effortChoices(agent: Envelope): readonly string[] {
+  if (capabilities(agent).supports_effort_switch !== true) return [];
+  const model = text(agent.ext.pending_model) ?? text(agent.ext.model) ?? "default";
+  const rows = catalog(agent);
+  const exact = rows.find((row) => row.value === model);
+  const matches = exact ? [exact] : rows.filter((row) => row.resolved_model === model);
+  // Several names can stand for one model; only what all of them offer counts.
+  const levels = matches.map((row) => list(row.effort_levels).filter((level) => !!text(level)));
+  const [first = [], ...rest] = levels;
+  return first.filter((level) => rest.every((other) => other.includes(level))) as string[];
+}
+
+export function currentEffort(agent: Envelope): string | null {
+  return text(record(agent.ext.effective).effort) ?? text(agent.ext.effort);
+}
+
+export function resetModes(agent: Envelope): readonly ResetMode[] {
+  const caps = capabilities(agent);
+  if (caps.supports_session_reset !== true) return [];
+  return (["new", "clear"] as const).filter((mode) =>
+    list(caps.session_reset_modes).includes(mode),
+  );
+}
+
+export function switchError(agent: Envelope): SwitchError | null {
+  const error = record(agent.ext.switch_error);
+  const { kind, requested, reason } = error;
+  if ((kind !== "model" && kind !== "effort") || !text(requested) || !text(reason)) return null;
+  return {
+    setting: kind,
+    requested: requested as string,
+    reason: reason as string,
+    rolledBackTo: text(error.rolled_back_to),
+  };
+}

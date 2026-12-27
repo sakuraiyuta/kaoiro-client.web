@@ -1,9 +1,12 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import AbsentAgents from "./AbsentAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import { teamsOf } from "./desks";
+  import MatterSheet from "./MatterSheet.svelte";
+  import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
@@ -30,7 +33,9 @@
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
     {#if team.present.length === 0}<p>{t.desks.nobody}</p>{/if}
   </div>
-  {#if team.absent.length > 0}<p class="matsub">{t.desks.absent(team.absent.length)}</p>{/if}
+  <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
+  <RoomControls room={team.room} />
+  <MatterSheet {lobby} {roomId} />
 
   <div class="desk">
     <section class="paper">
@@ -94,11 +99,6 @@
   }
   .far p {
     padding-bottom: 12px;
-  }
-  .matsub {
-    margin-top: 6px;
-    color: var(--mat-sub);
-    font-size: 13.5px;
   }
   .desk {
     display: grid;
