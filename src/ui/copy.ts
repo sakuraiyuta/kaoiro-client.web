@@ -47,7 +47,7 @@ function permissionOf(agent: Envelope, engine: string | null): Known {
 function axes(from: Json, permission: "asked" | "reported"): Known {
   const sandbox = text(from.sandbox);
   const approval = text(from.approval);
-  const network = sandbox === "workspace-write" ? flag(from.network_access) : null;
+  const network = flag(from.network_access);
   const none = sandbox === null && approval === null;
   return { mode: null, sandbox, approval, network, permission: none ? null : permission };
 }

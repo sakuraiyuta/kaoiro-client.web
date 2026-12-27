@@ -10,6 +10,10 @@
   const ready = $derived(app.link.phase === "live" && app.link.lobby?.hosts != null);
   // The team as it was when the dialog was opened.
   let opened = $state.raw<{ desk: string; agentIds: readonly string[] } | null>(null);
+  // One that ended with the role does not begin anew when the role is back.
+  $effect(() => {
+    if (!app.operator) opened = null;
+  });
 </script>
 
 {#if app.operator && agentIds.length > 0}
