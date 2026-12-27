@@ -11,93 +11,171 @@ related_specs: [question-card]
 
 What a [question card](question-card.md) needs from kaoiro. This project does not
 implement it; the operator decided on 2026-12-27 that it files issues for the kaoiro
-repository. This document is the input for such an issue.
+repository. This document is the input for such an issue. It says how the parts behave.
+Storage, message formats and field names are for the design there.
 
 ## What exists
 
 Claude Code's question dialog reaches the operator as `ext.pending_question`
-([kaoiro ADR-0027](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/adr/0027-askuserquestion-envelope.md)).
-It is held in the turn: the tool call stays open until the answer comes, and the question
-is gone when the agent disconnects. It has a question, a short header and two to four
-options with a description. Which other engines offer it is told per session.
-
-It stays as it is. A card is for decisions that need background, a recommendation or time.
+([kaoiro ADR-0027](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/adr/0027-askuserquestion-envelope.md)):
+one to four questions, each with two to four options. The tool call stays open until the
+answer comes, and the question is gone when the agent disconnects. Which other engines
+offer it is told per session. It stays as it is. A card is for decisions that need
+background, a recommendation or time.
 
 ## One mechanism for both kinds
 
-The agent hands in a question with a tool. The tool returns at once with an id, or with
-the fields that are missing. It never waits for the answer.
+The agent hands in a question with a tool. The tool returns at once and never waits for the
+operator.
 
-- **Not waiting**: the agent goes on with its provisional choice.
+- **Not waiting**, the normal kind: the agent goes on with its provisional choice, or ends
+  its turn.
 - **Waiting**: the agent has nothing else to do and ends its turn.
 
-In both cases the answer arrives as a new input. So the kinds differ in what the card
-says and how the client lists it, and not in how the answer travels.
+In both cases the operator's word arrives as a new input. So the kinds differ in what the
+card says and how the client lists it, and not in how the answer travels.
 
-The reason is a limit that was read in the kaoiro documents, not measured here: Codex
-ends a tool call after 310 seconds
-([session of the Codex app server](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/engines/codex-app-server-session.md)).
-An operator may answer hours later.
+An open tool call would not do. For Codex, kaoiro itself ends a call of its own tools after
+310 seconds
+([session of the Codex app server](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/engines/codex-app-server-session.md)),
+and an open call is lost with the process of the agent. An operator may answer hours later.
 
-## Tools
+## A question and its states
 
-| Tool | Content | Result |
-|------|---------|--------|
-| Ask | The kind and the fields of the card, typed | The id and revision 1, or a refusal that names every missing or too long field |
-| Revise | The id, the revision it replaces, and the whole new content; the reply to a counter-question if there is one | The new revision, or a refusal if the card was answered, withdrawn or revised meanwhile |
-| Withdraw | The id and a reason | Accepted, or a refusal if it was answered |
+| State | Meaning | Counts as waiting for the operator | Next |
+|-------|---------|-----|------|
+| Open | The newest revision can be answered | Yes | Asked back, answered, withdrawn, closed |
+| Asked back | The operator asked something about the newest revision | No | Open by a revision, answered, withdrawn, closed |
+| Answered | The operator decided. Final | No | — |
+| Withdrawn | The agent took it back. Final | No | — |
+| Closed | Nobody can take the answer any more, or the operator closed it. Final | No | — |
 
-- Changing from not waiting to waiting is a revision.
-- The agent writes content only. It places no components: kaoiro turns the content into
-  an A2UI surface of the question card, or the client does. The operator sees the same
-  card from every engine.
-- An agent can only revise and withdraw its own questions.
+| Who | Can | With |
+|-----|-----|------|
+| The agent that asked | Ask | The kind and the content |
+| | Revise an open question or one that was asked back | The revision it replaces and the whole new content; after asking back also the reply |
+| | Withdraw it | The revision it means, and a reason |
+| Any operator | Answer it, also after asking back | The revision that was shown |
+| | Ask back while it is open | The same, and a text |
+| | Close it without an answer | The same |
 
-## The server
+- **One order.** The server checks who asks, the state and the revision, and stores the
+  change, as one step. Of two changes that meet, the first one counts. The second is
+  refused and gets the present state and revision.
+- Every change names the revision it is about, and one about an older revision is refused.
+  So an agent cannot withdraw what it has not seen, and an operator cannot answer what was
+  not shown.
+- A final state stays. There is one answer for a question, not one for each revision.
+- A client whose answer was refused keeps the draft. After a revision it can be confirmed
+  again; after a final state it can only be read and copied, next to what happened.
+- A second counter-question waits until the first is answered. The operator can still
+  decide meanwhile; the counter-question is then settled, and a revision that comes later is
+  refused.
+- A revision after asking back shows the counter-question as the server stored it, with the
+  agent's reply. The agent sends only the reply, and is refused without one.
 
-- Keeps each question with its revisions, the agent, the room at the time it was asked,
-  and the answer. It survives an ordinary restart.
-- Sends operators a snapshot after the join and every change. Viewers get nothing.
-- Takes one answer for one revision. An answer to an older revision is refused, with the
-  present one in the reply, so that the client can keep the draft and show the change.
-- Knows five states: open, asked back, answered, delivered, withdrawn. "Answered" becomes
-  "delivered" when the wrapper of the agent has accepted the answer as input. The client
-  can then tell "the server has it" from "the agent has it".
-- Holds an answer for an agent that is busy, offline or in a new session, and delivers it
-  once, when the agent can take input. If it cannot know whether the wrapper took it, it
-  says so and does not send it again by itself.
-- Never takes an answer for a permission. A card grants nothing
-  ([approval-boundary](../open-questions/approval-boundary.md)).
+## How the operator's word reaches the agent
+
+An answer and a counter-question are both an input to the agent and travel in the same way.
+The state above says what was decided. Separate from it, each input has one of these:
+
+| Delivery | Meaning |
+|----------|---------|
+| Kept | It was certainly not handed over yet: the agent is busy, offline or changing its session |
+| Accepted | The engine took it as an input. It does not say that the agent understood or acted |
+| Unknown | It may have been taken: the connection or a process ended in between |
+| Not possible | The agent does not exist any more |
+
+- What the server confirmed to somebody survives an ordinary restart: the question, its
+  revisions, the operator's word and its delivery.
+- After a restart a kept input is still kept and is delivered later. One that was being
+  handed over becomes unknown.
+- **An unknown one is never sent again by itself**, neither after a reconnect nor after a
+  restart. The operator sees it, with the text, and can send it again knowingly or leave it.
+  A repeated one says that it is a repetition.
+- Both sides can lose a reply. An agent can ask for the list of its own questions with
+  state, revision and answer, and a client gets it after every join. Neither has to repeat a
+  request to find out whether it worked.
+
+## Whose question it is
+
+- A question belongs to the agent by its id. The name, the persona and the room do not
+  matter. A new session of the same agent keeps its questions and gets the answers. A new
+  agent with the same name gets nothing.
+- Deleting the agent closes its open questions. Kept inputs become "not possible". The
+  record stays readable for operators as long as such records are kept.
+- The room at the time of asking is stored for display only. After a move the question goes
+  with the agent, the answer is delivered as before, and the card says where it was asked.
+  Deleting the room changes nothing, except that its name is shown as it was.
 
 ## What the agent reads
 
-The answer names the question and repeats the decision, the chosen option and the
-comment, because the agent may be in a new session that has never seen the question. It
-is marked as the operator's word, unlike a message of another agent.
+- Which question it is, the decision asked for, and the answer: the option with its
+  description, the order of the options with their names, the comment, or several of them.
+  A comment alone is an answer. The agent may be in a new session that has never seen the
+  question, so labels and numbers alone are not enough.
+- For a counter-question: its text, the decision asked for, and that a revision is expected.
+- That it is the operator's word. An agent cannot make another agent's message look so.
+- It never grants a tool permission, whichever way it was given
+  ([approval-boundary](../open-questions/approval-boundary.md)).
 
-A passed due date is told to the operator, not to the agent. The provisional choice
-becomes final only by an answer.
+## Cards and text
 
-## Other clients
-
-Every card has a text form that kaoiro builds from the fields, so the agent writes once.
-A client that cannot show cards shows the text, and the operator can answer with text.
-Whether an agent is told to use cards at all depends on the client that the operator uses
-([kaoiro issue 2026](https://github.com/sakuraiyuta/kaoiro/issues/2026)).
+- The agent writes typed fields and no layout, so a card looks the same from every engine.
+  A question with a missing or too long field is refused with all of them named.
+- Where a card is shown with A2UI, it is version 1.0 with the catalog of kaoiro
+  ([ADR-0001](../adr/0001-a2ui-wire-format-own-catalog.md)). Whether the server or the
+  client makes it from the fields is open
+  ([agent-ui-emission](../open-questions/agent-ui-emission.md)).
+- kaoiro also makes a text from the same fields, for clients without cards. There the
+  operator answers with a control that belongs to this question: a field for the text, and
+  the options if there are any. It is the same action as on a card, with the same revision
+  check. A message typed into the conversation is never taken for an answer.
+- All of this works without a client that has declared anything. Which guidance about cards
+  an agent gets follows the client that sent the instruction; what holds for a turn without
+  such a client is open there
+  ([kaoiro issue 2026](https://github.com/sakuraiyuta/kaoiro/issues/2026)).
+- Operators get a snapshot after the join and every change. Viewers get nothing.
 
 ## Order
 
-1. Ask, answer and withdraw for one agent, with the store and the text form. The bundled
-   dashboard shows the text.
+A proposal for the split of part 3 of
+[kaoiro issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012):
+
+1. Ask, answer, withdraw and close, both kinds, delivery with its four outcomes, the store,
+   and the text form with an option, a comment or both.
 2. Asking back and revisions.
-3. The link to a matter
-   ([kaoiro issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012), part 3).
+3. Answers that are an order of the options.
+4. The link from a question to a matter.
+
+Until the second step a question that is unclear is closed or answered with a comment.
+
+## Examples to accept it by
+
+| Situation | Result |
+|-----------|--------|
+| Two operators answer the same revision | The first counts. The second is told and keeps the draft |
+| The answer comes first, then a revision or a withdrawal | The answer stays, the agent is refused and told that it was answered |
+| The revision comes first, then an answer to the old one | Refused with the new revision; the draft can be confirmed again |
+| The withdrawal comes first, then an answer | Refused; the reason of the withdrawal is shown |
+| A withdrawal of revision 1 after revision 2 | Refused |
+| The operator asked back, then decides | Answered; the revision that comes later is refused |
+| The server restarts while an answer is kept | The agent gets it once |
+| The server restarts after the wrapper may have taken it | Unknown; nothing is sent by itself |
+| The agent starts a new session, then the answer comes | The new session gets it and can understand it |
+| The agent moves to another room while an answer is kept | It gets it there |
+| The agent is deleted and one with the same name is started | The new one gets nothing |
 
 ## Not measured, not decided
 
-- Whether each engine takes an answer as input at once after a turn ends, and in which
-  form it is marked as the operator's word.
+- Whether each engine takes such an input at once after a turn ends, how the wrapper knows
+  that it was taken, and in which form it is marked as the operator's word.
 - What the text of the tools costs in tokens per session.
-- The limits of the fields, the number of open questions per agent, and how long
-  answered ones are kept.
+- The limits of the fields, the number of open questions per agent, and how long final ones
+  are kept.
+- Whether a question can change from not waiting to waiting, and whether a provisional
+  choice becomes final when its date passes
+  ([card-lifecycle](../open-questions/card-lifecycle.md)). The proposal here: the first by a
+  revision, the second never. The operator is told that the date passed.
+- Whether an answer can be changed after it was sent. Here it cannot.
 - Whether a list of open questions replaces the marks that agents raise today.
