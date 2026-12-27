@@ -77,6 +77,8 @@ export class TeamCopy {
   #madeOn = 0;
   /** The desks that a list had since it was asked for, also before its id was known. */
   #listed = new Set<string>();
+  /** Those of them that a later full list did not have. An older list does not undo it. */
+  #gone = new Set<string>();
   #ended = false;
 
   constructor(agentIds: readonly string[], ports: CopyPorts) {
@@ -262,10 +264,12 @@ export class TeamCopy {
     const { desk } = this;
     const rooms = lobby?.rooms ?? null;
     if ((desk.kind !== "waiting" && desk.kind !== "made") || rooms === null) return;
-    for (const { id } of rooms.rooms) this.#listed.add(id);
-    if (desk.kind !== "made" || rooms.incomplete) return;
-    if (rooms.rooms.some(({ id }) => id === desk.id)) return;
-    if (this.#listed.has(desk.id) || generation !== this.#madeOn) {
+    const now = new Set(rooms.rooms.map(({ id }) => id));
+    for (const id of now) this.#listed.add(id);
+    if (!rooms.incomplete) for (const id of this.#listed) if (!now.has(id)) this.#gone.add(id);
+    if (desk.kind !== "made") return;
+    const isMissing = !rooms.incomplete && !now.has(desk.id) && generation !== this.#madeOn;
+    if (isMissing || this.#gone.has(desk.id)) {
       untrack(() => (this.desk = { kind: "deleted", id: desk.id }));
     }
   }

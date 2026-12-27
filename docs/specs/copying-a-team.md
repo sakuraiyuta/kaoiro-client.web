@@ -155,17 +155,17 @@ was not deleted, and every value of the row is still offered.
 - **A desk that was deleted ends the attempt.** It counts as deleted if a list of the desks had
   it and a later full one does not, if the first full list of a new connection does not have it,
   or if a row was refused with `unknown_room`. The first holds also if both lists came before
-  the reply with the id of the desk. The last holds also while the page still has an older list
-  with the desk, and whatever list comes afterwards. No row can be sent any more, not by a press
-  either, and "Open the desk" goes. A cut list does not say that a desk is gone. No second desk
-  is made, and no other is taken instead.
+  the reply with the id of the desk. Whichever it was, no list that comes afterwards undoes it,
+  and the last holds also while the page still has an older list with the desk. No row can be
+  sent any more, not by a press either, and "Open the desk" goes. A cut list does not say that a
+  desk is gone. No second desk is made, and no other is taken instead.
 - What was asked for before the deletion keeps its own result. The server moves the agents that
   are at a desk when it is deleted to the waiting room; one that was moved elsewhere before stays
   there. Where each is, is told by its note and the list of the server, not by this dialog.
 - If the role is taken away, the dialog closes: nothing of it may be seen any more.
 - The dialog cannot be closed while a request waits. Afterwards it can be at any time. If there
   are rows that can still be asked for, it says first that they are dropped. "Open the desk"
-  closes it in the same way.
+  closes it in the same way, and leads there if the list still has the desk then.
 
 ## Checked
 

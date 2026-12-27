@@ -374,23 +374,35 @@ describe("the desk", () => {
     expect(copy.desk.kind).toBe("deleted");
   });
 
-  it("may be deleted before its reply, as far as a full list tells", async () => {
-    const cut: Json = { snapshot_incomplete: true };
-    for (const [had, last, kind] of [
-      [true, {}, "deleted"],
-      [true, cut, "made"],
-      [false, {}, "made"],
-    ] as const) {
-      const { copy, create, push, start, results } = attempt();
-      const wait = held();
-      create.mockImplementationOnce(wait.answer);
-      void copy.start();
-      if (had) push(rooms(["r1", "r9"]));
-      push(rooms(["r1"], last));
-      await wait.give(MADE);
-      expect(copy.desk).toEqual({ kind, id: "r9" });
-      expect(start).toHaveBeenCalledTimes(kind === "made" ? 3 : 0);
-      if (kind === "deleted") expect(results()).toEqual(["desk", "desk", "desk"]);
+  it("is deleted once a full list lacks it after a list had it, in every order", async () => {
+    const lists = { with: rooms(["r1", "r9"]), without: rooms(["r1"]) };
+    const cut = (list: string[]) => rooms(list, { snapshot_incomplete: true });
+    const all = { ...lists, "cut with": cut(["r1", "r9"]), "cut without": cut(["r1"]) };
+    const names = Object.keys(all) as (keyof typeof all)[];
+    const orders = [[]] as (typeof names)[];
+    for (const order of orders)
+      if (order.length < 3) orders.push(...names.map((n) => [...order, n]));
+    const isDeleted = (order: typeof names) => {
+      const had = order.findIndex((name) => name.endsWith("with"));
+      return had >= 0 && order.slice(had).includes("without");
+    };
+    for (const order of orders) {
+      for (let reply = 0; reply <= order.length; reply++) {
+        const { copy, create, push, start, results } = attempt();
+        const [desk, first] = [held(), held()];
+        create.mockImplementationOnce(desk.answer);
+        start.mockImplementationOnce(first.answer);
+        void copy.start();
+        for (const name of order.slice(0, reply)) push(all[name]);
+        await desk.give(MADE);
+        for (const name of order.slice(reply)) push(all[name]);
+        await first.give(done({ agent_id: "pc.a" }));
+        const what = `${order.join(", ")}; reply at ${reply}`;
+        expect(copy.desk, what).toEqual({ kind: isDeleted(order) ? "deleted" : "made", id: "r9" });
+        const before = isDeleted(order.slice(0, reply));
+        expect(start, what).toHaveBeenCalledTimes(before ? 0 : isDeleted(order) ? 1 : 3);
+        if (before) expect(results(), what).toEqual(["desk", "desk", "desk"]);
+      }
     }
   });
 
@@ -946,6 +958,26 @@ describe("the dialog", () => {
     expect(fake.router.replace).not.toHaveBeenCalled();
     await fireEvent.click(button(t.leave, dialog()));
     expect(fake.router.replace).toHaveBeenCalledWith({ desk: "r9" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not lead to a desk that left the list while it asked", async () => {
+    const fake = open();
+    await begin();
+    const usual = fake.request.getMockImplementation()!;
+    fake.request.mockImplementation(async (event, payload) =>
+      event === "spawn" && payload.name === "bea"
+        ? no("engine_not_supported")
+        : usual(event, payload),
+    );
+    await go();
+    fake.push(rooms(["r1", "r9"]));
+    await tick();
+    await fireEvent.click(button(t.openDesk, dialog()));
+    fake.push(rooms(["r1"], { snapshot_incomplete: true }));
+    await tick();
+    await fireEvent.click(button(t.leave, dialog()));
+    expect(fake.router.replace).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

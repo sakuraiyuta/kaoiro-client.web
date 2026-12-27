@@ -45,8 +45,10 @@
     if (copy.busy) return;
     if (copy.left.length > 0 && asked === null) leaving = { desk: to };
     else {
+      const { isListed } = copy;
       onclose();
-      if (to !== null) app.router.replace({ desk: to });
+      // It may have left the list while the person was asked.
+      if (to !== null && isListed) app.router.replace({ desk: to });
     }
   }
 
