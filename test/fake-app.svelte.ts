@@ -58,7 +58,17 @@ export class FakeApp {
     this.request = request;
     this.router = routerAt(hash);
     const images = { url: () => null, load: () => {}, release: () => {} } as unknown;
-    this.workspace = new Workspace(images as PersonaImages, request, () => this.link, this.change);
+    this.workspace = new Workspace(
+      images as PersonaImages,
+      request,
+      () => this.link,
+      this.change,
+      () => ({
+        current: () => true,
+        request: this.request,
+        offer: () => "sent",
+      }),
+    );
     this.link = { phase: "live", lobby: state(events), staleSince: null, capabilities };
   }
 
@@ -69,6 +79,7 @@ export class FakeApp {
   set link(view: ConnectionView) {
     this.#link = view;
     this.changes?.observe();
+    this.workspace?.observe();
   }
 
   readonly change = async (event: string, payload: Json): Promise<Outcome> => {
