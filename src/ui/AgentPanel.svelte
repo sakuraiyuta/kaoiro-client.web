@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import type { Outcome } from "../protocol/connection";
   import type { LobbyState } from "../protocol/types";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
@@ -17,11 +18,10 @@
   const persona = $derived(personaOf(lobby, agentId));
   const name = $derived(nameOf(lobby, agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
-  let stopped = $state<"sent" | "failed" | null>(null);
+  let stopped = $state<Outcome["kind"] | null>(null);
 
   async function stop(): Promise<void> {
-    const outcome = await app.request("interrupt", { agent_id: agentId });
-    stopped = outcome.kind === "done" ? "sent" : "failed";
+    stopped = (await app.request("interrupt", { agent_id: agentId })).kind;
   }
 
   function open(dialog: HTMLDialogElement) {
@@ -57,7 +57,7 @@
             {t.agent.stop}
           </button>
           {#if stopped !== null}
-            <span role="status">{stopped === "sent" ? t.agent.stopSent : t.agent.stopFailed}</span>
+            <span role="status">{t.agent.stopped[stopped]}</span>
           {/if}
         </div>
       {/if}

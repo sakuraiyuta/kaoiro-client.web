@@ -5,9 +5,12 @@ export const LOBBY = "lobby";
 
 export interface Team {
   room: Room;
-  /** Agents with a connection, in an order that does not depend on their state. */
-  present: readonly Envelope[];
-  /** Agents the server knows that have no connection. */
+  /**
+   * The agents of the room, in an order that does not depend on their state. One that
+   * loses its connection keeps its place.
+   */
+  seats: readonly Envelope[];
+  /** Agents that the server knows only by name. */
   absent: readonly string[];
 }
 
@@ -17,32 +20,34 @@ export interface Teams {
   lobby: Team | null;
   /** Agents whose room is not known. */
   unplaced: readonly Envelope[];
+  /** The server cut a list, so there may be more agents than are shown. */
+  incomplete: boolean;
 }
 
 export function teamsOf(lobby: LobbyState): Teams {
   const { rooms, agents, directory } = lobby;
-  const present = [...agents.values()].filter(isPresent).sort(byName);
-  if (rooms === null) return { desks: [], lobby: null, unplaced: present };
-  const ids = new Set([...agents.keys(), ...(directory?.keys() ?? [])]);
+  const seats = [...agents.values()].sort(byName);
+  const incomplete = lobby.agentsIncomplete || rooms?.incomplete === true;
+  if (rooms === null) return { desks: [], lobby: null, unplaced: seats, incomplete };
+  const named = [...(directory?.keys() ?? [])].filter((id) => !agents.has(id));
   const teams = rooms.rooms.map((room): Team => {
     const inRoom = (id: string) => rooms.memberships.get(id) === room.id;
     return {
       room,
-      present: present.filter((agent) => inRoom(agent.agentId)),
-      absent: [...ids]
-        .filter((id) => inRoom(id) && !isPresent(agents.get(id)))
-        .sort((a, b) => nameOf(lobby, a).localeCompare(nameOf(lobby, b)) || (a < b ? -1 : 1)),
+      seats: seats.filter(({ agentId }) => inRoom(agentId)),
+      absent: named.filter(inRoom),
     };
   });
   const known = new Set(rooms.rooms.map((room) => room.id));
   return {
     desks: teams.filter(({ room }) => room.id !== LOBBY),
     lobby: teams.find(({ room }) => room.id === LOBBY) ?? null,
-    unplaced: present.filter(({ agentId }) => !known.has(rooms.memberships.get(agentId) ?? "")),
+    unplaced: seats.filter(({ agentId }) => !known.has(rooms.memberships.get(agentId) ?? "")),
+    incomplete,
   };
 }
 
-export function isPresent(agent: Envelope | undefined): agent is Envelope {
+export function isPresent(agent: Envelope | undefined): boolean {
   return agent !== undefined && agent.state !== "disconnected";
 }
 

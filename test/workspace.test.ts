@@ -1,5 +1,5 @@
 import { flushSync } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Leads } from "../src/leads.svelte";
 import { PersonaImages } from "../src/personas.svelte";
 import type { Outcome } from "../src/protocol/connection";
@@ -12,8 +12,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve));
 describe("sending", () => {
   let answer: (outcome: Outcome) => void;
   const request = vi.fn();
-  const create = () => new Workspace(images(), request);
+  let live: boolean;
+  const create = () => new Workspace(images(), request, () => live);
   beforeEach(() => {
+    live = true;
     request.mockReset();
     request.mockImplementation(() => new Promise<Outcome>((resolve) => (answer = resolve)));
   });
@@ -79,6 +81,18 @@ describe("sending", () => {
     expect(workspace.sends.get("a")).toEqual({ kind: "unconfirmed" });
   });
 
+  it("tries nothing without a connection and keeps the warning of the last message", async () => {
+    const workspace = create();
+    workspace.write("a", "one");
+    const sending = workspace.send("a");
+    answer({ kind: "unconfirmed" });
+    await sending;
+    live = false;
+    await workspace.send("a");
+    expect(request).toHaveBeenCalledOnce();
+    expect(workspace.sends.get("a")).toEqual({ kind: "unconfirmed" });
+  });
+
   it("leaves nothing behind when the login ends, also not from a late answer", async () => {
     const workspace = create();
     workspace.write("a", "secret");
@@ -93,16 +107,23 @@ describe("sending", () => {
 
 describe("persona images", () => {
   const png = () => new Response("x", { headers: { "content-type": "image/png" } });
-  const manifest = (states: object) =>
-    new Response(JSON.stringify({ version: "1", personas: { mio: { name: "Mio", states } } }));
-  const calls: { url: string; init: RequestInit }[] = [];
-  let answers: (() => Response)[];
-  const fetchFn = ((url: string, init: RequestInit) => {
-    calls.push({ url, init });
-    const next = answers.shift();
-    return next === undefined ? Promise.reject(new TypeError("network")) : Promise.resolve(next());
-  }) as unknown as typeof fetch;
-  const create = () => new PersonaImages("https://kaoiro.test", () => "tok", fetchFn);
+  const manifest = (states: object) => {
+    const personas = { mio: { name: "Mio", states } };
+    return () => new Response(JSON.stringify({ version: "1", personas }));
+  };
+  const both = manifest({ idle: { url: "/idle.png?v=1&auth=1" }, done: { url: "/done.png" } });
+  const calls: { path: string; init: RequestInit }[] = [];
+  let answers: ((() => Response) | null)[];
+  const create = () =>
+    new PersonaImages((path, init) => {
+      calls.push({ path, init });
+      return Promise.resolve(answers.shift()?.() ?? null);
+    });
+  const follow = (store: PersonaImages, state: string) => {
+    const stop = watch(() => store.load("mio", state));
+    flushSync();
+    return stop;
+  };
 
   beforeEach(() => {
     calls.length = 0;
@@ -110,10 +131,9 @@ describe("persona images", () => {
     URL.createObjectURL = vi.fn(() => `blob:${++made}`);
     URL.revokeObjectURL = vi.fn();
   });
-  afterEach(() => vi.restoreAllMocks());
 
-  it("loads each image once with the token and falls back to idle", async () => {
-    answers = [() => manifest({ idle: { url: "/personas/mio/idle.png?v=1&auth=1" } }), png];
+  it("loads each image once, with the marker, and uses idle for a state without one", async () => {
+    answers = [both, png];
     const store = create();
     store.load("mio", "idle");
     expect(calls).toHaveLength(0);
@@ -121,23 +141,21 @@ describe("persona images", () => {
     store.load("mio", "thinking");
     store.load("mio", "idle");
     await settle();
-    expect(calls.map(({ url }) => url)).toEqual([
-      "https://kaoiro.test/api/personas",
-      "https://kaoiro.test/personas/mio/idle.png?v=1&auth=1&client=1",
+    expect(calls.map(({ path }) => path)).toEqual([
+      "/api/personas",
+      "/idle.png?v=1&auth=1&client=1",
     ]);
-    expect(calls[1]!.init.headers).toEqual({ Authorization: "Bearer tok" });
     expect(store.url("mio", "thinking")).toBe("blob:1");
     expect(store.url("nobody", "idle")).toBeNull();
   });
 
-  it("sends the token to no other server", async () => {
+  it("asks for nothing that is not a path of the server", async () => {
     answers = [
-      () =>
-        manifest({
-          idle: { url: "https://evil.test/a.png" },
-          done: { url: "//evil.test/a.png" },
-          error: { url: "/\\evil.test/a.png" },
-        }),
+      manifest({
+        idle: { url: "https://evil.test/a.png" },
+        done: { url: "//evil.test/a.png" },
+        error: { url: "/\\evil.test/a.png" },
+      }),
     ];
     const store = create();
     await store.refresh();
@@ -146,27 +164,62 @@ describe("persona images", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("reads a failed image once more past the cache, then waits for the next connection", async () => {
-    const list = () => manifest({ idle: { url: "/a.png" } });
-    answers = [list];
+  it("reads a failed image once more past the cache, then takes idle", async () => {
+    answers = [both, null, null, png];
     const store = create();
     await store.refresh();
-    const stop = watch(() => store.load("mio", "idle"));
-    flushSync();
+    const stop = follow(store, "done");
     await settle();
     flushSync();
     await settle();
-    expect(calls.map(({ init }) => init.cache)).toEqual(["default", "default", "reload"]);
-    answers = [list, png];
-    await store.refresh();
     flushSync();
     await settle();
-    expect(store.url("mio", "idle")).toBe("blob:1");
+    expect(calls.map(({ path, init }) => [path.split("?")[0], init.cache])).toEqual([
+      ["/api/personas", undefined],
+      ["/done.png", undefined],
+      ["/done.png", "reload"],
+      ["/idle.png", undefined],
+    ]);
+    expect(store.url("mio", "done")).toBe("blob:1");
     stop();
   });
 
+  it("takes idle for an image that cannot be drawn, and tries again after a new connection", async () => {
+    answers = [both, png, png];
+    const store = create();
+    await store.refresh();
+    const stop = follow(store, "done");
+    await settle();
+    store.broken(store.url("mio", "done")!);
+    flushSync();
+    await settle();
+    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:1");
+    expect(store.url("mio", "done")).toBe("blob:2");
+    answers = [both, png];
+    await store.refresh();
+    flushSync();
+    await settle();
+    expect(store.url("mio", "done")).toBe("blob:3");
+    stop();
+  });
+
+  it("keeps the newest list when an older answer comes later", async () => {
+    const waiting: ((response: Response) => void)[] = [];
+    const store = new PersonaImages(
+      () => new Promise<Response>((resolve) => void waiting.push(resolve)),
+    );
+    const first = store.refresh();
+    const second = store.refresh();
+    waiting[1]!(both());
+    await second;
+    waiting[0]!(manifest({})());
+    await first;
+    store.load("mio", "idle");
+    expect(waiting).toHaveLength(3);
+  });
+
   it("frees the images at the end and ignores a late one", async () => {
-    answers = [() => manifest({ idle: { url: "/a.png" }, done: { url: "/b.png" } }), png, png];
+    answers = [both, png, png];
     const store = create();
     await store.refresh();
     store.load("mio", "idle");

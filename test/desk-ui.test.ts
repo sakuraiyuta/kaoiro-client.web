@@ -75,7 +75,7 @@ function open(
     router,
     leads,
     operator,
-    workspace: new Workspace(images, request),
+    workspace: new Workspace(images, request, () => phase === "live"),
     request,
   } as unknown as App;
   render(Root, { app });
@@ -121,7 +121,9 @@ describe("a desk", () => {
     expect(screen.getByText("cut [link](https://exam…")).toBeTruthy();
     request.mockResolvedValue({
       kind: "done",
-      reply: { entries: [{ seq: 7, text: "cut [link](https://example.org) end" }] },
+      reply: {
+        entries: [{ seq: 7, text: "cut [link](https://example.org) end", updated_at: at(1) }],
+      },
     });
     await fireEvent.click(screen.getByRole("button", { name: en.desk.readAll }));
     expect(request).toHaveBeenLastCalledWith("status_line_history", { agent_id: "b" });
@@ -130,9 +132,60 @@ describe("a desk", () => {
     );
   });
 
+  it("shows a downloaded text only for the agent and the version it belongs to", async () => {
+    const line = { seq: 1, head: "cut", truncated: true, updated_at: at(1) };
+    const events: [string, unknown][] = [
+      EVENTS[0]!,
+      EVENTS[1]!,
+      ["status_line_snapshot", { agents: { a: line, b: line } }],
+    ];
+    open("#/desk/r1", { lead: "a", events });
+    const [readLead] = screen.getAllByRole("button", { name: en.desk.readAll });
+    request.mockResolvedValue({
+      kind: "done",
+      reply: { entries: [{ seq: 1, text: "all of A", updated_at: at(1) }] },
+    });
+    await fireEvent.click(readLead!);
+    expect(await screen.findByText("all of A")).toBeTruthy();
+    await fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: "b" } });
+    expect(screen.getByRole("heading", { name: en.desk.says("B") })).toBeTruthy();
+    expect(screen.queryByText("all of A")).toBeNull();
+  });
+
+  it("tells a line that is missing from a cut list from one that was not written", () => {
+    const cut: [string, unknown] = [
+      "status_line_snapshot",
+      { agents: { a: { seq: 1, cleared: true, updated_at: at(1) } }, snapshot_incomplete: true },
+    ];
+    open("#/desk/r1", { lead: "a", events: [EVENTS[0]!, EVENTS[1]!, cut] });
+    expect(screen.getByText(en.desk.noLine)).toBeTruthy();
+    expect(screen.getByText(en.desk.lineUnknown)).toBeTruthy();
+  });
+
+  it("does not say that nobody is there when the list is cut", () => {
+    const events: [string, unknown][] = [
+      ["snapshot", { agents: {}, snapshot_incomplete: true }],
+      EVENTS[1]!,
+    ];
+    open("#/desk/r1", { events });
+    expect(screen.getByText(en.desks.nobodyKnown)).toBeTruthy();
+    expect(screen.queryByText(en.desks.nobody)).toBeNull();
+  });
+
+  it("keeps the seat of a lead without a connection and takes no message for it", () => {
+    const gone: [string, unknown] = ["envelope", wire("a", { state: "disconnected" })];
+    open("#/desk/r1", { lead: "a", events: [...EVENTS, gone] });
+    expect(screen.getByRole("link", { name: en.agent.openTalk("A") })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(en.desk.leadAway("A"))).toBeTruthy();
+  });
+
   it("does not show a text that belongs to another version of the line", async () => {
     open("#/desk/r1", { lead: "a" });
-    request.mockResolvedValue({ kind: "done", reply: { entries: [{ seq: 8, text: "newer" }] } });
+    request.mockResolvedValue({
+      kind: "done",
+      reply: { entries: [{ seq: 8, text: "newer", updated_at: at(1) }] },
+    });
     await fireEvent.click(screen.getByRole("button", { name: en.desk.readAll }));
     expect(screen.queryByText("newer")).toBeNull();
   });
@@ -208,6 +261,8 @@ describe("the conversation with an agent", () => {
     expect(screen.getByText(en.composer.offline)).toBeTruthy();
     const send = screen.getByRole<HTMLButtonElement>("button", { name: en.composer.send });
     expect(send.disabled).toBe(true);
+    await fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", ctrlKey: true });
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("offers to stop only an agent that works", async () => {
@@ -217,11 +272,20 @@ describe("the conversation with an agent", () => {
     open("#/agent/b");
     await fireEvent.click(screen.getByRole("button", { name: en.agent.stop }));
     expect(request).toHaveBeenCalledExactlyOnceWith("interrupt", { agent_id: "b" });
-    expect(await screen.findByText(en.agent.stopSent)).toBeTruthy();
+    expect(await screen.findByText(en.agent.stopped.done)).toBeTruthy();
+  });
+
+  it("says when it is not known whether a stop arrived", async () => {
+    open("#/agent/b");
+    request.mockResolvedValue({ kind: "unconfirmed" });
+    await fireEvent.click(screen.getByRole("button", { name: en.agent.stop }));
+    expect(await screen.findByText(en.agent.stopped.unconfirmed)).toBeTruthy();
   });
 
   it("gives a viewer nothing to change", () => {
     open("#/desk/r1/agent/b", { operator: false, lead: "a" });
+    expect(screen.queryByLabelText(en.desk.chooseLead)).toBeNull();
+    expect(screen.getByRole("heading", { name: en.desk.says("A") })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
   });

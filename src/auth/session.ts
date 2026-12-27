@@ -1,5 +1,5 @@
 import type { TicketResult } from "../protocol/connection";
-import type { AuthApi, Login } from "./api";
+import { refusesToken, type AuthApi, type Login } from "./api";
 import type { LoginStore, StoredLogin } from "./store";
 
 const RETRY_REFRESH_MS = 60_000;
@@ -160,6 +160,19 @@ export class Session {
       return { kind: "failed" };
     }
     return result;
+  }
+
+  /**
+   * Reads something for the page with the current token. Null if there is no good
+   * answer; the login ends if the server refuses the token that is still the current one.
+   */
+  async get(path: string, init: RequestInit): Promise<Response | null> {
+    const login = this.#login;
+    if (login === null) return null;
+    const response = await this.#api.get(path, login.token, init);
+    if (response === null || response.ok) return response;
+    if (refusesToken(response) && this.#login?.token === login.token) this.end();
+    return null;
   }
 
   #begin(granted: Login, keep: boolean): void {

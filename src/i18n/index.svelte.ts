@@ -40,6 +40,11 @@ export const i18n = {
   time(at: number | string): string {
     return format(at, { hour: "2-digit", minute: "2-digit" });
   },
+  /** The time, with the day unless it is today. */
+  moment(at: number | string): string {
+    const today = new Date(at).toDateString() === new Date().toDateString();
+    return today ? i18n.time(at) : `${i18n.day(at)} ${i18n.time(at)}`;
+  },
   day(at: number | string): string {
     return format(at, { month: "long", day: "numeric", weekday: "short" });
   },

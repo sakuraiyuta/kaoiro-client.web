@@ -14,11 +14,23 @@ export class Workspace {
   /** How the last message to an agent went. */
   readonly sends = new SvelteMap<string, SendState>();
   #request: (event: string, payload: Json) => Promise<Outcome>;
+  #isLive: () => boolean;
   #ended = false;
 
-  constructor(images: PersonaImages, request: (event: string, payload: Json) => Promise<Outcome>) {
+  constructor(
+    images: PersonaImages,
+    request: (event: string, payload: Json) => Promise<Outcome>,
+    isLive: () => boolean,
+  ) {
     this.images = images;
     this.#request = request;
+    this.#isLive = isLive;
+  }
+
+  /** Whether sending now would send something: live, with a text, and none on its way. */
+  canSend(agentId: string): boolean {
+    const text = this.drafts.get(agentId)?.trim() ?? "";
+    return this.#isLive() && text !== "" && this.sends.get(agentId)?.kind !== "sending";
   }
 
   /**
@@ -26,8 +38,8 @@ export class Workspace {
    * is never sent again by itself.
    */
   async send(agentId: string): Promise<void> {
-    const text = this.drafts.get(agentId)?.trim() ?? "";
-    if (text === "" || this.sends.get(agentId)?.kind === "sending") return;
+    if (!this.canSend(agentId)) return;
+    const text = this.drafts.get(agentId)!.trim();
     this.sends.set(agentId, { kind: "sending" });
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
     if (this.#ended) return;

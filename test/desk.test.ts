@@ -40,15 +40,25 @@ describe("teams", () => {
   it("puts agents into the room the server names, and nobody into the lobby by default", () => {
     const teams = teamsOf(state);
     expect(teams.desks.map(({ room }) => room.id)).toEqual(["r1", "r2"]);
-    expect(ids(teams.desks[0]!.present)).toEqual(["a", "b"]);
-    expect(teams.desks[0]!.absent).toEqual(["gone", "off"]);
-    expect(ids(teams.lobby!.present)).toEqual(["w"]);
+    expect(ids(teams.desks[0]!.seats)).toEqual(["a", "b", "off"]);
+    expect(teams.desks[0]!.absent).toEqual(["gone"]);
+    expect(ids(teams.lobby!.seats)).toEqual(["w"]);
     expect(ids(teams.unplaced)).toEqual(["lost", "new"]);
   });
 
-  it("keeps the order of the seats when a state changes", () => {
-    const later = run([["envelope", wire("b", { state: "thinking", ts: at(9) })]], state);
-    expect(ids(teamsOf(later).desks[0]!.present)).toEqual(["a", "b"]);
+  it("keeps every seat in its place when a state changes or a connection is lost", () => {
+    for (const change of ["thinking", "disconnected", "idle"]) {
+      const later = run([["envelope", wire("a", { state: change, ts: at(9) })]], state);
+      expect(ids(teamsOf(later).desks[0]!.seats)).toEqual(["a", "b", "off"]);
+    }
+  });
+
+  it("says when the server cut a list", () => {
+    expect(teamsOf(state).incomplete).toBe(false);
+    const cut = run([["rooms_snapshot", { ...rooms, snapshot_incomplete: true }]], state);
+    expect(teamsOf(cut).incomplete).toBe(true);
+    const some = run([["snapshot", { agents: {}, snapshot_incomplete: true }]], state);
+    expect(teamsOf(some).incomplete).toBe(true);
   });
 
   it("places nobody while the rooms are not known", () => {

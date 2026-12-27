@@ -46,7 +46,7 @@
         {t.hint}
       {/if}
     </p>
-    <button class="btn main" disabled={!live || draft.trim() === "" || sent?.kind === "sending"}>
+    <button class="btn main" disabled={workspace?.canSend(agentId) !== true}>
       {t.send}
     </button>
   </div>

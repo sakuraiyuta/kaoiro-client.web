@@ -335,6 +335,51 @@ describe("answers of an earlier login or token", () => {
   });
 });
 
+describe("reading something for the page", () => {
+  const read = (session: Session) => session.get("/api/personas", { cache: "reload" });
+
+  it("sends the current token and gives only good answers", async () => {
+    const session = page();
+    expect(await read(session)).toBeNull();
+    await logIn(session, true);
+    const good = read(session);
+    expect(last().path).toBe("/api/personas");
+    expect(last().init).toMatchObject({
+      cache: "reload",
+      headers: { Authorization: "Bearer secret-1" },
+    });
+    last().answer(200, { ok: 1 });
+    expect(await (await good)?.json()).toEqual({ ok: 1 });
+    for (const status of [401, 404]) {
+      const bad = read(session);
+      last().answer(status, {});
+      expect(await bad).toBeNull();
+    }
+    const dead = read(session);
+    last().fail();
+    expect(await dead).toBeNull();
+    expect(view.kind).toBe("logged_in");
+  });
+
+  it("ends the login when the server refuses the current token, but not for an older one", async () => {
+    const session = page();
+    await logIn(session, true);
+    const old = read(session);
+    const call = last();
+    const login = stored()!;
+    session.onStorage(
+      storageEvent(LOGIN + login.id, JSON.stringify({ ...login, token: "secret-2" })),
+    );
+    call.answer(401, {}, INVALID);
+    expect(await old).toBeNull();
+    expect(session.token).toBe("secret-2");
+    const current = read(session);
+    last().answer(401, {}, INVALID);
+    expect(await current).toBeNull();
+    expect(view).toMatchObject({ kind: "logged_out", ended: true });
+  });
+});
+
 describe("logging out of a kept login", () => {
   it("ends the other kept logins of the browser, so that a reload stays logged out", async () => {
     const first = page();

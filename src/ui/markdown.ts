@@ -56,8 +56,9 @@ function escape(text: string): string {
 
 function secure(link: HTMLAnchorElement): void {
   const href = link.getAttribute("href") ?? "";
-  // Only a complete address: a relative one would lead into this client.
-  if (!/^(https?:|mailto:)/i.test(href) || !URL.canParse(href)) {
+  // Only a complete address. A relative one would lead into this client, and "https:x"
+  // is relative on a page that is served over https.
+  if (!/^(https?:\/\/[^/]|mailto:[^@]+@)/i.test(href) || !URL.canParse(href)) {
     link.replaceWith(...link.childNodes);
     return;
   }

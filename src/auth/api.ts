@@ -38,7 +38,6 @@ export type RefreshResult = { kind: "grant"; grant: Grant } | { kind: "unauthori
 interface Response_ {
   status: number;
   body: Json;
-  /** The server says that it does not accept the token. */
   invalidToken: boolean;
 }
 
@@ -130,6 +129,12 @@ export class AuthApi {
     return typeof ticket === "string" ? { kind: "ticket", ticket } : { kind: "failed" };
   }
 
+  /** A `GET` with the token whose body the caller reads. Null if no answer arrived. */
+  async get(path: string, token: string, init: RequestInit): Promise<Response | null> {
+    const headers = { Authorization: `Bearer ${token}` };
+    return this.#fetch(this.#server + path, { ...init, headers }).catch(() => null);
+  }
+
   #post(path: string, form: Record<string, string>, signal: AbortSignal) {
     // A plain form needs no preflight, which the server does not answer here.
     return this.#call(path, { method: "POST", body: new URLSearchParams(form), signal });
@@ -148,16 +153,21 @@ export class AuthApi {
     try {
       const response = await this.#fetch(this.#server + path, { ...init, signal });
       const body: unknown = await response.json().catch(() => null);
-      const challenge = response.headers.get("www-authenticate") ?? "";
       return {
         status: response.status,
         body: isRecord(body) ? body : {},
-        invalidToken: response.status === 401 && challenge.includes('error="invalid_token"'),
+        invalidToken: refusesToken(response),
       };
     } catch {
       return null;
     }
   }
+}
+
+/** Whether the server says that it does not accept the token. */
+export function refusesToken(response: Response): boolean {
+  const challenge = response.headers.get("www-authenticate") ?? "";
+  return response.status === 401 && challenge.includes('error="invalid_token"');
 }
 
 function parseGrant(body: Json): Grant | null {

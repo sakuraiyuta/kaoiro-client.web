@@ -9,7 +9,7 @@
   --ink: #1c2622;
   --sub: #55635c;
   --line: #d3dbd5;
-  --red: #c4321a;
+  --red: #bd2f18;
   --act: #2f5c4b;
   --act-ink: #fff;
   --focus: #1f5fbf;
@@ -32,14 +32,14 @@
     --ink: #edf2ef;
     --sub: #b3c0ba;
     --line: #46524d;
-    --red: #ff8067;
+    --red: #ffa08c;
     --act: #9ccbb7;
     --act-ink: #10231b;
     --focus: #8fbcff;
     --link: #a8caff;
     --wall: #46534d;
     --wall-ink: #f0f5f2;
-    --lamp: #7a7660;
+    --lamp: #6b6753;
     --code: #252e2a;
     --mine: #34453e;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px rgb(0 0 0 / 0.4);
