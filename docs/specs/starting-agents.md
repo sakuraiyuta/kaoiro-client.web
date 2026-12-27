@@ -126,10 +126,14 @@ always close it.
 | The host reported a failure | The reason, that the entry stays on the server, a button to open the dialog again with the same fields, and the link to delete the entry |
 | No reply | "It is not known whether it was started." The dialog closes. The note keeps the persona, the name and the desk, and says that a new agent may appear there. It is not matched to one by its name |
 
-Only before it writes come `forbidden`, the reasons about the host, the persona, the name, the
-directory, the engine, the permission and the approval, and `invalid_payload`. The list is
-closed: everything else, `unknown_room` and reasons that this client does not know among them,
-gets the longer sentence.
+Only these codes, compared as a whole, are known to come before it writes: `forbidden`,
+`missing_host_id`, `invalid_host_id`, `unknown_host`, `invalid_persona`, `unknown_persona`,
+`invalid_name`, `invalid_cwd`, `cwd_not_allowed`, `invalid_engine`, `engine_not_supported`,
+`unsupported_permission_switch`, `invalid_approval`, `invalid value: sandbox`,
+`invalid value: network_access`, `invalid value: approval`, `invalid_payload`,
+`payload_too_large`, `already_running`. Every other one gets the longer sentence, among them
+`unknown_room` and `policy_unknown`, which can come before and after, and codes that this
+client does not know.
 
 A failed one is not offered to be restored first: for some engines the server keeps only the
 directory of an agent that never ran, so it would come up with another model than was chosen.
