@@ -65,16 +65,19 @@
   /** Null also for an agent that no list has, which names no abilities. */
   const request = $derived(now === null ? null : requestFor(now, wanted));
   const ready = $derived(app.link.phase === "live" && request !== null && !waits);
-  /** What came of the own request, with the mode that was asked for. */
-  let sent = $state.raw<{ refused: string | null; mode: string | null } | null>(null);
+  /** The own request, from "Apply" until the next one or until the settings are closed. */
+  let own = $state.raw<{ mode: string | null; reply?: { refused: string | null } } | null>(null);
   $effect(() => {
-    if (!open) sent = null;
+    if (!open) own = null;
   });
+  /** Whether the person changed a field after the request was sent, also back again. */
+  let isTouched = false;
 
   async function apply(): Promise<void> {
     if (!ready || request === null || now === null) return;
-    const asked = { ...wanted };
-    sent = null;
+    const mine = { mode: now.isMode ? wanted.mode : null };
+    own = mine;
+    isTouched = false;
     const outcome = await app.changes?.once(
       "permission",
       now.isMode ? "set_permission_mode" : "set_permission",
@@ -82,12 +85,11 @@
       { kind: "setting", agentId, setting: "permission" },
     );
     if (outcome == null) return;
-    if (outcome.kind === "refused") sent = { refused: outcome.reason, mode: null };
-    else {
-      if (outcome.kind === "done") sent = { refused: null, mode: asked.mode };
-      // What the person chose meanwhile is another request.
-      if (JSON.stringify(wanted) === JSON.stringify(asked)) wanted = { ...NOTHING };
-    }
+    // What the person chose meanwhile is another request.
+    if (outcome.kind !== "refused" && !isTouched) wanted = { ...NOTHING };
+    // A reply that comes after the settings were closed belongs to nothing that is shown.
+    if (own !== mine || outcome.kind === "unconfirmed") return;
+    own = { ...mine, reply: { refused: outcome.kind === "refused" ? outcome.reason : null } };
   }
 
   const known = (words: Record<string, string>, value: string) =>
@@ -101,13 +103,14 @@
     const name = valueOf(field, value);
     return no === null ? name : `${name} (${no === "limit" ? t.overLimit : t.needsNetwork})`;
   }
-  function wordsOf({ sandbox, approval, network }: Axes): string {
+  function wordsOf({ sandbox, approval, network, advisory }: Axes): string {
     const words = [
       sandbox === null ? null : valueOf("sandbox", sandbox),
       network === null ? null : valueOf("network", network ? "on" : "off"),
       approval === null ? null : valueOf("approval", approval),
     ].filter((word) => word !== null);
-    return words.length === 0 ? t.notKnown : words.join(" · ");
+    if (words.length === 0) return t.notKnown;
+    return [...words, ...(advisory ? [l.advisory] : [])].join(" · ");
   }
   function stateOf({ status, reason }: Setting): string {
     const word = known(t.states, status);
@@ -125,7 +128,7 @@
   <h3 id="{id}-title">{l.permission}</h3>
   {#if abilities?.isMode === true || mode !== null}
     <p>{t.lastMode(mode === null ? t.notKnown : valueOf("mode", mode))}</p>
-    {#if sent?.mode != null}<p>{t.askedMode(valueOf("mode", sent.mode))}</p>{/if}
+    {#if own?.mode != null}<p>{t.askedMode(valueOf("mode", own.mode))}</p>{/if}
     {#if abilities?.isMode === true}<p class="sub">{t.modeNotTold}</p>{/if}
   {:else}
     {#if report !== null}
@@ -140,7 +143,7 @@
 
   {#each shown as field (field)}
     <label for="{id}-{field}">{names[field]}</label>
-    <select id="{id}-{field}" bind:value={wanted[field]}>
+    <select id="{id}-{field}" bind:value={wanted[field]} onchange={() => (isTouched = true)}>
       <option value={null} disabled>{l.choose}</option>
       {#each abilities!.fields[field]! as offer (offer.value)}
         <option value={offer.value} disabled={offer.no !== null}>{label(field, offer)}</option>
@@ -167,8 +170,8 @@
   {/if}
   <div role="status">
     {#if waits}<p>{t.sending}</p>{/if}
-    {#if sent !== null}
-      <p>{sent.refused === null ? t.accepted : i18n.reason(sent.refused)}</p>
+    {#if own?.reply !== undefined}
+      <p>{own.reply.refused === null ? t.accepted : i18n.reason(own.reply.refused)}</p>
     {/if}
   </div>
 </section>

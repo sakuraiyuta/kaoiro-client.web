@@ -116,6 +116,8 @@ export interface Axes {
   sandbox: string | null;
   approval: string | null;
   network: boolean | null;
+  /** The engine keeps to it by itself; no sandbox does. */
+  advisory: boolean;
 }
 
 export interface Setting {
@@ -130,7 +132,7 @@ const flag = (value: unknown) => (typeof value === "boolean" ? value : null);
 export function reportOf({ ext }: Envelope): { setting: Setting; inForce: Axes | null } | null {
   const { permission_control: control } = ext;
   if (!isRecord(control)) return null;
-  const { requested, effective, status, reason } = control;
+  const { requested, constraints, effective, status, reason } = control;
   const wanted = isRecord(requested) ? requested : {};
   const sandbox = text(wanted.sandbox);
   const found = isRecord(effective) && isRecord(effective.permission) ? effective.permission : null;
@@ -141,6 +143,7 @@ export function reportOf({ ext }: Envelope): { setting: Setting; inForce: Axes |
         approval: text(wanted.approval),
         // At the other two levels the stored value means nothing.
         network: sandbox === MIDDLE ? flag(wanted.network_access) : null,
+        advisory: isRecord(constraints) && constraints.enforcement === "advisory",
       },
       status: text(status) ?? "",
       reason: text(reason),
@@ -152,6 +155,7 @@ export function reportOf({ ext }: Envelope): { setting: Setting; inForce: Axes |
             sandbox: text(found.sandbox),
             approval: text(found.approval),
             network: flag((effective as Json).network_access),
+            advisory: found.enforcement === "advisory",
           },
   };
 }

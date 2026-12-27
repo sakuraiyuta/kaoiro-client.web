@@ -73,6 +73,9 @@ The newest state of the agent, under the words "last reported". A state without 
 | In force | `effective`, with its own values | These values. Without it: not known. Never `last_effective` |
 
 - The two can differ: what waits stands beside what the work under way uses.
+- With `enforcement: "advisory"` the values are no boundary: the line says next to them that
+  the engine keeps to this by itself and no sandbox enforces it, as the facts of the agent do.
+  For the setting that is in `constraints`, for what is in force in its own `permission`.
 - `rolled_back_to` is not shown.
 - The page adds: "This is the last report. It can be behind.", and where there is a field "Below
   you can ask for a change." It does not say who asked for the setting, whether it is the newest request, or
@@ -80,7 +83,9 @@ The newest state of the agent, under the words "last reported". A state without 
 
 ## What is said about a mode
 
-- The mode that the agent reported last, and after "Apply" which one was asked for.
+- The mode that the agent reported last. From "Apply" on also which one was asked for here,
+  whatever the reply is and also without one, as long as the line about the
+  [own request](#what-is-said-about-the-own-request) would stay.
 - **Nothing tells whether the agent took it**
   ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The page says that
   next to the two.
@@ -94,9 +99,11 @@ The newest state of the agent, under the words "last reported". A state without 
 | No reply, or `persistence_failed` | It is not known whether the server has it; for the second, that it may still store it. The note is the one that a change of the model has |
 
 - After `ok`, and when the outcome is not known, the fields are empty again, unless the person
-  changed one of them while the request waited: that is another choice, and all of them stay.
+  changed one of them while the request waited: that is another choice, also if it came back to
+  the same values, and all of them stay.
 - This line changes none of the others, and stays until the next request or until the settings
-  are closed.
+  are closed. A reply that comes after that is not shown when they are opened again. The note
+  about an outcome that is not known is on the page in any case.
 - A request is sent once. While one waits for its reply, no other is possible for the permission
   of this agent in this page.
 - It needs that the agent is connected and says that this can be changed, and up to which limit.
@@ -128,6 +135,8 @@ On a server and a runner made for this, at the commit above, with a stand-in for
   - the keys and the values that are sent: the network on and off at the middle level, neither
     at the other two nor where it cannot be changed, and an approval alone;
   - a state before and after the reply, and a request by somebody else between them;
+  - a reply after the settings were closed; a choice that was changed and changed back while the
+    request waited; the mode that was asked for, before a reply, refused and without one;
   - abilities that go with a rejection and come back;
   - for Grok: the network off at the middle level, chosen in either order;
   - 360 px and a finger.

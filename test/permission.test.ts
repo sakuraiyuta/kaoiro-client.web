@@ -205,16 +205,21 @@ describe("the report", () => {
     });
     expect(reportOf(agentOf(waiting))).toEqual({
       setting: {
-        requested: { sandbox: "danger-full-access", approval: null, network: null },
+        requested: {
+          sandbox: "danger-full-access",
+          approval: null,
+          network: null,
+          advisory: false,
+        },
         status: "pending",
         reason: null,
       },
-      inForce: { sandbox: "read-only", approval: "never", network: false },
+      inForce: { sandbox: "read-only", approval: "never", network: false, advisory: false },
     });
     const old = { last_effective: observed("read-only", false), reason: "policy_mismatch" };
     expect(reportOf(agentOf(control("unknown", "workspace-write", old)))).toEqual({
       setting: {
-        requested: { sandbox: "workspace-write", approval: null, network: true },
+        requested: { sandbox: "workspace-write", approval: null, network: true, advisory: false },
         status: "unknown",
         reason: "policy_mismatch",
       },
@@ -222,7 +227,7 @@ describe("the report", () => {
     });
     expect(reportOf(agentOf({ permission_control: { status: 1, effective: {} } }))).toEqual({
       setting: {
-        requested: { sandbox: null, approval: null, network: null },
+        requested: { sandbox: null, approval: null, network: null, advisory: false },
         status: "",
         reason: null,
       },
@@ -377,6 +382,34 @@ describe("the section", () => {
       expect(words).not.toContain(l.sandboxes["danger-full-access"]);
       expect(field(l.sandbox).selectedIndex).toBe(0);
     }
+  });
+
+  it("says of values that nothing enforces that this is so", async () => {
+    const reads = l.sandboxes["read-only"]!;
+    const own = { sandbox: "read-only", approval: "on-request" };
+    const asks = l.approvals["on-request"]!;
+    const fake = open({ ...CODEX, permission: { ...own, enforcement: "advisory" } });
+    expect(text()).toContain(t.inForce(`${reads} · ${asks} · ${l.advisory}`));
+    // The setting and what is in force each say it for themselves.
+    const by = (setting: string, inForce: string) =>
+      control("pending", "danger-full-access", {
+        constraints: { approval: "never", enforcement: setting },
+        effective: { permission: { ...own, enforcement: inForce }, network_access: false },
+      });
+    const lines = async (setting: string, inForce: string) => {
+      fake.push(row({ ...CODEX, ...by(setting, inForce) }));
+      await tick();
+      const full = l.sandboxes["danger-full-access"]!;
+      return [
+        text().includes(t.setting(`${full} · ${l.advisory}`, t.states.pending!)),
+        text().includes(t.inForce(`${reads} · ${l.networkOff} · ${asks} · ${l.advisory}`)),
+      ];
+    };
+    expect(await lines("advisory", "advisory")).toEqual([true, true]);
+    expect(await lines("advisory", "os")).toEqual([true, false]);
+    expect(await lines("os", "advisory")).toEqual([false, true]);
+    expect(await lines("os", "os")).toEqual([false, false]);
+    expect(text()).not.toContain(l.advisory);
   });
 
   it("lets no report change what is chosen or sent", async () => {
@@ -575,6 +608,73 @@ describe("the section", () => {
       "read-only",
       "danger-full-access",
     ]);
+  });
+
+  it("does not show a reply that came after the settings were closed", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(CLAUDE);
+    const refused: Outcome = { kind: "refused", reason: "agent_unavailable" };
+    for (const outcome of [DONE, refused]) {
+      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+      await toggle(true);
+      await choose(l.mode, "acceptEdits");
+      await fireEvent.click(go());
+      await toggle(false);
+      give(outcome);
+      await settle();
+      await toggle(true);
+      expect(text()).not.toContain(t.sending);
+      expect(text()).not.toContain(t.accepted);
+      expect(text()).not.toContain(en.reasons.agent_unavailable!);
+      expect(text()).not.toContain(t.askedMode(l.modes.acceptEdits!));
+    }
+  });
+
+  it("names the mode that was asked for, whatever the reply is", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(CLAUDE);
+    const asked = t.askedMode(l.modes.bypassPermissions!);
+    const refused: Outcome = { kind: "refused", reason: "agent_unavailable" };
+    for (const outcome of [DONE, { kind: "unconfirmed" } as const, refused]) {
+      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+      await choose(l.mode, "bypassPermissions");
+      await fireEvent.click(go());
+      expect(text()).toContain(asked);
+      give(outcome);
+      await settle();
+      expect(text()).toContain(asked);
+      expect(text()).toContain(t.lastMode(l.modes.plan!));
+    }
+    // The next request is another one.
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await choose(l.mode, "acceptEdits");
+    expect(text()).toContain(asked);
+    await fireEvent.click(go());
+    expect(text()).not.toContain(asked);
+    expect(text()).not.toContain(en.reasons.agent_unavailable!);
+  });
+
+  it("keeps a choice that was changed and changed back while the request waited", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(CODEX);
+    for (const outcome of [DONE, { kind: "unconfirmed" } as const]) {
+      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+      await choose(l.sandbox, "read-only");
+      await fireEvent.click(go());
+      await choose(l.sandbox, "danger-full-access");
+      await choose(l.sandbox, "read-only");
+      fake.push(row({ ...CODEX, ...control("pending", "read-only") }));
+      give(outcome);
+      await settle();
+      expect(field(l.sandbox).value).toBe("read-only");
+    }
+    // Reports alone are no choice of the person.
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await fireEvent.click(go());
+    fake.push(row({ ...CODEX, ...control("applying", "read-only") }));
+    give(DONE);
+    await settle();
+    expect(field(l.sandbox).selectedIndex).toBe(0);
   });
 
   it("sends nothing without a connection, and is not there for a viewer", async () => {
