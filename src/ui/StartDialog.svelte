@@ -53,7 +53,7 @@
   const holes = $derived(missing(draft, options));
   /** What the lists took away. A list that has not arrived takes nothing away. */
   const gone = $derived(
-    live ? holes.gone.filter((name) => (name === "room" ? roomsKnown : hosts !== null)) : [],
+    holes.gone.filter((name) => (name === "room" ? roomsKnown : hosts !== null)),
   );
   const host = $derived(draft.host === null ? undefined : hosts?.hosts.get(draft.host));
   const engine = $derived(host?.engines.find((other) => other.id === draft.engine));
