@@ -164,7 +164,7 @@ function parseLaunchModel(value: unknown): LaunchModel | null {
 
 export function parseReport(value: Json): HostReport | null {
   if (typeof value.ok !== "boolean") return null;
-  return { ok: value.ok, reason: filled(value.reason) ? value.reason : null };
+  return { ok: value.ok, reason: filled(value.reason) ? value.reason : null, at: Date.now() };
 }
 
 export function list(value: unknown): readonly unknown[] {

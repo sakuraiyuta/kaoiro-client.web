@@ -194,15 +194,34 @@ export function hostOf(agentId: string): string {
   return end < 0 ? agentId : agentId.slice(0, end);
 }
 
-/** The permission that an agent reports, as its values, or null if it reports none. */
-export function permissionOf(agent: Envelope): readonly string[] | null {
-  const { permission_mode: mode, permission } = agent.ext;
-  if (typeof mode === "string" && mode !== "") return [mode];
-  if (!isRecord(permission)) return null;
-  const values = [permission.sandbox, permission.approval].filter(
-    (value): value is string => typeof value === "string" && value !== "",
-  );
-  return values.length === 0 ? null : values;
+export type Permission =
+  | { mode: string }
+  | {
+      sandbox: string | null;
+      approval: string | null;
+      /** Null if the agent does not say. */
+      network: boolean | null;
+      /** The engine keeps to it by itself; nothing around it does. */
+      advisory: boolean;
+    };
+
+/** What an agent reports now about its permission, or null if it reports nothing. */
+export function permissionOf(agent: Envelope): Permission | null {
+  const { permission_mode: mode, permission, effective } = agent.ext;
+  const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
+  if (text(mode) !== null) return { mode: mode as string };
+  // With "mode" the two axes only restate a mode, and no sandbox keeps to them.
+  if (!isRecord(permission) || permission.enforcement === "mode") return null;
+  const sandbox = text(permission.sandbox);
+  const approval = text(permission.approval);
+  if (sandbox === null && approval === null) return null;
+  const network = isRecord(effective) ? effective.network_access : null;
+  return {
+    sandbox,
+    approval,
+    network: typeof network === "boolean" ? network : null,
+    advisory: permission.enforcement === "advisory",
+  };
 }
 
 const KEY = "kaoiro-client-ng.directories";

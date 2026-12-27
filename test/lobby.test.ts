@@ -12,6 +12,24 @@ const divider = (second: number, request: string, mode: string) =>
 const pane = (state: LobbyState, id: string) =>
   (state.transcripts.get(id) ?? []).map((row) => `${row.type}@${row.ts.slice(17, 19)}`);
 
+it("keeps the given name of an agent that went away", () => {
+  const entries = (name: string) => ({
+    entries: { a: { persona: { id: "mio", name: "Mio" }, display_name: name } },
+  });
+  const { display_name: _, ...nameless } = wire("a", { state: "disconnected" });
+  const name = (...events: [string, unknown][]) => run(events).agents.get("a")?.displayName;
+  expect(name(["directory", entries("Ada")], ["envelope", nameless])).toBe("Ada");
+  expect(name(["snapshot", { agents: { a: nameless } }], ["directory", entries("Ada")])).toBe(
+    "Ada",
+  );
+  expect(name(["directory", entries("Ada")], ["snapshot", { agents: { a: nameless } }])).toBe(
+    "Ada",
+  );
+  expect(
+    name(["directory", entries("Ada")], ["envelope", wire("a")], ["directory", entries("Bea")]),
+  ).toBe("Bea");
+});
+
 describe("state of agents", () => {
   it("keeps the last state in the order received, whatever its time", () => {
     const state = run([

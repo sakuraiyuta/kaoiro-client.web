@@ -105,6 +105,8 @@ export interface Hosts {
 export interface HostReport {
   ok: boolean;
   reason: string | null;
+  /** When it arrived here. */
+  at: number;
 }
 
 /** One session reset of an agent that was announced on this connection. */

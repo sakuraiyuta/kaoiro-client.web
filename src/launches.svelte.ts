@@ -19,7 +19,11 @@ export interface LaunchNote {
   reply: "waiting" | "passed_on" | "unconfirmed" | "refused";
   reason: string | null;
   /** What the host reported about this agent since the request, whoever caused it. */
-  report: (HostReport & { at: number }) | null;
+  report: HostReport | null;
+  /** That report is from an earlier connection, so it says nothing about now. */
+  old: boolean;
+  /** The new agent is connected, but not known to be where it was wanted. */
+  arrived: boolean;
   /** The connection was lost before the end was seen. */
   lost: boolean;
   /** Nothing changed for a minute after the reply. */
@@ -95,18 +99,26 @@ export class Launches {
     const live = phase === "live" && lobby !== null;
     for (const note of this.notes) {
       if (note.agentId === null || note.reply === "waiting" || note.reply === "refused") continue;
+      if (note.arrived && !live) continue;
       if (!live) {
-        if (!note.lost) this.#update(note.key, { lost: true });
+        if (!note.lost || !note.old) this.#update(note.key, { lost: true, old: true });
         continue;
       }
-      if (isSettled(note.action, connected(lobby, note.agentId))) {
+      const isConnected = connected(lobby, note.agentId);
+      if (isSettled(note, isConnected, lobby)) {
         this.dismiss(note);
+        continue;
+      }
+      if (note.arrived) continue;
+      if (note.action === "start" && isConnected === true) {
+        clearTimeout(this.#timers.get(note.key));
+        this.#update(note.key, { arrived: true, report: null, lost: false, quiet: false });
         continue;
       }
       const report = lobby.reports.get(note.agentId);
       if (report === undefined || report === this.#before.get(note.key)) continue;
       this.#before.set(note.key, report);
-      this.#update(note.key, { report: { ...report, at: Date.now() } });
+      this.#update(note.key, { report, old: false });
     }
   }
 
@@ -128,7 +140,8 @@ export class Launches {
       note.agentId === null ? undefined : this.#link().lobby?.reports.get(note.agentId);
     // The id of a new agent is new, so a report about it that came before the reply counts.
     if (note.action !== "start") this.#before.set(key, before);
-    const known = { reason: null, report: null, lost: false, quiet: false };
+    const none = { old: false, arrived: false, lost: false, quiet: false };
+    const known = { reason: null, report: null, ...none };
     this.notes = [...this.notes, { key, ...note, ...known }];
     if (note.reply === "passed_on") this.#wait(key);
     return key;
@@ -156,10 +169,14 @@ export function connected(lobby: LobbyState, agentId: string): boolean | null {
 }
 
 /** Whether what was asked for is the case, whoever caused it. */
-function isSettled(action: LaunchAction, isConnected: boolean | null): boolean {
+function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): boolean {
   // That an agent is still not connected says nothing about its process.
-  return action === "stop" ? isConnected === false : isConnected === true;
+  if (note.action === "stop") return isConnected === false;
+  return isConnected === true && (note.action !== "start" || isPlaced(note, lobby));
 }
 
-/** Whether the reply put a new agent where the person wanted it. */
-export const isPlaced = ({ draft, room }: LaunchNote) => (draft?.room ?? LOBBY) === room;
+/** Whether a new agent is where the person wanted it, by the reply or by the list. */
+export function isPlaced({ agentId, draft, room }: LaunchNote, lobby: LobbyState | null): boolean {
+  const wanted = draft?.room ?? LOBBY;
+  return room === wanted || lobby?.rooms?.memberships.get(agentId ?? "") === wanted;
+}

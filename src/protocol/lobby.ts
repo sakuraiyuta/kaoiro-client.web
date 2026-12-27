@@ -71,7 +71,7 @@ const REDUCERS: Record<string, Reducer> = {
     const { rows, dropped } = parseMap(payload.agents, parseEnvelope);
     return {
       ...state,
-      agents: rows,
+      agents: named(rows, state.directory),
       agentsIncomplete: payload.snapshot_incomplete === true,
       dropped: state.dropped + dropped,
     };
@@ -82,7 +82,10 @@ const REDUCERS: Record<string, Reducer> = {
     if (envelope === null) return null;
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
-      next = { ...next, agents: new Map(next.agents).set(envelope.agentId, envelope) };
+      next = {
+        ...next,
+        agents: named(new Map(next.agents).set(envelope.agentId, envelope), next.directory),
+      };
     }
     if (TRANSCRIPT_TYPES.has(envelope.type)) {
       for (const pane of panesOf(envelope)) {
@@ -210,7 +213,8 @@ const REDUCERS: Record<string, Reducer> = {
   directory(state, payload) {
     if (!isRecord(payload.entries)) return null;
     const { rows, dropped } = parseMap(payload.entries, parseDirectoryEntry);
-    return { ...state, directory: rows, dropped: state.dropped + dropped };
+    const agents = named(state.agents, rows);
+    return { ...state, agents, directory: rows, dropped: state.dropped + dropped };
   },
 
   rooms_snapshot(state, payload) {
@@ -278,6 +282,22 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, markers: new Map(state.markers).set(payload.agent_id, row) };
   },
 };
+
+/**
+ * The agents by the names in the directory. What the server says about an agent that went
+ * away has no name of its own.
+ */
+function named(
+  agents: ReadonlyMap<string, Envelope>,
+  directory: LobbyState["directory"],
+): ReadonlyMap<string, Envelope> {
+  return new Map(
+    [...agents].map(([id, agent]) => {
+      const name = directory?.get(id)?.displayName ?? agent.displayName;
+      return [id, name === agent.displayName ? agent : { ...agent, displayName: name }];
+    }),
+  );
+}
 
 /** A message between agents belongs to both of them. */
 function panesOf(envelope: Envelope): string[] {

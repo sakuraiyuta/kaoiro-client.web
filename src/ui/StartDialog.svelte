@@ -37,7 +37,7 @@
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));
   let draft = $state<Draft>({ ...first });
-  /** Choices that a new list took away, with what was chosen. */
+  /** Choices that a new list took away, with what was chosen. Each has to be settled again. */
   let lost = $state<Partial<Record<Choice, string | null>>>({});
   let sending = $state(false);
   let refused = $state<string | null>(null);
@@ -54,8 +54,13 @@
   const host = $derived(draft.host === null ? undefined : hosts?.hosts.get(draft.host));
   const engine = $derived(host?.engines.find((other) => other.id === draft.engine));
   const axes = $derived(engine === undefined ? null : axesOf(engine));
-  const ready = $derived(
-    live && !sending && hosts !== null && holes.gone.length === 0 && holes.open.length === 0,
+  const settled = $derived(
+    holes.gone.length === 0 && holes.open.length === 0 && Object.keys(lost).length === 0,
+  );
+  const ready = $derived(live && !sending && hosts !== null && settled);
+  /** Hidden only while there was never anything to choose. */
+  const asksHost = $derived(
+    first.host === null || "host" in lost || hosts?.incomplete || (hosts?.hosts.size ?? 0) > 1,
   );
 
   // Nothing takes the place of a choice that is gone: it has to be made again.
@@ -83,9 +88,13 @@
       below = engineValues(host?.engines.find((other) => other.id === value));
     }
     if (field === "model") below = { effort: "" };
+    if (field === "sandbox") below = { network: false };
     Object.assign(draft, below, { [field]: value });
-    const settled = new Set<string>([field, ...Object.keys(below)]);
-    lost = Object.fromEntries(Object.entries(lost).filter(([name]) => !settled.has(name)));
+    settle([field, ...Object.keys(below)]);
+  }
+
+  function settle(fields: readonly string[]): void {
+    lost = Object.fromEntries(Object.entries(lost).filter(([name]) => !fields.includes(name)));
   }
 
   async function submit(event: SubmitEvent): Promise<void> {
@@ -141,15 +150,25 @@
 {/snippet}
 
 {#snippet axis(name: "sandbox" | "approval", title: string, of: Axis)}
-  {#if of.kind === "chosen" || name in lost}
+  {#if of.kind === "chosen"}
     {@render field(name, title)}
   {:else}
     <span class="label">{title}</span>
-    <p>
-      {#if of.kind === "unknown"}{t.unknown}{:else if of.value === null}{t.fixedUnknown}{:else}
-        {t.fixed(nameOf(name, of.value))}
+    <div>
+      <p>
+        {#if of.kind === "unknown"}{t.unknown}{:else if of.value === null}{t.fixedUnknown}{:else}
+          {t.fixed(nameOf(name, of.value))}
+        {/if}
+      </p>
+      {#if name in lost}
+        <p class="lost" role="alert">
+          {t.taken(lost[name] == null ? null : nameOf(name, lost[name]))}
+        </p>
+        <button type="button" class="btn" disabled={sending} onclick={() => settle([name])}>
+          {t.accept}
+        </button>
       {/if}
-    </p>
+    </div>
   {/if}
 {/snippet}
 
@@ -161,7 +180,7 @@
   {/if}
   {#if hosts?.incomplete}<p role="status">{t.hostsCut}</p>{/if}
   <form onsubmit={submit}>
-    {#if (hosts?.hosts.size ?? 0) > 1 || hosts?.incomplete || "host" in lost}
+    {#if asksHost && (hosts?.hosts.size ?? 0) > 0}
       {@render field("host", t.host)}
     {/if}
     {#if host !== undefined}

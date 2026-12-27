@@ -213,6 +213,9 @@ export const en = {
     choose: "Choose",
     gone: (value: string) => `“${value}” is not offered any more. Choose again.`,
     changed: "The host changed what can be chosen here. Choose again.",
+    taken: (value: string | null) =>
+      `${value === null ? "" : `You chose “${value}”. `}The host no longer lets you choose this. What is said here applies instead.`,
+    accept: "Go on with this",
     hostsUnknown: "The list of hosts has not arrived.",
     noHosts: "No host is connected, so no agent can be started.",
     hostsCut: "The list of hosts is incomplete. There may be more.",
@@ -236,6 +239,10 @@ export const en = {
       "danger-full-access": "No limit",
     } as Record<string, string>,
     network: "May use the network",
+    networkOn: "Uses the network",
+    networkOff: "No network",
+    networkUnknown: "Does not report whether it may use the network",
+    advisory: "The engine keeps to this by itself; no sandbox enforces it",
     approval: "Asking",
     approvals: {
       untrusted: "Asks for everything that is not known to be safe",
@@ -275,6 +282,7 @@ export const en = {
     },
     sending: "Asking the server…",
     passedOn: "The host was asked. Nothing is known yet.",
+    arrived: "It was started and connected.",
     endPassedOn:
       "The host was asked. Whether the process ended cannot be seen here. Try to restore the agent after some seconds.",
     unconfirmedStart: (room: string) =>
@@ -283,13 +291,16 @@ export const en = {
     notSent: (reason: string) => `Not done. ${reason}`,
     lost: "The connection was lost before the result was seen.",
     quiet: "Nothing was heard for a minute. It may still come.",
+    quietStarted:
+      "It is still not connected a minute after it was asked for. Its process may have ended again.",
     quietStop: "It is still connected after a minute. The process may not have ended.",
     placed: (room: string) => `The server lists it at ${room}, and not where you wanted it.`,
     placeUnknown: "The server did not say at which desk it is.",
     reported: (time: string, text: string) => `The host reported at ${time}: ${text}`,
     reportedOk: "started",
     reports: {
-      already_running: "there is a process for this agent already",
+      already_running:
+        "it has or is starting a process for this agent, or another agent has the same session",
       cwd_not_found: "the directory does not exist",
       session_not_found: "the session does not exist",
       permission_ceiling_conflict: "the limits of the host do not allow this permission",
@@ -300,7 +311,7 @@ export const en = {
     entryStays: "Its entry stays on the server. The bundled dashboard can delete it.",
     dashboard: "Open the dashboard",
     again: "Start again with these choices",
-    reportsNone: "Reports no permission",
+    reportsNone: "Has not reported what it may do",
   },
   settings: {
     title: "Settings",

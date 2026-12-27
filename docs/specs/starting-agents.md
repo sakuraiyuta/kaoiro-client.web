@@ -56,7 +56,11 @@ Only operators see any of this.
 - **A choice never changes to another one by itself.** If the person changes a field, those that
   depend on it start again with their first value, in sight. If a new list from the server
   no longer has what was chosen, that field becomes empty with a word about it, and has to be
-  chosen again before anything can be sent. This goes for the permission as well.
+  chosen again before anything can be sent. This goes for the permission as well. If it cannot
+  be chosen any more at all, the page shows what applies instead, and nothing can be sent
+  before the person says to go on with that.
+- The host is asked for if there was not exactly one when the dialog opened, also if only one
+  is there now.
 
 ### Permission
 
@@ -83,7 +87,9 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
   need no second dialog.
 - The dialog says what is asked for. It does not say that it is in force. For that the lines
   about an agent in its conversation (model, context, id) get one more: the permission as the
-  agent reports it now, or that it reports none.
+  agent reports it now, or that it has not reported any. Codex reports it from its first turn
+  on. For a sandbox this names the network as well (used, not used, not reported), and says if
+  the report calls itself advisory: then only the engine itself keeps to it.
 
 ## What is known after a request
 
@@ -104,6 +110,9 @@ always close it.
   restore the agent is connected, for a stop it is not. Otherwise it stays. The state before
   the request does not count: only one that arrived after it, or the first full list of a
   later connection.
+- **A new agent also has to be at the desk that was asked for**, by the reply or by the list of
+  the server. If it is connected and that is not so, the note stays, says that it is connected,
+  and says where it is.
 - **Stopping the process of an agent that is not connected is the exception.** That the agent is
   still not connected says nothing, neither now nor in a later connection. This note ends only
   when the agent is connected again or the person closes it.
@@ -112,9 +121,12 @@ always close it.
   new agent: somebody else may have tried to restore it already.
 - Reports and states are kept by the id of the agent for the connection, so that one that
   arrives before the reply is not lost. After a new connection there are no earlier reports;
-  a note whose end was not seen says that the result is not known.
+  a note whose end was not seen says that the result is not known. A report that a note
+  already shows stays there with its time, but nothing is offered because of it any more.
 - A minute after the reply without a change, the note adds that nothing was heard and that it
-  may still come.
+  may still come, or, if the host said that it started the agent, that it is still not
+  connected. A host says "started" once it has a process: a directory that is missing on its
+  disk ends that process again and is not reported.
 
 ### After a start
 
@@ -170,7 +182,9 @@ The button starts a new one.
 - A request is sent once. While one waits for its reply, no other is possible for this agent in
   this page. After "no reply" the next one is possible once the person closed the note.
 - If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
-  the confirmation closes with a word about it.
+  the confirmation closes with a word about it. Nothing is offered for one that was deleted.
+- An agent that is not connected keeps the name it was given. What the server says about it has
+  no name then; the directory does.
 - If the host disappears, buttons that need it go, notes stay.
 
 ## In the state of the connection

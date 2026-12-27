@@ -3,7 +3,7 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { contextUse, isPresent, modelOf } from "./desks";
-  import { permissionOf } from "./launch";
+  import { permissionOf, type Permission } from "./launch";
 
   /** What tells an agent from others of the same name. */
   let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
@@ -15,12 +15,20 @@
   const permission = $derived.by(() => {
     if (!app.operator || agent === undefined || !isPresent(agent)) return null;
     const t = i18n.t.launch;
-    const words = { ...t.modes, ...t.sandboxes, ...t.approvals };
-    const values = permissionOf(agent);
-    return values === null
-      ? t.reportsNone
-      : `${t.permission}: ${values.map((value) => words[value] ?? value).join(" · ")}`;
+    const reported = permissionOf(agent);
+    return reported === null ? t.reportsNone : `${t.permission}: ${wordsOf(reported).join(" · ")}`;
   });
+  function wordsOf(reported: Permission): string[] {
+    const t = i18n.t.launch;
+    if ("mode" in reported) return [t.modes[reported.mode] ?? reported.mode];
+    const { sandbox, approval, network, advisory } = reported;
+    return [
+      ...(sandbox === null ? [] : [t.sandboxes[sandbox] ?? sandbox]),
+      network === null ? t.networkUnknown : network ? t.networkOn : t.networkOff,
+      ...(approval === null ? [] : [t.approvals[approval] ?? approval]),
+      ...(advisory ? [t.advisory] : []),
+    ];
+  }
   const facts = $derived(
     agent === undefined
       ? []

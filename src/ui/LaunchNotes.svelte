@@ -35,7 +35,8 @@
     return roomLabel(found, i18n.t.desks.waitingRoom, lobby?.rooms?.rooms);
   }
 
-  function words({ action, reply, reason, draft }: LaunchNote): string {
+  function words({ action, reply, reason, draft, arrived }: LaunchNote): string {
+    if (arrived) return t.arrived;
     if (reply === "waiting") return t.sending;
     if (reply === "refused") return t.notSent(i18n.reason(reason ?? ""));
     if (reply === "passed_on") return action === "end" ? t.endPassedOn : t.passedOn;
@@ -44,7 +45,8 @@
 
   /** Where the server put a new agent, if that is not where it was wanted. */
   function place(note: LaunchNote): string | null {
-    if (note.action !== "start" || note.agentId === null || isPlaced(note)) return null;
+    if (note.action !== "start" || note.agentId === null) return null;
+    if (isPlaced(note, live ? lobby : null)) return null;
     const at = live ? lobby?.rooms?.memberships.get(note.agentId) : undefined;
     return at === undefined ? t.placeUnknown : t.placed(roomName(at));
   }
@@ -72,8 +74,10 @@
       {#if where !== null}<p>{where}</p>{/if}
       {#if report !== null}<p>{report}</p>{/if}
       {#if note.lost}<p>{t.lost}</p>{/if}
-      {#if note.quiet && note.report === null && note.action !== "end"}
-        <p>{note.action === "stop" ? t.quietStop : t.quiet}</p>
+      {#if note.quiet && note.action !== "end" && !failed}
+        <p>
+          {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
+        </p>
       {/if}
       {#if note.action === "start" && failed}<p>{t.entryStays}</p>{/if}
     </div>
@@ -82,7 +86,7 @@
         <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
         <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
       {/if}
-      {#if note.report?.reason === "already_running" && note.agentId !== null && lobby !== null}
+      {#if note.report?.reason === "already_running" && !note.old && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
       {/if}
       <button

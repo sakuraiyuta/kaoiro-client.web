@@ -163,7 +163,7 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|---------|
 | Done | The server replied `ok` |
 | Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed`, and `action_marker_unavailable` when clearing a mark) |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, and `action_marker_unavailable` when clearing a mark) |
 
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**

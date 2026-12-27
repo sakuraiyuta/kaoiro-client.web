@@ -16,8 +16,10 @@
   const name = $derived(nameOf(lobby, agentId));
   const host = $derived(hostOf(agentId));
   const isConnected = $derived(connected(lobby, agentId));
+  // One that was deleted is not connected either, but there is nothing left to end.
+  const exists = $derived(lobby.agents.has(agentId) || lobby.directory?.has(agentId) === true);
   const offered = $derived(
-    lobby.hosts?.hosts.has(host) === true && isConnected === (action === "stop"),
+    exists && lobby.hosts?.hosts.has(host) === true && isConnected === (action === "stop"),
   );
 
   /** What the person was asked about. */

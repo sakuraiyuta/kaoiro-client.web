@@ -210,6 +210,9 @@ export const ja: Messages = {
     choose: "選ぶ",
     gone: (value) => `「${value}」は選べなくなりました。選び直してください。`,
     changed: "ホスト側で選べる内容が変わりました。選び直してください。",
+    taken: (value) =>
+      `${value === null ? "" : `「${value}」を選んでいましたが、`}ホスト側の変更で、ここでは選べなくなりました。代わりに上の内容になります。`,
+    accept: "これで進める",
     hostsUnknown: "ホストの一覧がまだ届いていません。",
     noHosts: "接続しているホストが無いため、起動できません。",
     hostsCut: "ホストの一覧が途中で切れています。ほかにもあるかもしれません。",
@@ -233,6 +236,10 @@ export const ja: Messages = {
       "danger-full-access": "制限なし",
     },
     network: "ネットワークを使ってよい",
+    networkOn: "ネットワークを使える",
+    networkOff: "ネットワークは使えない",
+    networkUnknown: "ネットワークを使えるかは知らせがない",
+    advisory: "守るかはエンジン任せで、サンドボックスによる強制はない",
     approval: "確認",
     approvals: {
       untrusted: "安全と分かっていないことは、すべて確認する",
@@ -271,6 +278,7 @@ export const ja: Messages = {
     },
     sending: "サーバーに頼んでいます…",
     passedOn: "ホストに頼みました。結果はまだ分かりません。",
+    arrived: "起動して、つながりました。",
     endPassedOn:
       "ホストに頼みました。止まったかどうかは、ここでは分かりません。数秒おいてから、復元を試してください。",
     unconfirmedStart: (room) =>
@@ -279,13 +287,16 @@ export const ja: Messages = {
     notSent: (reason) => `行われていません。${reason}`,
     lost: "結果が分かる前に、接続が切れました。",
     quiet: "1 分たっても、知らせがありません。これから届くかもしれません。",
+    quietStarted:
+      "頼んでから 1 分たっても、つながっていません。プロセスがまた終わったのかもしれません。",
     quietStop: "1 分たっても接続したままです。プロセスは止まっていないかもしれません。",
     placed: (room) => `サーバーの一覧では ${room} にいます。選んだ机とは違います。`,
     placeUnknown: "どの机に入ったか、サーバーから知らせがありません。",
     reported: (time, text) => `ホストからの知らせ (${time}): ${text}`,
     reportedOk: "起動しました",
     reports: {
-      already_running: "このエージェントのプロセスが、もうあります",
+      already_running:
+        "このエージェントのプロセスがもうあるか起動中、または別のエージェントが同じセッションを使っています",
       cwd_not_found: "作業フォルダがありません",
       session_not_found: "セッションがありません",
       permission_ceiling_conflict: "ホストの上限のため、この設定は使えません",
@@ -296,7 +307,7 @@ export const ja: Messages = {
     entryStays: "サーバーに項目が残っています。同梱のダッシュボードで消せます。",
     dashboard: "ダッシュボードを開く",
     again: "同じ内容で、もう一度起動",
-    reportsNone: "権限の知らせはありません",
+    reportsNone: "できることの知らせは、まだありません",
   },
   settings: {
     title: "設定",

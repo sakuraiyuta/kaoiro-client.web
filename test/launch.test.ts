@@ -254,15 +254,23 @@ describe("small rules", () => {
 
   it("reads the host of an agent and its permission", () => {
     expect([hostOf("a.b.c"), hostOf("c")]).toEqual(["a.b", "c"]);
-    const lobby = state([
-      agents({
-        x: wire("x", { ext: { permission_mode: "plan", permission: { sandbox: "read-only" } } }),
-        y: wire("y", { ext: { permission: { sandbox: "read-only", approval: "never" } } }),
-      }),
+    const axes = { sandbox: "read-only", approval: "never" };
+    const of = (ext: Json) =>
+      permissionOf(state([agents({ x: wire("x", { ext }) })]).agents.get("x")!);
+    expect(of({ permission_mode: "plan", permission: axes })).toEqual({ mode: "plan" });
+    const plain = { ...axes, network: null, advisory: false };
+    expect(of({ permission: axes, effective: { network_access: "no" } })).toEqual(plain);
+    for (const network of [true, false]) {
+      const effective = { network_access: network };
+      expect(of({ permission: axes, effective })).toEqual({ ...plain, network });
+    }
+    const advisory = { ...axes, enforcement: "advisory" };
+    expect(of({ permission: advisory })).toEqual({ ...plain, advisory: true });
+    expect(of({ permission: { ...axes, enforcement: "mode" } })).toBeNull();
+    expect([of({}), of({ permission: {}, effective: { network_access: true } })]).toEqual([
+      null,
+      null,
     ]);
-    expect(permissionOf(lobby.agents.get("x")!)).toEqual(["plan"]);
-    expect(permissionOf(lobby.agents.get("y")!)).toEqual(["read-only", "never"]);
-    expect(permissionOf(lobby.agents.get("pc.a")!)).toBeNull();
   });
 });
 
@@ -339,6 +347,63 @@ describe("the dialog", () => {
     expect(button(t.go, dialog()).disabled).toBe(true);
     await choose(t.sandbox, "read-only");
     expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
+  it("asks to look again when a chosen permission can no longer be chosen", async () => {
+    const both = { sandbox: true, approval: true };
+    const mine = (axes?: Json) => {
+      const row = { id: "codex", models: [], ...(axes && { launch_permission_axes: axes }) };
+      return hosts([{ ...PC, engines: [row] }]);
+    };
+    for (const [axes, now] of [
+      [{ sandbox: false, approval: false }, t.fixedUnknown],
+      [undefined, t.unknown],
+    ] as const) {
+      const fake = open("#/desk/r1", [...EVENTS, mine(both)]);
+      await fill("codex");
+      await choose(t.sandbox, "read-only");
+      fake.push(mine(axes));
+      await tick();
+      expect(within(dialog()).getByText(t.taken(t.sandboxes["read-only"]!))).toBeTruthy();
+      expect(within(dialog()).getAllByText(now)).toHaveLength(2);
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      await fireEvent.submit(dialog().querySelector("form")!);
+      expect(sent(fake, "spawn")).toEqual([]);
+      const accept = () => within(dialog()).getAllByRole("button", { name: t.accept });
+      await fireEvent.click(accept()[0]!);
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      await fireEvent.click(accept()[0]!);
+      await go();
+      expect(sent(fake, "spawn")).toHaveLength(1);
+      expect(sent(fake, "spawn")[0]).not.toHaveProperty("sandbox");
+      cleanup();
+    }
+  });
+
+  it("starts the network again with its first value when the sandbox changes", async () => {
+    const fake = open();
+    await fill("codex");
+    await fireEvent.click(within(dialog()).getByLabelText(t.network));
+    await choose(t.sandbox, "read-only");
+    await choose(t.sandbox, "workspace-write");
+    await go();
+    expect(sent(fake, "spawn")[0]).toMatchObject({ network_access: false });
+  });
+
+  it("offers the only host if there was none when it opened", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, hosts([])]);
+    await fireEvent.click(button(t.open));
+    expect(within(dialog()).queryByLabelText(t.host)).toBeNull();
+    fake.push(hosts());
+    await tick();
+    expect(field(t.host).value).toBe("");
+    await choose(t.host, "pc");
+    expect(field(t.host).value).toBe("pc");
+    expect(field(t.persona)).toBeTruthy();
+    cleanup();
+    open();
+    await fireEvent.click(button(t.open));
+    expect(within(dialog()).queryByLabelText(t.host)).toBeNull();
   });
 
   it("shows what a choice of the permission means", async () => {
@@ -454,6 +519,70 @@ describe("the note of a start", () => {
     const right = await at("r1", [rooms({ "pc.new": "r1" })]);
     expect(right).not.toContain(t.placeUnknown);
     expect(right).not.toContain(t.placed("Team"));
+  });
+
+  it("stays while the new agent is not where it was wanted, however early it connects", async () => {
+    for (const [room, said] of [
+      ["r2", t.placed("Other")],
+      [null, t.placeUnknown],
+    ] as const) {
+      for (const early of [true, false]) {
+        const fake = open();
+        let answer = (_: Outcome) => {};
+        fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        await fill();
+        await fireEvent.click(button(t.go, dialog()));
+        const come: Events = [
+          ...(room === null ? [] : [rooms({ "pc.new": room })]),
+          ["envelope", wire("pc.new")],
+        ];
+        if (early) fake.push(...come);
+        answer(started(room));
+        await settle();
+        if (!early) fake.push(...come);
+        await tick();
+        expect(screen.getByText(said)).toBeTruthy();
+        expect(screen.getByText(t.arrived)).toBeTruthy();
+        // A lost connection changes nothing about that, and it ends once the agent is there.
+        fake.reconnected([...EVENTS, ...come]);
+        await tick();
+        expect(screen.getByText(t.arrived)).toBeTruthy();
+        expect(screen.queryByText(t.lost)).toBeNull();
+        fake.push(rooms({ "pc.new": "r1" }));
+        await tick();
+        expect(screen.queryByText(t.arrived)).toBeNull();
+        cleanup();
+      }
+    }
+  });
+
+  it("does not say that nothing was heard of one that is connected elsewhere", async () => {
+    const fake = open();
+    replies(fake, { spawn: started("r2") });
+    await fill();
+    vi.useFakeTimers();
+    await fireEvent.click(button(t.go, dialog()));
+    await vi.advanceTimersByTimeAsync(0);
+    fake.push(["envelope", wire("pc.new")]);
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(screen.getByText(t.arrived)).toBeTruthy();
+    expect(screen.queryByText(t.quiet)).toBeNull();
+  });
+
+  it("says after a minute that one that the host started is still not connected", async () => {
+    const fake = open();
+    replies(fake, { spawn: started() });
+    await fill();
+    vi.useFakeTimers();
+    await fireEvent.click(button(t.go, dialog()));
+    await vi.advanceTimersByTimeAsync(0);
+    fake.push(["spawn_result", { agent_id: "pc.new", ok: true }]);
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(screen.getByText(t.quietStarted)).toBeTruthy();
+    expect(screen.queryByText(t.quiet)).toBeNull();
+    fake.push(["spawn_result", { agent_id: "pc.new", ok: false, reason: "error" }]);
+    await tick();
+    expect(screen.queryByText(t.quietStarted)).toBeNull();
   });
 
   it("matches a start without an answer to no agent", async () => {
@@ -607,6 +736,46 @@ describe("restoring an agent", () => {
     expect(screen.queryByText(t.endPassedOn)).toBeNull();
   });
 
+  /** Restoring said that there is a process, and the question about ending it is open. */
+  async function asked() {
+    const fake = open();
+    await fireEvent.click(button(named));
+    await settle();
+    fake.push(["spawn_result", { agent_id: "pc.off", ok: false, reason: "already_running" }]);
+    await tick();
+    await fireEvent.click(button(t.end));
+    return fake;
+  }
+
+  it("ends nothing for an agent that was deleted while it asked", async () => {
+    const fake = await asked();
+    fake.push(["agent_deleted", { agent_id: "pc.off" }]);
+    await tick();
+    expect(screen.queryByText(t.endNote)).toBeNull();
+    expect(screen.getByText(t.over)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+    expect(sent(fake, "stop")).toEqual([]);
+  });
+
+  it("offers nothing for a report of an earlier connection, but keeps it", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 0, 1, 10), toFake: ["Date"] });
+    const fake = await asked();
+    const told = (hour: number) =>
+      t.reported(i18n.time(Date.UTC(2026, 0, 1, hour)), t.reports.already_running!);
+    vi.setSystemTime(Date.UTC(2026, 0, 1, 12));
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(screen.getByText(told(10))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+    fake.push(["spawn_result", { agent_id: "pc.off", ok: false, reason: "already_running" }]);
+    await tick();
+    expect(screen.getByText(told(12))).toBeTruthy();
+    expect(button(t.end)).toBeTruthy();
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+  });
+
   it("says why it was refused", async () => {
     const fake = open();
     replies(fake, { restore: { kind: "refused", reason: "no_session" } });
@@ -660,5 +829,22 @@ describe("the facts of an agent", () => {
     ]);
     await tick();
     expect(screen.queryByText(`${t.permission}: ${t.modes.plan}`)).toBeNull();
+  });
+
+  it("tell the network, and a sandbox that nothing enforces", async () => {
+    const fake = open("#/desk/r1/agent/pc.a");
+    const sandbox = "workspace-write";
+    const line = async (enforcement: string, effective?: Json) => {
+      const ext = { permission: { sandbox, approval: "never", enforcement }, effective };
+      fake.push(["envelope", wire("pc.a", { ext })]);
+      await tick();
+      return screen.getByText(new RegExp(`^${t.permission}: `)).textContent;
+    };
+    const parts = (...more: string[]) =>
+      `${t.permission}: ${[t.sandboxes[sandbox], ...more].join(" · ")}`;
+    const never = t.approvals.never!;
+    expect(await line("os", { network_access: true })).toBe(parts(t.networkOn, never));
+    expect(await line("os", { network_access: false })).toBe(parts(t.networkOff, never));
+    expect(await line("advisory")).toBe(parts(t.networkUnknown, never, t.advisory));
   });
 });
