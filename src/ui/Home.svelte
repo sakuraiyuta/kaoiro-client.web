@@ -83,7 +83,9 @@
               ...members.named.map(({ name, state }) => `${name}: ${t.states[state] ?? state}`),
               ...(members.others > 0
                 ? [t.desks.more(members.others, members.named.length > 0, teams.incomplete)]
-                : []),
+                : teams.incomplete
+                  ? [t.desks.atLeast(members.all)]
+                  : []),
             ].join(" · ")}
           {/if}
         </p>
@@ -152,7 +154,12 @@
     border-bottom: 7px solid var(--mat-edge);
     background: var(--wall);
   }
+  /* The faces give way, so that the number after them is always seen. */
+  .heads > :global(.face) {
+    min-width: 0;
+  }
   .hidden {
+    flex: none;
     align-self: center;
     color: var(--wall-ink);
     font-size: 15px;
