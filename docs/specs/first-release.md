@@ -92,10 +92,11 @@ share a name are shown with the start of their id.
 opened for. If either changes, or another reset begins, it stays invalid, and the person
 has to start again. The reply says only that the server accepted; it names no request, and
 the reset of another operator can be told after it. So the client never calls a run the
-own one. It shows that a reset was accepted, whether one runs, and how the last one ended
-that was seen in this login, whoever asked for it. If the connection is lost after the acceptance and before the end of any run that
-may be the own one, a note says that the result is not known, whatever arrives later. No
-message can be sent to an agent while its session is being reset; the text stays.
+own one. It shows that a reset was accepted, whether one runs, and how the last one
+ended that was seen in this login, whoever asked for it. If the connection is lost after
+the acceptance and before the end of any run that may be the own one, a note says that the
+result is not known, whatever arrives later. No message can be sent to an agent while its
+session is being reset; the text stays.
 
 **Where the controls are.** An agent is moved in the settings of its conversation.
 An agent that loses its connection keeps its seat. Agents that the server knows only
