@@ -14,6 +14,12 @@ const caps = (more: Json = { supports_attachments: true }) => ({
 const report = (more: Json) => ["envelope", wire("a", { ...caps(), ...more })] as const;
 const refused = (type: string, payload: Json) =>
   ["envelope", wire("a", { type, payload, ext: {} })] as const;
+/** A live line of the transcript; `session` null is a line that names none. */
+const line = (type: string, session: string | null, more: Json = {}) =>
+  ["envelope", wire("a", { type, session_id: session, ext: {}, ...more })] as const;
+const replay = (id: string) => ["history_reset", { agent_id: "a", replay_id: id }] as const;
+const replayed = (id: string) =>
+  ["history_replay_complete", { agent_id: "a", replay_id: id }] as const;
 
 const done: Outcome = { kind: "done", reply: {} };
 
@@ -303,7 +309,14 @@ describe("before the dispatch, the instruction is not sent", () => {
   });
 
   it.each([
-    ["the connection waits", "connection", (r: Rig) => r.link({ phase: "waiting" })],
+    [
+      "the connection waits",
+      "connection",
+      (r: Rig) => {
+        r.socket.current = false;
+        r.link({ phase: "waiting" });
+      },
+    ],
     ["the connection is replaced", "connection", (r: Rig) => (r.socket.current = false)],
     [
       "the agent disconnects",
@@ -336,6 +349,100 @@ describe("before the dispatch, the instruction is not sent", () => {
     happen(r);
     await r.finish();
     expect(r.sent()).toEqual(notSent(code));
+    kept(r);
+  });
+
+  it.each(["log", "result", "inter_agent_message"])(
+    "when a %s of another session arrives, before any report of the state says so",
+    async (type) => {
+      const r = await underWay();
+      r.push(line(type, "s2"));
+      await r.finish();
+      expect(r.sent()).toEqual(notSent("session"));
+      kept(r);
+    },
+  );
+
+  it("when the history is cleared for another session", async () => {
+    const r = await underWay();
+    r.push(["history_cleared", { agent_id: "a", session_id: "s2" }]);
+    await r.finish();
+    expect(r.sent()).toEqual(notSent("session"));
+    kept(r);
+  });
+
+  it("when a line arrives after the replay is complete", async () => {
+    const r = await underWay();
+    r.push(replay("p1"), replayed("p1"), line("log", "s2"));
+    await r.finish();
+    expect(r.sent()).toEqual(notSent("session"));
+  });
+
+  it.each([
+    ["a line of the same session", [line("log", "s1")]],
+    ["a line that names no session", [line("session_boundary", null)]],
+    ["lines of a replay", [replay("p1"), line("log", "s0"), replayed("p1")]],
+    [
+      "a replaced replay that the earlier one does not complete",
+      [replay("p1"), replay("p2"), replayed("p1"), line("log", "s0"), replayed("p2")],
+    ],
+    [
+      "a replay of another agent and a completion without one",
+      [["history_replay_complete", { agent_id: "b", replay_id: "p1" }] as const],
+    ],
+  ])("but not through %s", async (_, events) => {
+    const r = await underWay();
+    r.push(...events);
+    await r.finish();
+    expect(r.of("instruction")).toHaveLength(1);
+  });
+
+  it.each(["attach_open", "attach_close"])(
+    "when the answer to %s comes after the time, before the timer ran",
+    async (event) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const r = ready();
+      r.held.add(event);
+      const sending = r.workspace.send("a");
+      const asked = await r.asked(event);
+      vi.setSystemTime(Date.now() + UPLOAD_LIMIT_MS);
+      asked.answer(done);
+      await sending;
+      expect(r.sent()).toEqual(notSent("slow"));
+      kept(r);
+      if (event === "attach_open") expect(r.frames).toHaveLength(0);
+    },
+  );
+
+  it("when the time passes while a piece is read, before the timer ran", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const slow = image();
+    slow.slice = () =>
+      ({
+        arrayBuffer: async () => {
+          vi.setSystemTime(Date.now() + UPLOAD_LIMIT_MS);
+          return new ArrayBuffer(10);
+        },
+      }) as Blob;
+    const r = ready(caps(), slow);
+    await r.workspace.send("a");
+    expect(r.frames).toHaveLength(0);
+    expect(r.sent()).toEqual(notSent("slow"));
+    kept(r);
+  });
+
+  it("when the time passes while the socket is full, before the timer ran", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const r = ready();
+    r.socket.room = false;
+    const sending = r.workspace.send("a");
+    await r.asked("attach_open");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    vi.setSystemTime(Date.now() + UPLOAD_LIMIT_MS);
+    r.socket.room = true;
+    await sending;
+    expect(r.frames).toHaveLength(0);
+    expect(r.sent()).toEqual(notSent("slow"));
     kept(r);
   });
 
@@ -481,8 +588,9 @@ describe("after the dispatch", () => {
     r.files.cancel("a", "cancelled");
     r.files.cancel("a", "stopped");
     await vi.advanceTimersByTimeAsync(UPLOAD_LIMIT_MS + 1);
+    r.socket.current = false;
     r.link({ phase: "waiting" });
-    expect(r.sent()).toEqual({ kind: "sending" });
+    expect(r.sent()).toEqual({ kind: "sending", files: 1 });
     r.of("instruction")[0]!.answer(done);
     await sending;
     expect(r.sent()).toEqual({ kind: "passed_on", files: 1 });
@@ -507,6 +615,53 @@ describe("after the dispatch", () => {
     expect(r.sent()).toMatchObject({ kind: "not_taken", why: { code: "count_over" } });
     expect(r.notes()).toMatchObject([{ agentId: "a", text: "look", why: { code: "count_over" } }]);
     expect(r.notes()[0]!.files.map(({ file }) => file.name)).toEqual(["p.png"]);
+  });
+
+  /** The person changes the input while the answer to the message is still out. */
+  async function changed(change: (r: ReturnType<typeof rig>) => void) {
+    const r = ready(caps(), image("a.png"), image("b.png"));
+    r.held.add("instruction");
+    const sending = r.workspace.send("a");
+    const instruction = await r.asked("instruction");
+    change(r);
+    instruction.answer(done);
+    await sending;
+    r.push(refused("instruction_rejected", { attachment_ids: r.ids(), reason: "timeout" }));
+    return r;
+  }
+  const first = (r: ReturnType<typeof rig>) => r.files.trays.get("a")![0]!.key;
+  const held = (r: ReturnType<typeof rig>) =>
+    r.notes().map(({ text, files }) => ({ text, files: files.map(({ file }) => file.name) }));
+
+  it("keeps in the note only what the relay took out of the input", async () => {
+    const r = await changed((r) => {
+      r.files.remove("a", first(r));
+      r.workspace.write("a", "newer");
+    });
+    expect(held(r)).toEqual([{ text: "", files: ["b.png"] }]);
+    r.files.putBack([...r.files.notes.keys()][0]!);
+    expect(r.tray()).toEqual(["b.png"]);
+    expect(r.workspace.drafts.get("a")).toBe("newer");
+    expect(r.notes()).toEqual([]);
+  });
+
+  it("keeps the text in the note when only a file was removed", async () => {
+    const r = await changed((r) => r.files.remove("a", first(r)));
+    expect(held(r)).toEqual([{ text: "look", files: ["b.png"] }]);
+  });
+
+  it("keeps the files in the note when only the text was changed", async () => {
+    const r = await changed((r) => r.workspace.write("a", "newer"));
+    expect(held(r)).toEqual([{ text: "", files: ["a.png", "b.png"] }]);
+  });
+
+  it("makes no note if the person had taken all of it out before the relay", async () => {
+    const r = await changed((r) => {
+      for (const { key } of r.files.trays.get("a")!) r.files.remove("a", key);
+      r.workspace.write("a", "");
+    });
+    expect(r.sent()?.kind).toBe("not_taken");
+    expect(r.notes()).toEqual([]);
   });
 
   it("prefers the reason of a file to that of the message", async () => {
@@ -553,7 +708,7 @@ describe("after the dispatch", () => {
     await r.answer({ kind: "refused", reason: "agent_unavailable" });
     const [id] = r.ids();
     r.push(refused("attach_rejected", { upload_id: id, reason: "timeout" }));
-    expect(r.sent()).toEqual({ kind: "refused", reason: "agent_unavailable" });
+    expect(r.sent()).toEqual({ kind: "refused", reason: "agent_unavailable", files: 1 });
     expect(r.notes()).toEqual([]);
   });
 
@@ -650,4 +805,42 @@ describe("putting back", () => {
     r.files.close(r.key());
     expect(r.notes()).toEqual([]);
   });
+});
+
+describe("when the role is taken back", () => {
+  async function refusedLater() {
+    const r = ready();
+    await r.workspace.send("a");
+    const refusal = () =>
+      r.push(refused("instruction_rejected", { attachment_ids: r.ids(), reason: "timeout" }));
+    return { ...r, refusal };
+  }
+
+  it("ends the notes, and keeps the draft and the chosen files", async () => {
+    const r = await refusedLater();
+    r.refusal();
+    r.files.add("a", [image("next.png")]);
+    r.workspace.write("a", "draft");
+    expect(r.notes()).toHaveLength(1);
+    r.workspace.revoke();
+    expect(r.notes()).toEqual([]);
+    expect(r.tray()).toEqual(["next.png"]);
+    expect(r.workspace.drafts.get("a")).toBe("draft");
+  });
+
+  it("makes no note for a refusal that arrives after it", async () => {
+    const r = await refusedLater();
+    r.workspace.revoke();
+    r.refusal();
+    expect(r.notes()).toEqual([]);
+    expect(r.sent()?.kind).toBe("not_taken");
+  });
+});
+
+it("sends nothing to an agent that is not connected, also not text alone", () => {
+  const r = rig();
+  r.workspace.write("a", "hi");
+  expect(r.workspace.canSend("a")).toBe(true);
+  r.push(report({ state: "disconnected" }));
+  expect(r.workspace.canSend("a")).toBe(false);
 });

@@ -64,7 +64,8 @@ export class FakeApp {
       () => this.link,
       this.change,
       () => ({
-        current: () => true,
+        // A connection that is not live is not the one an upload began on.
+        current: () => this.link.phase === "live",
         request: this.request,
         offer: () => "sent",
       }),

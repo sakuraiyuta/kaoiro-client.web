@@ -44,6 +44,12 @@ export interface Note {
   files: readonly Picked[];
 }
 
+/** What "passed on" took out of the input. */
+interface Cleared {
+  text: string;
+  files: readonly Picked[];
+}
+
 interface Send {
   agentId: string;
   channel: Channel;
@@ -53,14 +59,15 @@ interface Send {
   /** What was observed when "Send" was pressed. */
   sessionId: string | null;
   resets: ReadonlySet<string>;
-  /** Ended before the dispatch. */
-  over: boolean;
-  dispatched: boolean;
-  /** The server relayed it, so it was taken out of the input. */
-  cleared: boolean;
+  /** When the time for the upload is over, in milliseconds since the epoch. */
+  until: number;
+  /** Null until the server relayed the message. */
+  cleared: Cleared | null;
   /** The refusal of the agent's computer after the dispatch. */
   why: Why | null;
   note: number | null;
+  /** No note for it: the role that it was sent in was taken back. */
+  muted: boolean;
   shown: SendState | null;
   deadline: ReturnType<typeof setTimeout> | undefined;
 }
@@ -69,6 +76,15 @@ interface Send {
 const ROOM_MS = 20;
 
 const here = (code: string, name: string | null = null): Why => ({ from: "client", code, name });
+
+/**
+ * Whether the line is about a message with files that is not known to have been passed
+ * on. Such a line is shown also when the agent or the link has gone away.
+ */
+export function atStake(state: SendState | undefined): boolean {
+  if (state === undefined || state.kind === "passed_on") return false;
+  return "why" in state || state.kind === "uploading" || state.files !== undefined;
+}
 
 export class Attachments {
   /** The files chosen for the next message, by agent. */
@@ -83,7 +99,6 @@ export class Attachments {
   #drafts: SvelteMap<string, string>;
   #sends: SvelteMap<string, SendState>;
   #keys = 0;
-  #ended = false;
 
   constructor(
     link: () => Pick<ConnectionView, "phase" | "lobby">,
@@ -99,6 +114,12 @@ export class Attachments {
 
   takes(agentId: string): Takes | null {
     return takesOf(this.#link().lobby, agentId);
+  }
+
+  /** Whether the input has something about files to show, also while the agent is away. */
+  holds(agentId: string): boolean {
+    if (this.trays.has(agentId) || atStake(this.#sends.get(agentId))) return true;
+    return [...this.notes.values()].some((note) => note.agentId === agentId);
   }
 
   /** Whether the agent is known to take all of these files now. */
@@ -151,34 +172,33 @@ export class Attachments {
     const channel = this.#open();
     const lobby = this.#link().lobby;
     const files = this.trays.get(agentId) ?? [];
-    if (channel === null || files.length === 0) return;
+    if (channel === null) return;
     const send: Send = {
       agentId,
       channel,
       files,
       ids: files.map(() => crypto.randomUUID()),
       text: this.#drafts.get(agentId)?.trim() ?? "",
-      sessionId: lobby?.agents.get(agentId)?.sessionId ?? null,
+      sessionId: lobby?.sessions.get(agentId) ?? null,
       resets: new Set(lobby?.resetRuns.get(agentId)?.map(({ id }) => id)),
-      over: false,
-      dispatched: false,
-      cleared: false,
+      until: Date.now() + UPLOAD_LIMIT_MS,
+      cleared: null,
       why: null,
       note: null,
+      muted: false,
       shown: null,
       deadline: undefined,
     };
     send.deadline = setTimeout(() => this.#abandon(send, here("slow")), UPLOAD_LIMIT_MS);
     this.#pending.set(agentId, send);
     await this.#upload(send);
-    if (!send.over) this.#watch(send);
-    if (send.over) return;
+    // Looked at once more right before the dispatch, the time included.
+    if (!this.#goesOn(send)) return;
     // The dispatch: from here on nothing calls the message back.
     clearTimeout(send.deadline);
-    send.dispatched = true;
     this.#pending.delete(agentId);
     this.#sent.set(agentId, send);
-    this.#show(send, { kind: "sending" });
+    this.#show(send, { kind: "sending", files: files.length });
     const instruction = { agent_id: agentId, text: send.text, attachment_ids: send.ids };
     this.#settle(send, await channel.request("instruction", instruction));
   }
@@ -218,12 +238,14 @@ export class Attachments {
     this.notes.delete(key);
   }
 
+  /** The role was taken back: like the other notes of that role, these end. */
+  revoke(): void {
+    for (const send of this.#sent.values()) send.muted = true;
+    this.notes.clear();
+  }
+
   end(): void {
-    this.#ended = true;
-    for (const send of this.#pending.values()) {
-      send.over = true;
-      clearTimeout(send.deadline);
-    }
+    for (const send of this.#pending.values()) clearTimeout(send.deadline);
     for (const held of [this.#pending, this.#sent, this.trays, this.notes]) held.clear();
   }
 
@@ -239,7 +261,6 @@ export class Attachments {
 
   /** Ends a send before its dispatch: the instruction is not sent. */
   #abandon(send: Send, why: Why): void {
-    send.over = true;
     clearTimeout(send.deadline);
     this.#pending.delete(send.agentId);
     this.#show(send, { kind: "not_sent", why });
@@ -266,7 +287,7 @@ export class Attachments {
       for (let piece = 0; piece < chunks; piece += 1) {
         const from = piece * PIECE_BYTES;
         const bytes = await read(file, from, Math.min(from + PIECE_BYTES, file.size));
-        if (send.over) return;
+        if (!this.#goesOn(send)) return;
         if (bytes === null) return this.#abandon(send, here("unreadable", file.name));
         if (!(await this.#hand(send, pieceData(id, piece, bytes)))) return;
         sent += bytes.length;
@@ -286,13 +307,22 @@ export class Attachments {
         return false;
       }
       await new Promise((resolve) => setTimeout(resolve, ROOM_MS));
-      if (send.over) return false;
+      if (!this.#goesOn(send)) return false;
     }
+  }
+
+  /**
+   * Whether the send is still pending, after looking at the state and the time again.
+   * Asked at each point where the upload goes on after waiting.
+   */
+  #goesOn(send: Send): boolean {
+    if (this.#pending.get(send.agentId) === send) this.#watch(send);
+    return this.#pending.get(send.agentId) === send;
   }
 
   /** Whether the upload goes on after this answer to one of its requests. */
   #answered(send: Send, outcome: Outcome): boolean {
-    if (send.over) return false;
+    if (!this.#goesOn(send)) return false;
     if (outcome.kind === "done") return true;
     const why: Why =
       outcome.kind === "refused"
@@ -303,17 +333,17 @@ export class Attachments {
   }
 
   #watch(send: Send): void {
-    const { phase, lobby } = this.#link();
+    const { lobby } = this.#link();
     const agent = lobby?.agents.get(send.agentId);
-    const reset = lobby?.resetRuns
-      .get(send.agentId)
-      ?.some(({ id, end }) => end === null || !send.resets.has(id));
+    const reset = lobby?.resetRuns.get(send.agentId)?.some(({ id }) => !send.resets.has(id));
     let code: string | null = null;
-    if (phase !== "live" || !send.channel.current()) code = "connection";
+    if (!send.channel.current()) code = "connection";
     else if (agent === undefined || agent.state === "disconnected") code = "disconnected";
     else if (reset === true) code = "reset";
-    else if (agent.sessionId !== send.sessionId) code = "session";
+    else if ((lobby?.sessions.get(send.agentId) ?? null) !== send.sessionId) code = "session";
     else if (!this.allowed(send.agentId, send.files)) code = "kind";
+    // By the clock too: a page that slept runs the timer late.
+    else if (Date.now() >= send.until) code = "slow";
     if (code !== null) this.#abandon(send, here(code));
   }
 
@@ -322,12 +352,12 @@ export class Attachments {
     const latest = this.#link().lobby?.agents.get(send.agentId);
     const why = latest === undefined ? null : refusalOf(latest, send);
     if (why === null) return;
-    if (!send.dispatched) return this.#abandon(send, why);
+    if (this.#pending.get(send.agentId) === send) return this.#abandon(send, why);
     // The reason of a file says more than that of the whole message.
     if (send.why !== null && (send.why.name !== null || why.name === null)) return;
     send.why = why;
     this.#tell(send, { kind: "not_taken", why });
-    if (send.cleared) this.#keep(send, why);
+    this.#keep(send, why);
   }
 
   /** Shows the state, unless the line under the input is about a later message. */
@@ -339,34 +369,40 @@ export class Attachments {
 
   /** Keeps what was cleared from the input, until the person closes the note. */
   #keep(send: Send, why: Why): void {
-    const { agentId, text, files } = send;
-    if (send.note === null) {
-      send.note = this.#keys += 1;
-      this.notes.set(send.note, { agentId, why, text, files });
+    const { agentId, cleared } = send;
+    if (cleared === null || send.muted) return;
+    if (send.note !== null) {
+      const note = this.notes.get(send.note);
+      if (note !== undefined) this.notes.set(send.note, { ...note, why });
       return;
     }
-    const note = this.notes.get(send.note);
-    if (note !== undefined) this.notes.set(send.note, { ...note, why });
+    // The person may have taken all of it out before the server answered.
+    if (cleared.files.length === 0 && cleared.text === "") return;
+    send.note = this.#keys += 1;
+    this.notes.set(send.note, { agentId, why, ...cleared });
   }
 
   #settle(send: Send, outcome: Outcome): void {
-    // A refusal that belongs to this message counts more than the relay.
-    if (this.#ended || send.why !== null) return;
     const { agentId } = send;
+    // Nothing of a send that has ended. A refusal that belongs to it counts more.
+    if (this.#sent.get(agentId) !== send || send.why !== null) return;
+    const files = send.files.length;
     if (outcome.kind === "done") {
-      send.cleared = true;
-      const gone = new Set(send.files.map(({ key }) => key));
+      const dispatched = new Set(send.files.map(({ key }) => key));
       const tray = this.trays.get(agentId) ?? [];
       this.#put(
         agentId,
-        tray.filter(({ key }) => !gone.has(key)),
+        tray.filter(({ key }) => !dispatched.has(key)),
       );
-      if (this.#drafts.get(agentId)?.trim() === send.text) this.#drafts.delete(agentId);
-      this.#show(send, { kind: "passed_on", files: send.files.length });
+      const same = this.#drafts.get(agentId)?.trim() === send.text;
+      if (same) this.#drafts.delete(agentId);
+      const removed = tray.filter(({ key }) => dispatched.has(key));
+      send.cleared = { files: removed, text: same ? send.text : "" };
+      this.#show(send, { kind: "passed_on", files });
     } else if (outcome.kind === "refused") {
-      if (this.#sent.get(agentId) === send) this.#sent.delete(agentId);
-      this.#show(send, { kind: "refused", reason: outcome.reason });
-    } else this.#show(send, { kind: "unconfirmed" });
+      this.#sent.delete(agentId);
+      this.#show(send, { kind: "refused", reason: outcome.reason, files });
+    } else this.#show(send, { kind: "unconfirmed", files });
   }
 }
 

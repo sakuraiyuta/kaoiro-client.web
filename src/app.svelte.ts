@@ -128,6 +128,7 @@ export class App {
     const revoked = this.link.lobby !== null && view.lobby === null;
     this.link = view;
     if (revoked && this.changes !== null) this.#renewChanges();
+    if (revoked) this.workspace?.revoke();
     this.changes?.observe();
     this.workspace?.observe();
     if (becameLive) {

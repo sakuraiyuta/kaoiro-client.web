@@ -25,19 +25,32 @@ const caps = (more: Json) => ({ ext: { session_capabilities: more } });
 const TAKES = caps({ supports_attachments: true });
 
 function open(agent: Json = TAKES, rows: Json[] = []) {
+  return setUp("#/agent/a", [
+    ["snapshot", { agents: { a: wire("a", agent) } }],
+    ["history", { agents: { a: rows } }],
+  ]);
+}
+
+/** The desk of a team of two that take files; the first one is chosen as the lead. */
+function atDesk() {
+  localStorage.setItem("kaoiro-client-ng.leads", JSON.stringify({ r1: "a" }));
+  return setUp("#/desk/r1", [
+    ["snapshot", { agents: { a: wire("a", TAKES), b: wire("b", TAKES) } }],
+    ["rooms_snapshot", { rooms: [{ id: "r1", name: "Team" }], memberships: { a: "r1", b: "r1" } }],
+    ["history", { agents: {} }],
+  ]);
+}
+
+function setUp(hash: string, events: [string, unknown][]) {
   const answers: Record<string, (outcome: Outcome) => void> = {};
   const held = new Set<string>();
-  const request = vi.fn((event: string) => {
+  const request = vi.fn((event: string, _payload: Json) => {
     return new Promise<Outcome>((answer) => {
       answers[event] = answer;
       if (!held.has(event)) answer(done);
     });
   });
-  const events = [
-    ["snapshot", { agents: { a: wire("a", agent) } }],
-    ["history", { agents: { a: rows } }],
-  ] as const;
-  const fake = new FakeApp("#/agent/a", events, { action_marker: "v1" }, request);
+  const fake = new FakeApp(hash, events, { action_marker: "v1" }, request);
   const app = Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() });
   const view = render(Root, { app: app.app });
   const input = () => view.container.querySelector<HTMLInputElement>("input[type=file]")!;
@@ -50,6 +63,7 @@ function open(agent: Json = TAKES, rows: Json[] = []) {
     field: () => screen.getByRole("textbox") as HTMLTextAreaElement,
     button: () => screen.getByRole("button", { name: en.attach.button }) as HTMLButtonElement,
     async choose(...files: File[]) {
+      await fireEvent.click(screen.getByRole("button", { name: en.attach.button }));
       await fireEvent.change(input(), { target: { files } });
     },
     async send() {
@@ -215,6 +229,140 @@ describe("sending", () => {
     expect(r.field().value).toBe("look");
     expect(remove("p.png")).toBeTruthy();
     expect(screen.queryByRole("region", { name: en.attach.note })).toBeNull();
+  });
+});
+
+const gone = (id: string) => ["envelope", wire(id, { state: "disconnected", ext: {} })] as const;
+const pick = (id: string) =>
+  fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: id } });
+const sendButton = () =>
+  screen.getByRole("button", { name: en.composer.send }) as HTMLButtonElement;
+const instructions = (r: ReturnType<typeof setUp>) =>
+  r.request.mock.calls.filter(([event]) => event === "instruction");
+
+describe("at a desk", () => {
+  it("keeps a chosen file with the lead it was chosen for", async () => {
+    const r = atDesk();
+    await r.choose(image());
+    await pick("b");
+    expect(screen.queryByText("p.png")).toBeNull();
+    expect(sendButton().disabled).toBe(true);
+    await fireEvent.input(r.field(), { target: { value: "hi" } });
+    await r.send();
+    expect(instructions(r)).toEqual([["instruction", { agent_id: "b", text: "hi" }]]);
+    await pick("a");
+    expect(screen.getByText("p.png")).toBeTruthy();
+  });
+
+  it("gives the files of the chooser to the lead it was opened for", async () => {
+    const r = atDesk();
+    await fireEvent.click(r.button());
+    await pick("b");
+    await fireEvent.change(r.input(), { target: { files: [image()] } });
+    expect(screen.queryByText("p.png")).toBeNull();
+    await pick("a");
+    expect(screen.getByText("p.png")).toBeTruthy();
+  });
+
+  it("sends once, to the lead it was sent to, when the lead changes meanwhile", async () => {
+    const r = atDesk();
+    await r.choose(image());
+    r.held.add("attach_close");
+    await r.send();
+    await vi.waitFor(() => expect(r.answers.attach_close).toBeTruthy());
+    await pick("b");
+    r.answers.attach_close!(done);
+    await vi.waitFor(() => expect(instructions(r)).toHaveLength(1));
+    expect(instructions(r)[0]![1]).toMatchObject({ agent_id: "a" });
+    expect(r.say()).not.toContain(en.attach.passedOn(1));
+    await pick("a");
+    expect(r.say()).toContain(en.attach.passedOn(1));
+  });
+});
+
+describe("when the agent or the link goes away", () => {
+  async function underWay(r: ReturnType<typeof setUp>, event: string) {
+    await r.choose(image());
+    r.held.add(event);
+    await r.send();
+    await vi.waitFor(() => expect(r.answers[event]).toBeTruthy());
+  }
+  const away = (name: string) => en.attach.notSent(en.attach.here[name]!);
+
+  it.each([
+    ["in the conversation", () => open(), en.reasons.agent_unavailable!],
+    ["at the desk", atDesk, en.desk.leadAway("A")],
+  ])("keeps the line and the list %s", async (_, at, sentence) => {
+    const r = at();
+    await underWay(r, "attach_close");
+    r.app.push(gone("a"));
+    r.answers.attach_close!(done);
+    await tick();
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(r.say()).toContain(away("disconnected"));
+    expect(screen.getByText("p.png")).toBeTruthy();
+    expect(r.button().disabled).toBe(true);
+    expect(sendButton().disabled).toBe(true);
+    expect(screen.queryByText(en.attach.notSaid)).toBeNull();
+    expect(instructions(r)).toHaveLength(0);
+    // Nothing more can be attached meanwhile.
+    expect(await fireEvent.paste(r.field(), { clipboardData: { files: [image("x.png")] } })).toBe(
+      true,
+    );
+    await fireEvent.drop(r.field(), drag([image("y.png")]));
+    expect(screen.queryByText("x.png")).toBeNull();
+    expect(screen.queryByText("y.png")).toBeNull();
+  });
+
+  it("shows no input for an agent that is away with nothing of files", () => {
+    const r = open();
+    r.app.push(gone("a"));
+    return tick().then(() => expect(screen.queryByRole("textbox")).toBeNull());
+  });
+
+  it("keeps a note of refused files", async () => {
+    const r = open();
+    await r.choose(image());
+    await r.send();
+    await vi.waitFor(() => expect(r.say()).toContain(en.attach.passedOn(1)));
+    const [, payload] = instructions(r)[0] as unknown as [string, Json];
+    r.app.push([
+      "envelope",
+      wire("a", {
+        type: "instruction_rejected",
+        payload: { attachment_ids: payload.attachment_ids, reason: "timeout" },
+      }),
+    ]);
+    r.app.push(gone("a"));
+    await tick();
+    expect(screen.getByRole("region", { name: en.attach.note })).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "the link is lost",
+      (r: ReturnType<typeof setUp>) => (r.app.link = { ...r.app.link, phase: "waiting" }),
+    ],
+    [
+      "a reset runs",
+      (r: ReturnType<typeof setUp>) =>
+        r.app.push(["session_reset_started", { agent_id: "a", request_id: "r", mode: "new" }]),
+    ],
+  ])("still says that a message may have arrived when %s", async (_, happen) => {
+    const r = open();
+    await underWay(r, "instruction");
+    happen(r);
+    r.answers.instruction!({ kind: "unconfirmed" });
+    await vi.waitFor(() => expect(r.say()).toContain(en.composer.unconfirmed));
+    expect(r.say()).not.toContain(en.composer.offline);
+  });
+
+  it("says that nothing was sent when the link is lost before the dispatch", async () => {
+    const r = open();
+    await underWay(r, "attach_close");
+    r.app.link = { ...r.app.link, phase: "waiting" };
+    await vi.waitFor(() => expect(r.say()).toContain(away("connection")));
+    expect(r.say()).not.toContain(en.composer.offline);
   });
 });
 

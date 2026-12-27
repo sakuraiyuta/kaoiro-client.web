@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Unfit, Why } from "../attachments.svelte";
+  import type { Unfit } from "../attachments.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { kindOf } from "../protocol/attach";
   import { useApp } from "./context";
@@ -10,6 +10,7 @@
     agentId,
     whyId,
     left,
+    away,
     locked,
     onremove,
     onnote,
@@ -19,6 +20,8 @@
     whyId: string;
     /** The files that were not added, the last time. */
     left: readonly { name: string; unfit: Unfit }[];
+    /** While the agent is away, what it takes does not matter. */
+    away: boolean;
     locked: boolean;
     onremove: (key: number, at: number) => void;
     onnote: (act: () => void, button: HTMLElement) => void;
@@ -32,8 +35,6 @@
   const notes = $derived(
     [...(attachments?.notes ?? [])].filter(([, note]) => note.agentId === agentId),
   );
-  const words = (why: Why) => whyWords(why);
-
   function thumbnail(file: File) {
     return (image: HTMLImageElement) => {
       const url = URL.createObjectURL(file);
@@ -43,7 +44,7 @@
   }
 </script>
 
-{#if takes === null || takes.size === 0}
+{#if !away && (takes === null || takes.size === 0)}
   <p class="why" id={whyId}>{takes === null ? t.notSaid : t.notTaken}</p>
 {/if}
 <div class="left" role="status">
@@ -74,7 +75,7 @@
 {/if}
 {#each notes as [key, note] (key)}
   <section class="note" aria-label={t.note}>
-    <p><strong>{t.note}.</strong> {words(note.why)}</p>
+    <p><strong>{t.note}.</strong> {whyWords(note.why)}</p>
     {#if note.text !== ""}<p class="said">{note.text}</p>{/if}
     {#if note.files.length > 0}
       <p class="names">{note.files.map(({ file }) => file.name).join(", ")}</p>

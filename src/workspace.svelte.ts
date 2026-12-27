@@ -15,10 +15,11 @@ import {
   type Waiting,
 } from "./ui/waiting";
 
+/** `files` is the number of files of the message, if it had some. */
 export type SendState =
-  | { kind: "sending" | "unconfirmed" }
+  | { kind: "sending" | "unconfirmed"; files?: number }
   | { kind: "passed_on"; files?: number }
-  | { kind: "refused"; reason: string }
+  | { kind: "refused"; reason: string; files?: number }
   | { kind: "uploading"; file: number; of: number; sent: number; total: number }
   | { kind: "not_sent" | "not_taken"; why: Why };
 
@@ -91,7 +92,7 @@ export class Workspace {
 
   /**
    * Whether sending now would send something: live, with a text or files that the agent
-   * takes, none on its way, and an agent whose session is not being reset.
+   * takes, none on its way, and an agent that is connected and not being reset.
    */
   canSend(agentId: string): boolean {
     const text = this.drafts.get(agentId)?.trim() ?? "";
@@ -99,12 +100,9 @@ export class Workspace {
     const kind = this.sends.get(agentId)?.kind;
     const busy = kind === "sending" || kind === "uploading";
     const lobby = this.#link().lobby;
-    const something =
-      files === undefined
-        ? text !== ""
-        : lobby?.agents.get(agentId)?.state !== "disconnected" &&
-          this.attachments.allowed(agentId, files);
-    return this.#live && something && !busy && !isResetting(lobby, agentId);
+    const something = files === undefined ? text !== "" : this.attachments.allowed(agentId, files);
+    const away = lobby?.agents.get(agentId)?.state === "disconnected";
+    return this.#live && !away && something && !busy && !isResetting(lobby, agentId);
   }
 
   /**
@@ -193,6 +191,11 @@ export class Workspace {
     if (this.#ended || outcome.kind === "done") return;
     this.clearing.delete(key);
     this.markNotes.set(key, { mark, refused: outcome.kind === "refused" ? outcome.reason : null });
+  }
+
+  /** The role was taken back. Drafts and chosen files stay in case it comes back. */
+  revoke(): void {
+    this.attachments.revoke();
   }
 
   end(): void {

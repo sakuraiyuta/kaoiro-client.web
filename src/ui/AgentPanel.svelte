@@ -25,6 +25,7 @@
   const context = $derived(agent === undefined ? null : contextUse(agent));
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
+  const present = $derived(isPresent(agent) || (unlisted && persona !== null));
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
 
@@ -91,10 +92,9 @@
           {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
         </div>
       {/if}
-      {#if isPresent(agent) || (unlisted && persona !== null)}
-        <Composer {agentId} {name} headed />
-      {:else}
-        <p>{i18n.reason("agent_unavailable")}</p>
+      {#if !present}<p>{i18n.reason("agent_unavailable")}</p>{/if}
+      {#if present || app.workspace?.attachments.holds(agentId)}
+        <Composer {agentId} {name} headed away={!present} />
       {/if}
     </div>
   {/if}

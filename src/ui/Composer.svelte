@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flushSync, untrack } from "svelte";
-  import type { Unfit } from "../attachments.svelte";
+  import { atStake, type Unfit } from "../attachments.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { accept } from "../protocol/attach";
   import { isResetting } from "../protocol/lobby";
@@ -9,12 +9,16 @@
   import { finger } from "./screen";
   import { whyWords } from "./why";
 
-  /** `headed` if the name of the agent is above this in any case. */
+  /**
+   * `headed` if the name of the agent is above this in any case. `away` while the agent
+   * is not connected: then this only shows what became of its files.
+   */
   let {
     agentId,
     name,
     headed = false,
-  }: { agentId: string; name: string; headed?: boolean } = $props();
+    away = false,
+  }: { agentId: string; name: string; headed?: boolean; away?: boolean } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.composer);
@@ -35,6 +39,8 @@
     files: [],
   });
   const left = $derived(refused.to === agentId ? refused.files : []);
+  /** Whom the chooser of the system was opened for; the input can change meanwhile. */
+  let choosingFor = "";
 
   let form: HTMLFormElement;
   let field: HTMLTextAreaElement;
@@ -60,12 +66,17 @@
     event.currentTarget.form?.requestSubmit();
   }
 
-  function add(list: Iterable<File>): void {
-    refused = { to: agentId, files: attachments?.add(agentId, [...list]) ?? [] };
+  function add(to: string, list: Iterable<File>): void {
+    refused = { to, files: attachments?.add(to, [...list]) ?? [] };
+  }
+
+  function choose(): void {
+    choosingFor = agentId;
+    chooser.click();
   }
 
   function chosen(): void {
-    add(chooser.files ?? []);
+    add(choosingFor, chooser.files ?? []);
     // The same file can be chosen again after it was removed.
     chooser.value = "";
   }
@@ -73,13 +84,13 @@
   /** Files in the clipboard are attached; nothing is pasted as text then. */
   function onpaste(event: ClipboardEvent): void {
     const data = event.clipboardData;
-    if (data === null) return;
+    if (data === null || away) return;
     const found = data.files.length
       ? [...data.files]
       : [...data.items].flatMap((item) => (item.kind === "file" ? (item.getAsFile() ?? []) : []));
     if (found.length === 0) return;
     event.preventDefault();
-    add(found);
+    add(agentId, found);
   }
 
   const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") === true;
@@ -92,7 +103,7 @@
   function ondrop(event: DragEvent): void {
     if (!carriesFiles(event)) return;
     event.preventDefault();
-    if (form.contains(event.target as Node)) add(event.dataTransfer!.files);
+    if (!away && form.contains(event.target as Node)) add(agentId, event.dataTransfer!.files);
   }
 
   function remove(key: number, at: number): void {
@@ -119,6 +130,7 @@
       {agentId}
       whyId="{id}-why"
       {left}
+      {away}
       locked={uploading}
       onremove={remove}
       onnote={note}
@@ -130,9 +142,9 @@
     bind:this={attach}
     aria-label={files.button}
     title={files.button}
-    aria-describedby={offered ? undefined : `${id}-why`}
-    disabled={!offered || uploading}
-    onclick={() => chooser.click()}
+    aria-describedby={offered || away ? undefined : `${id}-why`}
+    disabled={!offered || uploading || away}
+    onclick={choose}
   >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path d="M17 7v9a5 5 0 0 1-10 0V6a3 3 0 0 1 6 0v9a1 1 0 0 1-2 0V7" />
@@ -151,7 +163,7 @@
     bind:this={field}
     rows="3"
     placeholder={finger.current ? t.label(name) : t.inside(name)}
-    aria-describedby={offered ? undefined : `${id}-why`}
+    aria-describedby={offered || away ? undefined : `${id}-why`}
     value={draft}
     oninput={(event) => workspace?.write(agentId, event.currentTarget.value)}
     {onpaste}
@@ -168,16 +180,16 @@
   <p class="keys" id="{id}-keys">{t.hint}</p>
   <div class="status">
     <p role="status">
-      {#if sent?.kind === "uploading"}
+      {#if !live && !atStake(sent)}
+        {t.offline}
+      {:else if resetting && !atStake(sent)}
+        {i18n.t.settings.resetting}
+      {:else if sent?.kind === "uploading"}
         {files.sending(sent.file, sent.of)}
       {:else if sent?.kind === "not_sent"}
         <strong>{files.notSent(whyWords(sent.why))}</strong>
       {:else if sent?.kind === "not_taken"}
         <strong>{files.refused(whyWords(sent.why))}</strong>
-      {:else if !live}
-        {t.offline}
-      {:else if resetting}
-        {i18n.t.settings.resetting}
       {:else if sent?.kind === "refused"}
         <strong>{t.refused(i18n.reason(sent.reason))}</strong>
       {:else if sent?.kind === "unconfirmed"}

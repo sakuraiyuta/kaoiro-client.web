@@ -144,3 +144,48 @@ it("ends an upload as soon as the state says that something changed", async () =
     why: { code: "reset" },
   });
 });
+
+const takes = { session_capabilities: { supports_attachments: true } };
+const picture = () => new File(["x"], "p.png", { type: "image/png" });
+
+/** A message with one file that was passed on and then refused by the agent. */
+async function refusedFile(): Promise<void> {
+  last().on.event("envelope", wire("a", { ext: takes }));
+  app.workspace!.write("a", "look");
+  app.workspace!.attachments.add("a", [picture()]);
+  const sending = app.workspace!.send("a");
+  for (const event of ["attach_open", "attach_close", "instruction"]) {
+    await vi.waitFor(() => expect(last().pushes.at(-1)!.event).toBe(event));
+    last().pushes.at(-1)!.answer({ kind: "ok", reply: {} });
+  }
+  await sending;
+  const ids = last().pushes.at(-1)!.payload.attachment_ids;
+  const payload = { attachment_ids: ids, reason: "timeout" };
+  last().on.event("envelope", wire("a", { type: "instruction_rejected", payload, ext: {} }));
+}
+
+it("ends the notes of refused files when a role is taken back, not the input", async () => {
+  await refusedFile();
+  app.workspace!.attachments.add("a", [picture()]);
+  app.workspace!.write("a", "draft");
+  expect(app.workspace!.attachments.notes.size).toBe(1);
+  last().on.ended();
+  await vi.advanceTimersByTimeAsync(2_000);
+  goLive({});
+  expect(app.operator).toBe(false);
+  expect(app.workspace!.attachments.notes.size).toBe(0);
+  expect(app.workspace!.drafts.get("a")).toBe("draft");
+  expect(app.workspace!.attachments.trays.get("a")).toHaveLength(1);
+});
+
+it("keeps the note, the draft and the files over a new connection of the same role", async () => {
+  await refusedFile();
+  app.workspace!.attachments.add("a", [picture()]);
+  app.workspace!.write("a", "draft");
+  last().on.ended();
+  await vi.advanceTimersByTimeAsync(2_000);
+  goLive();
+  expect(app.workspace!.attachments.notes.size).toBe(1);
+  expect(app.workspace!.drafts.get("a")).toBe("draft");
+  expect(app.workspace!.attachments.trays.get("a")).toHaveLength(1);
+});

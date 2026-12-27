@@ -26,6 +26,7 @@
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
   const leadId = $derived(app.leads.of(roomId));
   const lead = $derived(team?.seats.find((agent) => agent.agentId === leadId));
+  const leadHere = $derived(isPresent(lead));
   const waiting = $derived(
     teams.waiting.filter((item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId),
   );
@@ -154,10 +155,9 @@
 
   {#if app.operator && lead !== undefined}
     <div class="talk paper">
-      {#if isPresent(lead)}
-        <Composer agentId={lead.agentId} name={lead.displayName} />
-      {:else}
-        <p>{t.desk.leadAway(lead.displayName)}</p>
+      {#if !leadHere}<p>{t.desk.leadAway(lead.displayName)}</p>{/if}
+      {#if leadHere || app.workspace?.attachments.holds(lead.agentId)}
+        <Composer agentId={lead.agentId} name={lead.displayName} away={!leadHere} />
       {/if}
     </div>
   {/if}
