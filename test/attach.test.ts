@@ -158,6 +158,7 @@ describe("what an agent takes", () => {
   it.each([
     ["a report of its state", [deleted, changed(all)]],
     ["a line", [deleted, line("s1")]],
+    ["a replay", [deleted, replay]],
     ["a replay and a reset", [deleted, replay, reset("s2"), changed(all)]],
   ] satisfies [string, Step[]][])("brings nothing back of a deleted agent by %s", (_, steps) => {
     const lobby = state([snapshot(all), ...steps]);
