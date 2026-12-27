@@ -49,19 +49,24 @@ export class LoginStore {
     write(this.#area(keep), LOGIN + login.id, JSON.stringify(login));
   }
 
-  /** The person logged out. No other cause may end a login for all tabs. */
-  end(id: string, keep: boolean): void {
-    write(this.#area(keep), ENDED + id, String(Date.now()));
+  /**
+   * The person logged out. No other cause may end a login for all tabs. Returns false
+   * if the end could not be recorded, so that a late refresh may bring the login back.
+   */
+  end(id: string, keep: boolean): boolean {
     this.remove(id, keep);
+    return write(this.#area(keep), ENDED + id, String(Date.now()));
   }
 
   remove(id: string, keep: boolean): void {
     this.#area(keep)?.removeItem(LOGIN + id);
   }
 
-  /** Ends every login kept in the browser. */
-  endKept(): void {
-    for (const login of this.#logins(true)) this.end(login.id, true);
+  /** Ends every login kept in the browser. Returns false if one could not be recorded. */
+  endKept(): boolean {
+    return this.#logins(true)
+      .map((login) => this.end(login.id, true))
+      .every(Boolean);
   }
 
   /** What another tab did to the kept login `id`, or null if the event is about something else. */
@@ -103,11 +108,13 @@ export class LoginStore {
   }
 }
 
-function write(area: Storage | null, key: string, value: string): void {
+/** Whether the value was written. Storage can be full or forbidden. */
+function write(area: Storage | null, key: string, value: string): boolean {
   try {
     area?.setItem(key, value);
+    return area !== null;
   } catch {
-    // Full or forbidden storage: the login lasts until the page is closed.
+    return false;
   }
 }
 

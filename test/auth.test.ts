@@ -350,6 +350,17 @@ describe("logging out of a kept login", () => {
     expect(keysOf(localStorage, ENDED)).toHaveLength(2);
   });
 
+  it("says that only this tab was logged out when the end cannot be recorded", async () => {
+    const session = page();
+    await logIn(session, true);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    session.logOut();
+    expect(view).toMatchObject({ kind: "logged_out", onlyHere: true });
+    expect(stored()).toBeNull();
+  });
+
   it("forgets the ended logins after 31 days", async () => {
     const session = page();
     await logIn(session, true);
@@ -419,6 +430,6 @@ describe("resuming", () => {
     await logIn(session, true);
     expect(view.kind).toBe("logged_in");
     session.logOut();
-    expect(view.kind).toBe("logged_out");
+    expect(view).toMatchObject({ kind: "logged_out", onlyHere: true });
   });
 });

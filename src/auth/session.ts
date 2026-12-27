@@ -5,12 +5,26 @@ import type { LoginStore, StoredLogin } from "./store";
 const RETRY_REFRESH_MS = 60_000;
 /** Longest delay a timer takes. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
+/** Before anything happened. */
+export const LOGGED_OUT: SessionView & { kind: "logged_out" } = {
+  kind: "logged_out",
+  failure: null,
+  ended: false,
+  onlyHere: false,
+};
 export const EXPIRY_WARNING_MS = 12 * 60 * 60 * 1_000;
 
 export type LoginFailure = "unavailable" | "denied" | "expired" | "invalid" | "network";
 
 export type SessionView =
-  | { kind: "logged_out"; failure: LoginFailure | null; ended: boolean }
+  | {
+      kind: "logged_out";
+      failure: LoginFailure | null;
+      /** The server refused the token, so the person did not ask for this. */
+      ended: boolean;
+      /** The logout could not be recorded for the other tabs. */
+      onlyHere: boolean;
+    }
   | { kind: "requesting" }
   | { kind: "waiting"; userCode: string; link: string; expiresAt: number }
   | {
@@ -28,7 +42,7 @@ export class Session {
   #api: AuthApi;
   #store: LoginStore;
   #onChange: (view: SessionView) => void;
-  #view: SessionView = { kind: "logged_out", failure: null, ended: false };
+  #view: SessionView = LOGGED_OUT;
   #login: StoredLogin | null = null;
   #keep = false;
   #flow: AbortController | null = null;
@@ -104,14 +118,15 @@ export class Session {
 
   /** Leaves a login that waits for its approval. */
   cancel(): void {
-    if (this.#flow !== null) this.#leave(false);
+    if (this.#flow !== null) this.#leave();
   }
 
   /** The person logs out. A kept login takes the other kept ones of the browser with it. */
   logOut(): void {
-    if (this.#login !== null) this.#store.end(this.#login.id, this.#keep);
-    if (this.#login !== null && this.#keep) this.#store.endKept();
-    this.#leave(false);
+    const login = this.#login;
+    const own = login === null || this.#store.end(login.id, this.#keep);
+    const others = login === null || !this.#keep || this.#store.endKept();
+    this.#leave({ onlyHere: this.#keep && !(own && others) });
   }
 
   /**
@@ -120,7 +135,7 @@ export class Session {
    */
   end(): void {
     if (this.#login !== null && !this.#keep) this.#store.remove(this.#login.id, false);
-    this.#leave(true);
+    this.#leave({ ended: true });
   }
 
   /** Another tab ended or refreshed the kept login that this page uses. */
@@ -132,7 +147,7 @@ export class Session {
     } else if (change?.kind === "ended") {
       // A late refresh of this page may have written the record again.
       this.#store.remove(this.#login.id, true);
-      this.#leave(false);
+      this.#leave();
     }
   }
 
@@ -192,17 +207,17 @@ export class Session {
     else this.#refreshAt(Date.now() + RETRY_REFRESH_MS);
   }
 
-  #leave(ended: boolean): void {
+  #leave(how: { ended?: boolean; onlyHere?: boolean } = {}): void {
     this.#flow?.abort();
     this.#flow = null;
     clearTimeout(this.#refreshTimer);
     this.#login = null;
-    this.#publish({ kind: "logged_out", failure: null, ended });
+    this.#publish({ ...LOGGED_OUT, ...how });
   }
 
   #logOutWith(failure: LoginFailure): void {
     this.#flow = null;
-    this.#publish({ kind: "logged_out", failure, ended: false });
+    this.#publish({ ...LOGGED_OUT, failure });
   }
 
   #publish(view: SessionView): void {

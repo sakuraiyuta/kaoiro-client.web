@@ -1,4 +1,4 @@
-import { applyEvent, emptyLobby, SERVER_EVENTS } from "./lobby";
+import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
 import type { Json, LobbyState } from "./types";
 
@@ -28,11 +28,7 @@ export interface TransportHandlers {
   ended(): void;
 }
 
-export type OpenTransport = (
-  ticket: string,
-  events: readonly string[],
-  handlers: TransportHandlers,
-) => Transport;
+export type OpenTransport = (ticket: string, handlers: TransportHandlers) => Transport;
 
 /** Errors with which the server says that a change may have happened. */
 const UNCERTAIN_REASONS = new Set(["matter_change_unconfirmed", "room_change_unconfirmed"]);
@@ -169,11 +165,12 @@ export class Connection {
 
   #open(attempt: Attempt, ticket: string): void {
     const current = () => this.#attempt === attempt;
-    attempt.transport = this.#options.open(ticket, SERVER_EVENTS, {
+    const handlers: TransportHandlers = {
       joined: (reply) => {
         if (!current()) return;
         attempt.joined = true;
         attempt.capabilities = isRecord(reply) ? reply : {};
+        this.#dropRevoked(attempt.capabilities);
         if (attempt.hasSnapshot) this.#live(attempt);
       },
       event: (name, payload) => {
@@ -190,7 +187,20 @@ export class Connection {
       ended: () => {
         if (current()) this.#fail(attempt);
       },
-    });
+    };
+    try {
+      attempt.transport = this.#options.open(ticket, handlers);
+    } catch {
+      this.#fail(attempt);
+    }
+  }
+
+  /** The state of a role that this person no longer has must not stay on the screen. */
+  #dropRevoked(capabilities: Json): void {
+    const revoked = Object.keys(this.#view.capabilities).some(
+      (name) => !Object.hasOwn(capabilities, name),
+    );
+    if (revoked) this.#publish({ lobby: null, staleSince: null, capabilities: {} });
   }
 
   #live(attempt: Attempt): void {

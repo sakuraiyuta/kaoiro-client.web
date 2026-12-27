@@ -36,7 +36,7 @@ const last = () => transports.at(-1)!;
 
 function create(): Connection {
   return new Connection({
-    open: (value, _events, handlers) => {
+    open: (value, handlers) => {
       const transport = new FakeTransport(value, handlers);
       transports.push(transport);
       return transport;
@@ -182,6 +182,43 @@ describe("losing the connection", () => {
     expect(connection.view.phase).toBe("waiting");
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
+});
+
+describe("a change of the role", () => {
+  it("drops the state of the old role as soon as the join shows it", async () => {
+    const connection = await live();
+    last().on.ended();
+    expect(connection.view.lobby).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(connection.view.lobby).not.toBeNull();
+    last().on.joined({ something_else: "v1" });
+    expect(connection.view).toMatchObject({ phase: "connecting", lobby: null, staleSince: null });
+    expect(connection.view.capabilities).toEqual({});
+    last().on.ended();
+    expect(connection.view.lobby).toBeNull();
+  });
+
+  it("keeps the last state while the capabilities are the same or more", async () => {
+    const connection = await live();
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(1_000);
+    last().on.joined({ action_marker: "v1", matters: "v1" });
+    expect(connection.view.lobby?.agents.has("a")).toBe(true);
+  });
+});
+
+it("treats a transport that cannot be opened like a lost connection", async () => {
+  const connection = new Connection({
+    open: () => {
+      throw new DOMException("no", "SecurityError");
+    },
+    fetchTicket: () => ticket(),
+    onChange: () => {},
+    onUnauthorized,
+  });
+  connection.start();
+  await flush();
+  expect(connection.view.phase).toBe("waiting");
 });
 
 describe("the end of the login", () => {

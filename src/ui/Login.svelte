@@ -32,6 +32,7 @@
     <button class="btn" onclick={() => app.cancelLogin()}>{t.cancel}</button>
   {:else if view.kind === "logged_out"}
     {#if view.ended}<p role="alert">{t.ended}</p>{/if}
+    {#if view.onlyHere}<p role="alert">{t.onlyHere}</p>{/if}
     {#if view.failure !== null}<p role="alert">{t.failures[view.failure]}</p>{/if}
     <p>{t.intro}</p>
     <label>
