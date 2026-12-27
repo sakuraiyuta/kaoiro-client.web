@@ -13,8 +13,8 @@ export function serverOrigin(value: string | undefined, build: boolean): string 
   if (url === null || url.origin !== value || !["https:", "http:"].includes(url.protocol)) {
     throw new Error(`KAOIRO_SERVER_ORIGIN has to be an origin without a path: ${value}`);
   }
-  if (build && url.protocol !== "https:") {
-    throw new Error("KAOIRO_SERVER_ORIGIN has to use https in a build");
+  if (build && url.protocol !== "https:" && url.hostname !== "localhost") {
+    throw new Error("KAOIRO_SERVER_ORIGIN has to use https in a build, except for localhost");
   }
   return url.origin;
 }

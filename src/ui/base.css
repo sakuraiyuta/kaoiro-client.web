@@ -13,6 +13,12 @@
   --act: #2f5c4b;
   --act-ink: #fff;
   --focus: #1f5fbf;
+  --link: #1f5fbf;
+  --wall: #d9dfda;
+  --wall-ink: #22302a;
+  --lamp: #fbf6e2;
+  --code: #e4eae5;
+  --mine: #dcebe2;
   --shadow: 0 1px 2px rgb(12 28 22 / 0.25), 0 10px 26px rgb(12 28 22 / 0.2);
 }
 @media (prefers-color-scheme: dark) {
@@ -30,6 +36,12 @@
     --act: #9ccbb7;
     --act-ink: #10231b;
     --focus: #8fbcff;
+    --link: #a8caff;
+    --wall: #46534d;
+    --wall-ink: #f0f5f2;
+    --lamp: #7a7660;
+    --code: #252e2a;
+    --mine: #34453e;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px rgb(0 0 0 / 0.4);
   }
 }
@@ -93,6 +105,17 @@ button {
 }
 .btn:hover {
   background: var(--paper-2);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .btn.main {
   border-color: var(--act);

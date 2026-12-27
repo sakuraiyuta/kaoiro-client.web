@@ -2,8 +2,13 @@ import { AuthApi } from "./auth/api";
 import { Session, type SessionView } from "./auth/session";
 import { LoginStore } from "./auth/store";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
-import { Connection, type ConnectionView } from "./protocol/connection";
+import { Leads } from "./leads.svelte";
+import { PersonaImages } from "./personas.svelte";
+import { Connection, type ConnectionView, type Outcome } from "./protocol/connection";
 import { phoenixTransport } from "./protocol/phoenix";
+import type { Json } from "./protocol/types";
+import { Router } from "./ui/router.svelte";
+import { Workspace } from "./workspace.svelte";
 
 const HIDDEN_LIMIT_MS = 60_000;
 
@@ -17,6 +22,11 @@ export class App {
     capabilities: {},
   });
 
+  readonly router = new Router();
+  readonly leads = new Leads(storage("localStorage"));
+  /** Everything that belongs to one login and ends with it. */
+  workspace = $state.raw<Workspace | null>(null);
+
   #session: Session;
   #connection: Connection;
   #hiddenSince: number | null = null;
@@ -28,7 +38,7 @@ export class App {
     this.#connection = new Connection({
       open: phoenixTransport(SOCKET_URL, VERSION),
       fetchTicket: (signal) => this.#session.ticket(signal),
-      onChange: (view) => (this.link = view),
+      onChange: (view) => this.#onLink(view),
       onUnauthorized: () => this.#session.end(),
     });
   }
@@ -37,7 +47,8 @@ export class App {
   start(): () => void {
     const abort = new AbortController();
     const { signal } = abort;
-    window.addEventListener("storage", (event) => this.#session.onStorage(event), { signal });
+    this.router.start(signal);
+    window.addEventListener("storage", (event) => this.#onStorage(event), { signal });
     window.addEventListener("online", () => this.#connection.retryNow(), { signal });
     document.addEventListener("visibilitychange", () => this.#onVisibility(), { signal });
     this.#session.resume();
@@ -45,12 +56,17 @@ export class App {
       abort.abort();
       this.#session.cancel();
       this.#connection.stop();
+      this.workspace?.end();
     };
   }
 
   /** Whether the server lets this person change things. It checks again in any case. */
   get operator(): boolean {
     return this.link.capabilities.action_marker === "v1";
+  }
+
+  request(event: string, payload: Json): Promise<Outcome> {
+    return this.#connection.request(event, payload);
   }
 
   logIn(keep: boolean): void {
@@ -76,7 +92,23 @@ export class App {
     // Nothing of one login is shown to the next, also when another tab changed it.
     this.#loginId = id;
     this.#connection.stop();
-    if (id !== null) this.#connection.start();
+    this.workspace?.end();
+    this.workspace = null;
+    if (id === null) return;
+    const images = new PersonaImages(SERVER, () => this.#session.token);
+    this.workspace = new Workspace(images, (event, payload) => this.request(event, payload));
+    this.#connection.start();
+  }
+
+  #onLink(view: ConnectionView): void {
+    const becameLive = view.phase === "live" && this.link.phase !== "live";
+    this.link = view;
+    if (becameLive) void this.workspace?.images.refresh();
+  }
+
+  #onStorage(event: StorageEvent): void {
+    this.#session.onStorage(event);
+    this.leads.read();
   }
 
   #onVisibility(): void {

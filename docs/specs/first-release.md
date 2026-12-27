@@ -81,9 +81,9 @@ Each unit lands on its own and leaves a working client.
 | Unit | Content |
 |------|---------|
 | A. Base | Toolchain, checks, login, connection, state, requests, a plain list of rooms and agents |
-| B. Desk | List of desks, seats with persona, status lines, conversation, instruction, interrupt |
+| B. Desk | List of desks, seats with persona, choosing the lead, status lines, conversation, instruction, interrupt |
 | C. Waiting for you | Question card, tool permission, marks, errors, and one list over all desks |
-| D. Team | Matters, rooms, moving agents, choosing the lead; model, effort and session reset of an agent |
+| D. Team | Matters, rooms, moving agents; model, effort and session reset of an agent |
 
 ## Conditions for all units
 

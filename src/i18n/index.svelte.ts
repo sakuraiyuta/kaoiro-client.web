@@ -37,7 +37,21 @@ export const i18n = {
   get t(): Messages {
     return TABLES[current];
   },
-  time(at: number): string {
-    return new Intl.DateTimeFormat(current, { hour: "2-digit", minute: "2-digit" }).format(at);
+  time(at: number | string): string {
+    return format(at, { hour: "2-digit", minute: "2-digit" });
+  },
+  day(at: number | string): string {
+    return format(at, { month: "long", day: "numeric", weekday: "short" });
+  },
+  /** The reason of a refusal in words. */
+  reason(code: string): string {
+    const { reasons, unknownReason } = TABLES[current];
+    return Object.hasOwn(reasons, code) ? reasons[code]! : unknownReason(code);
   },
 };
+
+function format(at: number | string, options: Intl.DateTimeFormatOptions): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(current, options).format(date);
+}

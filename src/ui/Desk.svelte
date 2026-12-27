@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { i18n } from "../i18n/index.svelte";
+  import type { LobbyState } from "../protocol/types";
+  import Composer from "./Composer.svelte";
+  import { useApp } from "./context";
+  import { teamsOf } from "./desks";
+  import { placeLink } from "./router.svelte";
+  import Seat from "./Seat.svelte";
+  import StatusText from "./StatusText.svelte";
+
+  let { lobby, roomId }: { lobby: LobbyState; roomId: string } = $props();
+
+  const app = useApp();
+  const t = $derived(i18n.t);
+  const id = $props.id();
+  const teams = $derived(teamsOf(lobby));
+  const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
+  const leadId = $derived(app.leads.of(roomId));
+  const lead = $derived(team?.present.find((agent) => agent.agentId === leadId));
+  const others = $derived(team?.present.filter((agent) => agent !== lead) ?? []);
+</script>
+
+<nav><a href={placeLink({})}>← {t.desks.back}</a></nav>
+{#if team === undefined}
+  <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
+{:else}
+  <h1>{team.room.name ?? team.room.id}</h1>
+  <div class="far">
+    {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
+    {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
+    {#if team.present.length === 0}<p>{t.desks.nobody}</p>{/if}
+  </div>
+  {#if team.absent.length > 0}<p class="matsub">{t.desks.absent(team.absent.length)}</p>{/if}
+
+  <div class="desk">
+    <section class="paper">
+      {#if lead !== undefined}
+        <h2>{t.desk.says(lead.displayName)}</h2>
+        <p class="sub">{t.desk.ownWords}</p>
+        <div class="words"><StatusText {lobby} agentId={lead.agentId} /></div>
+      {/if}
+      <label for={id}>{t.desk.chooseLead}</label>
+      <select
+        {id}
+        value={lead?.agentId ?? ""}
+        onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
+      >
+        <option value="">{t.desk.noLead}</option>
+        {#each team.present as agent (agent.agentId)}
+          <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
+        {/each}
+      </select>
+      <p class="sub">{t.desk.leadNote}</p>
+    </section>
+
+    {#if others.length > 0}
+      <section class="paper">
+        <h2>{t.desk.others}</h2>
+        <ul>
+          {#each others as agent (agent.agentId)}
+            <li>
+              <h3>{agent.displayName}</h3>
+              <StatusText {lobby} agentId={agent.agentId} />
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
+
+  {#if app.operator && lead !== undefined}
+    <div class="talk paper"><Composer agentId={lead.agentId} name={lead.displayName} /></div>
+  {/if}
+{/if}
+
+<style>
+  nav a {
+    color: var(--mat-ink);
+  }
+  h1 {
+    margin: 4px 0 10px;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  .far {
+    display: flex;
+    gap: 14px 26px;
+    align-items: flex-end;
+    padding: 12px 20px 0;
+    overflow-x: auto;
+    border-bottom: 12px solid var(--mat-edge);
+    background: var(--wall);
+    color: var(--wall-ink);
+  }
+  .far p {
+    padding-bottom: 12px;
+  }
+  .matsub {
+    margin-top: 6px;
+    color: var(--mat-sub);
+    font-size: 13.5px;
+  }
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 22px;
+    align-items: start;
+    margin-top: 22px;
+  }
+  section {
+    padding: 20px 26px 22px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  h3 {
+    font-size: 14px;
+  }
+  .sub {
+    color: var(--sub);
+    font-size: 13px;
+  }
+  .words {
+    margin: 10px 0 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  select {
+    max-width: 100%;
+    min-height: 40px;
+    margin: 4px 0;
+    border: 1px solid var(--sub);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  li {
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  li:first-child {
+    border-top: 0;
+  }
+  .talk {
+    margin-top: 22px;
+    padding: 14px 26px 16px;
+  }
+  @media (max-width: 900px) {
+    .desk {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    section,
+    .talk {
+      padding: 16px;
+    }
+  }
+</style>
