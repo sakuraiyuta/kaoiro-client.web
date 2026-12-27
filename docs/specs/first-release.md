@@ -68,6 +68,16 @@ deletion the client reconnects and shows the membership; it does not offer to re
 It says that conversations between agents of two rooms may have stayed open, and links
 to the bundled dashboard, where they are listed and closed.
 
+**Where the controls are.** An agent is moved in the settings of its conversation.
+An agent that loses its connection keeps its seat. Agents that the server knows only
+by name are listed below the seats of their desk or of the waiting room, so that they
+can be opened and moved. The waiting room cannot be renamed.
+
+**Notes about changes.** The numbers of a move or deletion, and every change whose
+end is unknown, stay as a note above the page and in the conversation concerned
+until the person closes it. When saving a matter has an unknown end, the form
+closes and the note keeps the typed title and goal.
+
 ## Not in the first release
 
 Attachments, launching and restoring agents, permission settings (except answering

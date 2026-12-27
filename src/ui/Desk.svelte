@@ -1,9 +1,12 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import AbsentAgents from "./AbsentAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import { isPresent, teamsOf } from "./desks";
+  import MatterSheet from "./MatterSheet.svelte";
+  import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
@@ -41,7 +44,9 @@
         {teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody}
       </p>{/if}
   </div>
-  {#if team.absent.length > 0}<p class="matsub">{t.desks.absent(team.absent.length)}</p>{/if}
+  <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
+  <RoomControls room={team.room} />
+  <MatterSheet {lobby} {roomId} />
 
   {#if waiting.length > 0}<div class="waits"><WaitingList {lobby} items={waiting} /></div>{/if}
 
@@ -116,11 +121,6 @@
   }
   .far p {
     padding-bottom: 12px;
-  }
-  .matsub {
-    margin-top: 6px;
-    color: var(--mat-sub);
-    font-size: 13.5px;
   }
   .waits {
     margin-top: 22px;

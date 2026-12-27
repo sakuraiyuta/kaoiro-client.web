@@ -46,6 +46,7 @@ export function emptyLobby(): LobbyState {
     historyIncomplete: false,
     clearWatermarks: new Map(),
     resets: new Set(),
+    resetResults: new Map(),
     dropped: 0,
   };
 }
@@ -135,16 +136,19 @@ const REDUCERS: Record<string, Reducer> = {
   },
 
   session_reset_started(state, payload) {
-    return withReset(state, payload.agent_id, true);
+    const next = withReset(state, payload.agent_id, true);
+    if (next === null) return null;
+    return { ...next, resetResults: without(next.resetResults, String(payload.agent_id)) };
   },
 
   session_reset_failed(state, payload) {
-    return withReset(state, payload.agent_id, false);
+    const failure = typeof payload.reason === "string" ? payload.reason : "unknown_error";
+    return withResetEnd(state, payload.agent_id, failure);
   },
 
   session_reset_completed(state, payload) {
     const agentId = payload.agent_id;
-    const next = withReset(state, agentId, false);
+    const next = withResetEnd(state, agentId, null);
     if (next === null || typeof agentId !== "string" || payload.mode !== "clear") return next;
     // Only the divider of this very reset remains. It arrives before this event.
     return withPane(withWatermark(next, agentId, payload.clear_watermark), agentId, (rows) =>
@@ -171,6 +175,7 @@ const REDUCERS: Record<string, Reducer> = {
       transcripts: without(state.transcripts, agentId),
       clearWatermarks: without(state.clearWatermarks, agentId),
       resets,
+      resetResults: without(state.resetResults, agentId),
     };
   },
 
@@ -297,6 +302,16 @@ function withReset(state: LobbyState, agentId: unknown, running: boolean): Lobby
   if (running) resets.add(agentId);
   else resets.delete(agentId);
   return { ...state, resets };
+}
+
+function withResetEnd(
+  state: LobbyState,
+  agentId: unknown,
+  failure: string | null,
+): LobbyState | null {
+  const next = withReset(state, agentId, false);
+  if (next === null || typeof agentId !== "string") return next;
+  return { ...next, resetResults: new Map(next.resetResults).set(agentId, { failure }) };
 }
 
 /**

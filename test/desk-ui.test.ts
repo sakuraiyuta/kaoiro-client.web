@@ -1,18 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { App } from "../src/app.svelte";
 import { LOGGED_OUT } from "../src/auth/session";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
-import { Leads } from "../src/leads.svelte";
-import type { PersonaImages } from "../src/personas.svelte";
 import type { Outcome, Phase } from "../src/protocol/connection";
-import { applyEvent, emptyLobby } from "../src/protocol/lobby";
+import { applyEvent } from "../src/protocol/lobby";
 import Root from "../src/ui/Root.svelte";
-import { parsePlace, placeLink, type Place } from "../src/ui/router.svelte";
-import { Workspace } from "../src/workspace.svelte";
 import { FakeApp } from "./fake-app.svelte";
+import type { App } from "../src/app.svelte";
 import { at, log, message, permission, question, result, wire } from "./envelope";
 
 const request = vi.fn<(event: string, payload: object) => Promise<Outcome>>();
@@ -55,37 +51,13 @@ function open(
   hash: string,
   { events = EVENTS, phase = "live" as Phase, operator = true, lead = null as string | null } = {},
 ) {
-  const images = { url: () => null, load: () => {}, release: () => {} } as unknown as PersonaImages;
-  const leads = new Leads(localStorage);
-  if (lead !== null) leads.choose("r1", lead);
-  const place = parsePlace(hash);
-  const link = (change: Partial<Place>) => placeLink({ ...place, ...change });
-  const router = { place, link, go: vi.fn() };
-  const lobby = events.reduce((state, [name, body]) => applyEvent(state, name, body), emptyLobby());
-  const app: App = new FakeApp({
-    session: {
-      kind: "logged_in",
-      id: "1",
-      user: "x:y",
-      role: "",
-      expiresAt: Infinity,
-      kept: false,
-    },
-    link: {
-      phase,
-      lobby,
-      staleSince: null,
-      capabilities: operator ? { action_marker: "v1", action_marker_clear: "v1" } : {},
-    },
-    router,
-    leads,
-    operator,
-    workspace: new Workspace(images, request, () => app.link),
-    request,
-    reconnect: vi.fn(),
-  }) as unknown as App;
-  render(Root, { app });
-  return { app, router };
+  const capabilities = operator ? { action_marker: "v1", action_marker_clear: "v1" } : {};
+  const fake = new FakeApp(hash, events, capabilities, request);
+  if (lead !== null) fake.leads.choose("r1", lead);
+  fake.operator = operator;
+  fake.link = { ...fake.link, phase };
+  render(Root, { app: fake.app });
+  return { app: fake.app, router: fake.router };
 }
 
 describe("the list of desks", () => {

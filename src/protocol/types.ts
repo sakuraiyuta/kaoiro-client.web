@@ -73,6 +73,11 @@ export interface DirectoryEntry {
   displayName: string;
 }
 
+/** How the last session reset of an agent ended; no failure means it succeeded. */
+export interface ResetResult {
+  failure: string | null;
+}
+
 export interface LobbyState {
   agents: ReadonlyMap<string, Envelope>;
   agentsIncomplete: boolean;
@@ -89,6 +94,8 @@ export interface LobbyState {
   clearWatermarks: ReadonlyMap<string, string>;
   /** Agents whose session is being reset. */
   resets: ReadonlySet<string>;
+  /** Ends of session resets that were announced on this connection. */
+  resetResults: ReadonlyMap<string, ResetResult>;
   /** Events and rows that were dropped because they were malformed. */
   dropped: number;
 }

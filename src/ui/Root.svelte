@@ -8,6 +8,7 @@
   import Desk from "./Desk.svelte";
   import Home from "./Home.svelte";
   import Login from "./Login.svelte";
+  import Notes from "./Notes.svelte";
   import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -29,6 +30,7 @@
   {#if app.session.kind !== "logged_in"}
     <Login {app} view={app.session} />
   {:else if lobby !== null}
+    <Notes />
     {#if place.desk === null}<Home {lobby} />{:else}<Desk {lobby} roomId={place.desk} />{/if}
     {#if place.agent !== null}
       {#key place.agent}

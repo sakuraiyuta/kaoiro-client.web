@@ -1,9 +1,12 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import AbsentAgents from "./AbsentAgents.svelte";
   import { useApp } from "./context";
   import { teamsOf, type Team } from "./desks";
   import Face from "./Face.svelte";
+  import HomeMatters from "./HomeMatters.svelte";
+  import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
@@ -46,6 +49,7 @@
 
 {#if lobby.rooms !== null}
   <h1>{t.desks.title}</h1>
+  <RoomControls />
   {#if teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
 {/if}
 <ul class="tiles">
@@ -102,10 +106,12 @@
     t.desks.waitingNote,
     teams.lobby.seats,
   )}
+  <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
 {/if}
 {#if teams.unplaced.length > 0}
   {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}
 {/if}
+<HomeMatters {lobby} />
 
 <style>
   h1 {

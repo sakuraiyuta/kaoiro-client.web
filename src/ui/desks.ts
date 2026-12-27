@@ -47,6 +47,10 @@ export function teamsOf(lobby: LobbyState): Teams {
   };
 }
 
+export function roomLabel(room: Room, waitingRoom: string): string {
+  return room.name ?? (room.id === LOBBY ? waitingRoom : room.id);
+}
+
 export function isPresent(agent: Envelope | undefined): boolean {
   return agent !== undefined && agent.state !== "disconnected";
 }
