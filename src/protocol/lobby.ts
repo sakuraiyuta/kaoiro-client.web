@@ -51,6 +51,7 @@ export function emptyLobby(): LobbyState {
     resetRuns: new Map(),
     hosts: null,
     reports: new Map(),
+    deleted: new Set(),
     dropped: 0,
   };
 }
@@ -188,6 +189,7 @@ const REDUCERS: Record<string, Reducer> = {
       clearWatermarks: without(state.clearWatermarks, agentId),
       resetRuns: without(state.resetRuns, agentId),
       reports: without(state.reports, agentId),
+      deleted: new Set(state.deleted).add(agentId),
     };
   },
 

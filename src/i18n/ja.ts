@@ -279,6 +279,7 @@ export const ja: Messages = {
     sending: "サーバーに頼んでいます…",
     passedOn: "ホストに頼みました。結果はまだ分かりません。",
     arrived: "起動して、つながりました。",
+    deleted: "このエージェントは削除されました。",
     endPassedOn:
       "ホストに頼みました。止まったかどうかは、ここでは分かりません。数秒おいてから、復元を試してください。",
     unconfirmedStart: (room) =>
@@ -291,6 +292,8 @@ export const ja: Messages = {
       "頼んでから 1 分たっても、つながっていません。プロセスがまた終わったのかもしれません。",
     quietStop: "1 分たっても接続したままです。プロセスは止まっていないかもしれません。",
     placed: (room) => `サーバーの一覧では ${room} にいます。選んだ机とは違います。`,
+    placedByReply: (room) =>
+      `サーバーは ${room} に入れました。選んだ机とは違います。今どこにいるかは分かりません。`,
     placeUnknown: "どの机に入ったか、サーバーから知らせがありません。",
     reported: (time, text) => `ホストからの知らせ (${time}): ${text}`,
     reportedOk: "起動しました",

@@ -94,7 +94,10 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
 ## What is known after a request
 
 Three things arrive on their own and in any order. The page shows each as what it is and does
-not conclude one from the other.
+not conclude one from the other: a report is taken in whatever the reply was and whether the
+agent is connected. **As long as the agent does not come and go, or move back and forth, in the
+meantime, the order makes no difference** to what is shown and offered in the end. If it does,
+the note may have ended or may still stand; what it says is true in both cases.
 
 | What | Says |
 |------|------|
@@ -106,13 +109,21 @@ For each request there is a note next to the agent and above the page. It is kep
 login, says what was asked and what is known, and never sends anything again. The person can
 always close it.
 
-- **A note ends when what was asked for is the case, whoever caused it**: for a start and a
-  restore the agent is connected, for a stop it is not. Otherwise it stays. The state before
-  the request does not count: only one that arrived after it, or the first full list of a
-  later connection.
-- **A new agent also has to be at the desk that was asked for**, by the reply or by the list of
-  the server. If it is connected and that is not so, the note stays, says that it is connected,
-  and says where it is.
+- **A note ends for good once what was asked for has happened, whoever caused it**: for a
+  restore when the agent is connected, for a stop when it is not. Otherwise it stays. The state
+  before the request does not count: only one that arrived after it, or the first full list of
+  a later connection. What becomes of the agent afterwards is told by its seat, not by the note.
+- **For a start that is two things**: the agent was connected once, and it is at the desk that
+  was asked for, by the reply or by the list of the server. They need not be true at the same
+  moment. While only the second is missing the note stays, says that it was connected, and says
+  where it is: by the list of the server, or, while the agent is not in it, where the reply
+  put it.
+- **A refusal is the outcome of the request.** Its note stays until the person closes it, also if
+  the agent is connected later, since somebody else brought it back then.
+- **A deletion is the last word.** Once the server says that the agent was deleted, its note says
+  that, and after a refusal why it was refused, and nothing else any more: no report, no place
+  and no offer, whatever arrives before or after it. It stays until the person closes it. A
+  stop ends its note then, because the agent is not connected.
 - **Stopping the process of an agent that is not connected is the exception.** That the agent is
   still not connected says nothing, neither now nor in a later connection. This note ends only
   when the agent is connected again or the person closes it.
@@ -123,10 +134,17 @@ always close it.
   arrives before the reply is not lost. After a new connection there are no earlier reports;
   a note whose end was not seen says that the result is not known. A report that a note
   already shows stays there with its time, but nothing is offered because of it any more.
+- What a note offers besides closing it:
+
+  | Offer | Only if all of this is so now |
+  |-------|-------------------------------|
+  | Start again with the same fields, and the link to delete the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
+  | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, and no request about it waits or is without a reply |
 - A minute after the reply without a change, the note adds that nothing was heard and that it
   may still come, or, if the host said that it started the agent, that it is still not
-  connected. A host says "started" once it has a process: a directory that is missing on its
-  disk ends that process again and is not reported.
+  connected. A host says "started" once it has a process. If that ends again at once, nothing
+  more may be reported: measured for a new agent whose directory is allowed but missing on
+  the disk.
 
 ### After a start
 

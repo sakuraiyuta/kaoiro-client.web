@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
-  import { isPlaced, type LaunchNote } from "../launches.svelte";
+  import { isListed, isPlaced, type LaunchNote } from "../launches.svelte";
   import { useApp } from "./context";
   import { LOBBY, nameOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
@@ -20,11 +20,12 @@
   );
   let again = $state.raw<Draft | null>(null);
 
-  function nameFor({ agentId: id, draft }: LaunchNote): string {
+  function nameFor({ agentId: id, name, draft }: LaunchNote): string {
     const typed = draft?.name.trim();
     if (typed) return typed;
     const known = id !== null && lobby !== null ? nameOf(lobby, id) : null;
     if (known !== null && known !== id) return known;
+    if (name !== null && name !== id) return name;
     const host = draft?.host == null ? undefined : lobby?.hosts?.hosts.get(draft.host);
     return host?.personas.find((one) => one.id === draft?.persona)?.name ?? draft?.persona ?? id!;
   }
@@ -35,10 +36,11 @@
     return roomLabel(found, i18n.t.desks.waitingRoom, lobby?.rooms?.rooms);
   }
 
-  function words({ action, reply, reason, draft, arrived }: LaunchNote): string {
+  function words({ action, reply, reason, draft, arrived, gone }: LaunchNote): string {
+    if (reply === "refused") return t.notSent(i18n.reason(reason ?? ""));
+    if (gone) return t.deleted;
     if (arrived) return t.arrived;
     if (reply === "waiting") return t.sending;
-    if (reply === "refused") return t.notSent(i18n.reason(reason ?? ""));
     if (reply === "passed_on") return action === "end" ? t.endPassedOn : t.passedOn;
     return action === "start" ? t.unconfirmedStart(roomName(draft?.room ?? LOBBY)) : t.unconfirmed;
   }
@@ -48,7 +50,17 @@
     if (note.action !== "start" || note.agentId === null) return null;
     if (isPlaced(note, live ? lobby : null)) return null;
     const at = live ? lobby?.rooms?.memberships.get(note.agentId) : undefined;
-    return at === undefined ? t.placeUnknown : t.placed(roomName(at));
+    if (at !== undefined) return t.placed(roomName(at));
+    return note.room === null ? t.placeUnknown : t.placedByReply(roomName(note.room));
+  }
+
+  /**
+   * A failure as reported now, of an agent that never came. After a new connection the lists
+   * tell whether its entry is still there.
+   */
+  function isToRepeat({ action, report, old, arrived, gone, lost, agentId }: LaunchNote): boolean {
+    if (action !== "start" || report?.ok !== false || old || arrived || gone) return false;
+    return !lost || (lobby !== null && agentId !== null && isListed(lobby, agentId));
   }
 
   function told({ report }: LaunchNote): string | null {
@@ -65,28 +77,33 @@
 
 {#each notes as note (note.key)}
   {const failed = $derived(note.report?.ok === false)}
+  {const toRepeat = $derived(isToRepeat(note))}
   {const where = $derived(place(note))}
   {const report = $derived(told(note))}
   <div class="paper note">
     <div role="status">
       <p><strong>{t.notes[note.action](nameFor(note))}</strong></p>
       <p>{words(note)}</p>
-      {#if where !== null}<p>{where}</p>{/if}
-      {#if report !== null}<p>{report}</p>{/if}
-      {#if note.lost}<p>{t.lost}</p>{/if}
-      {#if note.quiet && note.action !== "end" && !failed}
-        <p>
-          {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
-        </p>
+      {#if note.gone}
+        {#if note.reply === "refused"}<p>{t.deleted}</p>{/if}
+      {:else}
+        {#if where !== null}<p>{where}</p>{/if}
+        {#if report !== null}<p>{report}</p>{/if}
+        {#if note.lost}<p>{t.lost}</p>{/if}
+        {#if note.quiet && note.action !== "end" && !failed}
+          <p>
+            {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
+          </p>
+        {/if}
+        {#if toRepeat}<p>{t.entryStays}</p>{/if}
       {/if}
-      {#if note.action === "start" && failed}<p>{t.entryStays}</p>{/if}
     </div>
     <div class="actions">
-      {#if note.action === "start" && failed}
+      {#if toRepeat}
         <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
         <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
       {/if}
-      {#if note.report?.reason === "already_running" && !note.old && note.agentId !== null && lobby !== null}
+      {#if note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
       {/if}
       <button

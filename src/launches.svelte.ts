@@ -1,6 +1,6 @@
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { HostReport, Json, LobbyState } from "./protocol/types";
-import { isPresent, LOBBY } from "./ui/desks";
+import { isPresent, LOBBY, nameOf } from "./ui/desks";
 import { directories, requestOf, type Draft } from "./ui/launch";
 
 /** `end` stops the process of an agent that is not connected. */
@@ -12,6 +12,8 @@ export interface LaunchNote {
   action: LaunchAction;
   /** Null for a start whose reply did not come. It is not matched to an agent by name. */
   agentId: string | null;
+  /** Its name when it was asked for, in case it is deleted. */
+  name: string | null;
   /** What a start was asked with. */
   draft: Draft | null;
   /** The desk that the reply named, or null if it named none. */
@@ -24,6 +26,8 @@ export interface LaunchNote {
   old: boolean;
   /** The new agent is connected, but not known to be where it was wanted. */
   arrived: boolean;
+  /** The agent was deleted. That is the last word about it, whatever else arrives. */
+  gone: boolean;
   /** The connection was lost before the end was seen. */
   lost: boolean;
   /** Nothing changed for a minute after the reply. */
@@ -93,32 +97,53 @@ export class Launches {
     this.observe();
   }
 
-  /** Follows the notes. Called whenever the connection or its state changed. */
+  /**
+   * Follows the notes. Called whenever the connection or its state changed. The reply, the
+   * reports of the host and the state of the agent come in any order, so each is taken in
+   * whatever is known of the others.
+   */
   observe(): void {
     const { phase, lobby } = this.#link();
-    const live = phase === "live" && lobby !== null;
     for (const note of this.notes) {
-      if (note.agentId === null || note.reply === "waiting" || note.reply === "refused") continue;
-      if (note.arrived && !live) continue;
-      if (!live) {
-        if (!note.lost || !note.old) this.#update(note.key, { lost: true, old: true });
+      if (note.agentId === null) continue;
+      if (phase !== "live" || lobby === null) {
+        this.#lose(note);
         continue;
       }
-      const isConnected = connected(lobby, note.agentId);
-      if (isSettled(note, isConnected, lobby)) {
-        this.dismiss(note);
+      if (note.gone || lobby.deleted.has(note.agentId)) {
+        this.#remove(note);
         continue;
       }
-      if (note.arrived) continue;
-      if (note.action === "start" && isConnected === true) {
-        clearTimeout(this.#timers.get(note.key));
-        this.#update(note.key, { arrived: true, report: null, lost: false, quiet: false });
-        continue;
-      }
-      const report = lobby.reports.get(note.agentId);
-      if (report === undefined || report === this.#before.get(note.key)) continue;
-      this.#before.set(note.key, report);
-      this.#update(note.key, { report, old: false });
+      this.#record(note, lobby.reports.get(note.agentId));
+      this.#advance(note, connected(lobby, note.agentId), lobby);
+    }
+  }
+
+  #lose(note: LaunchNote): void {
+    const lost = note.lost || !(note.arrived || note.reply === "refused");
+    if (lost !== note.lost || !note.old) this.#update(note.key, { lost, old: true });
+  }
+
+  /** The last word. One that was to be stopped is not connected any more. */
+  #remove(note: LaunchNote): void {
+    if (note.action === "stop" && note.reply !== "waiting" && note.reply !== "refused") {
+      this.dismiss(note);
+    } else if (!note.gone) this.#update(note.key, { gone: true });
+  }
+
+  #record(note: LaunchNote, report: HostReport | undefined): void {
+    if (report === undefined || report === this.#before.get(note.key)) return;
+    this.#before.set(note.key, report);
+    this.#update(note.key, { report, old: false });
+  }
+
+  /** Ends the note, or says that the agent came. Neither happens before the reply. */
+  #advance(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): void {
+    if (note.reply === "waiting" || note.reply === "refused") return;
+    if (isSettled(note, isConnected, lobby)) this.dismiss(note);
+    else if (note.action === "start" && isConnected === true && !note.arrived) {
+      clearTimeout(this.#timers.get(note.key));
+      this.#update(note.key, { arrived: true, lost: false, quiet: false });
     }
   }
 
@@ -136,12 +161,13 @@ export class Launches {
 
   #add(note: Pick<LaunchNote, "action" | "agentId" | "draft" | "room" | "reply">): number {
     const key = ++this.#keys;
-    const before =
-      note.agentId === null ? undefined : this.#link().lobby?.reports.get(note.agentId);
+    const { lobby } = this.#link();
+    const before = note.agentId === null ? undefined : lobby?.reports.get(note.agentId);
+    const name = note.agentId === null || lobby === null ? null : nameOf(lobby, note.agentId);
     // The id of a new agent is new, so a report about it that came before the reply counts.
     if (note.action !== "start") this.#before.set(key, before);
-    const none = { old: false, arrived: false, lost: false, quiet: false };
-    const known = { reason: null, report: null, ...none };
+    const none = { old: false, arrived: false, gone: false, lost: false, quiet: false };
+    const known = { name, reason: null, report: null, ...none };
     this.notes = [...this.notes, { key, ...note, ...known }];
     if (note.reply === "passed_on") this.#wait(key);
     return key;
@@ -168,11 +194,17 @@ export function connected(lobby: LobbyState, agentId: string): boolean | null {
   return isPresent(agent);
 }
 
+/** Whether an agent is on the server, as far as its lists tell. */
+export const isListed = (lobby: LobbyState, agentId: string) =>
+  lobby.agents.has(agentId) || lobby.directory?.has(agentId) === true;
+
 /** Whether what was asked for is the case, whoever caused it. */
 function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): boolean {
   // That an agent is still not connected says nothing about its process.
   if (note.action === "stop") return isConnected === false;
-  return isConnected === true && (note.action !== "start" || isPlaced(note, lobby));
+  if (note.action !== "start") return isConnected === true;
+  // It came once and is where it was wanted. It need not be connected at that moment.
+  return (note.arrived || isConnected === true) && isPlaced(note, lobby);
 }
 
 /** Whether a new agent is where the person wanted it, by the reply or by the list. */
