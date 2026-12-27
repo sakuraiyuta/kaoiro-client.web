@@ -312,6 +312,17 @@ describe("when the agent or the link goes away", () => {
     await fireEvent.drop(r.field(), drag([image("y.png")]));
     expect(screen.queryByText("x.png")).toBeNull();
     expect(screen.queryByText("y.png")).toBeNull();
+    expect(screen.queryByText(en.attach.unfit.kind("y.png"))).toBeNull();
+  });
+
+  it("offers no Attach while away, also if the last report still names what is taken", async () => {
+    const r = open();
+    await r.choose(image());
+    r.app.push(["envelope", wire("a", { state: "disconnected", ...TAKES })]);
+    await tick();
+    expect(r.button().disabled).toBe(true);
+    await fireEvent.drop(r.field(), drag([image("y.png")]));
+    expect(screen.queryByText("y.png")).toBeNull();
   });
 
   it("shows no input for an agent that is away with nothing of files", () => {
@@ -333,6 +344,8 @@ describe("when the agent or the link goes away", () => {
         payload: { attachment_ids: payload.attachment_ids, reason: "timeout" },
       }),
     ]);
+    // Writing again ends the line under the input, not the note.
+    await fireEvent.input(r.field(), { target: { value: "again" } });
     r.app.push(gone("a"));
     await tick();
     expect(screen.getByRole("region", { name: en.attach.note })).toBeTruthy();
