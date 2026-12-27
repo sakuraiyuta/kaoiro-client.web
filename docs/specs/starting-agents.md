@@ -11,8 +11,12 @@ related_specs: [connection, desk, first-release]
 
 Work on a desk needs its agents. Today they are started, stopped and restored in the bundled
 dashboard. This brings it to the desk for one agent at a time, with the requests the server
-has. All three can be taken back: what was started can be stopped, what was stopped can be
-restored.
+has.
+
+What can be taken back is limited, and the dialogs say so. An agent that was started can be
+stopped, but its entry stays on the server, and what it did on its first message stays done.
+One that was stopped can be restored with its last saved session; work that was broken off and
+what was not saved do not come back.
 
 The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f54433ca7db`:
 [runner control](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/runner-control.md).
@@ -56,23 +60,29 @@ Only operators see any of this.
 
 ### Permission
 
-What an agent may do is decided here, so it is always in sight and never folded away. Editable,
-fixed and unknown are told apart.
+What an agent may do is asked for here, so it is always in sight and never folded away. For the
+sandbox and for the approval, each on its own, the page tells three cases apart:
 
-| Engine | Shown | At first |
+| What the host says about it (`launch_permission_axes`) | Case | Shown |
 |------|------|------|
-| Claude Code | The six modes | "Asks before it acts" (`default`) |
-| The host lets the operator choose the sandbox | The three levels, and the network for the middle one | Writing in its directory, no network |
-| The host lets the operator choose the approval | `untrusted`, `on-request`, `never` | `on-request` |
-| The host lets the operator choose the sandbox and not the approval | A sentence: whether it asks is not decided here | — |
-| Any other: the host says that there is no choice of the sandbox, or says nothing about it | No field, and a warning: kaoiro sets no limit here that this page knows of; the agent may be able to do everything on the host | — |
+| `true` | The operator chooses | A field |
+| `false` | It is fixed on the host | "Fixed", with the value if the table below has one, else "fixed; this page does not know to what" |
+| Nothing about it, or an engine that kaoiro does not bring | Not known | "Not known what applies" |
 
-- "Lets choose" means that the engine is one of those kaoiro brings and that
-  `launch_permission_axes` says `true` for it.
-- What a field shows is always sent, also when it was not touched. Nothing is sent for an axis
-  without a field.
+| Engine | Field | At first | Known fixed value |
+|--------|-------|----------|-------------------|
+| Claude Code | One of six modes, in place of the two | "Asks before it acts" (`default`) | — |
+| Any other, sandbox | The three levels, and the network for the middle one | Writing in its directory, no network | — |
+| Any other, approval | `untrusted`, `on-request`, `never` | `on-request` | Only if the sandbox is chosen here: Codex `never`, it does not ask when it starts; Grok `on-request` |
+
+- **A sandbox that is not chosen here, whether fixed or not known, has a warning**: the agent
+  may be able to do everything on the host.
+- What a field shows is always sent, also when it was not touched. Nothing is sent for what has
+  no field.
 - `bypassPermissions` and `danger-full-access` carry a warning in words next to the field. They
   need no second dialog.
+- The dialog says what is asked for. It does not say that it is in force: that is what the agent
+  reports after the start, and the conversation shows that.
 
 ## What is known after a request
 
@@ -86,15 +96,19 @@ not conclude one from the other.
 | The state of the agent | Whether it is connected now |
 
 For each request there is a note next to the agent and above the page. It is kept for the
-login, says what was asked and what is known, and never sends anything again.
+login, says what was asked and what is known, and never sends anything again. The person can
+always close it.
 
 - **A note ends when what was asked for is the case, whoever caused it**: for a start and a
-  restore the agent is connected, for a stop it is not. Otherwise it stays until the person
-  closes it. The state before the request does not count: only one that arrived after it, or
-  the first full list of a later connection.
+  restore the agent is connected, for a stop it is not. Otherwise it stays. The state before
+  the request does not count: only one that arrived after it, or the first full list of a
+  later connection.
+- **Stopping the process of an agent that is not connected is the exception.** That the agent is
+  still not connected says nothing, neither now nor in a later connection. This note ends only
+  when the agent is connected again or the person closes it.
 - A report of the host is worded as such, with its time: "The host reported: the directory does
-  not exist". For a start it is certainly about this request, because the id is new. For a
-  restore it may belong to a request of somebody else, and the note does not say otherwise.
+  not exist". It is about the agent and never said to be about the own request, also not for a
+  new agent: somebody else may have tried to restore it already.
 - Reports and states are kept by the id of the agent for the connection, so that one that
   arrives before the reply is not lost. After a new connection there are no earlier reports;
   a note whose end was not seen says that the result is not known.
@@ -107,9 +121,14 @@ login, says what was asked and what is known, and never sends anything again.
 |-------|------|
 | The reply with an id | "Asked the host to start it." If the reply names another desk than was asked for, or none, the note says that and where the server lists the agent now. The client does not move it |
 | Refused | "Not started", with the reason, in the dialog. The fields stay |
-| Refused after the server had begun to write (`room_change_unconfirmed`, `rooms_unavailable`, `persistence_failed`, or a reason this client does not know) | The same, and that the server may have kept an entry without a process. It would be listed at the desk or in the waiting room as not connected |
+| Refused, and the reason is not one of those that the server gives only before it writes | The same, and that the server may have kept an entry without a process. It would be listed at the desk or in the waiting room as not connected |
 | The host reported a failure | The reason, that the entry stays on the server, a button to open the dialog again with the same fields, and the link to delete the entry |
 | No reply | "It is not known whether it was started." The dialog closes. The note keeps the persona, the name and the desk, and says that a new agent may appear there. It is not matched to one by its name |
+
+Only before it writes come `forbidden`, the reasons about the host, the persona, the name, the
+directory, the engine, the permission and the approval, and `invalid_payload`. The list is
+closed: everything else, `unknown_room` and reasons that this client does not know among them,
+gets the longer sentence.
 
 A failed one is not offered to be restored first: for some engines the server keeps only the
 directory of an agent that never ran, so it would come up with another model than was chosen.
@@ -138,11 +157,12 @@ The button starts a new one.
   started, or another agent has the same session. Only then "stop the process" is offered next
   to the report, with a confirmation that says all three and what stopping breaks off. Whether
   it ended cannot be seen here, because the agent was not connected before either; the note
-  says so and that restoring can be tried again after some seconds.
+  says so and that restoring can be tried again after some seconds. That button is in the note,
+  and it takes the place of the note of the first restore.
 
 ## In every case
 
-- A request is sent once. While one is on its way for an agent, no other is possible for it in
+- A request is sent once. While one waits for its reply, no other is possible for this agent in
   this page. After "no reply" the next one is possible once the person closed the note.
 - If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
   the confirmation closes with a word about it.
@@ -167,5 +187,5 @@ the confirmation of "stop" names the difference.
 
 After the implementation and before it lands, on a server and a runner made for this: a start
 with each kind of permission field and what the agent then reports, a failure of the host, a
-stop, a restore with and without a saved session, `already_running`, and a viewer who sees
+stop, a stop of a process that lost its connection, a restore with and without a saved session, `already_running`, and a viewer who sees
 none of it.
