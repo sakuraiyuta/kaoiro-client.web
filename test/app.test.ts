@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
 import type { PushReply, TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
+import { directories, firstDraft } from "../src/ui/launch";
 import { wire } from "./envelope";
 
 interface Transport {
@@ -130,4 +131,21 @@ it("leaves no notes and drafts after a logout", async () => {
   expect(app.workspace).toBeNull();
   expect(before.notes).toEqual([]);
   expect(app.link.phase).toBe("stopped");
+});
+
+it("keeps nothing about starts after a logout, also if the answer comes later", async () => {
+  const draft = { ...firstDraft(null, "lobby", () => null), host: "pc", directory: "/work/a" };
+  const before = app.launches!;
+  const restoring = before.ask("restore", "pc.off", "pc");
+  last().pushes[0]!.answer({ kind: "ok", reply: {} });
+  await restoring;
+  expect(before.notes).toHaveLength(1);
+  const starting = before.start(draft);
+  app.logOut();
+  expect(app.launches).toBeNull();
+  expect(before.notes).toEqual([]);
+  last().pushes[1]!.answer({ kind: "ok", reply: { agent_id: "pc.new" } });
+  await starting;
+  expect(before.notes).toEqual([]);
+  expect(directories.read("pc")).toBeNull();
 });

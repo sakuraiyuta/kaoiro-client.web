@@ -619,8 +619,14 @@ describe("restoring an agent", () => {
 
 describe("a viewer", () => {
   it("sees none of it", () => {
+    const events: Events = [
+      ...EVENTS,
+      rooms({ "pc.gone": "r1" }),
+      ["directory", { entries: { "pc.gone": { persona: persona("g", "G") } } }],
+    ];
     for (const hash of ["#/", "#/desk/r1", "#/desk/r1/agent/pc.off", "#/desk/r1/agent/pc.a"]) {
-      open(hash, EVENTS, false);
+      open(hash, events, false);
+      expect(screen.queryAllByRole("link", { name: "G" })).toHaveLength(hash === "#/" ? 0 : 1);
       for (const name of [t.open, t.stop, t.restore, /^Restore/]) {
         expect(screen.queryByRole("button", { name })).toBeNull();
       }
@@ -629,6 +635,16 @@ describe("a viewer", () => {
       cleanup();
     }
   });
+});
+
+it("shows no notes while the person is not an operator", async () => {
+  const fake = open();
+  await fireEvent.click(button(t.restoreNamed("PC.OFF")));
+  await settle();
+  expect(screen.getByText(t.notes.restore("PC.OFF"))).toBeTruthy();
+  fake.operator = false;
+  await tick();
+  expect(screen.queryByText(t.notes.restore("PC.OFF"))).toBeNull();
 });
 
 describe("the facts of an agent", () => {

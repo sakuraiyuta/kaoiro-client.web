@@ -282,6 +282,11 @@ describe("requests", () => {
         { kind: "unconfirmed" },
       ],
       [
+        "spawn",
+        { kind: "error", reply: { reason: "room_change_unconfirmed" } },
+        { kind: "refused", reason: "room_change_unconfirmed" },
+      ],
+      [
         "clear_action_marker",
         { kind: "error", reply: { reason: "action_marker_unavailable" } },
         { kind: "unconfirmed" },

@@ -17,7 +17,7 @@
   const host = $derived(hostOf(agentId));
   const isConnected = $derived(connected(lobby, agentId));
   const offered = $derived(
-    app.operator && lobby.hosts?.hosts.has(host) === true && isConnected === (action === "stop"),
+    lobby.hosts?.hosts.has(host) === true && isConnected === (action === "stop"),
   );
 
   /** What the person was asked about. */
