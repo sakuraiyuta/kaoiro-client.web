@@ -73,7 +73,7 @@ describe("teams", () => {
 
 describe("the conversation with an agent", () => {
   const entries = (events: unknown[]) =>
-    run(events.map((event) => ["envelope", event])).transcripts.get("a")!;
+    run([["history", { agents: { a: events } }]]).transcripts.get("a")!;
   const all = { messages: true, tools: true };
 
   it("joins a tool call with its result", () => {
