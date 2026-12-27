@@ -27,11 +27,13 @@ Status: the [first release](docs/specs/first-release.md) is being implemented.
   [roadmap](docs/plans/roadmap.md)
 - [docs/open-questions/](docs/open-questions/) — unresolved decisions
 - [docs/adr/](docs/adr/) — architecture decision records
+- [docs/guides/](docs/guides/) — development and deployment
 
 ## Commands
 
-None yet. Add lint, test, and build commands here when the toolchain is
-chosen.
+`pnpm verify` checks the format, the types and the tests, and builds. The other
+commands and the structure of the source are in the
+[development guide](docs/guides/development.md).
 
 ## Workflow rules
 
