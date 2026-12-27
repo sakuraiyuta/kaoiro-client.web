@@ -33,6 +33,7 @@
   const id = $props.id();
   const hosts = $derived(app.link.lobby?.hosts ?? null);
   const rooms = $derived(app.link.lobby?.rooms?.rooms ?? []);
+  const roomsKnown = $derived(app.link.lobby?.rooms != null);
   const live = $derived(app.link.phase === "live");
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));
@@ -42,7 +43,6 @@
   let sending = $state(false);
   let refused = $state<string | null>(null);
 
-  // While the connection is lost the lists say nothing, so no choice is taken away by them.
   const options = $derived(
     optionsOf(
       draft,
@@ -51,6 +51,10 @@
     ),
   );
   const holes = $derived(missing(draft, options));
+  /** What the lists took away. A list that has not arrived takes nothing away. */
+  const gone = $derived(
+    holes.gone.filter((name) => (name === "room" ? roomsKnown : hosts !== null)),
+  );
   const host = $derived(draft.host === null ? undefined : hosts?.hosts.get(draft.host));
   const engine = $derived(host?.engines.find((other) => other.id === draft.engine));
   const axes = $derived(engine === undefined ? null : axesOf(engine));
@@ -65,9 +69,9 @@
 
   // Nothing takes the place of a choice that is gone: it has to be made again.
   $effect(() => {
-    if (!live || holes.gone.length === 0) return;
-    const taken = Object.fromEntries(holes.gone.map((field) => [field, draft[field]]));
-    const none = Object.fromEntries(holes.gone.map((field) => [field, null]));
+    if (gone.length === 0) return;
+    const taken = Object.fromEntries(gone.map((field) => [field, draft[field]]));
+    const none = Object.fromEntries(gone.map((field) => [field, null]));
     untrack(() => {
       lost = { ...lost, ...taken };
       Object.assign(draft, none);
