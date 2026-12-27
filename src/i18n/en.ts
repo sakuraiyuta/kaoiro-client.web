@@ -274,7 +274,7 @@ export const en = {
       "The host still has a process for this agent, is starting one, or another agent has the same session. Ending it breaks off what it does.",
     endKeeps:
       "Whether it ended cannot be seen here. Restoring can be tried again after some seconds.",
-    over: "The agent has changed since you were asked, so nothing was sent.",
+    over: "The agent or its host has changed since you were asked, so nothing was sent.",
     notes: {
       start: (name: string) => `Start of ${name}`,
       restore: (name: string) => `Restoring ${name}`,

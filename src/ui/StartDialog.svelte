@@ -3,7 +3,6 @@
   import { i18n } from "../i18n/index.svelte";
   import { LaunchChoice } from "./choice.svelte";
   import { useApp } from "./context";
-  import { roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import { directories, firstDraft, leavesNothing, type Draft } from "./launch";
   import LaunchFields from "./LaunchFields.svelte";
@@ -18,11 +17,7 @@
   const app = useApp();
   const t = $derived(i18n.t.launch);
   const hosts = $derived(app.link.lobby?.hosts ?? null);
-  const rooms = $derived.by(() => {
-    const all = app.link.lobby?.rooms?.rooms;
-    if (all === undefined) return null;
-    return all.map((of) => ({ id: of.id, label: roomLabel(of, i18n.t.desks.waitingRoom, all) }));
-  });
+  const rooms = $derived(app.link.lobby?.rooms ?? null);
   const live = $derived(app.link.phase === "live");
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));

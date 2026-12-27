@@ -32,8 +32,8 @@
   });
   /** What the person still has to choose, in the order of the fields. */
   const open = $derived.by(() => {
-    const { gone, open: empty, network } = choice.holes;
-    const fields = new Set<string>([...gone, ...empty, ...Object.keys(choice.lost)]);
+    const { open: empty, network } = choice.holes;
+    const fields = new Set<string>([...empty, ...Object.keys(choice.lost)]);
     if (network) fields.add("network");
     return Object.entries(labels)
       .filter(([field]) => fields.has(field))
@@ -149,6 +149,7 @@
   {#if choice.warning !== null}
     <p class="warn"><strong>{choice.warning === "open" ? w.warnOpen : w.warnUnknown}</strong></p>
   {/if}
+  {#if choice.isUnsure && canChange}<p class="sub">{w.hostUnknown}</p>{/if}
   {#if open.length > 0 && canChange}
     <p class="warn">{t.missing(open.join(" · "))}</p>
   {/if}

@@ -86,7 +86,8 @@ export class TeamCopy {
             const agent = lobby.agents.get(agentId);
             const source = sourceOf(lobby, agentId, hosts);
             const offers = () => ({ hosts: ports.link().lobby?.hosts ?? null, rooms: null });
-            const choice = new LaunchChoice(source.draft, offers, { lost: source.lost });
+            const choice = new LaunchChoice(source.draft, offers, true);
+            choice.observe();
             const unsure = agent === undefined && lobby.agentsIncomplete;
             const isConnected = unsure ? null : isPresent(agent);
             const name = nameOf(lobby, agentId);
@@ -167,8 +168,8 @@ export class TeamCopy {
     const { choice } = row;
     if (choice.touched.has("directory") || choice.touched.has("host")) return;
     row.saved = path;
-    if (choice.options.directory.includes(path)) choice.draft.directory = path;
-    else choice.lost = { ...choice.lost, directory: path };
+    choice.draft.directory = path;
+    choice.observe();
   }
 
   async start(): Promise<void> {

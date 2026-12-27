@@ -38,6 +38,7 @@ export function emptyLobby(): LobbyState {
     agents: new Map(),
     agentsIncomplete: false,
     directory: null,
+    directoryIncomplete: false,
     rooms: null,
     matters: { kind: "unknown" },
     statusLines: null,
@@ -220,7 +221,9 @@ const REDUCERS: Record<string, Reducer> = {
     if (!isRecord(payload.entries)) return null;
     const { rows, dropped } = parseMap(payload.entries, parseDirectoryEntry);
     const agents = named(state.agents, rows);
-    return { ...state, agents, directory: rows, dropped: state.dropped + dropped };
+    const directoryIncomplete = payload.directory_incomplete === true;
+    const total = state.dropped + dropped;
+    return { ...state, agents, directory: rows, directoryIncomplete, dropped: total };
   },
 
   rooms_snapshot(state, payload) {

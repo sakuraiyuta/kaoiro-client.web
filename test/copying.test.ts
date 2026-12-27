@@ -6,6 +6,7 @@ import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
+import { LaunchChoice } from "../src/ui/choice.svelte";
 import { sourceOf } from "../src/ui/copy";
 import Root from "../src/ui/Root.svelte";
 import { wire } from "./envelope";
@@ -81,7 +82,10 @@ const MADE = done({ room: { id: "r9", name: "New" } });
 
 const from = (ext: Json, more: Events = [hosts()]) => {
   const lobby = state([seats({ x: agent("x", ext) }), ...more]);
-  return sourceOf(lobby, "pc.x", lobby.hosts!);
+  const source = sourceOf(lobby, "pc.x", lobby.hosts!);
+  const choice = new LaunchChoice(source.draft, () => ({ hosts: lobby.hosts, rooms: null }), true);
+  choice.observe();
+  return { ...source, draft: choice.draft, lost: choice.lost, choice };
 };
 
 describe("what a row is filled with", () => {
@@ -135,6 +139,16 @@ describe("what a row is filled with", () => {
       draft: { host: null, persona: null, engine: null, model: null },
       lost: { host: "pc", persona: "ao", engine: "claude-code", model: "opus" },
     });
+  });
+
+  it("keeps what a cut list of hosts does not tell, and sends nothing before it is known", () => {
+    for (const ext of [CLAUDE_EXT, control(WRITES)]) {
+      const cut: Events = [["hosts", { hosts: {}, hosts_incomplete: true }]];
+      const { draft, lost, choice } = from(ext, cut);
+      expect(draft).toMatchObject({ host: "pc", persona: "ao", engine: ext.engine });
+      expect(draft).toMatchObject(ext.engine === "codex" ? { network: false } : { model: "opus" });
+      expect([lost, choice.isUnsure, choice.settled]).toEqual([{}, true, false]);
+    }
   });
 
   it("takes the permission that was asked for last, and says so", () => {

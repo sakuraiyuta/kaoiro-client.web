@@ -2,15 +2,11 @@
 import { isRecord } from "../protocol/parse";
 import type { Envelope, Hosts, Json, LobbyState } from "../protocol/types";
 import { isPresent, LOBBY, modelOf, nameOf, personaOf } from "./desks";
-import { axesOf, CLAUDE, hostOf, OPEN, optionsOf, type Choice, type Draft } from "./launch";
-
-type Taken = Partial<Record<Choice, string | null>>;
+import { axesOf, CLAUDE, hostOf, OPEN, optionsOf, type Draft } from "./launch";
 
 /** What the client knows about an agent when the dialog opens. */
 export interface Source {
   draft: Draft;
-  /** Known, but not offered by the host now. */
-  lost: Taken;
   /** The model and the effort that it has without having been started with them. */
   notCopied: { model: string | null; effort: string | null };
   /** Values of the agent for which the host takes no choice. */
@@ -87,32 +83,23 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
     ...asked,
   };
 
-  const lost: Taken = {};
+  // What is not offered is found as for every start. Two things are special to a copy, as far
+  // as the host is known: an axis without a choice, and an effort that its model does not have.
   const notAsked = { sandbox: null as string | null, approval: null as string | null };
-  const host = hosts.hosts.get(draft.host!);
-  const offered = host?.engines.find(({ id }) => id === engine);
-  const of = offered === undefined ? null : axesOf(offered);
-  for (const axis of ["sandbox", "approval"] as const) {
-    if (offered?.id === CLAUDE || of?.[axis].kind === "chosen") continue;
-    notAsked[axis] = draft[axis];
-    draft[axis] = null;
-  }
-  if (draft.sandbox !== "workspace-write") draft.network = null;
-  // From the top, since what is offered below depends on it.
-  for (const field of ["host", "persona", "engine", "model", "effort", ...AXES] as const) {
-    const value = draft[field];
-    if (value === null || optionsOf(draft, hosts, [])[field].includes(value)) continue;
-    if (field === "effort") {
-      // It belongs to its model, and the engine has one of its own.
-      effort.other = value;
-      draft.effort = "";
-    } else {
-      lost[field] = value;
-      draft[field] = null;
+  const offered = hosts.hosts.get(hostOf(agentId))?.engines.find(({ id }) => id === engine);
+  if (offered !== undefined && offered.id !== CLAUDE) {
+    const of = axesOf(offered);
+    for (const axis of ["sandbox", "approval"] as const) {
+      if (of[axis].kind === "chosen") continue;
+      notAsked[axis] = draft[axis];
+      draft[axis] = null;
     }
   }
+  if (offered !== undefined && !optionsOf(draft, hosts, []).effort.includes(draft.effort!)) {
+    effort.other = draft.effort;
+    draft.effort = "";
+  }
+  if (draft.sandbox !== "workspace-write") draft.network = null;
   const notCopied = { model: model.other, effort: effort.other };
-  return { draft, lost, notCopied, notAsked, permission };
+  return { draft, notCopied, notAsked, permission };
 }
-
-const AXES = ["mode", "sandbox", "approval"] as const;

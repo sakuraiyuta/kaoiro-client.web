@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
-  import { connected, isListed } from "../launches.svelte";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
   import Dialog from "./Dialog.svelte";
   import { hostOf } from "./launch";
+  import { isChanged, isConfirmed, learned, targetOf, type Target } from "./target";
 
   /** Ends an agent that is connected, or the process of one that is not, after asking. */
   let { lobby, agentId, action }: { lobby: LobbyState; agentId: string; action: "stop" | "end" } =
@@ -15,24 +16,25 @@
   const t = $derived(i18n.t.launch);
   const name = $derived(nameOf(lobby, agentId));
   const host = $derived(hostOf(agentId));
-  const isConnected = $derived(connected(lobby, agentId));
+  const now = $derived(targetOf(lobby, agentId));
   // One that was deleted is not connected either, but there is nothing left to end.
-  const exists = $derived(isListed(lobby, agentId));
   const offered = $derived(
-    exists && lobby.hosts?.hosts.has(host) === true && isConnected === (action === "stop"),
+    now.exists === true && now.host === true && now.isConnected === (action === "stop"),
   );
 
   /** What the person was asked about. */
-  const now = $derived(
-    JSON.stringify([isConnected, lobby.rooms?.memberships.get(agentId) ?? null, offered]),
-  );
-  let asked = $state<string | null>(null);
+  let asked = $state.raw<Target | null>(null);
   let over = $state(false);
-  // A list that is not current says nothing about the agent.
+  const ready = $derived(asked !== null && isConfirmed(asked, now) && offered);
   $effect(() => {
-    if (asked === null || app.link.phase !== "live" || asked === now) return;
-    asked = null;
-    over = true;
+    const found = now;
+    untrack(() => {
+      if (asked === null) return;
+      if (isChanged(asked, found)) {
+        asked = null;
+        over = true;
+      } else asked = learned(asked, found);
+    });
   });
 
   function ask(): void {
@@ -41,7 +43,7 @@
   }
 
   function go(): void {
-    if (asked !== now) return;
+    if (!ready) return;
     asked = null;
     void app.launches?.ask(action, agentId, host);
   }
@@ -64,7 +66,7 @@
       <button class="btn" onclick={() => (asked = null)}>{i18n.t.matters.cancel}</button>
       <button
         class="btn main"
-        disabled={asked !== now || app.launches?.canAsk(agentId) !== true}
+        disabled={!ready || app.launches?.canAsk(agentId) !== true}
         onclick={go}
       >
         {t[action]}

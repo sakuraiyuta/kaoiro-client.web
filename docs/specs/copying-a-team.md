@@ -103,12 +103,14 @@ desk.
   taken, and nothing in a taken row is open.
 - `bypassPermissions`, `danger-full-access` and a sandbox that is not chosen here carry their
   warning in the row.
-- A new list of the hosts opens what is no longer offered, in the same way as for one start.
+- A new list of the hosts opens what is no longer offered, in the same way as for one start. The
+  row says so if it is not known whether its host is connected.
 
 ## What happens at the start
 
 One attempt makes one desk and asks for each row at most once at a time. From the first request
-on, the name of the desk and the rows that were asked for cannot be changed.
+on, the name of the desk and the choice of the rows cannot be changed. After a desk that was
+refused they can. The fields of a row can be changed as long as it can still be asked for.
 
 ### The desk
 
@@ -154,7 +156,8 @@ was not deleted, and every value of the row is still offered.
   there. Where each is, is told by its note and the list of the server, not by this dialog.
 - If the role is taken away, the dialog closes: nothing of it may be seen any more.
 - The dialog cannot be closed while a request waits. Afterwards it can be at any time. If there
-  are rows that were not started, it says first that they are dropped.
+  are rows that can still be asked for, it says first that they are dropped. "Open the desk"
+  closes it in the same way.
 
 ## Checked
 

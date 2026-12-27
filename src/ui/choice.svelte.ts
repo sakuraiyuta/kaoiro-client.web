@@ -1,14 +1,23 @@
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { i18n } from "../i18n/index.svelte";
-import type { Hosts } from "../protocol/types";
-import { LOBBY } from "./desks";
-import { axesOf, chosen, CLAUDE, missing, optionsOf, type Choice, type Draft } from "./launch";
+import type { Hosts, Rooms } from "../protocol/types";
+import { LOBBY, roomLabel } from "./desks";
+import {
+  axesOf,
+  chosen,
+  CLAUDE,
+  missing,
+  optionsOf,
+  withdrawn,
+  type Choice,
+  type Draft,
+} from "./launch";
 
 /** The lists of the server. Null is one that has not arrived. */
 export interface Offers {
   hosts: Hosts | null;
-  rooms: readonly { id: string; label: string }[] | null;
+  rooms: Rooms | null;
 }
 
 type Lost = Partial<Record<Choice, string | null>>;
@@ -26,12 +35,11 @@ export class LaunchChoice {
   readonly first: Draft;
   #offers: () => Offers;
 
-  constructor(first: Draft, offers: () => Offers, copied: { lost: Lost } | null = null) {
+  constructor(first: Draft, offers: () => Offers, isCopy = false) {
     this.first = first;
     this.#offers = offers;
-    this.isCopy = copied !== null;
+    this.isCopy = isCopy;
     this.draft = { ...first };
-    this.lost = { ...copied?.lost };
   }
 
   readonly hosts = $derived.by(() => this.#offers().hosts);
@@ -40,7 +48,7 @@ export class LaunchChoice {
     optionsOf(
       this.draft,
       this.hosts,
-      this.isCopy ? [this.first.room ?? LOBBY] : (this.#rooms ?? []).map(({ id }) => id),
+      this.isCopy ? [this.first.room ?? LOBBY] : (this.#rooms?.rooms ?? []).map(({ id }) => id),
     ),
   );
   readonly holes = $derived.by(() => missing(this.draft, this.options));
@@ -51,12 +59,12 @@ export class LaunchChoice {
     this.host?.engines.find((other) => other.id === this.draft.engine),
   );
   readonly axes = $derived.by(() => (this.engine === undefined ? null : axesOf(this.engine)));
-  /** What the lists took away. A list that has not arrived takes nothing away. */
+  /** What the lists took away. */
   readonly #gone = $derived.by(() =>
-    this.holes.gone.filter((name) =>
-      name === "room" ? this.isCopy || this.#rooms !== null : this.hosts !== null,
-    ),
+    withdrawn(this.draft, this.holes.gone, this.hosts, this.#rooms),
   );
+  /** Whether the lists leave open if a choice is still offered. */
+  readonly isUnsure = $derived.by(() => this.#gone.length < this.holes.gone.length);
   /** Whether everything is chosen and offered now. */
   readonly settled = $derived.by(
     () =>
@@ -114,7 +122,11 @@ export class LaunchChoice {
     if (field === "mode") return t.modes[value] ?? value;
     if (field === "sandbox") return t.sandboxes[value] ?? value;
     if (field === "approval") return t.approvals[value] ?? value;
-    if (field === "room") return this.#rooms?.find(({ id }) => id === value)?.label ?? value;
+    if (field === "room") {
+      const all = this.#rooms?.rooms ?? [];
+      const room = all.find(({ id }) => id === value);
+      return room === undefined ? value : roomLabel(room, i18n.t.desks.waitingRoom, all);
+    }
     return value;
   }
 }

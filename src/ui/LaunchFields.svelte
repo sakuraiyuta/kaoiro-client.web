@@ -14,6 +14,7 @@
   const asksHost = $derived(
     choice.first.host === null ||
       "host" in lost ||
+      choice.touched.has("host") ||
       hosts?.incomplete ||
       (hosts?.hosts.size ?? 0) > 1,
   );
@@ -31,6 +32,10 @@
       onchange={(event) => choice.choose(name, event.currentTarget.value)}
     >
       <option value={null} disabled>{t.choose}</option>
+      {#if draft[name] !== null && !options[name].includes(draft[name])}
+        <!-- Chosen, and not known now whether it is offered. -->
+        <option value={draft[name]} disabled>{choice.nameOf(name, draft[name])}</option>
+      {/if}
       {#each options[name] as value (value)}
         <option {value}>{choice.nameOf(name, value)}</option>
       {/each}

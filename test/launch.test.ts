@@ -19,6 +19,7 @@ import {
   type Draft,
 } from "../src/ui/launch";
 import Root from "../src/ui/Root.svelte";
+import { isChanged, isConfirmed, learned, targetOf, type Target } from "../src/ui/target";
 import { wire } from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
 
@@ -339,36 +340,73 @@ describe("the dialog", () => {
     expect(button(t.go, dialog()).disabled).toBe(false);
   });
 
-  it("keeps the choices while a new connection has not told the lists yet", async () => {
+  it("keeps the choices while the lists do not tell whether they are gone", async () => {
     const [seats, desks, offers] = EVENTS;
+    const cut = { hosts_incomplete: true };
+    const another = { ...PC, host_id: "x" };
+    const cutRooms = rooms();
+    (cutRooms[1] as Json).snapshot_incomplete = true;
+    (cutRooms[1] as Json).rooms = [{ id: "lobby", name: null }];
+    // What arrives one after the other on a new connection, until all is known again.
+    const orders: Events[] = [
+      [desks!, offers!],
+      [offers!, desks!],
+      [hosts([another], cut), desks!, offers!],
+      [desks!, hosts([], cut), offers!],
+      [offers!, cutRooms, desks!],
+    ];
     const fake = open();
     await fill();
     await choose(t.model, "opus");
-    // In both orders: each list takes away only what it is about.
-    for (const [first, second] of [
-      [desks!, offers!],
-      [offers!, desks!],
-    ]) {
+    for (const order of orders) {
       fake.reconnected([seats!]);
       await tick();
+      for (const list of order) {
+        expect(dialog().textContent).not.toContain("not offered any more");
+        expect(button(t.go, dialog()).disabled).toBe(true);
+        // Whatever is not known now stays in sight.
+        expect(field(t.room).value).toBe("r1");
+        fake.push(list);
+        await tick();
+      }
       expect(dialog().textContent).not.toContain("not offered any more");
-      expect(button(t.go, dialog()).disabled).toBe(true);
-      fake.push(first!);
-      await tick();
-      expect(button(t.go, dialog()).disabled).toBe(true);
-      fake.push(second!);
-      await tick();
-      expect(dialog().textContent).not.toContain("not offered any more");
-      expect(field(t.directory).value).toBe("/work/a");
-      expect(field(t.model).value).toBe("opus");
-      expect(field(t.room).value).toBe("r1");
+      const values = [t.persona, t.directory, t.engine, t.model, t.room].map(
+        (label) => field(label).value,
+      );
+      expect(values).toEqual(["ao", "/work/a", "claude-code", "opus", "r1"]);
       expect(button(t.go, dialog()).disabled).toBe(false);
     }
-    // One that arrives without it does.
-    fake.reconnected([seats!, desks!, hosts([{ ...PC, cwd_allowlist: ["/work/b"] }])]);
+    fake.push(hosts([another], cut));
     await tick();
-    expect(within(dialog()).getByText(t.gone("/work/a"))).toBeTruthy();
-    expect(button(t.go, dialog()).disabled).toBe(true);
+    expect(field(t.host).value).toBe("pc");
+  });
+
+  it("empties them as soon as a list tells that they are gone", async () => {
+    const [seats, desks] = EVENTS;
+    const less = { ...PC, cwd_allowlist: ["/work/b"] };
+    // A cut list that has the host tells about it; a full one without it as well.
+    for (const [list, gone] of [
+      [hosts([less], { hosts_incomplete: true }), "/work/a"],
+      [hosts([{ ...PC, host_id: "x" }]), "pc"],
+      [hosts([]), "pc"],
+    ] as const) {
+      const fake = open();
+      await fill();
+      fake.reconnected([seats!, desks!, list]);
+      await tick();
+      fake.push(hosts());
+      await tick();
+      expect(within(dialog()).getByText(t.gone(gone))).toBeTruthy();
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      cleanup();
+    }
+    const fake = open();
+    await fill();
+    const none = rooms();
+    (none[1] as Json).rooms = [{ id: "lobby", name: null }];
+    fake.push(none);
+    await tick();
+    expect(within(dialog()).getByText(t.gone("r1"))).toBeTruthy();
   });
 
   it("does not choose a permission that can be chosen from now on", async () => {
@@ -718,6 +756,79 @@ describe("ending an agent", () => {
     expect(screen.queryByText(t.stopKeeps)).toBeNull();
     expect(screen.getByText(t.over)).toBeTruthy();
     expect(sent(fake, "stop")).toEqual([]);
+  });
+
+  it("keeps the question while the lists do not tell, and sends nothing until they do", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const cutHosts = hosts([], { hosts_incomplete: true });
+    const none: [string, unknown] = ["rooms_snapshot", { rooms: [], memberships: {} }];
+    const cutRooms: [string, unknown] = [
+      none[0],
+      { ...(none[1] as Json), snapshot_incomplete: true },
+    ];
+    const cutSeats: [string, unknown] = ["snapshot", { agents: {}, snapshot_incomplete: true }];
+    const orders: Events[] = [
+      [seats!, desks!, offers!],
+      [seats!, offers!, desks!],
+      [seats!, cutHosts, desks!, offers!],
+      [seats!, offers!, cutRooms, desks!],
+      [cutSeats, desks!, offers!, ["envelope", wire("pc.a")]],
+    ];
+    const fake = open(panel);
+    await fireEvent.click(button(t.stop));
+    const confirm = () => button(t.stop, dialog());
+    for (const [first, ...order] of orders) {
+      fake.reconnected([first!]);
+      for (const list of order) {
+        await tick();
+        expect(screen.queryByText(t.over)).toBeNull();
+        expect(confirm().disabled).toBe(true);
+        fake.push(list);
+      }
+      await tick();
+      expect(confirm().disabled).toBe(false);
+    }
+    await fireEvent.click(confirm());
+    expect(sent(fake, "stop")).toHaveLength(1);
+  });
+
+  it("counts what was not known when it was asked from when it is", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const fake = open("#/desk/r1/agent/pc.a", [seats!, desks!, offers!]);
+    fake.reconnected([seats!, offers!]);
+    await tick();
+    await fireEvent.click(button(t.stop));
+    fake.push(desks!);
+    await tick();
+    expect(button(t.stop, dialog()).disabled).toBe(false);
+    fake.push(rooms({ "pc.a": "r2" }));
+    await tick();
+    expect(screen.queryByText(t.stopKeeps)).toBeNull();
+    expect(screen.getByText(t.over)).toBeTruthy();
+  });
+
+  it("closes the question as soon as a list tells of a change", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const names: [string, unknown] = ["directory", { entries: {} }];
+    const without: [string, unknown] = ["snapshot", { agents: {} }];
+    const changes: Events[] = [
+      [seats!, rooms({ "pc.a": "r2" })],
+      [seats!, ["rooms_snapshot", { rooms: [], memberships: {} }]],
+      [seats!, desks!, hosts([])],
+      [agents({ "pc.a": wire("pc.a", { state: "disconnected" }) })],
+      [without, names],
+    ];
+    for (const change of changes) {
+      const fake = open(panel);
+      await fireEvent.click(button(t.stop));
+      fake.reconnected(change);
+      await tick();
+      fake.push(seats!, desks!, offers!);
+      await tick();
+      expect(screen.queryByText(t.stopKeeps)).toBeNull();
+      expect(sent(fake, "stop")).toEqual([]);
+      cleanup();
+    }
   });
 
   it("is offered only while the agent and its host are connected", async () => {
@@ -1145,5 +1256,61 @@ describe("the facts of an agent", () => {
     expect(await line("os", { network_access: true })).toBe(parts(t.networkOn, never));
     expect(await line("os", { network_access: false })).toBe(parts(t.networkOff, never));
     expect(await line("advisory")).toBe(parts(t.networkUnknown, never, t.advisory));
+  });
+});
+
+describe("what the lists tell about an agent", () => {
+  const seat = agents({});
+  const names = (entries: Json = {}, more: Json = {}): [string, unknown] => [
+    "directory",
+    { entries, ...more },
+  ];
+  const told = (...events: Events) => targetOf(state(events), "pc.z");
+  const entry = { "pc.z": { display_name: "Z", persona: persona("ao", "Ao") } };
+
+  it("is yes, no or not known, for each of the four", () => {
+    const cut = { snapshot_incomplete: true };
+    const none = { exists: null, isConnected: false, host: null, room: null };
+    expect(told(seat)).toEqual(none);
+    expect(told(["snapshot", { agents: {}, ...cut }])).toEqual({ ...none, isConnected: null });
+    expect(told(seat, names()).exists).toBe(false);
+    expect(told(seat, names({}, { directory_incomplete: true })).exists).toBeNull();
+    expect(told(["snapshot", { agents: {}, ...cut }], names()).exists).toBeNull();
+    expect(told(seat, names(entry, { directory_incomplete: true })).exists).toBe(true);
+    expect(told(seat, ["agent_deleted", { agent_id: "pc.z" }]).exists).toBe(false);
+    expect(told(agents({ "pc.z": wire("pc.z") }))).toMatchObject({
+      exists: true,
+      isConnected: true,
+    });
+    expect(told(hosts()).host).toBe(true);
+    expect(told(hosts([])).host).toBe(false);
+    expect(told(hosts([], { hosts_incomplete: true })).host).toBeNull();
+    expect(told(hosts([PC], { hosts_incomplete: true })).host).toBe(true);
+    const of = (memberships: Json, more: Json = {}): [string, unknown] => [
+      "rooms_snapshot",
+      { rooms: [], memberships, ...more },
+    ];
+    expect(told(of({ "pc.z": "r1" }, cut)).room).toBe("r1");
+    expect(told(of({}, cut)).room).toBeNull();
+    // Without a place an agent is in the waiting room.
+    expect(told(of({})).room).toBe("lobby");
+  });
+
+  it("is a change only between two known facts", () => {
+    const facts = { exists: true, isConnected: true, host: true, room: "r1" };
+    const others = { exists: false, isConnected: false, host: false, room: "r2" };
+    expect(isChanged(facts, facts)).toBe(false);
+    expect(isConfirmed(facts, facts)).toBe(true);
+    for (const name of ["exists", "isConnected", "host", "room"] as const) {
+      const unknown: Target = { ...facts, [name]: null };
+      const other: Target = { ...facts, [name]: others[name] };
+      expect(isChanged(facts, unknown)).toBe(false);
+      expect(isChanged(unknown, facts)).toBe(false);
+      expect(isConfirmed(facts, unknown)).toBe(false);
+      expect(isChanged(facts, other)).toBe(true);
+      // What was not known at first counts from when it is.
+      expect(isChanged(learned(unknown, facts), other)).toBe(true);
+      expect(learned(facts, other)).toEqual(facts);
+    }
   });
 });
