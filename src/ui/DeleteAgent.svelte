@@ -2,7 +2,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
-  import { nameOf } from "./desks";
+  import { listedName } from "./desks";
   import { deletable } from "./target";
 
   /**
@@ -19,8 +19,8 @@
 
   const app = useApp();
   const t = $derived(i18n.t.change);
-  const listed = $derived(nameOf(lobby, agentId));
-  const name = $derived(listed === agentId ? (told ?? agentId) : listed);
+  const known = $derived(listedName(lobby, agentId) ?? told);
+  const name = $derived(known ?? agentId);
   const now = $derived(deletable(lobby, agentId, told !== null));
   const toldOn = $derived(told === null ? null : app.generation);
 </script>
@@ -30,7 +30,7 @@
     class="btn"
     disabled={app.changes?.canDelete(agentId) !== true}
     aria-label={named ? undefined : t.removeNamed(name)}
-    onclick={() => app.changes?.askToDelete({ agentId, name, toldOn })}
+    onclick={() => app.changes?.askToDelete({ agentId, name: known, toldOn })}
   >
     {named ? t.removeNamed(name) : t.remove}
   </button>

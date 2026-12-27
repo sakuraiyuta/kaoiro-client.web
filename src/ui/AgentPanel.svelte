@@ -63,68 +63,71 @@
   });
 </script>
 
-<dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
-  <header>
-    <Face
-      {persona}
-      state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
-      height={narrow.current ? 48 : 104}
-    />
-    <div>
-      <div class="name">
-        <h2 {id}>{name}</h2>
-        {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
-      </div>
-      {#if agent !== undefined}
-        <p>
-          {t.states[agent.state] ?? agent.state}
-          {#if narrow.current && context !== null && context >= 80}
-            · {t.agent.context(context)}
-          {/if}
-        </p>
-      {:else}
-        <p>
-          {persona === null
-            ? t.agent.unknown
-            : unlisted
-              ? t.agent.stateUnknown
-              : t.states.disconnected}
-        </p>
-      {/if}
-      {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
-    </div>
-    <form method="dialog"><button class="btn">{t.agent.close}</button></form>
-  </header>
-  {#if app.operator}
-    <Transcript {lobby} {agentId}>
-      {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
-    </Transcript>
-    <div class="write">
-      {#if isWorking(agent) || stopped !== null}
-        <div class="stop">
-          {#if isWorking(agent)}
-            <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
-              {t.agent.stop}
-            </button>
-          {/if}
-          <!-- The outcome stays when the agent stops working before the answer arrives. -->
-          {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
+<!-- Nothing can be done with a deleted one, also not before the page went to its desk. -->
+{#if !isDeleted}
+  <dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
+    <header>
+      <Face
+        {persona}
+        state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+        height={narrow.current ? 48 : 104}
+      />
+      <div>
+        <div class="name">
+          <h2 {id}>{name}</h2>
+          {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
         </div>
-      {/if}
-      {#if isPresent(agent) || (unlisted && persona !== null)}
-        <Composer {agentId} {name} headed />
-      {:else}
-        <p>{i18n.reason("agent_unavailable")}</p>
-        {#if persona !== null}
-          <div class="back">
-            <RestoreAgent {lobby} {agentId} full />
-            <DeleteAgent {lobby} {agentId} named />
+        {#if agent !== undefined}
+          <p>
+            {t.states[agent.state] ?? agent.state}
+            {#if narrow.current && context !== null && context >= 80}
+              · {t.agent.context(context)}
+            {/if}
+          </p>
+        {:else}
+          <p>
+            {persona === null
+              ? t.agent.unknown
+              : unlisted
+                ? t.agent.stateUnknown
+                : t.states.disconnected}
+          </p>
+        {/if}
+        {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
+      </div>
+      <form method="dialog"><button class="btn">{t.agent.close}</button></form>
+    </header>
+    {#if app.operator}
+      <Transcript {lobby} {agentId}>
+        {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
+      </Transcript>
+      <div class="write">
+        {#if isWorking(agent) || stopped !== null}
+          <div class="stop">
+            {#if isWorking(agent)}
+              <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+                {t.agent.stop}
+              </button>
+            {/if}
+            <!-- The outcome stays when the agent stops working before the answer arrives. -->
+            {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
           </div>
         {/if}
-      {/if}
-    </div>
-  {/if}
-</dialog>
+        {#if isPresent(agent) || (unlisted && persona !== null)}
+          <Composer {agentId} {name} headed />
+        {:else}
+          <p>{i18n.reason("agent_unavailable")}</p>
+          {#if persona !== null}
+            <div class="back">
+              <RestoreAgent {lobby} {agentId} full />
+              <DeleteAgent {lobby} {agentId} named />
+            </div>
+          {/if}
+        {/if}
+      </div>
+    {/if}
+  </dialog>
+{/if}
 
 <style>
   dialog {
