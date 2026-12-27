@@ -59,7 +59,7 @@ function open(
   fake.operator = operator;
   fake.link = { ...fake.link, phase };
   render(Root, { app: fake.app });
-  return { app: fake.app, router: fake.router };
+  return { app: fake.app, router: fake.router, reconnect: fake.reconnect };
 }
 
 describe("the list of desks", () => {
@@ -521,11 +521,11 @@ describe("what waits for the person", () => {
 
   it("keeps the note about a mark until the person closes it", async () => {
     request.mockResolvedValue({ kind: "unconfirmed" });
-    const { app } = open("#/", { events });
+    const { app, reconnect } = open("#/", { events });
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.clear }));
     expect(await screen.findByText(en.waiting.clearUnconfirmed)).toBeTruthy();
     expect(screen.getByText(en.waiting.stillListed)).toBeTruthy();
-    expect(app.reconnect).toHaveBeenCalledOnce();
+    expect(reconnect).toHaveBeenCalledOnce();
     push(app, ["action_marker_snapshot", { agents: {}, requests: {} }]);
     expect(await screen.findByText(en.waiting.notListed)).toBeTruthy();
     expect(screen.queryByRole("button", { name: en.waiting.clear })).toBeNull();

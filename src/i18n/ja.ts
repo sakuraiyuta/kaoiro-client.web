@@ -47,6 +47,7 @@ export const ja: Messages = {
     nobody: "誰もいません。",
     nobodyKnown: "誰がいるか分かりません。サーバーからの一覧が途中で切れています。",
     absent: (count) => `未接続 ${count} 人`,
+    stateUnknown: (count) => `状態が分からない人 ${count} 人`,
     back: "机の一覧",
     open: (name) => `${name} の机を開く`,
   },
@@ -79,6 +80,7 @@ export const ja: Messages = {
     },
     context: (percent) => `文脈の使用量 ${percent}%`,
     unknown: "このエージェントは、ここでは分かりません。",
+    stateUnknown: "状態が分かりません",
     noImage: "画像なし",
   },
   talk: {
@@ -207,7 +209,11 @@ export const ja: Messages = {
     start: "切り替える",
     resetting: "セッションを切り替えています…",
     accepted: "受け付けられました。結果はまだ届いていません。",
-    resultLost: "結果が届く前に接続が切れました。会話を確かめてください。",
+    resultLost: (name) =>
+      `${name} のセッションの切り替えは受け付けられましたが、結果が届く前に接続が切れました。会話を確かめてください。`,
+    otherResetFailed: (why) => `このセッションの直近の切り替えは失敗しています。${why}`,
+    askAgain:
+      "確認を出した後に、エージェントか接続が変わりました。閉じて、もう一度始めてください。",
     resetDone: "新しいセッションになりました。",
     resetFailed: (why) => `セッションを切り替えられませんでした。${why}`,
     uncertain: (name, what) =>

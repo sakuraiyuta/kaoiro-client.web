@@ -134,6 +134,18 @@ export class Connection {
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };
   }
 
+  /**
+   * Sends a request that changes something. If its outcome is not known, everything is
+   * read again on a new connection, once for all changes of the affected one.
+   */
+  async change(event: string, payload: Json): Promise<Outcome> {
+    const attempt = this.#attempt;
+    const outcome = await this.request(event, payload);
+    const affected = this.#view.phase === "live" && this.#attempt === attempt;
+    if (outcome.kind === "unconfirmed" && affected) this.replace();
+    return outcome;
+  }
+
   #connect(): void {
     this.#drop();
     const attempt: Attempt = {

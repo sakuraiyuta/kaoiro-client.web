@@ -19,6 +19,11 @@
   // What a dialog was opened for; a push or a new connection does not change it.
   let naming = $state.raw<{ room: Room | null } | null>(null);
   let deleting = $state.raw<Room | null>(null);
+  /** The label that the room has now, or the one it had if it is gone. */
+  function labelOf(target: Room): string {
+    const now = rooms?.rooms.find(({ id }) => id === target.id) ?? target;
+    return roomLabel(now, i18n.t.desks.waitingRoom, rooms?.rooms);
+  }
 
   function name(of: Room | null, value: string) {
     if (of === null) {
@@ -64,7 +69,7 @@
 {#if deleting !== null}
   {const target = $derived(deleting)}
   <PreviewConfirm
-    heading={t.deleteHeading(roomLabel(target, i18n.t.desks.waitingRoom))}
+    heading={t.deleteHeading(labelOf(target))}
     note={t.deleteNote}
     action={t.deleteGo}
     preview="preview_room_delete"

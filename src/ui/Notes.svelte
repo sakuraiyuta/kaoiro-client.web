@@ -31,7 +31,7 @@
     const rooms = lobby?.rooms;
     const found = rooms?.rooms.find((room) => room.id === rooms.memberships.get(id));
     if (lobby === null || found === undefined) return null;
-    return t.nowIn(nameOf(lobby, id), roomLabel(found, i18n.t.desks.waitingRoom));
+    return t.nowIn(nameOf(lobby, id), roomLabel(found, i18n.t.desks.waitingRoom, rooms?.rooms));
   }
 
   function settingNow(note: Extract<Note, { kind: "setting" }>): string | null {
@@ -74,6 +74,9 @@
       </p>
       {const now = $derived(settingNow(note))}
       {#if now !== null}<p>{now}</p>{/if}
+    {:else if note.kind === "reset"}
+      {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
+      <p><strong>{i18n.t.settings.resultLost(who)}</strong></p>
     {:else}
       <p>{t.moved(note.members, note.closed)}</p>
     {/if}

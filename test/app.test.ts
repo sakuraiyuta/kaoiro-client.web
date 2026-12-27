@@ -1,0 +1,133 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { App } from "../src/app.svelte";
+import type { PushReply, TransportHandlers } from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import { wire } from "./envelope";
+
+interface Transport {
+  on: TransportHandlers;
+  pushes: { event: string; payload: Json; answer: (reply: PushReply) => void }[];
+}
+const { transports } = vi.hoisted(() => ({ transports: [] as Transport[] }));
+vi.mock("../src/protocol/channel", () => ({
+  channelTransport: () => (_: string, on: TransportHandlers) => {
+    const pushes: Transport["pushes"] = [];
+    transports.push({ on, pushes });
+    const push = (event: string, payload: Json) =>
+      new Promise<PushReply>((answer) => pushes.push({ event, payload, answer }));
+    return { push, close: () => {} };
+  },
+}));
+
+const LOGIN = "kaoiro-client-ng.login.";
+const login = (id: string) => ({
+  id,
+  token: `token-${id}`,
+  role: "operator",
+  user: "x:y",
+  approvedAt: Date.now(),
+  receivedAt: Date.now(),
+  expiresAt: Date.now() + 86_400_000,
+});
+const flush = () => vi.advanceTimersByTimeAsync(0);
+const last = () => transports.at(-1)!;
+const OPERATOR = { action_marker: "v1", matters: "v1" };
+function goLive(capabilities: Json = OPERATOR): void {
+  last().on.joined(capabilities);
+  last().on.event("snapshot", { agents: { a: wire("a") } });
+}
+const reset = (event: string, id: string) =>
+  last().on.event(`session_reset_${event}`, {
+    agent_id: "a",
+    mode: "new",
+    request_id: id,
+    origin: "operator",
+  });
+
+let app: App;
+let stop: () => void;
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  sessionStorage.clear();
+  transports.length = 0;
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ticket: "t" })));
+  localStorage.setItem(`${LOGIN}1`, JSON.stringify(login("1")));
+  app = new App();
+  stop = app.start();
+  await flush();
+  goLive();
+});
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const mark = { kind: "mark", agentId: "a", id: "m", reason: "x", since: "" } as const;
+const open = () =>
+  app.changes!.send("open_matter", {}, { kind: "matter", roomId: "r1", tried: "secret" });
+
+it("keeps the notes over a new connection of the same role", async () => {
+  const sending = open();
+  last().on.ended();
+  await sending;
+  expect(app.changes!.notes).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(2_000);
+  goLive();
+  expect(app.link.phase).toBe("live");
+  expect(app.generation).toBe(2);
+  expect(app.changes!.notes).toHaveLength(1);
+});
+
+it("drops the notes when a role is taken back, also one that comes later", async () => {
+  const sending = open();
+  last().on.ended();
+  await sending;
+  const before = app.changes!;
+  await vi.advanceTimersByTimeAsync(2_000);
+  goLive({});
+  expect(app.operator).toBe(false);
+  expect(app.changes!.notes).toEqual([]);
+  before.add({ kind: "room" });
+  expect(before.notes).toEqual([]);
+  expect(app.changes!.notes).toEqual([]);
+});
+
+it("connects again once for two changes without an answer", async () => {
+  const sending = [open(), app.workspace!.clearMark(mark)];
+  const [first] = transports;
+  for (const { answer } of first!.pushes) answer({ kind: "timeout" });
+  await Promise.all(sending);
+  await flush();
+  expect(transports).toHaveLength(2);
+  expect(app.changes!.notes).toHaveLength(1);
+  expect(app.workspace!.markNotes.size).toBe(1);
+});
+
+it("follows an accepted session reset through the events of the connection", async () => {
+  const sending = app.changes!.reset("a", "new");
+  last().pushes[0]!.answer({ kind: "ok", reply: {} });
+  await sending;
+  reset("started", "r1");
+  reset("completed", "r1");
+  expect(app.changes!.resets.get("a")?.state).toBe("done");
+  const again = app.changes!.reset("a", "new");
+  last().pushes[1]!.answer({ kind: "ok", reply: {} });
+  await again;
+  reset("started", "r2");
+  last().on.ended();
+  expect(app.changes!.notes).toEqual([{ kind: "reset", agentId: "a" }]);
+});
+
+it("leaves no notes and drafts after a logout", async () => {
+  app.changes!.add({ kind: "room" });
+  app.workspace!.write("a", "draft");
+  const before = app.changes!;
+  app.logOut();
+  expect(app.changes).toBeNull();
+  expect(app.workspace).toBeNull();
+  expect(before.notes).toEqual([]);
+  expect(app.link.phase).toBe("stopped");
+});

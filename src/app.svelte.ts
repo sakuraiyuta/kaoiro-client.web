@@ -74,6 +74,11 @@ export class App {
     return this.#connection.request(event, payload);
   }
 
+  /** A request that changes something; see `Connection.change`. */
+  change(event: string, payload: Json): Promise<Outcome> {
+    return this.#connection.change(event, payload);
+  }
+
   logIn(keep: boolean): void {
     void this.#session.logIn(keep);
   }
@@ -88,11 +93,6 @@ export class App {
 
   retry(): void {
     this.#connection.retryNow();
-  }
-
-  /** Reads everything from the server again, after a change whose outcome is not known. */
-  reconnect(): void {
-    this.#connection.replace();
   }
 
   #onSession(view: SessionView): void {
@@ -112,22 +112,32 @@ export class App {
       images,
       (event, payload) => this.request(event, payload),
       () => this.link,
-      () => this.reconnect(),
+      (event, payload) => this.change(event, payload),
     );
-    this.changes = new Changes(
-      (event, payload) => this.request(event, payload),
-      () => this.reconnect(),
-    );
+    this.#renewChanges();
     this.#connection.start();
   }
 
   #onLink(view: ConnectionView): void {
     const becameLive = view.phase === "live" && this.link.phase !== "live";
+    // The connection forgets the state of a role that was taken back. The notes hold texts
+    // of that role, and an answer that is still on its way must not bring them back.
+    const revoked = this.link.lobby !== null && view.lobby === null;
     this.link = view;
+    if (revoked && this.changes !== null) this.#renewChanges();
+    this.changes?.observe();
     if (becameLive) {
       this.generation += 1;
       void this.workspace?.images.refresh();
     }
+  }
+
+  #renewChanges(): void {
+    this.changes?.end();
+    this.changes = new Changes(
+      (event, payload) => this.change(event, payload),
+      () => this.link,
+    );
   }
 
   #onStorage(event: StorageEvent): void {

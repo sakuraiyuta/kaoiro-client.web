@@ -47,8 +47,14 @@ export function teamsOf(lobby: LobbyState): Teams {
   };
 }
 
-export function roomLabel(room: Room, waitingRoom: string): string {
-  return room.name ?? (room.id === LOBBY ? waitingRoom : room.id);
+/** The name of a room. With `all` rooms, one that shares its name also shows its id. */
+export function roomLabel(room: Room, waitingRoom: string, all: readonly Room[] = []): string {
+  const nameOfRoom = ({ id, name }: Room) => name ?? (id === LOBBY ? waitingRoom : id);
+  const label = nameOfRoom(room);
+  const twins = all.filter((other) => other.id !== room.id && nameOfRoom(other) === label);
+  if (twins.length === 0) return label;
+  const short = room.id.slice(0, 8);
+  return `${label} (${twins.some(({ id }) => id.startsWith(short)) ? room.id : short})`;
 }
 
 export function isPresent(agent: Envelope | undefined): boolean {

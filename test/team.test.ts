@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { Changes, movedNote, type Note } from "../src/changes.svelte";
-import type { Outcome } from "../src/protocol/connection";
+import type { Outcome, Phase } from "../src/protocol/connection";
+import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import { parseEnvelope } from "../src/protocol/parse";
-import type { Json } from "../src/protocol/types";
+import type { Json, LobbyState } from "../src/protocol/types";
 import { goalProblem, nameProblem } from "../src/ui/limits";
 import {
   currentEffort,
@@ -17,26 +18,23 @@ const NOTE: Note = { kind: "room" };
 
 describe("a change", () => {
   const create = (outcome: Outcome) => {
-    const request = vi.fn(async () => outcome);
-    const reconnect = vi.fn();
-    return { changes: new Changes(request, reconnect), request, reconnect };
+    const change = vi.fn(async () => outcome);
+    return { changes: new Changes(change, () => ({ phase: "live", lobby: null })), change };
   };
 
   it.each([[{ kind: "done", reply: {} }], [{ kind: "refused", reason: "forbidden" }]] satisfies [
     Outcome,
   ][])("is sent once and leaves no note after %j", async (outcome) => {
-    const { changes, request, reconnect } = create(outcome);
+    const { changes, change } = create(outcome);
     expect(await changes.send("create_room", { name: "x" }, NOTE)).toEqual(outcome);
-    expect(request).toHaveBeenCalledExactlyOnceWith("create_room", { name: "x" });
+    expect(change).toHaveBeenCalledExactlyOnceWith("create_room", { name: "x" });
     expect(changes.notes).toEqual([]);
-    expect(reconnect).not.toHaveBeenCalled();
   });
 
-  it("connects again and keeps a note until it is closed when the end is unknown", async () => {
-    const { changes, request, reconnect } = create({ kind: "unconfirmed" });
+  it("keeps a note until it is closed when the end is unknown", async () => {
+    const { changes, change } = create({ kind: "unconfirmed" });
     await changes.send("create_room", { name: "x" }, NOTE);
-    expect(request).toHaveBeenCalledOnce();
-    expect(reconnect).toHaveBeenCalledOnce();
+    expect(change).toHaveBeenCalledOnce();
     expect(changes.notes).toEqual([NOTE]);
     changes.dismiss(NOTE);
     expect(changes.notes).toEqual([]);
@@ -44,8 +42,8 @@ describe("a change", () => {
 
   it("does nothing after the login ended, although the request was cut off", async () => {
     let answer: (outcome: Outcome) => void = () => {};
-    const reconnect = vi.fn();
-    const changes = new Changes(() => new Promise((resolve) => (answer = resolve)), reconnect);
+    const link = () => ({ phase: "live" as const, lobby: null });
+    const changes = new Changes(() => new Promise((resolve) => (answer = resolve)), link);
     changes.add(NOTE);
     const sending = changes.send("delete_room", {}, NOTE);
     changes.end();
@@ -53,7 +51,6 @@ describe("a change", () => {
     await sending;
     changes.add(NOTE);
     expect(changes.notes).toEqual([]);
-    expect(reconnect).not.toHaveBeenCalled();
   });
 
   it("takes the numbers of a move from the reply", () => {
@@ -63,6 +60,127 @@ describe("a change", () => {
       closed: 2,
       members: 1,
     });
+  });
+});
+
+describe("a session reset that was asked for here", () => {
+  const create = () => {
+    let answer: (outcome: Outcome) => void = () => {};
+    const change = vi.fn(() => new Promise<Outcome>((resolve) => (answer = resolve)));
+    let link: { phase: Phase; lobby: LobbyState } = { phase: "live", lobby: emptyLobby() };
+    const changes = new Changes(change, () => link);
+    const push = (event: string, id: string, more: Json = {}) => {
+      const body = { agent_id: "a", mode: "new", request_id: id, origin: "operator", ...more };
+      link = { ...link, lobby: applyEvent(link.lobby, `session_reset_${event}`, body) };
+      changes.observe();
+    };
+    const lose = () => {
+      link = { ...link, phase: "waiting" };
+      changes.observe();
+    };
+    const again = () => (link = { phase: "live", lobby: emptyLobby() });
+    const accept = async () => {
+      const sending = changes.reset("a", "new");
+      answer({ kind: "done", reply: {} });
+      await sending;
+    };
+    const own = () => changes.resets.get("a");
+    return { changes, change, push, lose, again, accept, own, answer: (o: Outcome) => answer(o) };
+  };
+  const LOST = [{ kind: "reset", agentId: "a" }];
+
+  it("takes the next one that a person started in this mode for its own", async () => {
+    const { push, accept, own } = create();
+    push("started", "r0");
+    push("failed", "r0", { reason: "timeout" });
+    await accept();
+    expect(own()).toMatchObject({ state: "accepted", runId: null });
+    push("completed", "x1", { origin: undefined });
+    push("started", "x2", { origin: "director" });
+    push("completed", "x2");
+    push("started", "x3", { mode: "clear" });
+    push("completed", "x3", { mode: "clear" });
+    expect(own()).toMatchObject({ state: "accepted", runId: null });
+    push("started", "r1");
+    expect(own()).toMatchObject({ state: "accepted", runId: "r1" });
+    push("completed", "r9");
+    expect(own()).toMatchObject({ state: "accepted" });
+    push("completed", "r1");
+    expect(own()).toMatchObject({ state: "done" });
+    push("started", "r2");
+    push("failed", "r2", { reason: "timeout" });
+    expect(own()).toMatchObject({ state: "done", runId: "r1" });
+  });
+
+  it("does not take one that was over before the server accepted", async () => {
+    const { changes, push, own, answer } = create();
+    const sending = changes.reset("a", "new");
+    push("started", "r1");
+    push("completed", "r1");
+    answer({ kind: "done", reply: {} });
+    await sending;
+    expect(own()).toMatchObject({ state: "accepted", runId: null });
+  });
+
+  it("takes one that runs when the server accepted", async () => {
+    const { changes, push, own, answer } = create();
+    const sending = changes.reset("a", "new");
+    push("started", "r1");
+    answer({ kind: "done", reply: {} });
+    await sending;
+    expect(own()).toMatchObject({ state: "accepted", runId: "r1" });
+  });
+
+  it.each([[[]], [["started"]]])(
+    "leaves a note when the connection is lost before the end, after %j",
+    async (events) => {
+      const { changes, push, lose, again, accept, own } = create();
+      await accept();
+      for (const event of events) push(event, "r1");
+      lose();
+      expect(changes.notes).toEqual(LOST);
+      expect(own()).toBeUndefined();
+      again();
+      push("started", "r2");
+      push("completed", "r2");
+      expect(changes.notes).toEqual(LOST);
+      expect(own()).toBeUndefined();
+    },
+  );
+
+  it("keeps a known end when the connection is lost later", async () => {
+    const { changes, push, lose, accept, own } = create();
+    await accept();
+    push("started", "r1");
+    push("failed", "r1", { reason: "timeout" });
+    lose();
+    expect(own()).toMatchObject({ state: "failed", reason: "timeout" });
+    expect(changes.notes).toEqual([]);
+    changes.forgetReset("a");
+    expect(own()).toBeUndefined();
+  });
+
+  it("is sent once while it runs, and is not forgotten before its end", async () => {
+    const { changes, change, accept, own } = create();
+    void changes.reset("a", "new");
+    await changes.reset("a", "clear");
+    expect(change).toHaveBeenCalledOnce();
+    await accept();
+    changes.forgetReset("a");
+    expect(own()).toBeDefined();
+  });
+
+  it("says why it was refused, and keeps a note of an unknown outcome", async () => {
+    const { changes, own, answer } = create();
+    const refused = changes.reset("a", "new");
+    answer({ kind: "refused", reason: "agent_busy" });
+    await refused;
+    expect(own()).toMatchObject({ state: "refused", reason: "agent_busy" });
+    const unknown = changes.reset("a", "new");
+    answer({ kind: "unconfirmed" });
+    await unknown;
+    expect(own()).toBeUndefined();
+    expect(changes.notes).toEqual([{ kind: "setting", agentId: "a", setting: "session" }]);
   });
 });
 
@@ -79,11 +197,15 @@ describe("the limits of names and goals", () => {
     expect(nameProblem("👨‍👩‍👧".repeat(15))).toBe("long");
     expect(nameProblem("a\nb")).toBe("control");
     expect(nameProblem("a\u007fb")).toBe("control");
+    expect(nameProblem("a\u0085b")).toBeNull();
   });
 
   it("lets a goal hold line breaks and tabs, up to 4,096 bytes", () => {
     expect(goalProblem("a\r\n\tb")).toBeNull();
     expect(goalProblem("a\u0001")).toBe("control");
+    // The server looks for these before it trims, and does not count C1 among them.
+    for (const edge of ["\v", "\f", "a\v", "\fa"]) expect(goalProblem(edge)).toBe("control");
+    for (const fine of ["", " \n\t ", "a\u0085b"]) expect(goalProblem(fine)).toBeNull();
     expect(goalProblem(` ${"a".repeat(4_096)} `)).toBeNull();
     expect(goalProblem("a".repeat(4_097))).toBe("long");
     expect(goalProblem("あ".repeat(1_366))).toBe("long");

@@ -18,7 +18,7 @@ describe("sending", () => {
       images(),
       request,
       () => ({ phase: live ? "live" : "waiting", lobby: null }),
-      () => {},
+      vi.fn(),
     );
   beforeEach(() => {
     live = true;

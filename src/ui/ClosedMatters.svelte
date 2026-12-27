@@ -13,6 +13,8 @@
   const t = $derived(i18n.t.matters);
 
   interface Page {
+    /** What was asked for. Rows of an earlier question say nothing about now. */
+    wanted: string;
     rows: readonly Matter[];
     next: string | null;
   }
@@ -20,7 +22,7 @@
   let loading = $state(false);
   let failed = $state<string | null>(null);
 
-  const live = $derived(app.link.phase === "live");
+  const live = $derived(app.link.phase === "live" && app.link.capabilities.matters === "v1");
   // Only a matter that was closed starts the list again, not any other change.
   let closed = $state(0);
   let open: readonly string[] = [];
@@ -35,6 +37,8 @@
   });
   // What was asked for. A closed matter, a new connection or another room start again.
   const wanted = $derived(JSON.stringify([app.generation, roomId, closed]));
+
+  const shown = $derived(page?.wanted === wanted ? page : null);
 
   async function load(after: string | null): Promise<void> {
     const asked = wanted;
@@ -53,7 +57,7 @@
     }
     const rows = list(outcome.reply.matters).flatMap((row) => parseMatter(row) ?? []);
     const next = typeof outcome.reply.next === "string" ? outcome.reply.next : null;
-    page = { rows: after === null ? rows : [...(page?.rows ?? []), ...rows], next };
+    page = { wanted, rows: after === null ? rows : [...(shown?.rows ?? []), ...rows], next };
   }
 
   $effect(() => {
@@ -62,13 +66,13 @@
   });
 </script>
 
-{#if page === null}
+{#if shown === null}
   {#if failed === null}<p>{t.listLoading}</p>{/if}
-{:else if page.rows.length === 0}
+{:else if shown.rows.length === 0}
   <p>{t.closedNone}</p>
 {:else}
   <ul>
-    {#each page.rows as matter (matter.id)}
+    {#each shown.rows as matter (matter.id)}
       <li>
         <h4>{matter.title}</h4>
         <p class="sub">
@@ -85,7 +89,7 @@
       </li>
     {/each}
   </ul>
-  {#if page.next !== null}
+  {#if shown.next !== null}
     <button class="btn" disabled={loading || !live} onclick={() => load(page!.next)}>
       {t.more}
     </button>

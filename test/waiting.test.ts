@@ -191,8 +191,7 @@ describe("sending an answer", () => {
     const request = vi.fn(() => Promise.resolve(outcome));
     const images = { release: () => {} } as unknown as PersonaImages;
     const link = () => ({ phase: live ? ("live" as const) : ("waiting" as const), lobby: state() });
-    const reconnect = vi.fn();
-    return { request, reconnect, workspace: new Workspace(images, request, link, reconnect) };
+    return { request, workspace: new Workspace(images, request, link, vi.fn()) };
   };
   const reply = (workspace: Workspace) => [...workspace.replies.values()].map(({ state }) => state);
 
@@ -286,12 +285,11 @@ describe("clearing a mark", () => {
     const request = vi.fn(() => new Promise<Outcome>((resolve) => (answer = resolve)));
     const images = { release: () => {} } as unknown as PersonaImages;
     const link = () => ({ phase: live ? ("live" as const) : ("waiting" as const), lobby: null });
-    const reconnect = vi.fn();
-    return { request, reconnect, workspace: new Workspace(images, request, link, reconnect) };
+    return { request, workspace: new Workspace(images, vi.fn(), link, request) };
   };
 
   it("asks once, also after the server agreed", async () => {
-    const { request, reconnect, workspace } = create();
+    const { request, workspace } = create();
     const first = workspace.clearMark(mark);
     await workspace.clearMark(mark);
     answer({ kind: "done", reply: {} });
@@ -302,16 +300,14 @@ describe("clearing a mark", () => {
       id: "m1",
     });
     expect(workspace.markNotes.size).toBe(0);
-    expect(reconnect).not.toHaveBeenCalled();
   });
 
-  it("notes a refusal without connecting again", async () => {
-    const { request, reconnect, workspace } = create();
+  it("notes a refusal", async () => {
+    const { request, workspace } = create();
     const first = workspace.clearMark(mark);
     answer({ kind: "refused", reason: "unknown_action_marker" });
     await first;
     expect([...workspace.markNotes.values()]).toEqual([{ mark, refused: "unknown_action_marker" }]);
-    expect(reconnect).not.toHaveBeenCalled();
     expect(request).toHaveBeenCalledOnce();
   });
 
@@ -331,22 +327,20 @@ describe("clearing a mark", () => {
     },
   );
 
-  it("notes an unknown outcome and connects again", async () => {
-    const { reconnect, workspace } = create();
+  it("notes an unknown outcome", async () => {
+    const { workspace } = create();
     const first = workspace.clearMark(mark);
     answer({ kind: "unconfirmed" });
     await first;
     expect([...workspace.markNotes.values()]).toEqual([{ mark, refused: null }]);
-    expect(reconnect).toHaveBeenCalledOnce();
   });
 
   it("leaves the next login alone when the answer comes after the logout", async () => {
-    const { reconnect, workspace } = create();
+    const { workspace } = create();
     const first = workspace.clearMark(mark);
     workspace.end();
     answer({ kind: "unconfirmed" });
     await first;
-    expect(reconnect).not.toHaveBeenCalled();
     expect(workspace.markNotes.size).toBe(0);
   });
 

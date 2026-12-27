@@ -31,7 +31,7 @@
   {#if app.session.kind !== "logged_in"}
     <Login {app} view={app.session} />
   {:else if lobby !== null}
-    <Notes />
+    {#if app.operator}<Notes />{/if}
     {#if workspace !== null && app.operator}<MarkNotes {lobby} {workspace} />{/if}
     {#if place.desk === null}<Home {lobby} />{:else}<Desk {lobby} roomId={place.desk} />{/if}
     {#if place.agent !== null}

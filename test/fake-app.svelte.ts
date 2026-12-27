@@ -28,14 +28,14 @@ function routerAt(hash: string) {
 
 /** A stand-in for App whose connection can change while a page is open. */
 export class FakeApp {
-  link = $state.raw<ConnectionView>({
+  #link = $state.raw<ConnectionView>({
     phase: "live",
     lobby: null,
     staleSince: null,
     capabilities: {},
   });
   generation = $state(1);
-  operator = true;
+  operator = $state(true);
   readonly session = {
     kind: "logged_in",
     id: "1",
@@ -47,6 +47,7 @@ export class FakeApp {
   router = $state(routerAt(""));
   readonly leads = new Leads(localStorage);
   readonly request;
+  /** Stands for the new connection after a change whose outcome is not known. */
   readonly reconnect = vi.fn();
   changes = $state.raw(this.#newChanges());
   readonly workspace: Workspace;
@@ -55,14 +56,24 @@ export class FakeApp {
     this.request = request;
     this.router = routerAt(hash);
     const images = { url: () => null, load: () => {}, release: () => {} } as unknown;
-    this.workspace = new Workspace(
-      images as PersonaImages,
-      request,
-      () => this.link,
-      () => this.reconnect(),
-    );
+    this.workspace = new Workspace(images as PersonaImages, request, () => this.link, this.change);
     this.link = { phase: "live", lobby: state(events), staleSince: null, capabilities };
   }
+
+  get link(): ConnectionView {
+    return this.#link;
+  }
+
+  set link(view: ConnectionView) {
+    this.#link = view;
+    this.changes?.observe();
+  }
+
+  readonly change = async (event: string, payload: Json): Promise<Outcome> => {
+    const outcome = await this.request(event, payload);
+    if (outcome.kind === "unconfirmed") this.reconnect();
+    return outcome;
+  };
 
   /** The server pushes more events. */
   push(...events: Events): void {
@@ -71,7 +82,9 @@ export class FakeApp {
 
   /** A new connection: the state starts empty, as far as these events. */
   reconnected(events: Events): void {
-    this.link = { ...this.link, lobby: state(events) };
+    const lobby = state(events);
+    this.link = { ...this.link, phase: "connecting" };
+    this.link = { ...this.link, phase: "live", lobby };
     this.generation += 1;
   }
 
@@ -83,8 +96,8 @@ export class FakeApp {
 
   #newChanges(): Changes {
     return new Changes(
-      (event, payload) => this.request(event, payload),
-      () => this.reconnect(),
+      (event, payload) => this.change(event, payload),
+      () => this.link,
     );
   }
 

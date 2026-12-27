@@ -307,3 +307,55 @@ describe("requests", () => {
     expect(last().pushes).toHaveLength(0);
   });
 });
+
+describe("a change whose outcome is not known", () => {
+  const change = (connection: Connection) => connection.change("set_model", { agent_id: "a" });
+
+  it("reads everything again on one new connection, once for all changes", async () => {
+    const connection = await live();
+    const both = [change(connection), change(connection)];
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    last().pushes[0]?.answer({ kind: "timeout" });
+    transports[0]!.pushes[1]!.answer({ kind: "timeout" });
+    await Promise.all(both);
+    await flush();
+    expect(transports).toHaveLength(2);
+    expect(transports[0]!.closed).toBe(true);
+    expect(transports[0]!.pushes).toHaveLength(2);
+    expect(last().pushes).toHaveLength(0);
+  });
+
+  it("adds nothing to the connection that is made after a loss anyway", async () => {
+    const connection = await live();
+    const both = [change(connection), change(connection)];
+    last().on.ended();
+    expect(await Promise.all(both)).toEqual([{ kind: "unconfirmed" }, { kind: "unconfirmed" }]);
+    expect(connection.view.phase).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(transports).toHaveLength(2);
+  });
+
+  it("leaves a newer connection alone", async () => {
+    const connection = await live();
+    const late = change(connection);
+    connection.replace();
+    await flush();
+    last().goLive();
+    await late;
+    await flush();
+    expect(connection.view.phase).toBe("live");
+    expect(transports).toHaveLength(2);
+  });
+
+  it.each([
+    { kind: "ok", reply: {} },
+    { kind: "error", reply: { reason: "agent_busy" } },
+  ] as PushReply[])("keeps the connection after %j", async (reply) => {
+    const connection = await live();
+    const sending = change(connection);
+    last().pushes[0]!.answer(reply);
+    await sending;
+    await flush();
+    expect(transports).toHaveLength(1);
+  });
+});

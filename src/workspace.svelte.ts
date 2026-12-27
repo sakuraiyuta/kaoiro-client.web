@@ -1,6 +1,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { PersonaImages } from "./personas.svelte";
 import type { ConnectionView, Outcome } from "./protocol/connection";
+import { isResetting } from "./protocol/lobby";
 import type { Json } from "./protocol/types";
 import {
   canAllow,
@@ -56,29 +57,34 @@ export class Workspace {
   readonly markNotes = new SvelteMap<string, MarkNote>();
   #request: Request;
   #link: () => Pick<ConnectionView, "phase" | "lobby">;
-  #reconnect: () => void;
+  #change: Request;
   #ended = false;
 
+  /** `change` is a request that reads everything again if its outcome is not known. */
   constructor(
     images: PersonaImages,
     request: Request,
     link: () => Pick<ConnectionView, "phase" | "lobby">,
-    reconnect: () => void,
+    change: Request,
   ) {
     this.images = images;
     this.#request = request;
     this.#link = link;
-    this.#reconnect = reconnect;
+    this.#change = change;
   }
 
   get #live(): boolean {
     return this.#link().phase === "live";
   }
 
-  /** Whether sending now would send something: live, with a text, and none on its way. */
+  /**
+   * Whether sending now would send something: live, with a text, none on its way, and an
+   * agent whose session is not being reset.
+   */
   canSend(agentId: string): boolean {
     const text = this.drafts.get(agentId)?.trim() ?? "";
-    return this.#live && text !== "" && this.sends.get(agentId)?.kind !== "sending";
+    const busy = this.sends.get(agentId)?.kind === "sending";
+    return this.#live && text !== "" && !busy && !isResetting(this.#link().lobby, agentId);
   }
 
   /**
@@ -155,11 +161,10 @@ export class Workspace {
     if (!this.canClear(mark)) return;
     this.clearing.add(key);
     const { agentId, id } = mark;
-    const outcome = await this.#request("clear_action_marker", { agent_id: agentId, id });
+    const outcome = await this.#change("clear_action_marker", { agent_id: agentId, id });
     if (this.#ended || outcome.kind === "done") return;
     this.clearing.delete(key);
     this.markNotes.set(key, { mark, refused: outcome.kind === "refused" ? outcome.reason : null });
-    if (outcome.kind === "unconfirmed") this.#reconnect();
   }
 
   end(): void {

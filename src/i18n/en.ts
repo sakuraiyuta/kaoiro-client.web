@@ -46,6 +46,7 @@ export const en = {
     nobody: "Nobody is here.",
     nobodyKnown: "Nobody is known to be here. The list of the server is incomplete.",
     absent: (count: number) => `${count} not connected`,
+    stateUnknown: (count: number) => `${count} whose state is not known`,
     back: "All desks",
     open: (name: string) => `Open the desk of ${name}`,
   },
@@ -78,6 +79,7 @@ export const en = {
     },
     context: (percent: number) => `Context ${percent} % full`,
     unknown: "This agent is not known here.",
+    stateUnknown: "State not known",
     noImage: "No image",
   },
   talk: {
@@ -209,7 +211,11 @@ export const en = {
     start: "Start",
     resetting: "Switching the session…",
     accepted: "Accepted. No result has arrived yet.",
-    resultLost: "The connection was lost before the result arrived. Look at the conversation.",
+    resultLost: (name: string) =>
+      `The new session of ${name} was accepted, but the connection was lost before the result arrived. Look at the conversation.`,
+    otherResetFailed: (why: string) => `The last known switch of this session failed. ${why}`,
+    askAgain:
+      "The agent or the connection has changed since you were asked. Close this and start again.",
     resetDone: "A new session has started.",
     resetFailed: (why: string) => `The session was not switched. ${why}`,
     uncertain: (name: string, what: string) =>

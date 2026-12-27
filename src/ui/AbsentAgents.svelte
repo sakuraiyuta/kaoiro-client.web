@@ -7,11 +7,12 @@
   /** Agents known only by name, so that they can still be opened and moved. */
   let { lobby, ids, desk }: { lobby: LobbyState; ids: readonly string[]; desk: string | null } =
     $props();
+  const t = $derived(i18n.t.desks);
 </script>
 
 {#if ids.length > 0}
   <p>
-    {i18n.t.desks.absent(ids.length)}:
+    {lobby.agentsIncomplete ? t.stateUnknown(ids.length) : t.absent(ids.length)}:
     {#each ids as id (id)}
       <a href={placeLink({ desk, agent: id })}>{nameOf(lobby, id)}</a>
     {/each}

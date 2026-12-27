@@ -20,6 +20,8 @@
   const persona = $derived(personaOf(lobby, agentId));
   const name = $derived(nameOf(lobby, agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
+  /** A cut list left the agent out, so it may well be connected. */
+  const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
   let stopped = $state<Outcome["kind"] | null>(null);
 
   async function stop(): Promise<void> {
@@ -42,7 +44,7 @@
 
 <dialog class="paper" aria-labelledby={id} {@attach open} {onclose}>
   <header>
-    <Face {persona} state={agent?.state ?? "disconnected"} height={104} />
+    <Face {persona} state={agent?.state ?? (unlisted ? "unknown" : "disconnected")} height={104} />
     <div>
       <h2 {id}>{name}</h2>
       {#if agent !== undefined}
@@ -53,7 +55,13 @@
             .join(" · ")}
         </p>
       {:else}
-        <p>{persona === null ? t.agent.unknown : t.states.disconnected}</p>
+        <p>
+          {persona === null
+            ? t.agent.unknown
+            : unlisted
+              ? t.agent.stateUnknown
+              : t.states.disconnected}
+        </p>
       {/if}
       <p class="id">{agentId}</p>
     </div>
@@ -74,7 +82,7 @@
           {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
         </div>
       {/if}
-      {#if isPresent(agent)}
+      {#if isPresent(agent) || (unlisted && persona !== null)}
         <Composer {agentId} {name} />
       {:else}
         <p>{i18n.reason("agent_unavailable")}</p>

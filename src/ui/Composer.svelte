@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { isResetting } from "../protocol/lobby";
   import { useApp } from "./context";
 
   let { agentId, name }: { agentId: string; name: string } = $props();
@@ -11,6 +12,7 @@
   const draft = $derived(workspace?.drafts.get(agentId) ?? "");
   const sent = $derived(workspace?.sends.get(agentId));
   const live = $derived(app.link.phase === "live");
+  const resetting = $derived(isResetting(app.link.lobby, agentId));
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
@@ -36,6 +38,8 @@
     <p role="status">
       {#if !live}
         {t.offline}
+      {:else if resetting}
+        {i18n.t.settings.resetting}
       {:else if sent?.kind === "refused"}
         <strong>{t.refused(i18n.reason(sent.reason))}</strong>
       {:else if sent?.kind === "unconfirmed"}

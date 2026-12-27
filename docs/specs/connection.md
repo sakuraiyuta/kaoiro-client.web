@@ -174,7 +174,8 @@ There is one transcript for each agent, as in the server's `history`.
   fills the view that asked, if that view still asks for the same thing on the same
   connection. The numbers in the reply to a move or a deletion are shown as its
   result.
-- After an unconfirmed change the client reconnects, says that the change may or may
+- After an unconfirmed change the client reconnects, once for all changes of the affected
+  connection and not if that is already replaced or lost, says that the change may or may
   not have happened, and shows what the server then has: for a matter the open ones
   and the closed ones of that room, for a room the memberships. A save can still
   arrive after that, so the note stays until the person closes it.

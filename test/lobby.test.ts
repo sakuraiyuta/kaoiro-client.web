@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvent, emptyLobby, MAX_TRANSCRIPT } from "../src/protocol/lobby";
+import { applyEvent, emptyLobby, MAX_TRANSCRIPT, isResetting } from "../src/protocol/lobby";
 import type { LobbyState } from "../src/protocol/types";
 import { at, log, message, wire } from "./envelope";
 
@@ -157,40 +157,51 @@ describe("transcripts", () => {
   it("leaves the divider after a session reset that clears, and everything after one that does not", () => {
     const rows: [string, unknown][] = [
       ["envelope", log("a", 1)],
-      ["session_reset_started", { agent_id: "a", mode: "clear" }],
+      ["session_reset_started", { agent_id: "a", mode: "clear", request_id: "r2" }],
       ["envelope", divider(2, "r2", "clear")],
     ];
-    expect(talk(rows).resets.has("a")).toBe(true);
+    expect(isResetting(talk(rows), "a")).toBe(true);
     const done = (mode: string, request: string): [string, unknown] => [
       "session_reset_completed",
       { agent_id: "a", mode, request_id: request },
     ];
     const cleared = talk([...rows, done("clear", "r2")]);
     expect(pane(cleared, "a")).toEqual(["session_boundary@02"]);
-    expect(cleared.resets.size).toBe(0);
+    expect(isResetting(cleared, "a")).toBe(false);
     expect(pane(talk([...rows, done("clear", "r3")]), "a")).toEqual([]);
     const older = talk([["envelope", divider(1, "r2", "new")], ...rows, done("clear", "r2")]);
     expect(pane(older, "a")).toEqual(["session_boundary@02"]);
     const fresh = talk([...rows, done("new", "r2")]);
     expect(pane(fresh, "a")).toEqual(["log@01", "session_boundary@02"]);
-    const failed = talk([...rows, ["session_reset_failed", { agent_id: "a", reason: "x" }]]);
-    expect(failed.resets.size).toBe(0);
+    const end = { agent_id: "a", mode: "clear", request_id: "r2", reason: "x" };
+    expect(isResetting(talk([...rows, ["session_reset_failed", end]]), "a")).toBe(false);
   });
 
-  it("keeps how the last reset ended, until the next one starts", () => {
-    const ends = (event: string, more: object = {}): [string, unknown] => [
+  it("tells the resets of an agent apart by their request", () => {
+    const reset = (event: string, id: unknown, more: object = {}): [string, unknown] => [
       `session_reset_${event}`,
-      { agent_id: "a", mode: "new", ...more },
+      { agent_id: "a", mode: "new", request_id: id, ...more },
     ];
-    expect(run([ends("failed", { reason: "timeout" })]).resetResults.get("a")).toEqual({
-      failure: "timeout",
-    });
-    expect(run([ends("failed")]).resetResults.get("a")).toEqual({ failure: "unknown_error" });
-    expect(run([ends("completed")]).resetResults.get("a")).toEqual({ failure: null });
-    expect(run([ends("completed"), ends("started")]).resetResults.has("a")).toBe(false);
-    const deleted = run([ends("completed"), ["agent_deleted", { agent_id: "a" }]]);
-    expect(deleted.resetResults.has("a")).toBe(false);
-    expect(run([ends("started", { agent_id: 1 })]).dropped).toBe(1);
+    const runs = (...events: [string, unknown][]) => run(events).resetRuns.get("a");
+    const started = reset("started", "r1", { origin: "operator" });
+    const r1 = { id: "r1", mode: "new", origin: "operator" };
+    expect(runs(started)).toEqual([{ ...r1, end: null }]);
+    expect(runs(started, reset("failed", "r1", { reason: "timeout" }))).toEqual([
+      { ...r1, end: { failure: "timeout" } },
+    ]);
+    expect(runs(started, reset("failed", "r1"))?.[0]?.end).toEqual({ failure: "unknown_error" });
+    // The end of another one does not end this one.
+    const other = [started, reset("completed", "r0", { mode: "clear" })];
+    expect(runs(...other)).toEqual([
+      { id: "r0", mode: "clear", origin: null, end: { failure: null } },
+      { ...r1, end: null },
+    ]);
+    expect(isResetting(run(other), "a")).toBe(true);
+    // The server runs one at a time, so the start of the next one ends one without an end.
+    expect(runs(started, reset("started", "r2"))?.map(({ id }) => id)).toEqual(["r2"]);
+    expect(run([started, ["agent_deleted", { agent_id: "a" }]]).resetRuns.has("a")).toBe(false);
+    expect(run([reset("started", 7)]).dropped).toBe(1);
+    expect(run([reset("completed", undefined)]).dropped).toBe(1);
   });
 
   it("removes everything of a deleted agent", () => {

@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
-  import type { LobbyState, ResetResult } from "../protocol/types";
+  import { isResetting } from "../protocol/lobby";
+  import type { LobbyState, Room } from "../protocol/types";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
   import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
@@ -28,11 +30,14 @@
   const room = $derived(rooms?.rooms.find((other) => other.id === roomId) ?? null);
   const others = $derived(rooms?.rooms.filter((other) => other.id !== roomId) ?? []);
   let target = $state<string | null>(null);
-  let moving = $state<{ room: string; name: string } | null>(null);
+  let moving = $state.raw<Room | null>(null);
+  const label = (of: Room) => roomLabel(of, i18n.t.desks.waitingRoom, rooms?.rooms);
+  /** The label that the room has now, or the one it had if it is gone. */
+  const labelNow = (of: Room) => label(rooms?.rooms.find(({ id }) => id === of.id) ?? of);
 
   function askMove(): void {
     const chosen = others.find((other) => other.id === target);
-    if (chosen) moving = { room: chosen.id, name: roomLabel(chosen, i18n.t.desks.waitingRoom) };
+    if (chosen) moving = chosen;
   }
 
   async function move(to: string) {
@@ -83,43 +88,42 @@
 
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
-  const resetting = $derived(lobby.resets.has(agentId));
-  const result = $derived(lobby.resetResults.get(agentId));
-  let confirming = $state<ResetMode | null>(null);
-  /** Set when this panel asked, with the result that was there before. */
-  let asked = $state.raw<{
-    before: ResetResult | undefined;
-    accepted: boolean;
+  const resetting = $derived(isResetting(lobby, agentId));
+  const own = $derived(app.changes?.resets.get(agentId));
+  const lastRun = $derived(lobby.resetRuns.get(agentId)?.at(-1));
+  /** Why the last reset failed that is not known to be an own one. */
+  const otherFailure = $derived(
+    lastRun === undefined || app.changes?.ownRuns.has(lastRun.id) ? null : lastRun.end?.failure,
+  );
+
+  /** What the person is asked about: this session on this connection. */
+  interface Confirming {
+    mode: ResetMode;
+    sessionId: string | null;
     generation: number;
-    /** The answer once it was seen; a new connection forgets it. */
-    seen?: ResetResult;
-  } | null>(null);
-  let refusedReset = $state<string | null>(null);
-  // A result from before the request is not its answer.
-  const answer = $derived(asked !== null && result === asked.before ? undefined : result);
-  const outcomeOfReset = $derived(answer ?? asked?.seen);
-  $effect(() => {
-    if (asked !== null && (resetting || answer !== undefined) && asked.seen !== answer) {
-      asked = { ...asked, seen: answer };
-    }
+  }
+  let confirming = $state.raw<Confirming | null>(null);
+  const asksFor = (mode: ResetMode): Confirming => ({
+    mode,
+    sessionId: present?.sessionId ?? null,
+    generation: app.generation,
+  });
+  const stillTrue = $derived.by(() => {
+    if (confirming === null || !live || resetting || !modes.includes(confirming.mode)) return false;
+    const now = asksFor(confirming.mode);
+    return now.sessionId === confirming.sessionId && now.generation === confirming.generation;
   });
 
-  async function reset(mode: ResetMode): Promise<void> {
-    if (sending) return;
+  async function reset(): Promise<void> {
+    if (sending || !stillTrue || confirming === null) return;
     sending = true;
-    refusedReset = null;
-    const before = result;
-    const generation = app.generation;
-    // Also after a refusal or no answer: an earlier result is not about this request.
-    asked = { before, accepted: false, generation };
-    const body = { agent_id: agentId, mode };
-    const note = { kind: "setting", agentId, setting: "session" } as const;
-    const outcome = await app.changes?.send("session_reset", body, note);
+    await app.changes?.reset(agentId, confirming.mode);
     sending = false;
-    if (outcome?.kind === "done") asked = { before, accepted: true, generation };
-    else if (outcome?.kind === "refused") refusedReset = outcome.reason;
     confirming = null;
   }
+
+  // How it ended was shown here. A result that is still to come is kept.
+  onDestroy(() => app.changes?.forgetReset(agentId));
 
   const anything = $derived(
     (rooms !== null && known) || models.length > 0 || efforts.length > 0 || modes.length > 0,
@@ -131,14 +135,15 @@
   <div role="status">
     {#if resetting}
       <p>{t.resetting}</p>
-    {:else if outcomeOfReset !== undefined && (outcomeOfReset.failure !== null || asked?.accepted)}
-      <p>
-        {outcomeOfReset.failure === null
-          ? t.resetDone
-          : t.resetFailed(i18n.reason(outcomeOfReset.failure))}
-      </p>
-    {:else if asked?.accepted}
-      <p>{asked.generation === app.generation ? t.accepted : t.resultLost}</p>
+    {:else if own?.state === "done"}
+      <p>{t.resetDone}</p>
+    {:else if own?.state === "failed"}
+      <p>{t.resetFailed(i18n.reason(own.reason ?? ""))}</p>
+    {:else if own?.state === "accepted"}
+      <p>{t.accepted}</p>
+    {/if}
+    {#if !resetting && own?.state !== "accepted" && otherFailure != null}
+      <p>{t.otherResetFailed(i18n.reason(otherFailure))}</p>
     {/if}
     {#if typeof pendingModel === "string"}<p>{t.pending(pendingModel)}</p>{/if}
     {#if typeof pendingEffort === "string"}<p>{t.pending(pendingEffort)}</p>{/if}
@@ -164,14 +169,14 @@
       <div class="fields">
         {#if rooms !== null && known}
           <p class="sub">
-            {room === null ? t.roomUnknown : t.inRoom(roomLabel(room, i18n.t.desks.waitingRoom))}
+            {room === null ? t.roomUnknown : t.inRoom(label(room))}
           </p>
           <label for="{id}-room">{t.moveTo}</label>
           <div class="pick">
             <select id="{id}-room" bind:value={target}>
               <option value={null} disabled>{t.chooseRoom}</option>
               {#each others as other (other.id)}
-                <option value={other.id}>{roomLabel(other, i18n.t.desks.waitingRoom)}</option>
+                <option value={other.id}>{label(other)}</option>
               {/each}
             </select>
             <button
@@ -241,14 +246,14 @@
               <button
                 class="btn"
                 disabled={!live || sending || resetting}
-                onclick={() => (confirming = mode)}
+                onclick={() => (confirming = asksFor(mode))}
               >
                 {mode === "new" ? t.newSession : t.clearSession}
               </button>
             {/each}
           </div>
-          {#if refusedReset !== null}
-            <p role="alert"><strong>{i18n.reason(refusedReset)}</strong></p>
+          {#if own?.state === "refused"}
+            <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
       </div>
@@ -257,18 +262,18 @@
 </div>
 
 {#if moving !== null}
-  {const to = $derived(moving.room)}
+  {const to = $derived(moving)}
   <PreviewConfirm
-    heading={i18n.t.roomActions.moveHeading(name, moving.name)}
+    heading={i18n.t.roomActions.moveHeading(name, labelNow(to))}
     action={i18n.t.roomActions.moveGo}
     preview="preview_room_move"
-    payload={{ agent_id: agentId, room_id: to }}
-    confirm={() => move(to)}
+    payload={{ agent_id: agentId, room_id: to.id }}
+    confirm={() => move(to.id)}
     onclose={() => (moving = null)}
   />
 {/if}
 {#if confirming !== null}
-  {const mode = $derived(confirming)}
+  {const mode = $derived(confirming.mode)}
   <Dialog
     title={mode === "new" ? t.newHeading(name) : t.clearHeading(name)}
     busy={sending}
@@ -276,11 +281,12 @@
   >
     <p>{mode === "new" ? t.newLoses : t.clearLoses}</p>
     <p>{t.resetKeeps}</p>
+    {#if !stillTrue && !sending}<p role="alert"><strong>{t.askAgain}</strong></p>{/if}
     <div class="pick end">
       <button class="btn" disabled={sending} onclick={() => (confirming = null)}>
         {i18n.t.matters.cancel}
       </button>
-      <button class="btn main" disabled={!live || sending} onclick={() => reset(mode)}>
+      <button class="btn main" disabled={sending || !stillTrue} onclick={reset}>
         {t.start}
       </button>
     </div>

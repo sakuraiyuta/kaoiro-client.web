@@ -42,10 +42,13 @@
 
   const problem = $derived(nameProblem(typedName));
   const goalWrong = $derived(goal === null ? null : goalProblem(typedGoal));
+  // Whether a text is too long is left to the server, which may count characters otherwise.
+  const invalid = $derived(problem === "blank" || problem === "control" || goalWrong === "control");
+  const ready = $derived(!sending && !blocked && !invalid && app.link.phase === "live");
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (sending) return;
+    if (!ready) return;
     refused = null;
     const request = send(typedName.trim(), typedGoal);
     if (request === null) return onclose();
@@ -60,7 +63,7 @@
 <Dialog title={heading} busy={sending} {onclose}>
   <form onsubmit={submit}>
     <label for={nameId}>{label}</label>
-    <input id={nameId} bind:value={typedName} aria-describedby="{nameId}-hint" />
+    <input id={nameId} readonly={sending} bind:value={typedName} aria-describedby="{nameId}-hint" />
     <p class="hint" id="{nameId}-hint">
       {t.nameHint}
       {#if problem === "long"}<strong>{t.long}</strong>{/if}
@@ -68,8 +71,12 @@
     </p>
     {#if goal !== null}
       <label for={goalId}>{t.goalLabel}</label>
-      <textarea id={goalId} rows="6" bind:value={typedGoal} aria-describedby="{goalId}-hint"
-      ></textarea>
+      <textarea
+        id={goalId}
+        rows="6"
+        readonly={sending}
+        bind:value={typedGoal}
+        aria-describedby="{goalId}-hint"></textarea>
       <p class="hint" id="{goalId}-hint">
         {t.goalHint}
         {#if goalWrong === "long"}<strong>{t.long}</strong>{/if}
@@ -79,10 +86,7 @@
     {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
     <div class="actions">
       <button type="button" class="btn" disabled={sending} onclick={onclose}>{t.cancel}</button>
-      <button
-        class="btn main"
-        disabled={sending || blocked || app.link.phase !== "live" || problem === "blank"}
-      >
+      <button class="btn main" disabled={!ready}>
         {action}
       </button>
     </div>

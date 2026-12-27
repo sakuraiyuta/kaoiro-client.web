@@ -73,9 +73,14 @@ export interface DirectoryEntry {
   displayName: string;
 }
 
-/** How the last session reset of an agent ended; no failure means it succeeded. */
-export interface ResetResult {
-  failure: string | null;
+/** One session reset of an agent that was announced on this connection. */
+export interface ResetRun {
+  id: string;
+  mode: string;
+  /** Who asked: `operator`, `agent_self` or `director`; null if the start was not seen. */
+  origin: string | null;
+  /** Null while it runs; no failure means that it succeeded. */
+  end: { failure: string | null } | null;
 }
 
 export interface LobbyState {
@@ -95,10 +100,8 @@ export interface LobbyState {
   historyReceived: boolean;
   historyIncomplete: boolean;
   clearWatermarks: ReadonlyMap<string, string>;
-  /** Agents whose session is being reset. */
-  resets: ReadonlySet<string>;
-  /** Ends of session resets that were announced on this connection. */
-  resetResults: ReadonlyMap<string, ResetResult>;
+  /** Session resets by agent, the oldest first. Only one runs at a time. */
+  resetRuns: ReadonlyMap<string, readonly ResetRun[]>;
   /** Events and rows that were dropped because they were malformed. */
   dropped: number;
 }

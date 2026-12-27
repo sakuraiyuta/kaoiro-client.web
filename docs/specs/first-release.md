@@ -80,23 +80,37 @@ that time and nothing is said about the room. Closed matters can be read for one
 that its open matter stays open.
 
 **Moving and deleting.** The confirmation shows the numbers of the server's preview
-with the note that they can change, and asks for them again when the room or its
-members change. The result shows the actual numbers. After an unconfirmed move or
-deletion the client reconnects and shows the membership; it does not offer to repeat.
-It says that conversations between agents of two rooms may have stayed open, and links
-to the bundled dashboard, where they are listed and closed.
+with the note that they can change. Every new list of rooms and members, also one with
+the same content, and every new connection makes it ask again, and nothing can be
+confirmed before the newest answer. The result shows the actual numbers. After an
+unconfirmed move or deletion the client reconnects and shows the membership; it does not
+offer to repeat. It says that conversations between agents of two rooms may have stayed
+open, and links to the bundled dashboard, where they are listed and closed. Rooms that
+share a name are shown with the start of their id.
+
+**Session reset.** The confirmation belongs to the session and the connection that it was
+opened for; if either changes, the person has to start again. The reply says only that
+the server accepted. The server runs one reset of an agent at a time and names each by a
+request id, so the next one that a person starts in this mode is the own one, and only its
+end is the result. If the connection is lost before that, the result stays unknown and a
+note says so, whatever arrives later. Other resets are shown as running, or as the last
+known failure, and never as the own result. No message can be sent to an agent while its
+session is being reset; the text stays.
 
 **Where the controls are.** An agent is moved in the settings of its conversation.
 An agent that loses its connection keeps its seat. Agents that the server knows only
 by name are listed below the seats of their desk or of the waiting room, so that they
-can be opened and moved. A room is
+can be opened and moved. They count as not connected only if the list of agents is
+complete; otherwise their state is not known. A room is
 renamed and deleted at the end of its desk. The waiting room cannot be renamed;
 a matter opened there by another client is listed with the matters without a desk.
 
 **Notes about changes.** The numbers of a move or deletion, and every change whose
 end is unknown, stay as a note above the page and in the conversation concerned
 until the person closes it. When saving a matter has an unknown end, the form
-closes and the note keeps the typed title and goal.
+closes and the note keeps the typed title and goal; the form takes no more changes while
+it saves. What a note says about now comes from the current connection only. The notes end
+with the login, and when the person loses a role or an ability that the server had granted.
 
 ## Not in the first release
 

@@ -8,7 +8,7 @@ import {
   parseRoom,
   parseStatusLine,
 } from "./parse";
-import type { Envelope, Json, LobbyState, StatusLine } from "./types";
+import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
 /** The newest entries kept for each agent. The server keeps 200. */
 export const MAX_TRANSCRIPT = 1_000;
@@ -46,8 +46,7 @@ export function emptyLobby(): LobbyState {
     historyReceived: false,
     historyIncomplete: false,
     clearWatermarks: new Map(),
-    resets: new Set(),
-    resetResults: new Map(),
+    resetRuns: new Map(),
     dropped: 0,
   };
 }
@@ -137,19 +136,22 @@ const REDUCERS: Record<string, Reducer> = {
   },
 
   session_reset_started(state, payload) {
-    const next = withReset(state, payload.agent_id, true);
-    if (next === null) return null;
-    return { ...next, resetResults: without(next.resetResults, String(payload.agent_id)) };
+    const { origin } = payload;
+    return withRun(state, payload, (runs, run) => [
+      // One at a time: another one whose end was not seen is over.
+      ...runs.filter(({ id, end }) => id !== run.id && end !== null),
+      { ...run, origin: typeof origin === "string" ? origin : null },
+    ]);
   },
 
   session_reset_failed(state, payload) {
     const failure = typeof payload.reason === "string" ? payload.reason : "unknown_error";
-    return withResetEnd(state, payload.agent_id, failure);
+    return withRunEnd(state, payload, failure);
   },
 
   session_reset_completed(state, payload) {
     const agentId = payload.agent_id;
-    const next = withResetEnd(state, agentId, null);
+    const next = withRunEnd(state, payload, null);
     if (next === null || typeof agentId !== "string" || payload.mode !== "clear") return next;
     // Only the divider of this very reset remains. It arrives before this event.
     return withPane(withWatermark(next, agentId, payload.clear_watermark), agentId, (rows) =>
@@ -165,8 +167,6 @@ const REDUCERS: Record<string, Reducer> = {
   agent_deleted(state, payload) {
     const agentId = payload.agent_id;
     if (typeof agentId !== "string") return null;
-    const resets = new Set(state.resets);
-    resets.delete(agentId);
     return {
       ...state,
       agents: without(state.agents, agentId),
@@ -175,8 +175,7 @@ const REDUCERS: Record<string, Reducer> = {
       markers: state.markers && without(state.markers, agentId),
       transcripts: without(state.transcripts, agentId),
       clearWatermarks: without(state.clearWatermarks, agentId),
-      resets,
-      resetResults: without(state.resetResults, agentId),
+      resetRuns: without(state.resetRuns, agentId),
     };
   },
 
@@ -298,22 +297,30 @@ function withWatermark(state: LobbyState, agentId: string, ts: unknown): LobbySt
   return { ...state, clearWatermarks };
 }
 
-function withReset(state: LobbyState, agentId: unknown, running: boolean): LobbyState | null {
-  if (typeof agentId !== "string") return null;
-  const resets = new Set(state.resets);
-  if (running) resets.add(agentId);
-  else resets.delete(agentId);
-  return { ...state, resets };
+const RUNS_KEPT = 8;
+
+function withRun(
+  state: LobbyState,
+  { agent_id: agentId, request_id: id, mode }: Json,
+  change: (runs: readonly ResetRun[], run: ResetRun) => readonly ResetRun[],
+): LobbyState | null {
+  if (typeof agentId !== "string" || typeof id !== "string") return null;
+  const run = { id, mode: typeof mode === "string" ? mode : "", origin: null, end: null };
+  const runs = change(state.resetRuns.get(agentId) ?? [], run).slice(-RUNS_KEPT);
+  return { ...state, resetRuns: new Map(state.resetRuns).set(agentId, runs) };
 }
 
-function withResetEnd(
-  state: LobbyState,
-  agentId: unknown,
-  failure: string | null,
-): LobbyState | null {
-  const next = withReset(state, agentId, false);
-  if (next === null || typeof agentId !== "string") return next;
-  return { ...next, resetResults: new Map(next.resetResults).set(agentId, { failure }) };
+function withRunEnd(state: LobbyState, payload: Json, failure: string | null): LobbyState | null {
+  return withRun(state, payload, (runs, run) =>
+    runs.some(({ id }) => id === run.id)
+      ? runs.map((other) => (other.id === run.id ? { ...other, end: { failure } } : other))
+      : [{ ...run, end: { failure } }, ...runs],
+  );
+}
+
+/** Whether a session reset of the agent is known to run. The server refuses messages then. */
+export function isResetting(lobby: LobbyState | null, agentId: string): boolean {
+  return lobby?.resetRuns.get(agentId)?.some(({ end }) => end === null) === true;
 }
 
 /**
