@@ -94,10 +94,13 @@ row ends when the server ends it.
 - The confirmation names the agent and its id, and says: the server forgets it with its
   conversation; it cannot be restored; its files and what its engine kept stay on the host; a
   process that still runs there without a connection cannot come back.
-- It is open for this agent in this state. If the agent connects, is moved, renamed or deleted
-  meanwhile, it closes with a word about it.
+- It is open for this agent in this state. If the agent connects, is renamed, is known to have
+  moved, or is deleted meanwhile, it closes with a word about it. A new connection alone does not
+  close it, and neither does a list that has not arrived.
 - `ok` or `agent_deleted` means it is gone, from its desk, from the lists and from the choice of
-  the lead. A person whose page shows it is led to the desk.
+  the lead, and [nothing brings it back](starting-agents.md#in-every-case) on that connection.
+  A person whose page shows it is led to the desk. What it said to another agent stays in the
+  conversation of that one.
 - `not_disconnected`: it was connected when the server looked, so it is still listed. The page says
   that it was not deleted, and nothing about its connection: the server may have cut it already.
 - **No reply, or another refusal, says nothing about what was deleted.** The page says that parts
@@ -108,8 +111,25 @@ row ends when the server ends it.
 - A request is sent once. While one waits for its reply, no other of this kind is possible for
   this agent in this page.
 - What waits when the connection ends is not known, not refused.
+- **A request needs only what it is about.** What is not known yet, as at the beginning of a new
+  connection, takes away nothing that was typed or chosen and closes nothing. It only keeps the
+  request from being sent, and the page says what it waits for:
+
+  | Request | Has to be known |
+  |---------|-----------------|
+  | A permission | The agent is connected, and reports that this can be changed and up to which limit |
+  | A name | The agent is there, connected or not |
+  | A deletion | The agent is there and not connected |
+
+  Neither its desk nor its host is needed for any of them.
+- If an agent loses its connection while a permission was asked for, the note says so and that
+  it is not known what applies when it comes back. What was chosen and not sent yet is gone with
+  the section.
+- **A deletion is the last word**, also for the notes: that of a permission or a name says that
+  the agent was deleted, and nothing else any more.
 - The notes follow [starting agents](starting-agents.md#what-is-known-after-a-request): the
-  person can close them, they end with the login.
+  person can close them, they end with the login. That of a permission ends once what was asked
+  for last is in force, that of a name once the server has the name.
 
 ## Measured before the implementation
 
