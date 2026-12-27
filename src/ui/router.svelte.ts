@@ -42,6 +42,11 @@ export class Router {
     addEventListener("hashchange", () => (this.place = parsePlace(location.hash)), { signal });
   }
 
+  /** The address of a change of place that leaves the rest as it is. */
+  link(change: Partial<Place>): string {
+    return placeLink({ ...this.place, ...change });
+  }
+
   go(place: Partial<Place>): void {
     location.hash = placeLink(place);
   }

@@ -2,6 +2,8 @@
   import type { App } from "../app.svelte";
   import { EXPIRY_WARNING_MS } from "../auth/session";
   import { i18n, type Locale } from "../i18n/index.svelte";
+  import { placeLink } from "./router.svelte";
+  import { isStopped, waitingOf } from "./waiting";
 
   let { app }: { app: App } = $props();
 
@@ -11,6 +13,12 @@
     const timer = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(timer);
   });
+  const waiting = $derived(
+    app.link.lobby !== null && app.operator
+      ? waitingOf(app.link.lobby, app.workspace?.seenErrors ?? new Set())
+      : [],
+  );
+  const stopped = $derived(waiting.filter(isStopped).length);
   const expiring = $derived(
     app.session.kind === "logged_in" && app.session.expiresAt - now < EXPIRY_WARNING_MS,
   );
@@ -29,6 +37,11 @@
     {/if}
     {#if expiring}<span>{t.connection.expiring}</span>{/if}
   </div>
+  {#if waiting.length > 0}
+    <a class={["btn", { stopped: stopped > 0 }]} href={placeLink({})}>
+      {t.waiting.count(stopped, waiting.length)}
+    </a>
+  {/if}
   {#if app.link.phase === "waiting"}
     <button class="btn" onclick={() => app.retry()}>{t.connection.retry}</button>
   {/if}
@@ -67,6 +80,14 @@
     flex: 1 1 200px;
     flex-wrap: wrap;
     gap: 0 14px;
+  }
+  a.btn {
+    text-decoration: none;
+  }
+  a.stopped {
+    border-color: var(--red);
+    color: var(--red);
+    font-weight: 700;
   }
   select {
     min-height: 40px;

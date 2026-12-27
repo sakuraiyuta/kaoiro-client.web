@@ -7,6 +7,8 @@
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
+  import { agentOf, waitingOf } from "./waiting";
+  import WaitingList from "./WaitingList.svelte";
 
   let { lobby, roomId }: { lobby: LobbyState; roomId: string } = $props();
 
@@ -17,6 +19,13 @@
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
   const leadId = $derived(app.leads.of(roomId));
   const lead = $derived(team?.present.find((agent) => agent.agentId === leadId));
+  const waiting = $derived(
+    app.operator
+      ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()).filter(
+          (item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId,
+        )
+      : [],
+  );
   const others = $derived(team?.present.filter((agent) => agent !== lead) ?? []);
 </script>
 
@@ -31,6 +40,8 @@
     {#if team.present.length === 0}<p>{t.desks.nobody}</p>{/if}
   </div>
   {#if team.absent.length > 0}<p class="matsub">{t.desks.absent(team.absent.length)}</p>{/if}
+
+  {#if waiting.length > 0}<div class="waits"><WaitingList {lobby} items={waiting} /></div>{/if}
 
   <div class="desk">
     <section class="paper">
@@ -99,6 +110,9 @@
     margin-top: 6px;
     color: var(--mat-sub);
     font-size: 13.5px;
+  }
+  .waits {
+    margin-top: 22px;
   }
   .desk {
     display: grid;

@@ -3,10 +3,12 @@
   import { i18n } from "../i18n/index.svelte";
   import AgentPanel from "./AgentPanel.svelte";
   import Bar from "./Bar.svelte";
+  import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
   import Desk from "./Desk.svelte";
   import Home from "./Home.svelte";
   import Login from "./Login.svelte";
+  import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
 
@@ -15,6 +17,7 @@
   provideApp(app);
   const place = $derived(app.router.place);
   const lobby = $derived(app.link.lobby);
+  const workspace = $derived(app.workspace);
 
   $effect(() => {
     document.documentElement.lang = i18n.locale;
@@ -34,6 +37,11 @@
           agentId={place.agent}
           onclose={() => app.router.go({ desk: place.desk })}
         />
+      {/key}
+    {/if}
+    {#if workspace?.card && app.operator}
+      {#key cardKey(workspace.card)}
+        <CardDialog {lobby} {workspace} card={workspace.card} />
       {/key}
     {/if}
   {/if}

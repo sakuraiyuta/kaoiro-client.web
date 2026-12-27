@@ -7,12 +7,30 @@
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
+  import { agentOf, isStopped, waitingOf } from "./waiting";
+  import WaitingList from "./WaitingList.svelte";
 
   let { lobby }: { lobby: LobbyState } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(teamsOf(lobby));
+  const waiting = $derived(
+    app.operator ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()) : [],
+  );
+  const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
+  /** How much waits at a desk; stopped work counts first. */
+  const waitingAt = (roomId: string) => {
+    const here = waiting.filter((item) => roomOf(agentOf(item)) === roomId);
+    return { stopped: here.filter(isStopped).length, all: here.length };
+  };
+  const desks = $derived(
+    teams.desks
+      .map((team) => ({ ...team, waits: waitingAt(team.room.id) }))
+      .sort((a, b) => b.waits.stopped - a.waits.stopped || b.waits.all - a.waits.all),
+  );
+  const roomName = (agentId: string) =>
+    lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
 
   function leadOf({ room, present }: Team) {
     const lead = app.leads.of(room.id);
@@ -23,12 +41,14 @@
 {#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
 {#if lobby.agentsIncomplete || lobby.rooms?.incomplete}<p>{t.rooms.incomplete}</p>{/if}
 
+<WaitingList {lobby} items={waiting} room={roomName} />
+
 {#if lobby.rooms !== null}
   <h1>{t.desks.title}</h1>
   {#if teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
 {/if}
 <ul class="tiles">
-  {#each teams.desks as team (team.room.id)}
+  {#each desks as team (team.room.id)}
     {const lead = $derived(leadOf(team))}
     <li class="paper">
       <div class="heads">
@@ -40,6 +60,11 @@
         <h2>
           <a href={placeLink({ desk: team.room.id })}>{team.room.name ?? team.room.id}</a>
         </h2>
+        {#if team.waits.all > 0}
+          <p class={{ stopped: team.waits.stopped > 0 }}>
+            <strong>{t.waiting.count(team.waits.stopped, team.waits.all)}</strong>
+          </p>
+        {/if}
         {#if team.present.length === 0}
           <p class="sub">{t.desks.nobody}</p>
         {:else}
@@ -131,6 +156,9 @@
   h3 {
     color: var(--sub);
     font-size: 13px;
+  }
+  .stopped {
+    color: var(--red);
   }
   .sub {
     color: var(--sub);

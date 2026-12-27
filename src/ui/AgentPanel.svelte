@@ -6,6 +6,7 @@
   import { contextUse, isPresent, isWorking, modelOf, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import Transcript from "./Transcript.svelte";
+  import { waitingOf } from "./waiting";
 
   let { lobby, agentId, onclose }: { lobby: LobbyState; agentId: string; onclose: () => void } =
     $props();
@@ -23,6 +24,15 @@
     const outcome = await app.request("interrupt", { agent_id: agentId });
     stopped = outcome.kind === "done" ? "sent" : "failed";
   }
+
+  // Opening the conversation is how a person looks at an error.
+  $effect(() => {
+    for (const item of waitingOf(lobby, app.workspace?.seenErrors ?? new Set())) {
+      if (item.kind === "error" && item.agentId === agentId) {
+        app.workspace?.seenErrors.add(item.key);
+      }
+    }
+  });
 
   function open(dialog: HTMLDialogElement) {
     dialog.showModal();

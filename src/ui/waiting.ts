@@ -1,0 +1,200 @@
+import { entryKey } from "../protocol/lobby";
+import { isRecord } from "../protocol/parse";
+import type { Envelope, LobbyState } from "../protocol/types";
+
+export interface QuestionOption {
+  label: string;
+  description: string;
+  preview: string | null;
+}
+
+export interface Question {
+  text: string;
+  header: string;
+  multiple: boolean;
+  options: readonly QuestionOption[];
+}
+
+/** A request of an agent that the person can answer here. */
+export type Card = { agentId: string; requestId: string; since: string | null } & (
+  | { kind: "permission"; tool: string; input: string | null; cut: boolean }
+  | { kind: "question"; questions: readonly Question[] }
+);
+
+/** Everything of one agent that waits for the person. */
+export type Waiting =
+  | { kind: "card"; card: Card }
+  /** The request cannot be shown here. */
+  | { kind: "unreadable"; agentId: string }
+  | { kind: "recovery"; agentId: string }
+  | { kind: "mark"; agentId: string; id: string; reason: string; since: string }
+  | { kind: "error"; agentId: string; key: string; text: string | null; since: string };
+
+/**
+ * What waits for the person, first the agents that cannot go on. `seenErrors` has the
+ * keys of the errors that the person has looked at.
+ */
+export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): Waiting[] {
+  const stopped: Waiting[] = [];
+  const other: Waiting[] = [];
+  for (const agent of lobby.agents.values()) {
+    const { agentId } = agent;
+    if (agent.state === "disconnected") continue;
+    for (const read of [permissionOf, questionOf]) {
+      const card = read(agent);
+      if (card === "unreadable") stopped.push({ kind: "unreadable", agentId });
+      else if (card !== null) stopped.push({ kind: "card", card });
+    }
+  }
+  for (const [agentId, { markers, requests }] of lobby.markers ?? []) {
+    if (requests.includes("permission_recovery")) stopped.push({ kind: "recovery", agentId });
+    for (const { id, reason, updatedAt } of markers) {
+      other.push({ kind: "mark", agentId, id, reason, since: updatedAt });
+    }
+  }
+  for (const [agentId, entries] of lobby.transcripts) {
+    const last = entries.findLast((entry) => entry.type === "result");
+    if (last?.payload.is_error !== true || seenErrors.has(entryKey(last))) continue;
+    const { error_summary: summary, error_detail: detail } = last.payload;
+    const text = [summary, detail].find((part) => typeof part === "string" && part !== "");
+    other.push({
+      kind: "error",
+      agentId,
+      key: entryKey(last),
+      text: (text as string | undefined) ?? null,
+      since: last.ts,
+    });
+  }
+  return [...stopped, ...other];
+}
+
+export function agentOf(waiting: Waiting): string {
+  return waiting.kind === "card" ? waiting.card.agentId : waiting.agentId;
+}
+
+/** Whether the agent cannot go on without the person. */
+export function isStopped(waiting: Waiting): boolean {
+  return waiting.kind !== "mark" && waiting.kind !== "error";
+}
+
+export function waitingKey(waiting: Waiting): string {
+  switch (waiting.kind) {
+    case "card":
+      return cardKey(waiting.card);
+    case "mark":
+      return `mark ${waiting.agentId} ${waiting.id}`;
+    case "error":
+      return `error ${waiting.key}`;
+    default:
+      return `${waiting.kind} ${waiting.agentId}`;
+  }
+}
+
+/** Identifies a request: an answer and a draft belong to exactly one. */
+export function cardKey({ kind, agentId, requestId }: Card): string {
+  return JSON.stringify([kind, agentId, requestId]);
+}
+
+/** The card if the state of the agent still has this very request. */
+export function currentCard(lobby: LobbyState | null, card: Card): Card | null {
+  const agent = lobby?.agents.get(card.agentId);
+  if (agent === undefined || agent.state === "disconnected") return null;
+  const now = card.kind === "permission" ? permissionOf(agent) : questionOf(agent);
+  return now !== null && now !== "unreadable" && now.requestId === card.requestId ? now : null;
+}
+
+/** The request in the state of the agent is what counts, not the notification about it. */
+function permissionOf(agent: Envelope): Card | "unreadable" | null {
+  const { pending_permission: pending } = agent.ext;
+  if (pending === undefined || pending === null) return null;
+  if (!isRecord(pending) || !filled(pending.request_id) || !filled(pending.tool_name)) {
+    return "unreadable";
+  }
+  return {
+    kind: "permission",
+    agentId: agent.agentId,
+    requestId: pending.request_id,
+    since: sinceOf(pending.ts),
+    tool: pending.tool_name,
+    input: isRecord(pending.input) ? JSON.stringify(pending.input, null, 2) : null,
+    cut: pending.truncated === true,
+  };
+}
+
+function questionOf(agent: Envelope): Card | "unreadable" | null {
+  const { pending_question: pending, session_capabilities: capabilities } = agent.ext;
+  if (pending === undefined || pending === null) return null;
+  if (!isRecord(capabilities) || capabilities.supports_user_input_dialog !== true) return null;
+  if (!isRecord(pending) || !filled(pending.request_id) || !Array.isArray(pending.questions)) {
+    return "unreadable";
+  }
+  const questions = pending.questions.map(parseQuestion);
+  const texts = new Set(questions.map((question) => question?.text));
+  // The text is the key of the answer, so two equal ones cannot be answered.
+  if (questions.length === 0 || questions.includes(null) || texts.size < questions.length) {
+    return "unreadable";
+  }
+  return {
+    kind: "question",
+    agentId: agent.agentId,
+    requestId: pending.request_id,
+    since: sinceOf(pending.ts),
+    questions: questions.filter((question) => question !== null),
+  };
+}
+
+function parseQuestion(value: unknown): Question | null {
+  if (!isRecord(value) || !filled(value.question) || !Array.isArray(value.options)) return null;
+  const options = value.options.map((option): QuestionOption | null =>
+    isRecord(option) && filled(option.label)
+      ? {
+          label: option.label,
+          description: filled(option.description) ? option.description : "",
+          preview: filled(option.preview) ? option.preview : null,
+        }
+      : null,
+  );
+  if (options.includes(null)) return null;
+  return {
+    text: value.question,
+    header: filled(value.header) ? value.header : "",
+    multiple: value.multiSelect === true,
+    options: options.filter((option) => option !== null),
+  };
+}
+
+const filled = (value: unknown): value is string => typeof value === "string" && value !== "";
+const sinceOf = (value: unknown): string | null => (filled(value) ? value : null);
+
+/** What the person has put on a question card so far, by the position of the question. */
+export interface AnswerDraft {
+  /** The positions of the chosen options. */
+  chosen: readonly (readonly number[])[];
+  /** Own words. */
+  words: readonly string[];
+}
+
+export function emptyAnswer(questions: readonly Question[]): AnswerDraft {
+  return { chosen: questions.map(() => []), words: questions.map(() => "") };
+}
+
+/**
+ * The answers as the agent expects them, one text for each question, or null while a
+ * question has none. Own words are an answer of their own, or stand next to a choice.
+ */
+export function answersOf(
+  questions: readonly Question[],
+  { chosen, words }: AnswerDraft,
+): Record<string, string> | null {
+  const answers: [string, string][] = [];
+  for (const [index, { text, options }] of questions.entries()) {
+    const parts = options
+      .filter((_, option) => chosen[index]?.includes(option))
+      .map(({ label }) => label);
+    const own = words[index]?.trim() ?? "";
+    if (own !== "") parts.push(own);
+    if (parts.length === 0) return null;
+    answers.push([text, parts.join(", ")]);
+  }
+  return Object.fromEntries(answers);
+}

@@ -9,7 +9,7 @@ import type { PersonaImages } from "../src/personas.svelte";
 import type { Outcome, Phase } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import Root from "../src/ui/Root.svelte";
-import { parsePlace } from "../src/ui/router.svelte";
+import { parsePlace, placeLink, type Place } from "../src/ui/router.svelte";
 import { Workspace } from "../src/workspace.svelte";
 import { at, log, message, wire } from "./envelope";
 
@@ -56,7 +56,10 @@ function open(
   const images = { url: () => null, load: () => {}, release: () => {} } as unknown as PersonaImages;
   const leads = new Leads(localStorage);
   if (lead !== null) leads.choose("r1", lead);
-  const router = { place: parsePlace(hash), go: vi.fn() };
+  const place = parsePlace(hash);
+  const link = (change: Partial<Place>) => placeLink({ ...place, ...change });
+  const router = { place, link, go: vi.fn() };
+  const lobby = events.reduce((state, [name, body]) => applyEvent(state, name, body), emptyLobby());
   const app = {
     session: {
       kind: "logged_in",
@@ -68,14 +71,14 @@ function open(
     },
     link: {
       phase,
-      lobby: events.reduce((state, [name, body]) => applyEvent(state, name, body), emptyLobby()),
+      lobby,
       staleSince: null,
       capabilities: {},
     },
     router,
     leads,
     operator,
-    workspace: new Workspace(images, request),
+    workspace: new Workspace(images, request, () => lobby),
     request,
   } as unknown as App;
   render(Root, { app });

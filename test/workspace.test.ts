@@ -12,7 +12,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve));
 describe("sending", () => {
   let answer: (outcome: Outcome) => void;
   const request = vi.fn();
-  const create = () => new Workspace(images(), request);
+  const create = () => new Workspace(images(), request, () => null);
   beforeEach(() => {
     request.mockReset();
     request.mockImplementation(() => new Promise<Outcome>((resolve) => (answer = resolve)));

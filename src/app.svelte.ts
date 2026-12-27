@@ -85,6 +85,11 @@ export class App {
     this.#connection.retryNow();
   }
 
+  /** Reads everything from the server again, after a change whose outcome is not known. */
+  reconnect(): void {
+    this.#connection.replace();
+  }
+
   #onSession(view: SessionView): void {
     this.session = view;
     const id = view.kind === "logged_in" ? view.id : null;
@@ -96,7 +101,11 @@ export class App {
     this.workspace = null;
     if (id === null) return;
     const images = new PersonaImages(SERVER, () => this.#session.token);
-    this.workspace = new Workspace(images, (event, payload) => this.request(event, payload));
+    this.workspace = new Workspace(
+      images,
+      (event, payload) => this.request(event, payload),
+      () => this.link.lobby,
+    );
     this.#connection.start();
   }
 

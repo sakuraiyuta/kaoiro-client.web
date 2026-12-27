@@ -1,0 +1,78 @@
+<script lang="ts">
+  import { i18n } from "../i18n/index.svelte";
+  import type { Workspace } from "../workspace.svelte";
+  import { cardKey, type Card } from "./waiting";
+
+  let {
+    card,
+    workspace,
+    disabled,
+  }: { card: Card & { kind: "permission" }; workspace: Workspace; disabled: boolean } = $props();
+
+  const t = $derived(i18n.t.cards);
+  const id = $props.id();
+  const key = $derived(cardKey(card));
+  const message = $derived(workspace.remarks.get(key) ?? "");
+</script>
+
+{#if card.input !== null}
+  <h3>{t.input}</h3>
+  <pre>{card.input}</pre>
+{/if}
+{#if card.cut || card.input === null}
+  <p class="warn"><strong>{card.cut ? t.inputCut : t.noInput}</strong></p>
+{/if}
+<label for={id}>{t.remark}</label>
+<textarea
+  {id}
+  rows="2"
+  value={message}
+  oninput={(event) => workspace.remarks.set(key, event.currentTarget.value)}></textarea>
+<div class="acts">
+  <button class="btn" {disabled} onclick={() => workspace.decide(card, true)}>
+    {t.allow}
+  </button>
+  <button class="btn" {disabled} onclick={() => workspace.decide(card, false)}>
+    {t.deny}
+  </button>
+</div>
+
+<style>
+  h3,
+  label {
+    display: block;
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  pre {
+    max-height: 45vh;
+    margin: 4px 0 0;
+    padding: 10px 14px;
+    overflow: auto;
+    border-radius: 4px;
+    background: var(--code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .warn {
+    margin-top: 10px;
+    color: var(--red);
+  }
+  textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--sub);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    resize: vertical;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+</style>
