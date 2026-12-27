@@ -9,7 +9,7 @@ catalog ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). It is a
 separate dashboard next to the bundled reference dashboard
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 
-Status: specification in progress. No code yet.
+Status: the [first release](docs/specs/first-release.md) is being implemented.
 
 ## Stack
 
@@ -41,5 +41,5 @@ chosen.
   addresses, home paths).
 - Commit messages: Conventional Commits (`type(scope): summary`).
 - Never hardcode tokens or cookies.
-- Do not start implementation before the relevant open questions are decided
-  and a spec exists under `docs/specs/`.
+- A part is implemented only after its spec exists under `docs/specs/` and an
+  independent review of that spec has no open must-fix.

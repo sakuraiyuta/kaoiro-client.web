@@ -12,9 +12,9 @@ kaoiro ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 
 ## Status
 
-The specification is in progress and there is no code yet. The direction is
+The [first release](docs/specs/first-release.md) is being implemented. The direction is
 recorded in [ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md), and the
-decisions still needed before implementation are listed in
+open decisions are listed in
 [docs/open-questions/](docs/open-questions/README.md).
 
 ## Direction

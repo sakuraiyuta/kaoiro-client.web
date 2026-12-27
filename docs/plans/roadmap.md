@@ -8,7 +8,8 @@ last_updated: 2026-12-27
 # Roadmap
 
 The order below was decided by the operator on 2026-12-26. It is a guide, not
-a strict sequence. Scope and dates of each step are not decided.
+a strict sequence. What is built first with the current server is in the
+[first release](../specs/first-release.md).
 
 The main screen is the [desk](../specs/desk.md)
 ([ADR-0005](../adr/0005-matter-desk-as-main-screen.md)). The experiences below are

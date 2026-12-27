@@ -1,9 +1,11 @@
 # Specs
 
-Functional specs by topic. Implementation waits for the
-[open questions](../open-questions/README.md) marked as blocking `spec-0`.
+Functional specs by topic. The [first release](first-release.md) says what is
+built now; the rest waits for the [open questions](../open-questions/README.md).
 
 | Spec | Status | Contents |
 |------|--------|----------|
+| [first-release](first-release.md) | draft | What is built now, what stands in for missing server features, and the units |
+| [connection](connection.md) | draft | Login, connection, state and requests |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
