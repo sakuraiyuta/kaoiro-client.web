@@ -1003,6 +1003,8 @@ describe("a deleted agent", () => {
     r.push(deleted("a"));
     asked.answer(outcome);
     await sending;
+    // Looked at before the next change of the state, which would end it once more.
+    expect(held(r)).toEqual([0, 0, 0, 0]);
     r.push(refused("instruction_rejected", { attachment_ids: ids, reason: "timeout" }));
     expect(held(r)).toEqual([0, 0, 0, 0]);
   });
