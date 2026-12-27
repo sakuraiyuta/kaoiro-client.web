@@ -7,7 +7,7 @@
   import Face from "./Face.svelte";
   import PermissionCard from "./PermissionCard.svelte";
   import QuestionCard from "./QuestionCard.svelte";
-  import { cardKey, currentCard, type Card } from "./waiting";
+  import { cardKey, cardStatus, type Card } from "./waiting";
 
   /** Shows one request until the person closes it, also when the agent stops waiting. */
   let { lobby, workspace, card }: { lobby: LobbyState; workspace: Workspace; card: Card } =
@@ -19,15 +19,13 @@
   const name = $derived(nameOf(lobby, card.agentId));
   const reply = $derived(workspace.replies.get(cardKey(card)));
   const live = $derived(app.link.phase === "live");
+  const status = $derived(cardStatus(lobby, card));
   /** Only a live state can say that the agent stopped waiting. */
-  const over = $derived(live && currentCard(lobby, card) === null);
+  const over = $derived(live && status === "over");
+  const unknown = $derived(live && status === "unknown");
   const closed = $derived(over || reply?.kind === "sending" || reply?.kind === "passed_on");
 
   const close = () => (workspace.card = null);
-  // The usual end: the answer went out and the agent goes on. There is nothing left to read.
-  $effect(() => {
-    if (over && reply?.kind === "passed_on") close();
-  });
 
   function open(dialog: HTMLDialogElement) {
     dialog.showModal();
@@ -39,31 +37,32 @@
     <div>
       <p class="kind">{card.kind === "question" ? t.question(name) : t.permission(name)}</p>
       <h2 {id}>{card.kind === "question" ? t.questionTitle : t.permissionTitle(card.tool)}</h2>
-      <p class="sub">{t.stops}</p>
+      {#if !over && !unknown}<p class="sub">{t.stops}</p>{/if}
     </div>
     <Face persona={personaOf(lobby, card.agentId)} state="waiting_permission" height={88} />
   </header>
 
   <div class="status" role="status">
-    {#if over}
-      <p><strong>{t.over}</strong></p>
-      <p>
-        {reply === undefined ? t.notAnswered : reply.kind === "refused" ? t.notSent : t.mayBeLate}
-      </p>
-    {:else if reply?.kind === "refused"}
+    {#if over}<p><strong>{t.over}</strong></p>{/if}
+    {#if unknown}<p><strong>{t.unknown}</strong></p>{/if}
+    {#if reply === undefined}
+      {#if over}<p>{t.notAnswered}</p>{/if}
+    {:else if reply.kind === "refused"}
       <p><strong>{i18n.t.composer.refused(i18n.reason(reply.reason))}</strong></p>
-    {:else if reply?.kind === "unconfirmed"}
+    {:else if reply.kind === "unconfirmed"}
       <p><strong>{t.unconfirmed}</strong></p>
-    {:else if reply !== undefined}
-      <p>{reply.kind === "sending" ? i18n.t.composer.sending : t.passedOn}</p>
+    {:else if reply.kind === "sending"}
+      <p>{i18n.t.composer.sending}</p>
+    {:else}
+      <p>{live && status === "waiting" ? t.passedOn : t.passedOnOnly}</p>
     {/if}
     {#if !live}<p>{t.offline}</p>{/if}
   </div>
 
   {#if card.kind === "question"}
-    <QuestionCard {card} {workspace} {closed} disabled={closed || !live} />
+    <QuestionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
   {:else}
-    <PermissionCard {card} {workspace} disabled={closed || !live} />
+    <PermissionCard {card} {workspace} disabled={closed || unknown || !live} />
   {/if}
 
   <footer>
@@ -78,6 +77,7 @@
     max-height: calc(100dvh - 16px);
     padding: 22px 28px;
     border: 0;
+    overflow-wrap: anywhere;
   }
   dialog::backdrop {
     background: rgb(10 24 18 / 0.6);
@@ -100,7 +100,6 @@
   h2 {
     font-size: 20px;
     line-height: 1.5;
-    overflow-wrap: anywhere;
   }
   .sub {
     color: var(--sub);

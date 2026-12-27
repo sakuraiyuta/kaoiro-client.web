@@ -105,6 +105,7 @@ export class App {
       images,
       (event, payload) => this.request(event, payload),
       () => this.link,
+      () => this.reconnect(),
     );
     this.#connection.start();
   }

@@ -17,8 +17,6 @@
   const app = useApp();
   const t = $derived(i18n.t.waiting);
   const id = $props.id();
-  /** Marks whose removal did not go as it should, by key. */
-  let failed = $state<Record<string, string>>({});
 
   function title(item: Waiting): string {
     switch (item.kind) {
@@ -42,17 +40,6 @@
     return "since" in item ? item.since : null;
   }
 
-  async function clear(item: Waiting & { kind: "mark" }): Promise<void> {
-    const key = waitingKey(item);
-    const { agentId, id: mark } = item;
-    const outcome = await app.request("clear_action_marker", { agent_id: agentId, id: mark });
-    if (outcome.kind === "refused") failed[key] = t.notCleared(i18n.reason(outcome.reason));
-    else if (outcome.kind === "unconfirmed") {
-      failed[key] = t.clearUnconfirmed;
-      app.reconnect();
-    } else delete failed[key];
-  }
-
   const canClear = $derived(app.link.capabilities.action_marker_clear === "v1");
 </script>
 
@@ -72,9 +59,6 @@
                 .join(" · ")}
             </p>
             <p class="title">{title(item)}</p>
-            {#if failed[waitingKey(item)] !== undefined}
-              <p role="status">{failed[waitingKey(item)]}</p>
-            {/if}
           </div>
           {#if item.kind === "card"}
             <button class="btn" onclick={() => (app.workspace!.card = item.card)}>
@@ -85,7 +69,12 @@
           {:else}
             <a class="btn" href={app.router.link({ agent: agentId })}>{t.talk}</a>
             {#if item.kind === "mark" && canClear}
-              <button class="btn" disabled={app.link.phase !== "live"} onclick={() => clear(item)}>
+              <button
+                class="btn"
+                disabled={app.link.phase !== "live" ||
+                  app.workspace?.clearing.has(waitingKey(item))}
+                onclick={() => app.workspace?.clearMark(item)}
+              >
                 {t.clear}
               </button>
             {/if}
@@ -100,6 +89,7 @@
   section {
     margin: 0 0 22px;
     padding: 14px 22px 8px;
+    overflow-wrap: anywhere;
   }
   h2 {
     font-size: 17px;
@@ -130,7 +120,6 @@
   .title {
     display: -webkit-box;
     overflow: hidden;
-    overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;

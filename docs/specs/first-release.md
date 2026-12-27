@@ -35,14 +35,27 @@ a report, and a missing part is not drawn empty.
 
 **Permissions and questions.** A card exists only for the current
 `ext.pending_permission` or `ext.pending_question` in the state of an agent, and a
-question only if its wrapper offers the dialog. The `permission_request` and
-`question_request` envelopes and the rows of the marks are hints and make no card. A
+question only if its wrapper offers the dialog. An envelope that does not name
+`session_capabilities` says nothing about the dialog; then the `question` row that the
+server derives counts as the offer. Otherwise the rows of the marks and the
+`permission_request` and `question_request` envelopes are hints and make no card. A
 draft and an answer belong to one agent and one request; the client checks again when
-it sends. After `ok` the card says "sent" and stays until the state of the agent no
-longer has the request. A request that replaces another one starts without a draft,
+it sends. After `ok` the card says "passed on" and stays until the state of the agent
+no longer has the request. A request that replaces another one starts without a draft,
 and the old draft is shown for copying. When a request disappears, the note says "no
-longer waiting", with what is known of the own answer: not sent, sent, or
-unconfirmed. Who or what ended it is not known and not said.
+longer waiting", with what is known of the own answer: none, refused, passed on, or
+unconfirmed, and stays until the person closes the card. Who or what ended it, and
+whether the answer counted, is not known and not said. If the state does not tell
+whether the agent still waits, for example because a cut list leaves the agent out, the
+card says so, keeps the draft and sends nothing.
+
+A tool permission can be allowed only if the card shows the whole input. If it is
+missing or cut, the person can deny it, or allow it in the bundled dashboard. Codex
+takes no words with a decision, so its cards have no field for them.
+
+**Clearing a mark.** It is asked for once. A refusal and an unknown outcome stay as a
+note with the text of the mark, also when the mark is gone, until the person closes it.
+The note says whether the server lists the mark now, not why.
 
 **Permission recovery.** The row says that the agent cannot go on until its
 permission settings are applied again, and links to the bundled dashboard, where this

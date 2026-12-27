@@ -14,7 +14,12 @@ describe("sending", () => {
   const request = vi.fn();
   let live: boolean;
   const create = () =>
-    new Workspace(images(), request, () => ({ phase: live ? "live" : "waiting", lobby: null }));
+    new Workspace(
+      images(),
+      request,
+      () => ({ phase: live ? "live" : "waiting", lobby: null }),
+      () => {},
+    );
   beforeEach(() => {
     live = true;
     request.mockReset();

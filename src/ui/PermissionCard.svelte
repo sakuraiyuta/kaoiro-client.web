@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import type { Workspace } from "../workspace.svelte";
-  import { cardKey, type Card } from "./waiting";
+  import { canAllow, cardKey, takesRemark, type Card } from "./waiting";
 
   let {
     card,
@@ -21,15 +22,25 @@
 {/if}
 {#if card.cut || card.input === null}
   <p class="warn"><strong>{card.cut ? t.inputCut : t.noInput}</strong></p>
+  <p>
+    {t.cannotAllow}
+    <a href={SERVER} target="_blank" rel="noopener noreferrer">{i18n.t.waiting.dashboard}</a>
+  </p>
 {/if}
-<label for={id}>{t.remark}</label>
-<textarea
-  {id}
-  rows="2"
-  value={message}
-  oninput={(event) => workspace.remarks.set(key, event.currentTarget.value)}></textarea>
+{#if takesRemark(card)}
+  <label for={id}>{t.remark}</label>
+  <textarea
+    {id}
+    rows="2"
+    value={message}
+    oninput={(event) => workspace.remarks.set(key, event.currentTarget.value)}></textarea>
+{/if}
 <div class="acts">
-  <button class="btn" {disabled} onclick={() => workspace.decide(card, true)}>
+  <button
+    class="btn"
+    disabled={disabled || !canAllow(card)}
+    onclick={() => workspace.decide(card, true)}
+  >
     {t.allow}
   </button>
   <button class="btn" {disabled} onclick={() => workspace.decide(card, false)}>
@@ -58,6 +69,9 @@
   .warn {
     margin-top: 10px;
     color: var(--red);
+  }
+  a {
+    color: var(--link);
   }
   textarea {
     width: 100%;
