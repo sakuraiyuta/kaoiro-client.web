@@ -291,6 +291,8 @@ export const ja: Messages = {
       "頼んでから 1 分たっても、つながっていません。プロセスがまた終わったのかもしれません。",
     quietStop: "1 分たっても接続したままです。プロセスは止まっていないかもしれません。",
     placed: (room) => `サーバーの一覧では ${room} にいます。選んだ机とは違います。`,
+    placedByReply: (room) =>
+      `サーバーは ${room} に入れました。選んだ机とは違います。今どこにいるかは分かりません。`,
     placeUnknown: "どの机に入ったか、サーバーから知らせがありません。",
     reported: (time, text) => `ホストからの知らせ (${time}): ${text}`,
     reportedOk: "起動しました",

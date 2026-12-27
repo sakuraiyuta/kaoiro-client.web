@@ -98,14 +98,15 @@ export class Launches {
     const { phase, lobby } = this.#link();
     const live = phase === "live" && lobby !== null;
     for (const note of this.notes) {
-      if (note.agentId === null || note.reply === "waiting" || note.reply === "refused") continue;
+      if (note.agentId === null || note.reply === "refused") continue;
       if (note.arrived && !live) continue;
       if (!live) {
         if (!note.lost || !note.old) this.#update(note.key, { lost: true, old: true });
         continue;
       }
+      // Nothing ends before the reply, but a report that comes first is kept.
       const isConnected = connected(lobby, note.agentId);
-      if (isSettled(note, isConnected, lobby)) {
+      if (note.reply !== "waiting" && isSettled(note, isConnected, lobby)) {
         this.dismiss(note);
         continue;
       }

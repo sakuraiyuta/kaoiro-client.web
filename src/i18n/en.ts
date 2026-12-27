@@ -295,6 +295,8 @@ export const en = {
       "It is still not connected a minute after it was asked for. Its process may have ended again.",
     quietStop: "It is still connected after a minute. The process may not have ended.",
     placed: (room: string) => `The server lists it at ${room}, and not where you wanted it.`,
+    placedByReply: (room: string) =>
+      `The server put it at ${room}, and not where you wanted it. It is not known where it is now.`,
     placeUnknown: "The server did not say at which desk it is.",
     reported: (time: string, text: string) => `The host reported at ${time}: ${text}`,
     reportedOk: "started",

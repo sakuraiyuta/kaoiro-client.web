@@ -112,7 +112,8 @@ always close it.
   later connection.
 - **A new agent also has to be at the desk that was asked for**, by the reply or by the list of
   the server. If it is connected and that is not so, the note stays, says that it is connected,
-  and says where it is.
+  and says where it is: by the list of the server, or, while the agent is not in it, where the
+  reply put it.
 - **Stopping the process of an agent that is not connected is the exception.** That the agent is
   still not connected says nothing, neither now nor in a later connection. This note ends only
   when the agent is connected again or the person closes it.
@@ -125,8 +126,9 @@ always close it.
   already shows stays there with its time, but nothing is offered because of it any more.
 - A minute after the reply without a change, the note adds that nothing was heard and that it
   may still come, or, if the host said that it started the agent, that it is still not
-  connected. A host says "started" once it has a process: a directory that is missing on its
-  disk ends that process again and is not reported.
+  connected. A host says "started" once it has a process. If that ends again at once, nothing
+  more may be reported: measured for a new agent whose directory is allowed but missing on
+  the disk.
 
 ### After a start
 

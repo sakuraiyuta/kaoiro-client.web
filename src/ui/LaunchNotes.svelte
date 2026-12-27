@@ -48,7 +48,8 @@
     if (note.action !== "start" || note.agentId === null) return null;
     if (isPlaced(note, live ? lobby : null)) return null;
     const at = live ? lobby?.rooms?.memberships.get(note.agentId) : undefined;
-    return at === undefined ? t.placeUnknown : t.placed(roomName(at));
+    if (at !== undefined) return t.placed(roomName(at));
+    return note.room === null ? t.placeUnknown : t.placedByReply(roomName(note.room));
   }
 
   function told({ report }: LaunchNote): string | null {

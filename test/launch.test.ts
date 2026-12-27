@@ -559,6 +559,16 @@ describe("the note of a start", () => {
     }
   });
 
+  it("says where the reply put it while the list does not have it", async () => {
+    const fake = open();
+    replies(fake, { spawn: started("r2") });
+    await fill();
+    fake.push(["envelope", wire("pc.new")]);
+    await go();
+    expect(screen.getByText(t.placedByReply("Other"))).toBeTruthy();
+    expect(screen.queryByText(t.placeUnknown)).toBeNull();
+  });
+
   it("does not say that nothing was heard of one that is connected elsewhere", async () => {
     const fake = open();
     replies(fake, { spawn: started("r2") });
@@ -777,6 +787,41 @@ describe("restoring an agent", () => {
     fake.reconnected(EVENTS);
     await tick();
     expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+  });
+
+  it("keeps a report that came before the reply, also if that never comes", async () => {
+    const fake = open();
+    let answer = (_: Outcome) => {};
+    fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await fireEvent.click(button(named));
+    fake.push(["envelope", wire("pc.off", { state: "disconnected" })]);
+    fake.push(["spawn_result", { agent_id: "pc.off", ok: false, reason: "already_running" }]);
+    await tick();
+    const told = () => screen.queryByText(new RegExp(t.reports.already_running!)) !== null;
+    expect(told()).toBe(true);
+    expect(screen.getByText(t.sending)).toBeTruthy();
+    expect(button(t.end).disabled).toBe(true);
+    fake.link = { ...fake.link, phase: "connecting", lobby: null };
+    answer({ kind: "unconfirmed" });
+    await settle();
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(told()).toBe(true);
+    expect(screen.getByText(t.unconfirmed)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+  });
+
+  it("does not end before the reply, even if the agent is there already", async () => {
+    const fake = open();
+    let answer = (_: Outcome) => {};
+    fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await fireEvent.click(button(named));
+    fake.push(["envelope", wire("pc.off", { state: "idle" })]);
+    await tick();
+    expect(screen.getByText(t.sending)).toBeTruthy();
+    answer({ kind: "done", reply: {} });
+    await settle();
+    expect(screen.queryByText(t.notes.restore("PC.OFF"))).toBeNull();
   });
 
   it("says why it was refused", async () => {
