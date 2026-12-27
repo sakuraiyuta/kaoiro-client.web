@@ -177,7 +177,7 @@ export class App {
     this.#session.onStorage(event);
     this.leads.read();
     this.orders.read();
-    this.notifier.read();
+    this.notifier.onStorage(event);
   }
 
   #onVisibility(): void {

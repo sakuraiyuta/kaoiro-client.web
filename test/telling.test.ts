@@ -52,13 +52,13 @@ beforeEach(async () => {
   sessionStorage.clear();
   transports.length = 0;
   its = browser();
+  its.focus(false);
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ticket: "t" })));
   localStorage.setItem(`${LOGIN}1`, JSON.stringify(login("1")));
   localStorage.setItem("kaoiro-client-ng.notifications", "on");
   app = new App();
   stop = app.start();
   await flush();
-  its.focus(false);
 });
 afterEach(() => {
   stop();

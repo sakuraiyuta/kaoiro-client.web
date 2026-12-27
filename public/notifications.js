@@ -25,7 +25,9 @@ async function close({ all }, page) {
 }
 
 /** Leads to the page that asked for the notification, never to another one. */
-async function lead(page) {
+async function click(notification) {
+  notification.close();
+  const page = notification.data?.page;
   const found = page === undefined ? undefined : await self.clients.get(page);
   await (found === undefined ? self.clients.openWindow("/") : found.focus());
 }
@@ -40,6 +42,5 @@ self.addEventListener("message", (event) => {
   if (act !== undefined) inOrder(event, () => act(event.data, event.source.id));
 });
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  inOrder(event, () => lead(event.notification.data?.page));
+  inOrder(event, () => click(event.notification));
 });

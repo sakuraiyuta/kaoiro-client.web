@@ -34,7 +34,8 @@ export class News {
       return (item.kind === "card" || item.kind === "mark") && seen?.has(tagOf(item)) === false;
     };
     const fresh = seen === null ? [] : waiting.filter(isNew);
-    this.#seen = new Set([...(seen ?? []), ...waiting.map(tagOf)]);
+    this.#seen ??= new Set();
+    for (const item of waiting) this.#seen.add(tagOf(item));
     return fresh;
   }
 }

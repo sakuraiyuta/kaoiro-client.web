@@ -19,6 +19,11 @@ afterEach(() => {
   noBrowser();
 });
 const flush = () => vi.advanceTimersByTimeAsync(0);
+/** Another tab chooses, and this page hears of it. */
+function elsewhere(notifier: Notifier, choice: string, key: string | null = KEY): void {
+  localStorage.setItem(KEY, choice);
+  notifier.onStorage(new StorageEvent("storage", { key }));
+}
 async function start(): Promise<Notifier> {
   const notifier = new Notifier(localStorage);
   notifier.start(abort.signal);
@@ -29,6 +34,7 @@ async function on(): Promise<Notifier> {
   const notifier = await start();
   await notifier.press();
   expect(notifier.state).toBe("on");
+  its.asked.length = 0;
   return notifier;
 }
 
@@ -81,7 +87,7 @@ describe("the switch", () => {
     localStorage.setItem(KEY, "on");
     const lacking = await start();
     await lacking.press();
-    lacking.read();
+    elsewhere(lacking, "on");
     window.dispatchEvent(new Event("focus"));
     lacking.tell(notice);
     expect(lacking.state).toBe("unavailable");
@@ -166,18 +172,24 @@ describe("the switch", () => {
     localStorage.setItem(KEY, "on");
     const notifier = await start();
     expect([notifier.state, its.register.mock.calls.length]).toEqual(["on", 1]);
+    its.asked.length = 0;
     notifier.tell(notice);
     localStorage.setItem(KEY, "off");
     // Until it learns of it, it goes on.
     notifier.tell(notice);
+    notifier.onStorage(new StorageEvent("storage", { key: "another" }));
+    expect(notifier.state).toBe("on");
     expect(its.asked.map(({ type }) => type)).toEqual(["show", "show"]);
-    notifier.read();
+    elsewhere(notifier, "off");
     expect(notifier.state).toBe("off");
     expect(its.asked.at(-1)).toEqual({ type: "close", all: false });
-    localStorage.setItem(KEY, "on");
-    notifier.read();
+    elsewhere(notifier, "on");
     await flush();
     expect(notifier.state).toBe("on");
+    // All of the storage was emptied.
+    localStorage.clear();
+    notifier.onStorage(new StorageEvent("storage", { key: null }));
+    expect(notifier.state).toBe("off");
   });
 
   it("stops the setting up when another tab turned it off", async () => {
@@ -186,12 +198,54 @@ describe("the switch", () => {
     its.register.mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
     const notifier = await start();
     expect(notifier.state).toBe("preparing");
-    localStorage.setItem(KEY, "off");
-    notifier.read();
+    elsewhere(notifier, "off");
     expect(notifier.state).toBe("off");
     refuse(new TypeError("404"));
     await flush();
     expect(notifier.state).toBe("off");
+  });
+
+  it("lets the choice of another tab end what was begun here before", async () => {
+    let give: (registration: object) => void = () => {};
+    its.register.mockImplementation(() => new Promise((resolve) => (give = resolve)));
+    const notifier = await start();
+    const pressed = notifier.press();
+    await flush();
+    expect(notifier.state).toBe("preparing");
+    // It is told of both late, when the storage has the last one already.
+    localStorage.setItem(KEY, "off");
+    // Something else that changed ends nothing.
+    notifier.onStorage(new StorageEvent("storage", { key: "another" }));
+    expect(notifier.state).toBe("preparing");
+    for (let i = 0; i < 2; i += 1) elsewhere(notifier, "off");
+    give(its.registration);
+    await pressed;
+    expect([notifier.state, localStorage.getItem(KEY)]).toEqual(["off", "off"]);
+  });
+
+  it("follows the permission at once where the browser tells of it", async () => {
+    const notifier = await on();
+    its.change("denied");
+    expect(notifier.state).toBe("blocked");
+    its.change("granted");
+    expect(notifier.state).toBe("on");
+    abort.abort();
+    its.change("denied");
+    expect(notifier.state).toBe("on");
+  });
+
+  it("looks at the permission again when the service worker is active", async () => {
+    // This browser does not tell of a change.
+    Reflect.deleteProperty(navigator, "permissions");
+    let give: (registration: object) => void = () => {};
+    its.register.mockImplementation(() => new Promise((resolve) => (give = resolve)));
+    const notifier = await start();
+    const pressed = notifier.press();
+    await flush();
+    its.Notification.permission = "denied";
+    give(its.registration);
+    await pressed;
+    expect(notifier.state).toBe("blocked");
   });
 
   it("follows the permission of the browser when the person comes back", async () => {
@@ -253,8 +307,20 @@ describe("what is asked of the service worker", () => {
     abort.abort();
     abort = new AbortController();
     its.found = its.registration;
+    its.focus(false);
     await start();
+    expect(its.asked).toEqual([]);
     its.focus(true);
     expect(its.asked).toEqual([{ type: "close", all: true }]);
   });
+
+  it.each(["on", "off"])(
+    "is to close all of them for a page that opens with the focus: %s",
+    async (choice) => {
+      localStorage.setItem(KEY, choice);
+      its.found = its.registration;
+      await start();
+      expect(its.asked).toContainEqual({ type: "close", all: true });
+    },
+  );
 });

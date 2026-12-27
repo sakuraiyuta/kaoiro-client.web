@@ -13,6 +13,12 @@ export function browser(permission: NotificationPermission = "granted") {
     registration,
     Notification: { permission, requestPermission: vi.fn(async () => its.Notification.permission) },
     register: vi.fn(async (_: string): Promise<object> => registration),
+    /** The browser tells it when the person changes the permission in its settings. */
+    status: new EventTarget(),
+    change(permission: NotificationPermission): void {
+      its.Notification.permission = permission;
+      its.status.dispatchEvent(new Event("change"));
+    },
     /** What an earlier visit left. */
     found: undefined as object | undefined,
     /** Gives this page the focus, or takes it away. */
@@ -23,14 +29,14 @@ export function browser(permission: NotificationPermission = "granted") {
   };
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
   vi.stubGlobal("Notification", its.Notification);
-  Object.defineProperty(navigator, "serviceWorker", {
-    configurable: true,
-    value: { register: its.register, getRegistration: async () => its.found },
-  });
+  const stand = (name: string, value: object) =>
+    Object.defineProperty(navigator, name, { configurable: true, value });
+  stand("serviceWorker", { register: its.register, getRegistration: async () => its.found });
+  stand("permissions", { query: vi.fn(async () => its.status) });
   return its;
 }
 
 export function noBrowser(): void {
   vi.unstubAllGlobals();
-  delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+  for (const name of ["serviceWorker", "permissions"]) Reflect.deleteProperty(navigator, name);
 }

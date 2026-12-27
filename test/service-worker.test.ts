@@ -157,6 +157,21 @@ it("leads to the page that asked, and to the start of the client if that is gone
   expect(await click(null)).toEqual(["closed", "open /"]);
 });
 
+it("answers a click in its turn, so that the same tag is replaced first", async () => {
+  show("p1", "q1");
+  await settle();
+  const [first] = shown;
+  let go = () => {};
+  held = new Promise((resolve) => (go = resolve));
+  show("p2", "q1");
+  fire("notificationclick", { notification: first });
+  await new Promise((resolve) => setTimeout(resolve));
+  expect([done, tags()]).toEqual([["show q1"], ["q1"]]);
+  go();
+  await settle();
+  expect(done).toEqual(["show q1", "show q1", "close q1", "focus p1"]);
+});
+
 it("handles no request of the page and ignores what it does not know", async () => {
   expect([...handlers.keys()].sort()).toEqual(["install", "message", "notificationclick"]);
   for (const data of [null, undefined, "show", {}, { type: "constructor" }]) ask("p1", data);

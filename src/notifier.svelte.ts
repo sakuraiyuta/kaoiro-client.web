@@ -35,34 +35,47 @@ export class Notifier {
   }
 
   start(signal: AbortSignal): void {
-    const onfocus = () => {
+    this.#look();
+    if (this.#permission === null) return;
+    const again = () => {
       this.#look();
       this.#resume();
+    };
+    const onfocus = () => {
+      again();
       this.#close(true);
     };
     window.addEventListener("focus", onfocus, { signal });
-    this.#look();
-    if (this.#permission === null) return;
-    this.read();
+    // Not every browser tells when the person changes the permission in its settings.
+    void navigator.permissions?.query({ name: "notifications" }).then(
+      (status) => status.addEventListener("change", again, { signal }),
+      () => {},
+    );
+    this.#read();
     // One that is left from an earlier choice still has to close what it showed.
     void navigator.serviceWorker.getRegistration().then(
-      (found) => (this.#worker ??= found ?? null),
+      (found) => {
+        if (this.#worker === null && found !== undefined) this.#use(found);
+      },
       () => {},
     );
   }
 
-  /** Reads the choice, at the start and after another tab changed it. */
-  read(): void {
-    if (this.#permission === null) return;
+  /** Another tab may have changed the choice. */
+  onStorage({ key }: StorageEvent): void {
+    if (this.#permission !== null && (key === KEY || key === null)) this.#read();
+  }
+
+  #read(): void {
     let chosen = false;
     try {
       chosen = this.#storage?.getItem(KEY) === "on";
     } catch {
       // Unreadable means that nothing was chosen.
     }
-    if (chosen === this.#chosen) return;
     this.#chosen = chosen;
     if (!chosen) {
+      // Also what this page began before it learned of that.
       this.#attempt += 1;
       this.#setup = "idle";
       this.closeOwn();
@@ -105,7 +118,12 @@ export class Notifier {
     this.#worker?.active?.postMessage({ type: "close", all });
   }
 
-  /** The person can change the permission in the settings of the browser at any time. */
+  /** At a page that has the focus already, nothing else closes what was shown before. */
+  #use(worker: ServiceWorkerRegistration): void {
+    this.#worker = worker;
+    if (document.hasFocus()) this.#close(true);
+  }
+
   #look(): void {
     const isThere = "Notification" in window && "serviceWorker" in navigator;
     this.#permission = isThere ? Notification.permission : null;
@@ -129,8 +147,9 @@ export class Notifier {
     const worker = await Promise.race([activeWorker().catch(() => null), late]);
     clearTimeout(timer);
     if (attempt !== this.#attempt) return false;
+    this.#look();
     this.#setup = worker === null ? "failed" : "idle";
-    this.#worker = worker ?? this.#worker;
+    if (worker !== null) this.#use(worker);
     return worker !== null;
   }
 }
