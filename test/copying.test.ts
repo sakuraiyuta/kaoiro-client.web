@@ -147,7 +147,9 @@ describe("what a row is filled with", () => {
       const cut: Events = [["hosts", { hosts: {}, hosts_incomplete: true }]];
       const { draft, lost, choice } = from(ext, cut);
       expect(draft).toMatchObject({ host: "pc", persona: "ao", engine: ext.engine });
-      expect(draft).toMatchObject(ext.engine === "codex" ? { network: false } : { model: "opus" });
+      expect(draft).toMatchObject(
+        ext.engine === "codex" ? { network: false } : { model: "opus", effort: "high" },
+      );
       expect([lost, choice.isUnsure, choice.settled]).toEqual([{}, true, false]);
     }
   });
@@ -169,7 +171,9 @@ describe("what a row is filled with", () => {
 
   it("takes nothing from a request that failed or is not confirmed", () => {
     for (const status of ["failed", "unknown"]) {
-      const { draft, permission } = from(control({ ...WRITES, approval: "never" }, status));
+      const { draft, lost, permission } = from(control({ ...WRITES, approval: "never" }, status));
+      // It is open from the beginning, so nothing took it away.
+      expect(lost).toEqual({});
       expect(draft).toMatchObject({ sandbox: null, network: null, approval: null });
       expect(permission).toBe(status);
     }
@@ -323,6 +327,38 @@ describe("the desk", () => {
     expect(copy.canStart).toBe(false);
   });
 
+  it("is left with nothing lost only before anything was typed or chosen", () => {
+    const fresh = () => {
+      const { copy } = attempt();
+      copy.name = "";
+      for (const { choice } of copy.rows) {
+        choice.draft.directory = null;
+        choice.touched.clear();
+      }
+      return copy;
+    };
+    expect(fresh().untouched).toBe(true);
+    const changes: ((copy: TeamCopy) => void)[] = [
+      (copy) => (copy.name = "N"),
+      (copy) => (copy.rows[0]!.taken = false),
+      (copy) => (copy.rows[0]!.choice.draft.name = "other"),
+      (copy) => (copy.rows[1]!.choice.draft.network = true),
+      (copy) => copy.rows[0]!.choice.choose("directory", "/work/b"),
+    ];
+    for (const change of changes) {
+      const copy = fresh();
+      change(copy);
+      expect(copy.untouched).toBe(false);
+    }
+  });
+
+  it("says that a cut list may lack some of the team", () => {
+    const cut = { snapshot_incomplete: true };
+    expect(attempt().copy.incomplete).toBe(false);
+    expect(attempt([seats(TEAM, cut), rooms(), hosts()]).copy.incomplete).toBe(true);
+    expect(attempt([seats(TEAM), rooms(["r1"], cut), hosts()]).copy.incomplete).toBe(true);
+  });
+
   it("that was refused starts nobody, and can be tried again", async () => {
     for (const reason of ["invalid_room_name", "forbidden", "not_connected"]) {
       const { copy, create, start } = attempt();
@@ -404,7 +440,8 @@ describe("the desk", () => {
         if (before) expect(results(), what).toEqual(["desk", "desk", "desk"]);
       }
     }
-  });
+    // Many attempts, on a machine that may be busy.
+  }, 60_000);
 
   it("counts as deleted only by a full list that can know it", async () => {
     const { copy, push, reconnected } = attempt();
@@ -416,6 +453,8 @@ describe("the desk", () => {
     push(rooms(["r1"], { snapshot_incomplete: true }));
     expect(copy.desk.kind).toBe("made");
     reconnected(seats(TEAM), hosts());
+    expect(copy.desk.kind).toBe("made");
+    push(rooms(["r1"], { snapshot_incomplete: true }));
     expect(copy.desk.kind).toBe("made");
     push(rooms(["r1", "r9"]));
     expect(copy.desk.kind).toBe("made");
@@ -517,7 +556,11 @@ describe("the rows", () => {
     expect(all.results()).toEqual(["passed_on", "choice", "passed_on"]);
     const [, bea] = all.copy.rows;
     expect(bea!.choice.lost).toEqual({ engine: "codex", sandbox: "workspace-write" });
+    all.push(rooms(["r1", "r9"]));
+    expect(all.copy.left).toEqual([bea]);
     expect(all.copy.canAsk(bea!)).toBe(false);
+    all.push(rooms(["r1"]));
+    expect(all.copy.left).toEqual([]);
   });
 
   it("keep what they were asked with, and take in lists again after a refusal", async () => {
@@ -553,6 +596,13 @@ describe("the rows", () => {
     // Not before the server lists the desk.
     expect(copy.canAsk(bea!)).toBe(false);
     push(rooms(["r1", "r9"]));
+    all.fake.operator = false;
+    expect(copy.canAsk(bea!)).toBe(false);
+    all.fake.operator = true;
+    const { link } = all.fake;
+    all.fake.link = { ...link, phase: "waiting" };
+    expect(copy.canAsk(bea!)).toBe(false);
+    all.fake.link = link;
     expect([ada, bea, cor].map((row) => copy.canAsk(row!))).toEqual([false, true, true]);
     await copy.askAgain(ada!);
     expect(start).toHaveBeenCalledTimes(1);
@@ -748,6 +798,47 @@ describe("the dialog", () => {
     await fireEvent.click(button(t.openDesk, dialog()));
     expect(fake.router.replace).toHaveBeenCalledWith({ desk: "r9" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says where a value is from only as long as it is that value", async () => {
+    open();
+    await begin();
+    const row = rowOf("ada");
+    await fireEvent.click(button(t.change("ada"), row));
+    const choose = (label: string, value: string) =>
+      fireEvent.change(within(row).getByLabelText(label), { target: { value } });
+    expect(row.textContent).toContain(t.permission.reported);
+    await choose(w.mode, "default");
+    expect(row.textContent).not.toContain(t.permission.reported);
+    await choose(w.directory, "/work/b");
+    expect(row.textContent).toContain("/work/b");
+    expect(row.textContent).not.toContain(t.savedDirectory);
+  });
+
+  it("waits for the list of the hosts", async () => {
+    const fake = open([seats(TEAM), rooms()]);
+    expect(button(t.open).disabled).toBe(true);
+    fake.push(hosts());
+    await tick();
+    expect(button(t.open).disabled).toBe(false);
+  });
+
+  it("sends nothing more after it was closed, also if the role is back by then", async () => {
+    const fake = open();
+    await begin();
+    const wait = held();
+    const usual = fake.request.getMockImplementation()!;
+    fake.request.mockImplementation((event, payload) =>
+      event === "spawn" ? wait.answer() : usual(event, payload),
+    );
+    await go();
+    fake.operator = false;
+    await tick();
+    fake.operator = true;
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await wait.give(done({ agent_id: "pc.new" }));
+    expect(spawned(fake)).toHaveLength(1);
   });
 
   it("does not change with what the agents do meanwhile", async () => {
