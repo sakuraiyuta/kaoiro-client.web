@@ -320,7 +320,11 @@ describe("every order of what can happen", () => {
   const STEPS = ["press", "answer", "worker", "no worker", "off", "on", "block", "allow"] as const;
   const LENGTH = 4;
 
-  async function run(steps: readonly (typeof STEPS)[number][], first: NotificationPermission) {
+  async function run(
+    steps: readonly (typeof STEPS)[number][],
+    first: NotificationPermission,
+    signal: AbortSignal,
+  ) {
     localStorage.clear();
     its.Notification.permission = first;
     let answer = () => {};
@@ -334,9 +338,8 @@ describe("every order of what can happen", () => {
           give.push((one) => (one === null ? reject(new TypeError("404")) : resolve(one)));
         }),
     );
-    const own = new AbortController();
     const notifier = new Notifier(localStorage);
-    notifier.start(own.signal);
+    notifier.start(signal);
     const settle = async () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
@@ -365,7 +368,6 @@ describe("every order of what can happen", () => {
       const isSaid = (now[1] === "denied") === (now[0] === "blocked");
       if (!isRight || !stays || !isSaid) return told;
     }
-    own.abort();
     return null;
   }
 
@@ -377,7 +379,11 @@ describe("every order of what can happen", () => {
     const wrong: string[] = [];
     for (const first of ["default", "granted"] as const) {
       for (const order of orders) {
-        const told = await run(order, first);
+        const own = new AbortController();
+        const told = await run(order, first, own.signal);
+        // Nothing of one order is left for the next.
+        own.abort();
+        vi.clearAllTimers();
         if (told !== null) wrong.push(told);
       }
     }
