@@ -460,6 +460,8 @@ describe("the section", () => {
     fake.request.mockResolvedValue({ kind: "unconfirmed" });
     await fireEvent.click(go());
     await settle();
+    // What was said about the one before is over.
+    expect(text()).not.toContain(en.reasons.exceeds_launch_ceiling!);
     expect(screen.getAllByText(t.uncertain("PC.A")).length).toBeGreaterThan(0);
     expect(text()).not.toContain(t.accepted);
     expect(field(l.sandbox).selectedIndex).toBe(0);
