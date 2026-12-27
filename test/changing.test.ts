@@ -265,6 +265,19 @@ describe("deleting an agent", () => {
     expect(sent(fake, "delete_agent")).toHaveLength(1);
   });
 
+  it("goes on with what it learns, and closes when that changes", async () => {
+    // Without the rooms, so that its desk is not known when the question comes.
+    const fake = open("#/agent/pc.off", [agents(), names()]);
+    await fireEvent.click(button(t.removeNamed("Off"), dialog()));
+    fake.push(rooms());
+    await tick();
+    expect(heading()).toBeTruthy();
+    fake.push(rooms({ "pc.off": "r2" }));
+    await tick();
+    expect(heading()).toBeNull();
+    expect(fake.changes.notes).toMatchObject([{ kind: "deletion", reason: "changed" }]);
+  });
+
   it("sends nothing after the person thought better of it", async () => {
     const fake = open("#/desk/r1/agent/pc.off");
     await fireEvent.click(button(t.removeNamed("Off"), dialog()));

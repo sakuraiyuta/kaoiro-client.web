@@ -19,8 +19,7 @@
 
   const app = useApp();
   const t = $derived(i18n.t.change);
-  const known = $derived(listedName(lobby, agentId) ?? told);
-  const name = $derived(known ?? agentId);
+  const name = $derived(listedName(lobby, agentId) ?? told ?? agentId);
   const now = $derived(deletable(lobby, agentId, told !== null));
   const toldOn = $derived(told === null ? null : app.generation);
 </script>
@@ -30,7 +29,7 @@
     class="btn"
     disabled={app.changes?.canDelete(agentId) !== true}
     aria-label={named ? undefined : t.removeNamed(name)}
-    onclick={() => app.changes?.askToDelete({ agentId, name: known, toldOn })}
+    onclick={() => app.changes?.askToDelete({ agentId, name, toldOn })}
   >
     {named ? t.removeNamed(name) : t.remove}
   </button>

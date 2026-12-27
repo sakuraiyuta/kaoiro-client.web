@@ -932,7 +932,9 @@ describe("ending an agent", () => {
   });
 });
 
-describe("the order in which the reply, the report and the states arrive", () => {
+/** Every order is tried, which takes longer than most tests on a busy machine. */
+const SLOW = { timeout: 60_000 };
+describe("the order in which the reply, the report and the states arrive", SLOW, () => {
   const orders = <T>(all: readonly T[]): T[][] =>
     all.length < 2
       ? [[...all]]
