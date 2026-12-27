@@ -19,9 +19,9 @@ the client can know, asks for the rest, and shows everything that will be sent b
 is sent. It uses the requests of [starting agents](starting-agents.md) and nothing new on the
 server. Only operators see it.
 
-**The copy is of what was asked for, not of what is in force.** Nothing on the page says that
-a new agent may do the same as the old one. What it may do is told by its own report, as for
-every start.
+**The copy is of values that were asked for or reported, and promises nothing about what is in
+force.** Nothing on the page says that a new agent may do the same as the old one. What it may
+do is told by its own report, as for every start.
 
 ## Not included
 
@@ -47,11 +47,22 @@ can be sent. Every value also has to be one that the chosen host offers now; els
 | Host | The one in the id of the agent, if it is connected | Open |
 | Persona | That of the agent | Open |
 | Name | The name of the agent, if it is not only that of its persona | Empty |
-| Directory | The one the agent was **started** in: the reply to `get_restore_cwd`, asked for each agent when the dialog opens, if the server says that it can (`restore_cwd: "v1"`). It is known for agents that are not connected as well. Where the agent is now (`ext.cwd`) is not used | Open, also while the reply is awaited |
+| Directory | The one that is **saved for restoring** it, see below. Where the agent is now (`ext.cwd`) is not used | Open |
 | Engine | `ext.engine` | Open |
 | Model | `ext.effective.model` if its source is `launch`: chosen for this agent at its start. This is the choice also while the engine runs another one as a fallback | "Default of the engine". If another model is known to run or was set later, the row names it and says that it is not copied |
 | Effort | `ext.effective.effort` in the same way, if the model of the row offers it | "Default of the engine", with the same words |
 | First message | Never | Empty |
+
+**The saved directory.** It normally is the one the agent was started in; for an agent whose
+start did not record one it is the first that it reported. The row calls it "saved directory"
+and nothing more. When the dialog opens, `get_restore_cwd` is asked for each agent, connected or
+not, if this connection says that the server can (`restore_cwd: "v1"`). The field is open, and
+says that it is being asked for, until the reply is there. It stays open after an empty reply, a
+refusal, no reply, or a path that the host does not offer.
+
+A reply fills the field only if the dialog is still the same one, on the same connection, and
+the person has neither chosen a directory nor changed the host in this row. After a new
+connection it is not asked for again; what was filled stays.
 
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
@@ -61,7 +72,7 @@ the others the page says that only the host, the persona, the name and the direc
 | Engine | Filled with | Open if |
 |--------|-------------|---------|
 | Claude Code | `ext.permission_mode`: the mode that it reports, which may have been changed after the start | It reports none |
-| Any other, with a `permission_control` | Its `requested` values: what was asked for last and applies at the latest from its next turn on | Its status is `failed` or `unknown`: what was asked for did not come into force. The row says so |
+| Any other, with a `permission_control` | Its `requested` values: what is recorded for its next work. That it was applied is not said | Its status is `failed` or `unknown`. The row says which: that applying it failed, or that it is not confirmed whether it was applied |
 | Any other, without one | Sandbox, approval and network of the same report (`ext.permission`, `ext.effective.network_access`) | Whatever of them it does not report |
 
 - **A permission never gets the first value of a new start here**, neither at first nor when
@@ -111,8 +122,9 @@ on, the name of the desk and the rows that were asked for cannot be changed.
 ### The rows
 
 They are asked for one after the other. The next one is sent when the one before has its
-answer. **Before each one, all of this is looked at again**: the same connection is live, the
-person is an operator, the desk was not deleted, and every value of the row is still offered.
+answer. The sequence belongs to the connection on which "Start" was pressed. **Before each row
+all of this is looked at again**: that connection is live, the person is an operator, the desk
+was not deleted, and every value of the row is still offered.
 
 | What is found | Then |
 |---------------|------|
@@ -122,19 +134,24 @@ person is an operator, the desk was not deleted, and every value of the row is s
 
 | Result of a row | Said | Can it be asked for again |
 |-----------------|------|---------------------------|
-| Passed on | "Asked the host to start it", and the note of a [start](starting-agents.md#after-a-start) from there on | No. What the host reports later, and what is offered then, is in the note |
+| Passed on: `ok` with the id of an agent | "Asked the host to start it", and the note of a [start](starting-agents.md#after-a-start) from there on | No. What the host reports later, and what is offered then, is in the note |
 | Refused | The reason, and the words of a start about an entry that may have been left | Yes, by a press on this row. If an entry may be left, it says that there can be two then. The others go on, unless the reason is `forbidden` or `unknown_room` |
-| No reply, or the connection ended meanwhile | It is not known whether it was started | No |
+| No reply, `ok` without the id of an agent, or the connection ended before the answer | It is not known whether it was started, as in its note. Nothing more is sent | No |
 | Not asked for | That it was not, and why | Yes, by a press, if all of the above is so |
 
-- **Nothing goes on by itself after a stop.** After a new connection the rows that were not
-  asked for wait for a press, and everything is looked at again first. This needs the desk in the
-  list of the server.
+- An answer that arrived before the connection ended stays what it was.
+- **Nothing goes on by itself after a stop.** Each press on a row is a request of its own, for
+  this row only and on the connection that is live then. It goes to the same desk, which has to
+  be in the list of the server, and everything is looked at again first.
 - **A desk that was deleted ends the attempt.** It counts as deleted if a full list of the desks
-  had it and a later one does not, or if the first full list of a new connection does not have
-  it. No row can be sent any more, and "Open the desk" goes. What was asked for before may still start, and stands in the waiting room then; the
-  notes tell. No second desk is made, and no other is taken instead. A cut list says nothing
-  about it.
+  had it and a later one does not, if the first full list of a new connection does not have it,
+  or if a row was refused with `unknown_room`. The last holds also while the page still has an
+  older list with the desk, and whatever list comes afterwards. No row can be sent any more, not
+  by a press either, and "Open the desk" goes. A cut list says nothing about it. No second desk
+  is made, and no other is taken instead.
+- What was asked for before the deletion keeps its own result. The server moves the agents that
+  are at a desk when it is deleted to the waiting room; one that was moved elsewhere before stays
+  there. Where each is, is told by its note and the list of the server, not by this dialog.
 - If the role is taken away, the dialog closes: nothing of it may be seen any more.
 - The dialog cannot be closed while a request waits. Afterwards it can be at any time. If there
   are rows that were not started, it says first that they are dropped.
@@ -147,10 +164,12 @@ person is an operator, the desk was not deleted, and every value of the row is s
     the host, the engine or the sandbox gives it no value;
   - a `requested` that waits, one that failed, and a network that is reported as not used and
     one that is not reported;
-  - an agent that moved to another directory, before the dialog opened and while it is open;
+  - an agent that moved to another directory; a saved directory that arrives after the person
+    chose one, after the host was changed, and after a new connection;
   - `room_change_unconfirmed`, and the list of desks before the reply;
   - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
-    hosts before the next row;
+    hosts before the next row; `ok` without an id; `unknown_room` and an older list with the desk
+    after it;
   - that nothing is sent twice, and that no row is sent with something open;
   - 360 px and a finger.
 - With a real server and runner before it lands: a team of a Claude Code agent whose mode was
