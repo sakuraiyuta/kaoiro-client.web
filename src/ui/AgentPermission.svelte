@@ -53,6 +53,7 @@
   /** What cannot be changed here. The network is a question only next to a sandbox. */
   const fixed = $derived.by((): readonly Field[] => {
     if (abilities === null || abilities.isMode) return [];
+    if (mode !== null) return ["mode"];
     const { fields } = abilities;
     return (["sandbox", "network", "approval"] as const).filter(
       (field) => fields[field] === undefined || (field === "network" && !fields.sandbox),
@@ -72,7 +73,7 @@
 
   async function apply(): Promise<void> {
     if (!ready || request === null || now === null) return;
-    const asked = now.isMode ? wanted.mode : null;
+    const asked = { ...wanted };
     sent = null;
     const outcome = await app.changes?.once(
       "permission",
@@ -83,8 +84,9 @@
     if (outcome == null) return;
     if (outcome.kind === "refused") sent = { refused: outcome.reason, mode: null };
     else {
-      if (outcome.kind === "done") sent = { refused: null, mode: asked };
-      wanted = { ...NOTHING };
+      if (outcome.kind === "done") sent = { refused: null, mode: asked.mode };
+      // What the person chose meanwhile is another request.
+      if (JSON.stringify(wanted) === JSON.stringify(asked)) wanted = { ...NOTHING };
     }
   }
 
@@ -112,7 +114,7 @@
     return reason === null ? word : `${word} (${known(t.reasons, reason)})`;
   }
   function reported(field: Field): string {
-    const value = inForce === null || field === "mode" ? null : inForce[field];
+    const value = field === "mode" ? mode : (inForce?.[field] ?? null);
     if (value === null) return t.fixed(names[field]);
     const word = typeof value === "boolean" ? (value ? "on" : "off") : value;
     return t.fixedAt(names[field], valueOf(field, word));
@@ -121,10 +123,10 @@
 
 <section aria-labelledby="{id}-title">
   <h3 id="{id}-title">{l.permission}</h3>
-  {#if abilities?.isMode === true}
+  {#if abilities?.isMode === true || mode !== null}
     <p>{t.lastMode(mode === null ? t.notKnown : valueOf("mode", mode))}</p>
     {#if sent?.mode != null}<p>{t.askedMode(valueOf("mode", sent.mode))}</p>{/if}
-    <p class="sub">{t.modeNotTold}</p>
+    {#if abilities?.isMode === true}<p class="sub">{t.modeNotTold}</p>{/if}
   {:else}
     {#if report !== null}
       <p>{t.setting(wordsOf(report.setting.requested), stateOf(report.setting))}</p>

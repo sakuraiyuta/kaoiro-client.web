@@ -387,6 +387,15 @@ describe("the section", () => {
     expect(go().disabled).toBe(false);
   });
 
+  it("names the mode of an agent whose mode cannot be changed here", () => {
+    open({ ...CLAUDE, session_capabilities: {} });
+    const plans = l.modes.plan!;
+    for (const said of [t.lastMode(plans), t.fixedAt(l.mode, plans), t.nothing]) {
+      expect(text()).toContain(said);
+    }
+    for (const other of [t.modeNotTold, l.sandbox, "In force"]) expect(text()).not.toContain(other);
+  });
+
   it("warns in words at the widest level only", async () => {
     open(CODEX);
     await choose(l.sandbox, "read-only");
@@ -452,8 +461,17 @@ describe("the section", () => {
     give(DONE);
     await settle();
     expect(text()).not.toContain(t.sending);
+    // The reply does not take away what was chosen meanwhile, here either.
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await choose(l.sandbox, "read-only");
+    await fireEvent.click(go());
+    await choose(l.sandbox, "danger-full-access");
+    give(DONE);
+    await settle();
+    expect(field(l.sandbox).value).toBe("danger-full-access");
     await fireEvent.click(go());
     expect(sent(fake).map(([, { sandbox }]) => sandbox)).toEqual([
+      "read-only",
       "read-only",
       "danger-full-access",
     ]);
