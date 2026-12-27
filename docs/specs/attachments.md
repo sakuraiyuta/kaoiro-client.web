@@ -10,7 +10,8 @@ related_specs: [connection, first-release]
 # Attachments
 
 The operator sends photos, screenshots and other files to an agent from the input of its
-conversation. The contracts are the kaoiro
+conversation. This adds what the [first release](first-release.md#not-in-the-first-release)
+left out. The contracts are the kaoiro
 [attachment wire](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/attachments.md)
 and [rendering by engine](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/engines/attachment-rendering.md),
 at the [protocol revision](connection.md#protocol-revision).
@@ -22,25 +23,25 @@ with or without text; progress and cancelling; getting the files back when the a
 computer did not take them.
 
 Not built: a list of earlier attachments, files that an agent sends, editing or resizing
-an image, taking a photo inside the page (the chooser of a phone offers the camera),
+an image, taking a photo inside the page (the chooser of a phone may offer the camera),
 keeping files after the page is closed, and using an upload a second time.
 
 No byte of a file leaves the device before "Send".
 
-## What an agent takes
+## What the client offers to attach
 
-Only an agent that says it takes files is offered them (`ext.session_capabilities`):
-
-| The agent says | The client takes |
-|----------------|------------------|
+| The agent says in `ext.session_capabilities` | The client offers |
+|----------------------------------------------|-------------------|
 | `supports_attachments: true`, no `attachment_types` | Images, text, PDF, Office |
-| `attachment_types` | Only `image` and `text` as listed |
-| `supports_attachments: false`, or an empty list | Nothing. "Attach" is off and says so |
-| Nothing | Nothing. "Attach" is off and says that the agent has not said yet |
+| `supports_attachments: true` and `attachment_types` | Only the `image` and `text` it lists |
+| `supports_attachments: false`, or an empty list | Nothing: "this agent does not take files" |
+| No `supports_attachments` | Nothing: "the agent has not said yet" |
 
-The last row matters: the Antigravity adapter of this revision passes on only the text of
-an operator's instruction and drops its files without a word (read from its source, not
-run).
+These are the kinds this client can send. An agent may take fewer of them, for example
+only PNG images; it then refuses, and the reason is shown. The client does not go by the
+name of the engine. An agent that has not said yes may drop files without a word: the
+Antigravity adapter passes on only the text of an instruction
+([kaoiro issue 2049](https://github.com/sakuraiyuta/kaoiro/issues/2049)).
 
 - Images: PNG, JPEG, WebP, GIF. The chooser asks for these types, not for every image.
 - Text: `text/*`, JSON, XML, YAML, JavaScript, TypeScript and SQL. A file that ends in
@@ -49,18 +50,18 @@ run).
   `text/plain`.
 - PDF. Office: docx, xlsx, pptx.
 
-At most 10 files in a message and 128 MiB for a file. These are limits of the agent's
-computer, which decides in the end; some engines also refuse files that are too large
-together.
+At most 10 files in a message, each of 1 byte to 128 MiB. The agent's computer decides in
+the end; some engines also refuse files that are too large together.
 
 ## Choosing
 
-- "Attach" opens the chooser of the system. Pasting into the text field and dropping onto
-  the input add files too. If the clipboard holds files, they are added and no text is
-  pasted, as in the bundled dashboard. While an input is open, a file dropped elsewhere on
-  the page does nothing; the browser would open it and leave the page.
-- A file that is not taken is not added, and a line names it and says why. So are the
-  files beyond 10.
+- "Attach", at the left of the text field, opens the chooser of the system. Pasting into
+  the field and dropping onto the input add files too. If the clipboard holds files, they
+  are added and no text is pasted, as in the bundled dashboard. While an input is open, a
+  file dropped elsewhere on the page does nothing; the browser would open it and leave the
+  page.
+- A file that is not taken is not added, and a line names it and says why: its kind, its
+  size, empty, or more than 10.
 - The list shows name, size and, for an image, a small picture. It belongs to the agent
   like the text of a draft: it survives a lost connection and a change of the agent, and
   ends with the page or the login.
@@ -68,77 +69,127 @@ together.
 
 ## Sending
 
-For each file `attach_open`, then its pieces of 64 KiB as binary frames, then
-`attach_close`; the server answers the first and the last with `ok`. After all files
-`instruction` with the text and `attachment_ids`. Ids are new at every send.
+A send with files has one record: the agent, new upload ids made before the first
+`attach_open`, the text and the files. For each file come `attach_open`, its pieces of
+64 KiB as binary frames, and `attach_close`; the server's `ok` to the first and the last
+says only that it relayed them. Then comes `instruction` with the text and
+`attachment_ids`. Handing `instruction` to the socket is the **dispatch**, and it is the
+one boundary:
 
-- Until `instruction` is sent no message was sent. A failure before that is "refused":
-  "Not sent".
-- While files are sent, a line shows which file of how many and how much was handed to
-  the network, with "Cancel". The list and "Send" are off; the text field stays usable.
-  The text and the files are those at the time of "Send".
-- The client reads a file piece by piece and sends no further piece while more than
-  256 KiB wait in the socket. Events still arrive, and other requests, the heartbeat
-  included, wait behind at most one such queue.
+| | Before dispatch | After dispatch |
+|-|-----------------|----------------|
+| "Cancel" | Offered | Not offered. Nothing calls the message back, also not a reload or logout |
+| Outcome | "Instruction not sent" and why. Pieces may have reached the agent's computer, which drops them later | As for any instruction: passed on, refused, or no answer ([connection](connection.md#requests)) |
+| Time limit | 4½ minutes from the first `attach_open` | None |
+
+Before dispatch:
+
+- A line shows which file of how many, how much was handed to the network, and "Cancel".
+  The list and "Send" are off; the text field stays usable. The text and the files are
+  those at the time of "Send".
+- A piece is handed to the socket only while `bufferedAmount` plus the whole encoded frame
+  is at most 256 KiB. Only the client's small requests, the heartbeat among them, come on
+  top. If the server stops reading, it either reads again before the heartbeat gives up,
+  or the connection ends and no instruction is sent.
+- Right before dispatch the client checks again: the same connection, the same session id
+  of the agent (none counts as a value), the agent still connected,
+  `supports_attachments` still true, no session reset under way. A change means
+  "Instruction not sent". The server does not check this together with the relay, so a
+  change in between is still possible.
 - The server routes the pieces by socket, so an upload is never continued on another
   connection.
-- The agent's computer drops an upload five minutes after it began. The client gives up
-  4½ minutes after the first `attach_open`.
+- "Cancel" is local. It stops reading and sending and does not interrupt the agent. The
+  agent's computer drops an upload at its first sweep after five minutes (it sweeps once a
+  minute), and counts it against its limit of uploads until then. The server keeps the
+  route of the upload until the connection ends.
+- "Stop" of the agent, pressed in this client, also ends a send that is not dispatched.
 
-After `ok` for `instruction` the text leaves the draft, the files leave the list, and the
-line says "Passed on with N files". `ok` means relayed, not taken.
+Every send again is made by the person, with new ids. A send ends when it ends before
+dispatch, when the server refuses it, or when the next send with files to the agent is
+dispatched.
 
-## When the agent's computer does not take them
+## What becomes of a dispatched message
 
-It says so later: `attach_rejected` for one file, `instruction_rejected` for the message.
-The client looks for the ids of its own last message; the reason of a file wins over the
-reason of the message.
+On "passed on" the sent files leave the list, and the text leaves the field only if the
+field still holds it. `ok` means relayed, not taken.
 
-- Before `instruction` is sent: the sending stops. "Not sent", with the reason.
-- After it: the line under the input says that the message was not taken and why, with
-  "Put back". That puts the files into the list again, and the text into an empty field.
-  The files are held for this until the next message to the agent is sent.
+The agent's computer says later that it did not take them: `attach_rejected` for a file,
+`instruction_rejected` for the message. A rejection belongs to a send only if it comes from
+that agent and names it: the `upload_id` is one of the send's, or `attachment_ids` are
+exactly the send's. Any other (no ids, other ids, an ended send) shows in the conversation
+as before and changes nothing.
+
+- A rejection that belongs to a send outweighs the `ok`, whether it comes before or after
+  it, and the reason of a file wins over that of the message.
+- Before dispatch it ends the send: "Instruction not sent".
+- After dispatch the line says "Not taken" and why. What is still in the input stays there.
+  What "passed on" had cleared stays in a note with the reason, the text to copy, and
+  "Put back", which adds the files to the list (those that fit and are taken now) and puts
+  the text into an empty field. It sends nothing. The note stays until everything is back,
+  the person closes it, or the login ends.
 
 Some engines write the words into the conversation before they look at the files, so the
-words can show there although the message was not taken. The line about the refusal,
-which follows, gives the reason in words. A message of files without text is shown as
-"Files without text".
+words can show there although the message was not taken. The line about the refusal
+follows and gives the reason in words. A message of files without text is shown as "Files
+without text".
 
-A rejection is a state envelope that says nothing about the agent, so the client keeps
-the `ext` of the envelope it replaces ([connection](connection.md#state)). Without that,
-"Attach" would go off until the next turn.
+## Knowing what an agent takes
+
+A rejection, and a request for a permission or an answer, is a state envelope without
+`session_capabilities`. The client does not merge `ext` from earlier envelopes into it: what
+`ext` holds is the server's decision. For attaching alone, the client remembers
+`supports_attachments` and `attachment_types` from the last envelope that named them, on the
+same connection and while the session id of the agent is the same and not empty. A
+`state_change` without them ends the memory.
+
+Without that evidence (a new connection whose latest envelope is a rejection, or an agent
+without a session id yet) "Attach" is off and says that the agent has not said yet. The next
+state report turns it on; a message without files makes the agent report.
+
+## Failures
+
+Nothing is ever sent again by itself. Before dispatch the text and the list stay as they
+are, except at logout and when the page goes.
+
+| Before dispatch | What the person sees | Send again |
+|-----------------|----------------------|------------|
+| "Cancel" or "Stop" here | Instruction not sent: cancelled or stopped | Yes |
+| The connection is lost or replaced, also on return to a page hidden for a minute | Instruction not sent: the connection was lost | Yes |
+| The agent disconnects, or its session changes or is reset | Instruction not sent, saying which | When it is back |
+| `attach_open` or `attach_close` is refused | Instruction not sent, with the reason | When the cause is gone |
+| No answer to one of them | Instruction not sent: the server did not answer during the upload | Yes |
+| A rejection of this send | Instruction not sent, with its reason | After the cause |
+| A file cannot be read (changed or removed on the device) | Instruction not sent, with its name | After choosing it again |
+| 4½ minutes are over | Instruction not sent: too slow, send fewer or smaller files | Yes |
+| Logout, or the page is closed or reloaded | Draft and list are gone | — |
+
+| After dispatch | What the person sees | Send again |
+|----------------|----------------------|------------|
+| The server refuses | Not sent, with the reason | Yes |
+| No answer, or the connection is lost | No answer, it may have arrived | By the person, after a look at the conversation |
+| A rejection of this send | Not taken, with the reason | By the person |
+| Logout, or the page is closed or reloaded | — (the message may still arrive) | — |
+
+A send goes on while another conversation is open; its line is shown in its own.
+
+Rejections of the agent's computer:
 
 | Reason | Words |
 |--------|-------|
 | `size_over` | A file is too large, or did not arrive whole |
 | `mime_denied` | The agent does not take this kind of file |
-| `count_over` | Too many files, or earlier uploads are still held; they are dropped after five minutes |
+| `count_over` | Too many files, or earlier uploads are still held; they are dropped after some minutes |
 | `timeout` | The agent's computer did not have all the files |
 | `interrupted` | Stopped before the message was taken |
 | `unfittable_image`, `unfittable_pdf` | A file could not be made small enough |
-| `text_too_large` | A text file is too large |
+| `text_too_large` | A text file is too large (in the wire's list, not expected) |
 | `total_request_over` | The files are too large together. Send fewer at a time |
-| `sdk_error` | The agent's computer could not read a file |
+| `sdk_error` | The agent's computer could not process the files |
 
-## Failures
-
-Nothing is ever sent again by itself. "Kept" means the text and the list.
-
-| What happens | What the person sees | Kept | Send again |
-|--------------|----------------------|------|------------|
-| The connection is lost or replaced during the upload, also on return to a page hidden for a minute | Not sent: the connection was lost | Yes | Yes, from the start |
-| The same after `instruction` was sent, or no answer to it | No answer, it may have arrived | Yes | By the person, after a look at the conversation |
-| The agent disconnects during the upload | Not sent: the agent is not connected, shown when the input is back | Yes | Yes |
-| A session reset of the agent starts during the upload | Not sent: the session is being reset | Yes | After the reset |
-| Somebody presses "Stop" during the upload | Not sent: stopped | Yes | Yes |
-| "Cancel" | Cancelled, nothing was sent | Yes | Yes |
-| `attach_open`, `attach_close` or `instruction` is refused | Not sent, with the reason | Yes | When the cause is gone |
-| No answer to `attach_open` or `attach_close` | Not sent: the server did not answer during the upload | Yes | Yes |
-| A file cannot be read (changed or removed on the device) | Not sent, with its name | Yes | After choosing it again |
-| Not done after 4½ minutes | Not sent: too slow, send fewer or smaller files | Yes | Yes |
-| Another agent is opened or the conversation closed | The sending goes on; its line is shown there | — | — |
-| Logout, or the login ends | — | Nothing | No |
-| The page is closed or reloaded during the upload | — | Nothing; no message was sent | No |
+Refusals of the server have their words for `unknown_upload` (the server no longer has
+this upload), `agent_unavailable`, `unknown_agent`, `forbidden`, `payload_too_large`,
+`invalid_payload` and `session_reset_pending`; any other code is named in the common
+sentence.
 
 ## Secrets
 
@@ -152,39 +203,61 @@ Nothing is ever sent again by itself. "Kept" means the text and the list.
 ## Small screens and keyboard
 
 - At 360 pixels each file is one row: name (wrapping), size, remove button. Nothing
-  scrolls sideways. The reason why "Attach" is off is text, not only a tooltip.
+  scrolls sideways.
+- Why "Attach" is off is text near the field and part of its description, so it is found
+  without focus on a disabled button.
 - "Attach", the remove button of each file (named after it), "Cancel" and "Put back" are
   reached with Tab; drag and paste are extra ways. After a removal the focus goes to the
-  next remove button, else to "Attach".
+  next remove button, else to "Attach". When "Cancel" or "Put back" goes away with the
+  focus on it, the focus goes to the text field.
 - Progress is announced when the next file begins, not at each percent.
 
-## Scope
+## Scope and checks
 
 Classification L: new behaviour that the operator sees, files of the operator, a new part
-of the protocol, concurrency and premises about other software. About 1,200 added lines,
-500 of them tests.
+of the protocol, concurrency and premises about other software. About 1,300 added lines,
+600 of them tests.
 
 Checks, each with a case that fails without the rule:
 
-1. Frames and order with a fake transport. No `instruction` after any failure of the
-   upload.
-2. A socket whose queue stays full gets no further piece. In Chromium, against a stand-in
-   server that stops reading, the queue stays under 320 KiB, events still appear, and the
-   heartbeat is answered once the server reads again.
-3. "Attach" for each row of [what an agent takes](#what-an-agent-takes).
-4. Rejections of own and of other ids; `ext` stays after a rejection.
+1. With a fake transport: each row of "Before dispatch" ends without an `instruction`,
+   also a session replaced while the socket stays open; after dispatch, cancelling, the
+   time limit, a "Stop" and a lost connection keep the outcome, also with the frame still
+   queued; nothing is repeated.
+2. A rejection of this send before and after the `ok`; no ids, other ids, a part or more of
+   the ids, an ended send, also the sweep's refusal of the uploads of a send that the server
+   refused: nothing changes. An edit during the upload stays after the `ok`;
+   "Put back" with a new draft and a full list.
+3. "Attach", the chooser, drop, paste and the check before dispatch for each row of
+   [what the client offers](#what-the-client-offers-to-attach); through a rejection and a
+   request, after a `state_change` without the fields, another session id and a new
+   connection. A card of a request shows only what the `ext` of the latest envelope holds.
+4. A queue that stays full gets no further piece; the bound counts header and bytes; a
+   short last piece; an empty file. In Chromium, against a stand-in server that stops
+   reading: the queue stays within 256 KiB plus the small requests; if the server reads
+   again before the heartbeat gives up the send completes, else no `instruction` is sent.
 5. Choosing, pasting, dropping and removing with the keyboard, at desktop size and 360
    pixels.
-6. Against a real kaoiro server with a stand-in agent computer: what arrives has the
-   SHA-256 of the file.
+6. Against a real kaoiro server with a stand-in agent computer, with the code of the
+   client: what arrives has the SHA-256 of the file.
 
-## Not measured
+## Measured and not measured
 
-- The client does not see the path from the server to the agent's computer. A slow one
-  makes pieces wait in the server and can eat into the five minutes.
-- Whether a phone converts its own photo format (HEIC) into one of the four image types
-  when the chooser asks for them.
-- Whether opening the camera makes a phone discard the page, which loses text and list.
-- How fast an upload goes on in a page in the background, where timers are slowed.
-- That the real server takes the frame: it follows the serializers of Phoenix 1.8.18
-  (server) and 1.8.8 (client) as read, not as run. Check 6 closes this.
+Measured on 2026-12-27 through the `/client` and `/wrapper` sockets of a
+production-compiled kaoiro server of revision `c62a6f8d`, with a client and a stand-in
+agent computer written for it (Node 22.23.3); the pieces were assembled with the adapters'
+own `parseChunkPayload`, `validateClose` and `assembleBytes`. Files of 1,572,871 bytes,
+20 MiB and 0 bytes arrived with equal SHA-256, open and close answered `ok`. Pieces sent on
+another connection did not arrive, and closing there was refused (`unknown_upload`). For a
+file one byte short, `attach_close` was `ok` and `attach_rejected` with its id followed;
+`instruction` naming it was `ok` and `instruction_rejected` with the id followed. A
+rejection had only `delivery_policy` in `ext`, and a client that joined then got it as the
+latest state.
+
+Not measured: the browser's WebSocket (`bufferedAmount`), a phone, a proxy in between and
+real speed; the path from the server to the agent's computer, which the client does not
+see (a slow one makes pieces wait in the server and eats into the five minutes); whether a
+phone converts its own photo format (HEIC) into one of the four image types when the
+chooser asks for them; whether opening the camera makes a phone discard the page, which
+loses text and list; how fast an upload goes on in a background page, where timers are
+slowed.
