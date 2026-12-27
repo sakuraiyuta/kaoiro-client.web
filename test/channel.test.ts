@@ -91,6 +91,33 @@ it("matches each reply with its request", async () => {
   expect(await second).toEqual({ kind: "error", reply: { reason: "x" } });
 });
 
+it("takes only a complete reply of its own channel", async () => {
+  const wanted = transport.push("a", {}, 1_000);
+  const ref = socket.sent.at(-1)![1];
+  const ok = { status: "ok", response: { wrong: true } };
+  for (const id of ["1", ref]) {
+    socket.receive("1", id, "other", "phx_reply", ok);
+    socket.receive("9", id, TOPIC, "phx_reply", ok);
+    socket.receive(null, id, TOPIC, "phx_reply", ok);
+    socket.receive("1", id, TOPIC, "phx_reply", { response: {} });
+    socket.receive("1", id, TOPIC, "phx_reply", { status: "maybe", response: {} });
+    socket.receive(null, id, "phoenix", "phx_reply", ok);
+    socket.receive("1", id, TOPIC, "phx_reply", { status: "ok" });
+    socket.receive("1", id, TOPIC, "phx_reply", { status: "ok", response: "x" });
+  }
+  expect(handlers.joined).not.toHaveBeenCalled();
+  expect(handlers.ended).not.toHaveBeenCalled();
+  socket.receive("1", ref, TOPIC, "phx_reply", { status: "ok", response: { right: true } });
+  expect(await wanted).toEqual({ kind: "ok", reply: { right: true } });
+});
+
+it("settles open requests and leaves no timer when it ends", async () => {
+  const open = [transport.push("a", {}, 60_000), transport.push("b", {}, 60_000)];
+  socket.close();
+  expect(await Promise.all(open)).toEqual([{ kind: "timeout" }, { kind: "timeout" }]);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("gives up on a reply after its time, and sends nothing on a closed socket", async () => {
   const late = transport.push("a", {}, 1_000);
   await vi.advanceTimersByTimeAsync(1_000);
@@ -108,13 +135,21 @@ it("ends when a heartbeat stays without an answer", async () => {
   socket.receive(null, beat[1], "phoenix", "phx_reply", { status: "ok", response: {} });
   await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
   expect(handlers.ended).not.toHaveBeenCalled();
+  const [, ref] = socket.sent.at(-1)!;
+  socket.receive("1", ref, TOPIC, "phx_reply", { status: "ok", response: {} });
+  socket.receive(null, ref, "phoenix", "phx_reply", { status: "error", response: {} });
+  socket.receive("1", ref, "phoenix", "phx_reply", { status: "ok", response: {} });
+  socket.receive(null, ref, "phoenix", "phx_reply", { status: "ok" });
   await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
   expect(handlers.ended).toHaveBeenCalledOnce();
   expect(socket.readyState).toBe(3);
 });
 
 it.each([
-  ["a refused join", () => socket.receive("1", "1", TOPIC, "phx_reply", { status: "error" })],
+  [
+    "a refused join",
+    () => socket.receive("1", "1", TOPIC, "phx_reply", { status: "error", response: {} }),
+  ],
   ["a crash of the channel", () => socket.receive("1", "1", TOPIC, "phx_error", {})],
   ["the end of the channel", () => socket.receive("1", "1", TOPIC, "phx_close", {})],
   ["a transport error", () => socket.onerror()],
