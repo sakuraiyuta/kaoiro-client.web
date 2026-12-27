@@ -39,9 +39,20 @@ A click beside a dialog closes it if nothing is lost by that.
 - Up to 560 pixels of width the conversation fills the window. There is no outside, and
   the close button is the way.
 
-After any dialog the focus goes back to what opened it. If that is gone or cannot take
-the focus, it goes to the heading of the dialog that is still open, or, if there is none,
-to the heading of the page.
+After any dialog the focus goes back to what opened it, by the rule below if that is gone
+or cannot take the focus.
+
+## Where the focus goes
+
+A change that the person did not make never takes the focus away from something that is
+still there and can be used. If the thing with the focus is gone, whatever removed it, the
+focus goes to the first of these that is there:
+
+1. the log of the conversation, if it was inside the log,
+2. the heading of the dialog on top,
+3. the heading of the page.
+
+The log has a name and can be scrolled with the keyboard.
 
 ## Order of desks and agents
 
@@ -71,7 +82,8 @@ same for every desk, and changes nothing for others.
 - The order of the agents applies to the seats of a desk, of the waiting room and of
   agents without a known room, to the tiles, and to the list of what the others say.
   Lists to choose an agent from stay ordered by name.
-- A new answer changes the order at once. An item that has the keyboard focus keeps it.
+- A new answer changes the order at once. An item that has the focus keeps it when its
+  place changes.
 - A stored value that is not known counts as the default.
 
 The order in which rooms were created and agents were started is not offered. The server
@@ -126,9 +138,8 @@ the window changes its size.
 - It starts again when the person scrolls to the end, or with the button "To the newest",
   which is there as long as the end is not followed. A movement that the browser or the
   page makes does not start it.
-- Entries that arrive or go never move the focus. The button goes away when it is used,
-  and the focus then goes to the log itself, which has a name and can be scrolled with
-  the keyboard.
+- The button goes away when it is used. For this and for entries that are removed, the
+  rule for the focus above applies.
 
 ## Name of a desk
 
