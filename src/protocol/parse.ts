@@ -20,10 +20,11 @@ const filled = (value: unknown): value is string => text(value) && value !== "";
 const textOrNull = (value: unknown): value is string | null => value === null || text(value);
 
 function parsePersona(value: unknown): Persona | null {
-  if (!isRecord(value) || !filled(value.id) || !text(value.name)) return null;
+  if (!isRecord(value) || !filled(value.id)) return null;
   return {
     id: value.id,
-    name: value.name,
+    // The directory of the server names only the id when the pack is gone.
+    name: filled(value.name) ? value.name : value.id,
     spriteSet: filled(value.sprite_set) ? value.sprite_set : value.id,
   };
 }

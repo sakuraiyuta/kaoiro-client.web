@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { App } from "../src/app.svelte";
-import type { SessionView } from "../src/auth/session";
+import { LOGGED_OUT, type SessionView } from "../src/auth/session";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import { ja } from "../src/i18n/ja";
@@ -21,7 +21,7 @@ describe("login", () => {
   };
 
   it("does not keep the login unless the person asks for it", async () => {
-    const target = show({ kind: "logged_out", failure: null, ended: false });
+    const target = show(LOGGED_OUT);
     const start = screen.getByRole("button", { name: en.login.start });
     await fireEvent.click(start);
     expect(target.logIn).toHaveBeenLastCalledWith(false);
@@ -45,8 +45,13 @@ describe("login", () => {
   });
 
   it("says why it ended", () => {
-    show({ kind: "logged_out", failure: "denied", ended: false });
+    show({ ...LOGGED_OUT, failure: "denied" });
     expect(screen.getByRole("alert").textContent).toBe(en.login.failures.denied);
+  });
+
+  it("says when other tabs may still be logged in", () => {
+    show({ ...LOGGED_OUT, onlyHere: true });
+    expect(screen.getByRole("alert").textContent).toBe(en.login.onlyHere);
   });
 });
 

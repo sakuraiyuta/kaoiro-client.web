@@ -6,6 +6,9 @@ import { at, log, message, wire } from "./envelope";
 const run = (events: [string, unknown][], from: LobbyState = emptyLobby()) =>
   events.reduce((state, [event, payload]) => applyEvent(state, event, payload), from);
 
+const divider = (second: number, request: string, mode: string) =>
+  wire("a", { type: "session_boundary", ts: at(second), payload: { mode, request_id: request } });
+
 const pane = (state: LobbyState, id: string) =>
   (state.transcripts.get(id) ?? []).map((row) => `${row.type}@${row.ts.slice(17, 19)}`);
 
@@ -138,6 +141,16 @@ describe("transcripts", () => {
     expect(pane(state, "b")).toEqual(["inter_agent_message@05"]);
   });
 
+  it("applies the watermarks of the history to live rows that came before it", () => {
+    const state = run([
+      ["envelope", message("b", "a", 2)],
+      ["envelope", message("b", "a", 6)],
+      ["history", { agents: { a: [message("b", "a", 1)] }, clear_watermarks: { a: at(5) } }],
+    ]);
+    expect(pane(state, "a")).toEqual(["inter_agent_message@01", "inter_agent_message@06"]);
+    expect(pane(state, "b")).toEqual(["inter_agent_message@02", "inter_agent_message@06"]);
+  });
+
   it("does not bring back a row that was cleared before the history arrived", () => {
     const state = run([
       ["envelope", message("b", "a", 1)],
@@ -151,13 +164,20 @@ describe("transcripts", () => {
     const rows: [string, unknown][] = [
       ["envelope", log("a", 1)],
       ["session_reset_started", { agent_id: "a", mode: "clear" }],
-      ["envelope", wire("a", { type: "session_boundary", ts: at(2) })],
+      ["envelope", divider(2, "r2", "clear")],
     ];
     expect(run(rows).resets.has("a")).toBe(true);
-    const cleared = run([...rows, ["session_reset_completed", { agent_id: "a", mode: "clear" }]]);
+    const done = (mode: string, request: string): [string, unknown] => [
+      "session_reset_completed",
+      { agent_id: "a", mode, request_id: request },
+    ];
+    const cleared = run([...rows, done("clear", "r2")]);
     expect(pane(cleared, "a")).toEqual(["session_boundary@02"]);
     expect(cleared.resets.size).toBe(0);
-    const fresh = run([...rows, ["session_reset_completed", { agent_id: "a", mode: "new" }]]);
+    expect(pane(run([...rows, done("clear", "r3")]), "a")).toEqual([]);
+    const older = run([["envelope", divider(1, "r2", "new")], ...rows, done("clear", "r2")]);
+    expect(pane(older, "a")).toEqual(["session_boundary@02"]);
+    const fresh = run([...rows, done("new", "r2")]);
     expect(pane(fresh, "a")).toEqual(["log@01", "session_boundary@02"]);
     const failed = run([...rows, ["session_reset_failed", { agent_id: "a", reason: "x" }]]);
     expect(failed.resets.size).toBe(0);
@@ -248,6 +268,16 @@ describe("views that arrive on their own", () => {
     });
     const newer = run([["status_line", line(5, 3, { head: "new", truncated: true })]], state);
     expect(newer.statusLines?.get("a")).toMatchObject({ head: "new", truncated: true });
+  });
+
+  it("counts malformed memberships and names a persona without a pack by its id", () => {
+    const state = run([
+      ["rooms_snapshot", { rooms: [{ id: "r1", name: "R" }, 5], memberships: { a: "r1", b: 7 } }],
+      ["directory", { entries: { a: { persona: { id: "gone" } } } }],
+    ]);
+    expect(state.rooms?.memberships).toEqual(new Map([["a", "r1"]]));
+    expect(state.dropped).toBe(2);
+    expect(state.directory?.get("a")?.displayName).toBe("gone");
   });
 
   it("reads marks and requests and leaves out kinds it does not know", () => {

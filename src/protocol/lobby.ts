@@ -89,27 +89,31 @@ const REDUCERS: Record<string, Reducer> = {
 
   history(state, payload) {
     if (!isRecord(payload.agents)) return null;
-    let dropped = 0;
-    const transcripts = new Map<string, readonly Envelope[]>();
-    for (const [pane, rows] of Object.entries(payload.agents)) {
-      const parsed = list(rows).map(parseEnvelope);
-      const entries = parsed.filter((row) => row !== null);
-      dropped += parsed.length - entries.length;
-      transcripts.set(pane, merge(entries, state.transcripts.get(pane) ?? []));
-    }
-    for (const [pane, rows] of state.transcripts) {
-      if (!transcripts.has(pane)) transcripts.set(pane, rows);
-    }
     const clearWatermarks = new Map(state.clearWatermarks);
     if (isRecord(payload.clear_watermarks)) {
       for (const [pane, ts] of Object.entries(payload.clear_watermarks)) {
         if (typeof ts === "string") raise(clearWatermarks, pane, ts);
       }
     }
+    const known = { ...state, clearWatermarks };
+    const transcripts = new Map<string, readonly Envelope[]>();
+    // Until now there were only live rows. The watermarks apply to them, not to the history.
+    for (const [pane, rows] of state.transcripts) {
+      transcripts.set(
+        pane,
+        rows.filter((row) => !hidden(known, pane, row)),
+      );
+    }
+    let dropped = 0;
+    for (const [pane, rows] of Object.entries(payload.agents)) {
+      const parsed = list(rows).map(parseEnvelope);
+      const entries = parsed.filter((row) => row !== null);
+      dropped += parsed.length - entries.length;
+      transcripts.set(pane, merge(entries, transcripts.get(pane) ?? []));
+    }
     return {
-      ...state,
+      ...known,
       transcripts,
-      clearWatermarks,
       historyReceived: true,
       historyIncomplete: payload.history_incomplete === true,
       dropped: state.dropped + dropped,
@@ -149,9 +153,14 @@ const REDUCERS: Record<string, Reducer> = {
     const agentId = payload.agent_id;
     const next = withReset(state, agentId, false);
     if (next === null || typeof agentId !== "string" || payload.mode !== "clear") return next;
-    // The divider of this reset arrived earlier and is all that remains.
+    // Only the divider of this very reset remains. It arrives before this event.
     return withPane(withWatermark(next, agentId, payload.clear_watermark), agentId, (rows) =>
-      rows.filter((row) => row.type === "session_boundary").slice(-1),
+      rows.filter(
+        (row) =>
+          row.type === "session_boundary" &&
+          row.payload.mode === "clear" &&
+          row.payload.request_id === payload.request_id,
+      ),
     );
   },
 
@@ -181,14 +190,13 @@ const REDUCERS: Record<string, Reducer> = {
   rooms_snapshot(state, payload) {
     if (!Array.isArray(payload.rooms) || !isRecord(payload.memberships)) return null;
     const rooms = payload.rooms.flatMap((row) => parseRoom(row) ?? []);
-    const memberships = new Map<string, string>();
-    for (const [agentId, roomId] of Object.entries(payload.memberships)) {
-      if (typeof roomId === "string") memberships.set(agentId, roomId);
-    }
+    const { rows: memberships, dropped } = parseMap(payload.memberships, (roomId) =>
+      typeof roomId === "string" ? roomId : null,
+    );
     return {
       ...state,
       rooms: { rooms, memberships, incomplete: payload.snapshot_incomplete === true },
-      dropped: state.dropped + payload.rooms.length - rooms.length,
+      dropped: state.dropped + dropped + payload.rooms.length - rooms.length,
     };
   },
 
@@ -243,8 +251,6 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, markers: new Map(state.markers).set(payload.agent_id, row) };
   },
 };
-
-export const SERVER_EVENTS: readonly string[] = Object.keys(REDUCERS);
 
 /** A message between agents belongs to both of them. */
 function panesOf(envelope: Envelope): string[] {

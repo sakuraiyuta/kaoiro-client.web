@@ -13,6 +13,8 @@ export const en = {
       minutes === 1 ? "Valid for 1 more minute" : `Valid for ${minutes} more minutes`,
     cancel: "Cancel",
     ended: "Your login has ended. Please log in again.",
+    onlyHere:
+      "Only this tab was logged out, because the browser refused to save it. Close the other tabs of this client and clear its site data.",
     failures: {
       unavailable: "This server does not offer the login for this client right now.",
       denied: "The login was denied.",

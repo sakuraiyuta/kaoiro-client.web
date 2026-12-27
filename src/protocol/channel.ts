@@ -1,0 +1,104 @@
+import type { OpenTransport, PushReply } from "./connection";
+import type { Json } from "./types";
+
+const TOPIC = "agents:lobby";
+const JOIN_REF = "1";
+export const HEARTBEAT_MS = 30_000;
+
+/**
+ * One WebSocket with one channel, in version 2 of the Phoenix Channels protocol:
+ * frames are `[join_ref, ref, topic, event, payload]`. It ends once and is never
+ * opened again. The Phoenix client is not used, because its sockets reconnect by
+ * themselves with the old ticket when a page is restored.
+ */
+export function channelTransport(url: string, version: string): OpenTransport {
+  return (ticket, handlers) => {
+    const query = new URLSearchParams({ ticket, vsn: "2.0.0" });
+    const socket = new WebSocket(`${url}/websocket?${query}`);
+    const replies = new Map<string, (reply: PushReply) => void>();
+    let lastRef = 1;
+    let heartbeat: string | null = null;
+    let over = false;
+
+    const send = (joinRef: string | null, topic: string, event: string, payload: Json): string => {
+      const ref = String((lastRef += 1));
+      socket.send(JSON.stringify([joinRef, ref, topic, event, payload]));
+      return ref;
+    };
+    const finish = (): boolean => {
+      if (over) return false;
+      over = true;
+      clearInterval(timer);
+      socket.close();
+      return true;
+    };
+    const end = () => {
+      if (finish()) handlers.ended();
+    };
+    const timer = setInterval(() => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      // The last one was not answered: the other side is gone.
+      if (heartbeat !== null) end();
+      else heartbeat = send(null, "phoenix", "heartbeat", {});
+    }, HEARTBEAT_MS);
+
+    socket.onopen = () => {
+      const declaration = { name: "kaoiro-client-ng", version, features: [] };
+      const join = [JOIN_REF, JOIN_REF, TOPIC, "phx_join", { client_declaration: declaration }];
+      socket.send(JSON.stringify(join));
+    };
+    socket.onclose = end;
+    socket.onerror = end;
+    socket.onmessage = ({ data }) => {
+      if (over) return;
+      const frame = parseFrame(data);
+      if (frame === null) return;
+      const [joinRef, ref, topic, event, payload] = frame;
+      if (event === "phx_reply" && ref !== null) {
+        const { status, response } = payload as { status?: unknown; response?: unknown };
+        const ok = status === "ok";
+        if (ref === heartbeat) {
+          heartbeat = null;
+        } else if (ref === JOIN_REF) {
+          if (ok) handlers.joined(response);
+          else end();
+        } else {
+          replies.get(ref)?.({ kind: ok ? "ok" : "error", reply: response });
+        }
+      } else if (topic === TOPIC && (joinRef === null || joinRef === JOIN_REF)) {
+        if (event === "phx_error" || event === "phx_close") end();
+        else handlers.event(event, payload);
+      }
+    };
+
+    return {
+      push: (event, payload, timeoutMs) =>
+        new Promise((resolve) => {
+          if (socket.readyState !== WebSocket.OPEN) return resolve({ kind: "timeout" });
+          const ref = send(JOIN_REF, TOPIC, event, payload);
+          const settle = (reply: PushReply) => {
+            clearTimeout(timeout);
+            replies.delete(ref);
+            resolve(reply);
+          };
+          const timeout = setTimeout(() => settle({ kind: "timeout" }), timeoutMs);
+          replies.set(ref, settle);
+        }),
+      close: () => void finish(),
+    };
+  };
+}
+
+type Frame = [string | null, string | null, string, string, unknown];
+
+function parseFrame(data: unknown): Frame | null {
+  if (typeof data !== "string") return null;
+  try {
+    const frame: unknown = JSON.parse(data);
+    if (!Array.isArray(frame) || frame.length !== 5) return null;
+    if (typeof frame[2] !== "string" || typeof frame[3] !== "string") return null;
+    return typeof frame[4] === "object" && frame[4] !== null ? (frame as Frame) : null;
+  } catch {
+    return null;
+  }
+}

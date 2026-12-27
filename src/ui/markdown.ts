@@ -6,6 +6,14 @@ const MAX_LENGTH = 100_000;
 const MAX_DEPTH = 32;
 
 const marked = new Marked({ async: false, breaks: true, gfm: true });
+// HTML in the text is shown as it was written and never read as markup. An image is
+// named by its alternative text.
+marked.use({
+  renderer: {
+    html: ({ text }) => escape(text),
+    image: ({ text }) => escape(text),
+  },
+});
 
 const ALLOWED_TAGS =
   "a blockquote br code del em h1 h2 h3 h4 h5 h6 hr li ol p pre strong table tbody td th thead tr ul".split(
@@ -36,6 +44,14 @@ export function renderMarkdown(text: string): string | null {
   } catch {
     return null;
   }
+}
+
+function escape(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 function secure(link: HTMLAnchorElement): void {

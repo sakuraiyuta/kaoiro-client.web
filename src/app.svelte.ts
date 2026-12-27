@@ -1,11 +1,11 @@
 import { AuthApi } from "./auth/api";
-import { Session, type SessionView } from "./auth/session";
+import { LOGGED_OUT, Session, type SessionView } from "./auth/session";
 import { LoginStore } from "./auth/store";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
 import { Leads } from "./leads.svelte";
 import { PersonaImages } from "./personas.svelte";
+import { channelTransport } from "./protocol/channel";
 import { Connection, type ConnectionView, type Outcome } from "./protocol/connection";
-import { phoenixTransport } from "./protocol/phoenix";
 import type { Json } from "./protocol/types";
 import { Router } from "./ui/router.svelte";
 import { Workspace } from "./workspace.svelte";
@@ -14,7 +14,7 @@ const HIDDEN_LIMIT_MS = 60_000;
 
 /** The one place where the login, the connection and the view meet. */
 export class App {
-  session = $state.raw<SessionView>({ kind: "logged_out", failure: null, ended: false });
+  session = $state.raw<SessionView>(LOGGED_OUT);
   link = $state.raw<ConnectionView>({
     phase: "stopped",
     lobby: null,
@@ -36,7 +36,7 @@ export class App {
     const store = new LoginStore(storage("sessionStorage"), storage("localStorage"));
     this.#session = new Session(new AuthApi(SERVER), store, (view) => this.#onSession(view));
     this.#connection = new Connection({
-      open: phoenixTransport(SOCKET_URL, VERSION),
+      open: channelTransport(SOCKET_URL, VERSION),
       fetchTicket: (signal) => this.#session.ticket(signal),
       onChange: (view) => this.#onLink(view),
       onUnauthorized: () => this.#session.end(),

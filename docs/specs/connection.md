@@ -70,6 +70,8 @@ depends on something read before**:
   ended nor expired and was approved last. After that it stays with its login. It logs
   out when that login gets an `ended` record or its record disappears, without ending
   any other login, and takes the newer token when another tab refreshed it.
+- If the browser refuses to write `ended.<id>`, the page logs out and says that only this
+  tab was logged out.
 - A page that was logged out by a 401 leaves the kept record as it is. A reload tries
   the record again.
 
@@ -101,7 +103,10 @@ stateDiagram-v2
   ends once as unconfirmed.
 - Coming back to a page that was hidden for a minute or longer replaces the
   connection, because a sleeping computer can hide its loss.
-- The automatic reconnect and rejoin of the Phoenix client are not used.
+- The client speaks version 2 of the Phoenix Channels protocol itself: one join, requests
+  with their replies, and a heartbeat every 30 seconds, whose missing answer ends the
+  connection. The Phoenix client is not used, because its sockets reconnect by
+  themselves with an old ticket when a page is restored.
 - Events of an attempt that was given up are ignored.
 - The join declares the client's name and version
   ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
@@ -114,6 +119,8 @@ stateDiagram-v2
   the last live state, marked with the time it was current. When the attempt is
   live, its state replaces the old one as a whole. Nothing is merged across
   connections; what the server no longer has is gone.
+- When a join reply lacks a capability that the shown state had, that state is dropped
+  at once, before the new one arrives.
 - Each event is checked at the entry. A malformed event, or a malformed row of a
   map or list, is dropped and counted; it never stops the others. Unknown events
   and fields are ignored.
@@ -141,10 +148,10 @@ There is one transcript for each agent, as in the server's `history`.
 - `history_reset` empties the transcript of one agent; the replay fills it again.
   `history_cleared` keeps the entries of the named session, without the messages
   between agents up to the watermark. A session reset with mode `clear` leaves its
-  divider. `agent_deleted` removes everything of the agent. All of them apply to
+  own divider and no other. `agent_deleted` removes everything of the agent. All of them apply to
   rows that arrived before `history` too.
 - The watermark of an agent hides **live** messages between agents only, up to and
-  including its time. Rows of `history` and of a replay were already selected by the
+  including its time, also those that arrived before `history` brought the watermark. Rows of `history` and of a replay were already selected by the
   server and are shown whatever their time. Other entries are never compared with it.
 - A cut history says that older entries are missing.
 - The newest 1,000 entries of each agent are kept.
@@ -197,7 +204,7 @@ login and released with it, with the parameters the contract asks for. If an ima
 ## Security
 
 - The build writes a content security policy into the page: nothing by default,
-  own scripts and styles, `blob:` images, and connections to the exact `https:` and
+  own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
   `wss:` origin of the kaoiro server.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised; links
   open only `http`, `https` and `mailto`, in a new page without opener or referrer.
