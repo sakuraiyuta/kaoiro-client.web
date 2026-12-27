@@ -36,6 +36,12 @@ export interface LaunchNote {
 
 const QUIET_MS = 60_000;
 
+/** The agent that the answer to a start names. Without one it is not known what happened. */
+export function startedBy(outcome: Outcome): string | null {
+  const id = outcome.kind === "done" ? outcome.reply.agent_id : null;
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
 type Change = (event: string, payload: Json) => Promise<Outcome>;
 
 /** The starts and stops of one login. See docs/specs/starting-agents.md. */
@@ -61,13 +67,14 @@ export class Launches {
     if (draft.host !== null && draft.directory !== null) {
       directories.keep(draft.host, draft.directory);
     }
-    const { agent_id: agentId, room_id: room } = outcome.kind === "done" ? outcome.reply : {};
+    const agentId = startedBy(outcome);
+    const { room_id: room } = outcome.kind === "done" ? outcome.reply : {};
     this.#add({
       action: "start",
-      agentId: typeof agentId === "string" ? agentId : null,
+      agentId,
       draft,
       room: typeof room === "string" ? room : null,
-      reply: typeof agentId === "string" ? "passed_on" : "unconfirmed",
+      reply: agentId === null ? "unconfirmed" : "passed_on",
     });
     this.observe();
     return outcome;

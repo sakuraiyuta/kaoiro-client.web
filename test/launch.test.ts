@@ -189,10 +189,11 @@ describe("a draft", () => {
       const of = draft(change);
       return missing(of, optionsOf(of, parsed(hosts()), ["lobby", "r1"]));
     };
-    expect(check({})).toEqual({ gone: [], open: [] });
+    expect(check({})).toEqual({ gone: [], open: [], network: false });
     expect(check({ persona: null, model: "opus", effort: "high" })).toEqual({
       gone: [],
       open: ["persona"],
+      network: false,
     });
     expect(check({ model: "haiku", effort: "high" }).gone).toEqual(["effort"]);
     expect(check({ room: "r9" }).gone).toEqual(["room"]);
@@ -630,9 +631,17 @@ describe("the note of a start", () => {
     fake.push(report);
     await tick();
     expect(seen()).toEqual([true, false, false]);
-    fake.push(["directory", { entries: { "pc.new": { persona: persona("ao", "Ao") } } }]);
+    const listed: [string, unknown] = [
+      "directory",
+      { entries: { "pc.new": { persona: persona("ao", "Ao") } } },
+    ];
+    fake.push(listed);
     await tick();
     expect(seen()).toEqual([true, true, true]);
+    // Its entry is there, but the failure is from before.
+    fake.reconnected([...EVENTS, listed]);
+    await tick();
+    expect(seen()).toEqual([true, false, false]);
   });
 
   it("counts a report and a state that came before the reply", async () => {
@@ -743,6 +752,17 @@ describe("the note of a start", () => {
     expect(screen.queryByText(t.quietStarted)).toBeNull();
   });
 
+  it("counts an answer that names no agent as none", async () => {
+    for (const reply of [{}, { agent_id: "" }, { agent_id: 1 }]) {
+      const fake = open();
+      replies(fake, { spawn: { kind: "done", reply } });
+      await fill();
+      await go();
+      expect(fake.launches!.notes).toMatchObject([{ agentId: null, reply: "unconfirmed" }]);
+      cleanup();
+    }
+  });
+
   it("matches a start without an answer to no agent", async () => {
     const fake = open();
     replies(fake, { spawn: { kind: "unconfirmed" } });
@@ -800,6 +820,16 @@ describe("ending an agent", () => {
     await tick();
     expect(screen.queryByText(t.stopKeeps)).toBeNull();
     expect(screen.getByText(t.over)).toBeTruthy();
+    expect(sent(fake, "stop")).toEqual([]);
+  });
+
+  it("sends nothing for a press before the page shows that the agent changed", async () => {
+    const fake = open(panel);
+    await fireEvent.click(button(t.stop));
+    const confirm = button(t.stop, dialog());
+    fake.push(rooms({ "pc.a": "r2" }));
+    confirm.click();
+    await settle();
     expect(sent(fake, "stop")).toEqual([]);
   });
 
@@ -1068,18 +1098,43 @@ describe("the order in which the reply, the report and the states arrive", () =>
     }
   });
 
-  it("keeps a deletion over a new connection", async () => {
-    const fake = open();
-    replies(fake, { restore: { kind: "done", reply: {} } });
-    await restore();
-    await settle();
-    fake.push(["agent_deleted", { agent_id: "pc.off" }]);
-    fake.reconnected([["snapshot", { agents: {} }], rooms(), hosts(), report("pc.off")]);
-    await tick();
-    expect(screen.getByText(t.deleted)).toBeTruthy();
-    expect(screen.queryByText(t.lost)).toBeNull();
-    expect(screen.queryByText(new RegExp(t.reports.already_running!))).toBeNull();
-    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+  it("keeps the note of a stop that was refused when the agent is deleted", async () => {
+    for (const early of [true, false]) {
+      const fake = open("#/desk/r1/agent/pc.a");
+      let answer = (_: Outcome) => {};
+      fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      await fireEvent.click(button(t.stop));
+      await fireEvent.click(button(t.stop, dialog()));
+      const deletion: [string, unknown] = ["agent_deleted", { agent_id: "pc.a" }];
+      if (early) fake.push(deletion);
+      answer({ kind: "refused", reason: "host_unavailable" });
+      await settle();
+      if (!early) fake.push(deletion);
+      await tick();
+      expect(screen.getAllByText(t.notes.stop("PC.A")).length).toBeGreaterThan(0);
+      const why = t.notSent(i18n.reason("host_unavailable"));
+      expect(screen.getAllByText(why).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(t.deleted).length).toBeGreaterThan(0);
+      cleanup();
+    }
+  });
+
+  it("keeps a deletion over a new connection, whatever that says", async () => {
+    const back = wire("pc.off", { state: "idle" });
+    for (const seats of [{}, { "pc.off": back }]) {
+      const fake = open();
+      replies(fake, { restore: { kind: "done", reply: {} } });
+      await restore();
+      await settle();
+      fake.push(["agent_deleted", { agent_id: "pc.off" }]);
+      fake.reconnected([["snapshot", { agents: seats }], rooms(), hosts(), report("pc.off")]);
+      await tick();
+      expect(screen.getByText(t.deleted)).toBeTruthy();
+      expect(screen.queryByText(t.lost)).toBeNull();
+      expect(screen.queryByText(new RegExp(t.reports.already_running!))).toBeNull();
+      expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+      cleanup();
+    }
   });
 
   it("keeps a refusal although the agent is there", async () => {
@@ -1217,6 +1272,23 @@ describe("restoring an agent", () => {
     fake.reconnected(EVENTS);
     await tick();
     expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+  });
+
+  it("offers to end nothing before the lists tell that the agent is there", async () => {
+    const fake = open();
+    await fireEvent.click(button(named));
+    await settle();
+    fake.reconnected([
+      ["snapshot", { agents: {} }],
+      rooms(),
+      hosts(),
+      ["spawn_result", { agent_id: "pc.off", ok: false, reason: "already_running" }],
+    ]);
+    await tick();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+    fake.push(["directory", { entries: { "pc.off": { persona: persona("ao", "Ao") } } }]);
+    await tick();
+    expect(button(t.end)).toBeTruthy();
   });
 
   it("keeps a report that came before the reply, also if that never comes", async () => {

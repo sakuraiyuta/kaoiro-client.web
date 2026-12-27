@@ -241,6 +241,7 @@ export const en = {
       "danger-full-access": "No limit",
     } as Record<string, string>,
     network: "May use the network",
+    networkField: "Network",
     networkOn: "Uses the network",
     networkOff: "No network",
     networkUnknown: "Does not report whether it may use the network",
@@ -289,7 +290,7 @@ export const en = {
     endPassedOn:
       "The host was asked. Whether the process ended cannot be seen here. Try to restore the agent after some seconds.",
     unconfirmedStart: (room: string) =>
-      `No answer. It is not known whether it was started. A new agent may appear at ${room}.`,
+      `There was no clear answer. It is not known whether it was started. A new agent may appear at ${room}.`,
     unconfirmed: "No answer. The request may have arrived.",
     notSent: (reason: string) => `Not done. ${reason}`,
     lost: "The connection was lost before the result was seen.",
@@ -317,6 +318,61 @@ export const en = {
     dashboard: "Open the dashboard",
     again: "Start again with these choices",
     reportsNone: "Has not reported what it may do",
+  },
+  copy: {
+    open: "Start a team like this",
+    title: (desk: string) => `A new team like ${desk}`,
+    asOf: (time: string) =>
+      `This is what was known at ${time}. What the agents do from then on changes nothing here.`,
+    note: "It is what the new agents are asked for. What they may do is what they report after the start.",
+    incomplete: "The list of the server is incomplete. This team may have more agents.",
+    deskName: "Name of the new desk",
+    take: (name: string) => `One like ${name}`,
+    away: "Not connected. Only its host, persona, name and saved directory are known.",
+    unsure:
+      "It is not known whether it is connected. Only its host, persona, name and saved directory are known.",
+    unnamed: "The server has not told its name and its persona yet.",
+    change: (name: string) => `Change what is like ${name}`,
+    changed: "Close the choices",
+    savedDirectory: "saved directory",
+    looking: "Asking for the saved directory…",
+    missing: (fields: string) => `Still to choose: ${fields}`,
+    notCopied: (field: string, value: string) =>
+      `${field}: this agent has “${value}”. That was not chosen at its start and is not copied.`,
+    notAsked: (field: string, value: string, isAsked: boolean) =>
+      `${field}: ${isAsked ? "this agent was asked to have" : "this agent has"} “${value}”. Its host takes no choice for it, so it is not asked for.`,
+    permission: {
+      asked: "as it was asked for",
+      reported: "as it reports",
+    },
+    failed: "Applying what was asked for last failed, so nothing is taken over from it.",
+    unknown:
+      "It is not confirmed whether what was asked for last was applied, so nothing is taken over from it.",
+    go: "Make the desk and start",
+    making: "Making the desk…",
+    deskRefused: (reason: string) => `No desk was made and no agent was started. ${reason}`,
+    deskUnknown:
+      "It is not clear whether the desk was made. It may exist, so this cannot be tried again from here. No agent was started.",
+    made: "The desk was made.",
+    deleted:
+      "The new desk was deleted. Nothing more can be started from here. What was asked for before may still start; the notes tell where it is.",
+    openDesk: "Open the desk",
+    waiting: "Asking the server…",
+    passed_on: "The host was asked to start it. Its note tells what becomes of it.",
+    unknownResult: "There was no clear answer. It is not known whether it was started.",
+    skipped: {
+      connection: "Not asked for: the connection was lost.",
+      role: "Not asked for: you may not do this any more.",
+      desk: "Not asked for: the desk is gone.",
+      choice: "Not asked for: something of it is not offered now, or not known to be.",
+      before: "Not asked for: there was no clear answer about another agent.",
+    },
+    ask: (name: string) => `Start the one like ${name}`,
+    twice: "If an entry was left, there will be two.",
+    dropping: "Some agents were not started. They are dropped when this is closed.",
+    leave: "Close and drop them",
+    stay: "Back",
+    close: "Close",
   },
   settings: {
     title: "Settings",
