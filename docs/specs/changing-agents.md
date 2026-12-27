@@ -27,17 +27,17 @@ Only operators see any of this.
 ## Name
 
 - "Rename" is next to the name in the conversation, on a [phone](phone-layout.md) in its
-  settings. It can be sent if the server's directory has
-  a row for the agent, connected or not, also if the directory was cut after that row. If it was
-  cut without such a row, or has not arrived, that is not known: what was typed stays, and it
-  cannot be sent yet. An agent that is connected without having been started by a host may have
-  no row in a full directory; the page says then that it cannot be renamed.
+  settings. It can be sent whatever the lists say. The server sends its directory after a
+  rename and at the beginning of a connection, but not after a start, so an agent that has no
+  row there may well have an entry. If it has none, the reply says so (`unknown_agent`).
 - A name has at least one visible character, at most 64 characters as a person counts them and
   256 bytes, and no control characters. The field says what is wrong before anything is sent.
   Blanks around it are cut off.
 - **The reply says what was saved, and changes no name on the page.** The names come from the
   directory and from the reports of the agents, as before. So a late reply does not undo what
   somebody else wrote after it.
+- A name that is the one of the agent at that moment is not sent, and the dialog closes. It is
+  compared with the name now, not with the one that the dialog was opened with.
 - After a refusal the field stays as it was typed. Without a reply the dialog closes, and a note
   says that the server may have taken the name, and which one it was.
 - Two agents may have one name; the page says so and does not forbid it, since the id tells them
@@ -47,7 +47,8 @@ Only operators see any of this.
 
 - "Delete" is next to "Restore", only for an agent that is not connected, and in the note of a
   start that failed. The links to the bundled dashboard for it go.
-- The confirmation names the agent and its id, and says what happens:
+- The confirmation names the agent and its id. As long as no list has an agent whose start
+  failed, its name is the one in the note of the start. It says what happens:
   - gone for good: its entry, its conversation here, what is needed to restore it, and its right
     to connect;
   - left: what it said to others, in their conversations; the record of its starts and sessions
@@ -75,14 +76,15 @@ Only operators see any of this.
 ## In every case
 
 - A request is sent once. While one waits for its reply, no other of this kind is possible for
-  this agent in this page.
+  this agent in this page, also not from a dialog that was opened again.
 - What waits when the connection ends is not known, not refused. The note for that is the one
   that a change of the model has: it can be closed and ends with the login.
 - **A deletion is the last word for these notes as well.** Once the agent is known to be deleted,
   a note about a change of it goes, and none is added for a request that is answered, or given
   up, after that. This goes for the notes about its model, its effort and its session too.
-- **A request needs only what it is about**: a name the row in the directory, a deletion that the
-  agent is there and not connected. Neither its desk nor its host is needed. What is not known
+- **A request needs only what it is about**: a name the id of the agent, a deletion that the
+  agent is there and not connected. For this the reply to a start counts like a list, on its own
+  connection only. Neither its desk nor its host is needed. What is not known
   yet, as at the beginning of a new connection, takes away nothing that was typed and closes
   nothing. It only keeps the request from being sent, and the page says what it waits for.
 
@@ -94,6 +96,7 @@ On a server and a runner made for this, at the commit above, with a stand-in for
 |------|-------|
 | A rename of a connected agent, by one person | The reply, the directory and a report with the new name, all at once. Blanks around it are cut off; empty, 65 characters or a control character: `invalid_name` |
 | A rename of one that is not connected | The reply and the directory |
+| A start | The agent has its entry at once, and a rename succeeds. No directory is sent |
 | A deletion of a connected one, of one that is not, and once more | `not_disconnected`; `ok` and `agent_deleted`; `unknown_agent`. Neither the lists of the next connection nor a restore know it |
 | A deletion while the process runs without a connection | `ok`. The process goes on and does not come back |
 
@@ -101,8 +104,8 @@ On a server and a runner made for this, at the commit above, with a stand-in for
 
 - With a stand-in server:
   - each row of the tables above;
-  - a directory that has not arrived, one that was cut after the row of the agent, and one that
-    was cut before it;
+  - a name for an agent that no directory has, and a second one while the first waits;
+  - the deletion after a failed start, on the same connection and on the next one;
   - a rename by somebody else before and after the reply to the own one;
   - a deletion with another reply, a list and a new connection after it; a change that waits
     while the agent is deleted, with its answer, and without one, before and after that;

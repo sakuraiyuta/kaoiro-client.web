@@ -3,6 +3,7 @@
   import type { Changes, Doomed } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
   import { deletable, isChanged, learned } from "./target";
 
@@ -15,11 +16,12 @@
 
   // Its host does not matter for this.
   const FACTS = ["exists", "isConnected", "room", "name"] as const;
+  const app = useApp();
   const t = $derived(i18n.t.change);
-  const { agentId, name, told } = $derived(doomed);
-  const now = $derived(deletable(lobby, agentId, told));
-  /** What the person was asked about. */
-  let asked = $state.raw(untrack(() => now));
+  const { agentId, name, toldOn } = $derived(doomed);
+  const now = $derived(deletable(lobby, agentId, toldOn === app.generation));
+  /** What the person was asked about, by the name that is shown here. */
+  let asked = $state.raw(untrack(() => ({ ...now, name: name === agentId ? now.name : name })));
   const isOver = $derived(isChanged(asked, now, FACTS));
   const ready = $derived(
     !isOver && now.exists === true && now.isConnected === false && changes.canDelete(agentId),

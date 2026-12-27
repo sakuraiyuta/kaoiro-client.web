@@ -317,9 +317,7 @@ export const ja: Messages = {
   change: {
     rename: "名前を変える",
     renameNamed: (name) => `${name} の名前を変える`,
-    waitsForNames: "名前の一覧がまだ揃っていないので、今は送れません。",
-    noEntry:
-      "サーバーにこのエージェントの項目がないので、名前を変えられません。ホストから起動したものではありません。",
+    nameWaits: "このエージェントの新しい名前を送信中です。次の名前は、返事が来てから送れます。",
     twin: "同じ名前のエージェントがいます。",
     uncertainName: (name) => `${name} の新しい名前は、保存されたかどうか分かりません。`,
     remove: "削除",

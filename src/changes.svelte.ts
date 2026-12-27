@@ -16,11 +16,12 @@ export type Note =
   | { kind: "deleted"; agentId: string; name: string }
   | { kind: "moved"; agentId: string | null; closed: number; members: number };
 
-/** An agent whose deletion the person is asked about. `told` is explained in `deletable`. */
+/** An agent whose deletion the person is asked about, by the name that is shown for it. */
 export interface Doomed {
   agentId: string;
   name: string;
-  told: boolean;
+  /** The connection on which the server named it before any list did; see `deletable`. */
+  toldOn: number | null;
 }
 
 /** The note with the numbers that the server reports after a move or a deletion. */
@@ -59,6 +60,8 @@ export class Changes {
   readonly lastEnds = new SvelteMap<string, { id: string; failure: string | null }>();
   /** Runs that cannot be the own reset: they began before it was asked for or were over. */
   #earlier = new Map<string, ReadonlySet<string>>();
+  /** Agents whose new name waits for its reply, whatever form it was sent from. */
+  readonly #naming = new SvelteSet<string>();
   /** Deletions that wait for their reply. */
   readonly #deleting = new SvelteSet<string>();
   /** Agents that the server does not know, as long as this connection lasts. */
@@ -80,6 +83,20 @@ export class Changes {
     const outcome = await this.#change(event, payload);
     if (outcome.kind === "unconfirmed") this.add(note);
     return outcome;
+  }
+
+  isNaming(agentId: string): boolean {
+    return this.#naming.has(agentId);
+  }
+
+  /** Gives an agent another name. Null while an earlier one waits: nothing is sent then. */
+  rename(agentId: string, tried: string): Promise<Outcome> | null {
+    if (this.isNaming(agentId)) return null;
+    this.#naming.add(agentId);
+    const body = { agent_id: agentId, display_name: tried };
+    return this.send("rename_agent", body, { kind: "name", agentId, tried }).finally(() =>
+      this.#naming.delete(agentId),
+    );
   }
 
   canDelete(agentId: string): boolean {

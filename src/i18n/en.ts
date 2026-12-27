@@ -321,9 +321,7 @@ export const en = {
   change: {
     rename: "Rename",
     renameNamed: (name: string) => `Rename ${name}`,
-    waitsForNames: "The names of the server have not all arrived. It cannot be sent yet.",
-    noEntry:
-      "The server has no entry for this agent, so it cannot be renamed. It was not started by a host.",
+    nameWaits: "A new name for this agent is on its way. The next one can be sent after the reply.",
     twin: "Another agent has this name.",
     uncertainName: (name: string) => `The new name of ${name} may or may not have been saved.`,
     remove: "Delete",

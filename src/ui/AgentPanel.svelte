@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
   import type { LobbyState } from "../protocol/types";
@@ -44,8 +45,11 @@
   $effect(() => {
     if (!isDeleted) lastName = name;
     else {
-      app.changes?.deleted(agentId, lastName || agentId);
-      onclose();
+      // Once: neither the notes nor the way back are a reason to do it again.
+      untrack(() => {
+        app.changes?.deleted(agentId, lastName || agentId);
+        onclose();
+      });
     }
   });
 

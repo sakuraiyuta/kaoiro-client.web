@@ -32,7 +32,8 @@
     if (of === null) {
       return app.changes?.send("create_room", { name: value }, { kind: "room" }) ?? null;
     }
-    if (value === of.name) return null;
+    // Somebody else may have changed the name since the form was opened.
+    if (value === rooms?.rooms.find(({ id }) => id === of.id)?.name) return null;
     const body = { room_id: of.id, name: value };
     return app.changes?.send("rename_room", body, { kind: "room" }) ?? null;
   }

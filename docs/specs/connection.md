@@ -162,8 +162,11 @@ There is one transcript for each agent, as in the server's `history`.
 | Outcome | Meaning |
 |---------|---------|
 | Done | The server replied `ok` |
-| Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind, and one [deletion of an agent](changing-agents.md#delete) that the server broke off (`not_disconnected`) can have taken its right to connect |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `action_marker_unavailable` when clearing a mark, and every refusal of a [deletion of an agent](changing-agents.md#delete) that is not known to come before it) |
+| Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `action_marker_unavailable` when clearing a mark) |
+
+The refusals of the [deletion of an agent](changing-agents.md#delete) have a table of their own
+there, which alone says what each of them means.
 
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**

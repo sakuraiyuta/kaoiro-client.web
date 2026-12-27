@@ -173,6 +173,7 @@ const HOSTS: [string, unknown] = [
   "hosts",
   { hosts: { pc: { host_id: "pc", personas: [persona], cwd_allowlist: ["/w"], engines: [] } } },
 ];
+const CUT = { directory_incomplete: true };
 const EVENTS: Events = [agents(), rooms(), names(), HOSTS];
 const GONE = (id: string): [string, unknown] => ["agent_deleted", { agent_id: id, version: "0" }];
 
@@ -296,27 +297,92 @@ describe("deleting an agent", () => {
     expect(fake.router.closeAgent).not.toHaveBeenCalled();
     fake.push(GONE("pc.a"));
     await tick();
-    expect(fake.router.closeAgent).toHaveBeenCalled();
+    fake.push(names({}));
+    await tick();
+    expect(fake.router.closeAgent).toHaveBeenCalledTimes(1);
     expect(fake.changes.notes).toEqual([{ kind: "deleted", agentId: "pc.a", name: "Ann" }]);
   });
 
-  it("is offered next to a start that failed, before any list has the agent", async () => {
+  it("is offered again after a lost reply when the next connection lists it", async () => {
     const fake = open();
-    fake.request.mockResolvedValue({
-      kind: "done",
-      reply: { agent_id: "pc.new", room_id: "r1" },
-    });
-    const draft = { host: "pc", persona: "ao", name: "New", directory: "/w", room: "r1" };
-    const rest = { engine: "x", model: "", effort: "", prompt: "" };
-    const open_ = { mode: null, sandbox: null, network: null, approval: null };
-    await fake.launches.start({ ...draft, ...rest, ...open_ });
-    const report = { agent_id: "pc.new", ok: false, reason: "error" };
-    fake.push(["spawn_result", report]);
-    await tick();
-    fake.request.mockResolvedValue(DONE);
-    await fireEvent.click(button(t.removeNamed("pc.new")));
+    fake.request.mockResolvedValue(LOST);
+    // Like the connection itself, which is given up at once.
+    fake.reconnect.mockImplementation(
+      () => (fake.link = { ...fake.link, phase: "waiting", staleSince: 1 }),
+    );
+    await fireEvent.click(button(t.removeNamed("Off")));
     await fireEvent.click(button(t.remove, dialog()));
-    expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.new" }]);
+    await settle();
+    const offer = () =>
+      screen.queryByRole<HTMLButtonElement>("button", { name: t.removeNamed("Off") });
+    expect(offer()!.disabled).toBe(true);
+    const others = agents({ "pc.off": undefined! });
+    const rest = { "pc.a": "Ann", "pc.far": "Far" };
+    for (const [events, isOffered] of [
+      [[["snapshot", { agents: {} }]], false],
+      [[others, rooms(), names(rest, CUT)], false],
+      [[others, rooms(), names(rest)], false],
+      [[others, rooms(), names()], true],
+    ] as [Events, boolean][]) {
+      fake.reconnected(events);
+      await tick();
+      expect([offer() !== null, offer()?.disabled ?? false]).toEqual([isOffered, false]);
+    }
+  });
+
+  describe("next to a start that failed, before any list has the agent", () => {
+    async function failed() {
+      const fake = open();
+      fake.request.mockResolvedValue({
+        kind: "done",
+        reply: { agent_id: "pc.new", room_id: "r1" },
+      });
+      const draft = { host: "pc", persona: "ao", name: "New", directory: "/w", room: "r1" };
+      const rest = { engine: "x", model: "", effort: "", prompt: "" };
+      const open_ = { mode: null, sandbox: null, network: null, approval: null };
+      await fake.launches.start({ ...draft, ...rest, ...open_ });
+      const report = { agent_id: "pc.new", ok: false, reason: "error" };
+      fake.push(["spawn_result", report]);
+      await tick();
+      fake.request.mockResolvedValue(DONE);
+      await fireEvent.click(button(t.removeNamed("New")));
+      return fake;
+    }
+    const go = () => button(t.remove, dialog());
+    const listed = (name: string) => [agents(), rooms(), names({ ...NAMES, "pc.new": name })];
+
+    it("is offered with its name and its id", async () => {
+      const fake = await failed();
+      expect(within(dialog()).getByRole("heading", { name: t.removeHeading("New") })).toBeTruthy();
+      expect(within(dialog()).getByText("pc.new")).toBeTruthy();
+      await fireEvent.click(go());
+      expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.new" }]);
+    });
+
+    it("waits for the lists of the next connection", async () => {
+      const fake = await failed();
+      const [seats] = EVENTS;
+      fake.reconnected([seats!]);
+      await tick();
+      expect(go().disabled).toBe(true);
+      fake.reconnected(listed("New"));
+      await tick();
+      expect(go().disabled).toBe(false);
+      await fireEvent.click(go());
+      expect(sent(fake, "delete_agent")).toHaveLength(1);
+    });
+
+    it("closes when the lists have another name for it, or do not have it", async () => {
+      for (const events of [listed("Other"), EVENTS]) {
+        const fake = await failed();
+        fake.reconnected(events);
+        await tick();
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(screen.getByText(t.over("New"))).toBeTruthy();
+        expect(sent(fake, "delete_agent")).toEqual([]);
+        cleanup();
+      }
+    });
   });
 });
 
@@ -362,25 +428,57 @@ describe("renaming an agent", () => {
     expect(sent(fake, "rename_agent")).toEqual([]);
   });
 
-  it("needs a row of the directory and nothing else, and keeps what was typed", async () => {
-    const [seats, desks] = EVENTS;
-    const cut = { directory_incomplete: true };
+  it("is sent whatever the lists say, and shows what the server says", async () => {
+    const [seats] = EVENTS;
     const fake = await begin();
+    fake.request.mockResolvedValue(no("unknown_agent"));
     await type("Eve");
-    for (const [events, blocked, text] of [
-      [[seats!], true, t.waitsForNames],
-      [[seats!, names({}, cut)], true, t.waitsForNames],
-      [[seats!, names({ "pc.a": "Ann" }, cut)], false, null],
-      [[seats!, desks!, names({})], true, t.noEntry],
-      [[seats!, names()], false, null],
-    ] as [Events, boolean, string | null][]) {
+    for (const events of [[seats!], [seats!, names({})], [seats!, names({}, CUT)], EVENTS]) {
       fake.reconnected(events);
       await tick();
-      expect([field().value, save().disabled]).toEqual(["Eve", blocked]);
-      for (const one of [t.waitsForNames, t.noEntry]) {
-        expect(within(dialog()).queryByText(one) !== null).toBe(one === text);
-      }
+      expect(field().value).toBe("Eve");
+      await fireEvent.click(save());
+      await settle();
+      expect(within(dialog()).getByText(en.reasons.unknown_agent!)).toBeTruthy();
     }
+    expect(sent(fake, "rename_agent")).toHaveLength(4);
+  });
+
+  it("compares with the name that the agent has now", async () => {
+    const fake = await begin();
+    fake.push(names({ ...NAMES, "pc.a": "Other" }));
+    await tick();
+    await fireEvent.click(save());
+    await settle();
+    expect(sent(fake, "rename_agent")).toEqual([{ agent_id: "pc.a", display_name: "Ann" }]);
+    await fireEvent.click(button(t.renameNamed("Other")));
+    await type("Eve");
+    fake.push(names({ ...NAMES, "pc.a": "Eve" }));
+    await tick();
+    await fireEvent.click(save());
+    expect(sent(fake, "rename_agent")).toHaveLength(1);
+  });
+
+  it("waits for the reply to the one before, also in another dialog", async () => {
+    const fake = open("#/desk/r1/agent/pc.a");
+    const wait = held();
+    fake.request.mockImplementationOnce(wait.answer);
+    await fireEvent.click(button(t.renameNamed("Ann")));
+    await type("Eve");
+    await fireEvent.click(save());
+    cleanup();
+    render(Root, { app: fake.app });
+    await fireEvent.click(button(t.renameNamed("Ann")));
+    await type("Zoe");
+    expect(within(dialog()).getByText(t.nameWaits)).toBeTruthy();
+    expect(save().disabled).toBe(true);
+    // Not for another agent, and not by any other way for this one.
+    expect(fake.changes.isNaming("pc.off")).toBe(false);
+    expect(fake.changes.rename("pc.a", "Zoe")).toBeNull();
+    await wait.give(no("invalid_name"));
+    expect(within(dialog()).queryByText(t.nameWaits)).toBeNull();
+    await fireEvent.click(save());
+    expect(sent(fake, "rename_agent").map((body) => body.display_name)).toEqual(["Eve", "Zoe"]);
   });
 
   it("says that another one has the name, and sends it all the same", async () => {
