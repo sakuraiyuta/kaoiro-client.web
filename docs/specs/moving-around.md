@@ -12,9 +12,8 @@ related_specs: [desk, first-release]
 Wishes of the operator after the first use on 2026-12-27. No new message to the server
 and no change of the server.
 
-This replaces two sentences: in the [first release](first-release.md), that a room is
-renamed at the end of its desk, and in [desk](desk.md), that seats keep their order and
-do not move while the operator is looking. The second stays true for the order by name.
+Where the controls of a room are is also said in the [first release](first-release.md),
+and when seats move in [desk](desk.md).
 
 ## Closing by a click outside
 
@@ -23,7 +22,7 @@ A click beside a dialog closes it if nothing is lost by that.
 | Dialog | Click outside closes it |
 |--------|---------------|
 | Conversation with an agent | Yes; the unsent text is kept. Not while an interrupt that was asked for in it has no outcome yet |
-| Question, tool permission | Only while the connection is live, the agent waits for this very request, and no answer was sent, or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays |
+| Question, tool permission | Only if all of this is true: the connection is live, the agent waits for this request with the content that the card shows, and no answer was given or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays, also when it is not known whether an answer arrived |
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | Confirmation of a move, a deletion, a session reset, closing a matter | Never |
 
@@ -31,14 +30,18 @@ A click beside a dialog closes it if nothing is lost by that.
   take no clicks at that time.
 - Press and release of the main button, or one tap, both outside. A press that began
   inside, for example to select text, and a drag or a cancelled touch close nothing.
+- The same dialog has to be on top from the press to the release, and the table is read
+  at the release. If the dialog on top closes by itself in between, for example because
+  its request succeeded, the one below stays.
 - The click does only this. Nothing under it is activated.
 - It sends nothing to the server and answers nothing.
 - The close and cancel buttons and Escape work as before.
 - Up to 560 pixels of width the conversation fills the window. There is no outside, and
   the close button is the way.
 
-After any dialog the focus goes back to what opened it, or to the heading of the page if
-that is gone.
+After any dialog the focus goes back to what opened it. If that is gone or cannot take
+the focus, it goes to the heading of the dialog that is still open, or, if there is none,
+to the heading of the page.
 
 ## Order of desks and agents
 
@@ -57,8 +60,8 @@ same for every desk, and changes nothing for others.
   places all the time.
 - Those without a known answer come last. That includes an agent whose answers were
   cleared, or lie before the part of the transcript that the server sent.
-- Equal ones are ordered by name, equal names by id. This order is total, so that every
-  part of the page shows the same one.
+- With "Name" and "Latest answer", equal ones are ordered by name and equal names by id.
+  Every choice gives one definite order, and every part of the page shows the same one.
 - The agents of a room are all that are known to belong to it, also those the server
   knows only by name. These keep their own list and are ordered in the same way there.
 - The lead stays first at its desk. The waiting list at the top keeps its own order:
@@ -114,12 +117,18 @@ history had arrived. It stays at the end while entries arrive and while the cont
 the window changes its size.
 
 - That stops when the person scrolls up, asks for earlier entries, or opens the details
-  of a tool, also if the end is still in view then. What they look at stays in place,
-  whatever arrives.
+  of a tool, also if the end is still in view then. The entry at the top of the view
+  stays in place while others arrive.
+- If that entry is removed, because the history was cleared, the session was reset or a
+  filter hides it, nothing removed is kept on the screen. The view then goes to the
+  nearest later entry that is left, or to the end if there is none. Following stays off
+  until the person starts it again, or nothing is left to read.
 - It starts again when the person scrolls to the end, or with the button "To the newest",
   which is there as long as the end is not followed. A movement that the browser or the
   page makes does not start it.
-- None of this moves the focus.
+- Entries that arrive or go never move the focus. The button goes away when it is used,
+  and the focus then goes to the log itself, which has a name and can be scrolled with
+  the keyboard.
 
 ## Name of a desk
 
@@ -128,5 +137,5 @@ conditions as before. It is not shown twice. Deleting stays at the end of the pa
 
 ## Time left for a login code
 
-The minutes are counted from the moment the code arrives and rounded up, so a code for
-ten minutes starts with ten and not with eleven.
+The minutes are counted from the moment the code arrives and rounded up. A code for ten
+minutes starts with ten and not with eleven, however old the page is.
