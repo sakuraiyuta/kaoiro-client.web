@@ -107,11 +107,15 @@ describe("a new connection", () => {
 
 describe("a dialog", () => {
   it("is dropped with its room, so that it cannot act on another one", async () => {
-    const fake = open("#/desk/r1");
-    await fireEvent.click(button(en.roomActions.rename));
-    fake.router = { ...fake.router, place: { desk: "r2", agent: null } };
-    await tick();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    for (const opener of [en.roomActions.rename, en.roomActions.remove]) {
+      const fake = open("#/desk/r1");
+      await fireEvent.click(button(opener));
+      expect(dialog()).toBeTruthy();
+      fake.router = { ...fake.router, place: { desk: "r2", agent: null } };
+      await tick();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      cleanup();
+    }
   });
 
   it("cannot be dismissed while its request is under way", async () => {
