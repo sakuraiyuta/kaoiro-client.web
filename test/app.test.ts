@@ -15,7 +15,7 @@ vi.mock("../src/protocol/channel", () => ({
     transports.push({ on, pushes });
     const push = (event: string, payload: Json) =>
       new Promise<PushReply>((answer) => pushes.push({ event, payload, answer }));
-    return { push, close: () => {} };
+    return { push, offer: () => "sent", close: () => {} };
   },
 }));
 
@@ -130,4 +130,17 @@ it("leaves no notes and drafts after a logout", async () => {
   expect(app.workspace).toBeNull();
   expect(before.notes).toEqual([]);
   expect(app.link.phase).toBe("stopped");
+});
+
+it("ends an upload as soon as the state says that something changed", async () => {
+  const takes = { session_capabilities: { supports_attachments: true } };
+  last().on.event("envelope", wire("a", { ext: takes }));
+  app.workspace!.attachments.add("a", [new File(["x"], "p.png", { type: "image/png" })]);
+  void app.workspace!.send("a");
+  expect(last().pushes.at(-1)!.event).toBe("attach_open");
+  reset("started", "r1");
+  expect(app.workspace!.sends.get("a")).toMatchObject({
+    kind: "not_sent",
+    why: { code: "reset" },
+  });
 });

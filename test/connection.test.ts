@@ -101,6 +101,30 @@ describe("becoming live", () => {
   });
 });
 
+describe("the channel of an upload", () => {
+  it("stays with the connection that it was opened on", async () => {
+    const connection = await live();
+    const channel = connection.channel()!;
+    const [first] = transports;
+    void channel.request("attach_open", { agent_id: "a" });
+    expect(first!.pushes).toHaveLength(1);
+    expect(first!.pushes[0]!.payload).toEqual({ agent_id: "a", version: "0" });
+    expect(channel.offer("attach_chunk", new Uint8Array(1), 1024)).toBe("sent");
+    connection.replace();
+    expect(connection.channel()).toBeNull();
+    await flush();
+    last().goLive();
+    expect(channel.current()).toBe(false);
+    expect(channel.offer("attach_chunk", new Uint8Array(1), 1024)).toBe("gone");
+    expect(await channel.request("attach_close", {})).toEqual({
+      kind: "refused",
+      reason: "not_connected",
+    });
+    expect(last().pushes).toHaveLength(0);
+    expect(connection.channel()!.current()).toBe(true);
+  });
+});
+
 describe("losing the connection", () => {
   it("keeps the last state, marked with its time, until the next one is live", async () => {
     const connection = await live();

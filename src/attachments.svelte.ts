@@ -239,7 +239,7 @@ export class Attachments {
 
   /** Ends a send before its dispatch: the instruction is not sent. */
   #abandon(send: Send, why: Why): void {
-    if (send.over || send.dispatched) return;
+    if (send.over) return;
     send.over = true;
     clearTimeout(send.deadline);
     this.#pending.delete(send.agentId);
