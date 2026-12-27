@@ -141,8 +141,7 @@ export class Connection {
   async change(event: string, payload: Json): Promise<Outcome> {
     const attempt = this.#attempt;
     const outcome = await this.request(event, payload);
-    const affected = this.#view.phase === "live" && this.#attempt === attempt;
-    if (outcome.kind === "unconfirmed" && affected) this.replace();
+    if (outcome.kind === "unconfirmed" && this.#attempt === attempt) this.replace();
     return outcome;
   }
 

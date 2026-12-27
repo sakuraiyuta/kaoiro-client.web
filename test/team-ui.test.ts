@@ -253,6 +253,10 @@ describe("the matter on a desk", () => {
     fake.changes.add({ kind: "matter", roomId: "r1", tried: null });
     expect(await screen.findByText(en.matters.closedNone)).toBeTruthy();
     fake.request.mockImplementation(() => new Promise(() => {}));
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(screen.queryByText(en.matters.closedNone)).toBeNull();
+    expect(screen.getByText(en.matters.listOffline)).toBeTruthy();
     fake.reconnected(EVENTS);
     await tick();
     expect(screen.queryByText(en.matters.closedNone)).toBeNull();
@@ -572,6 +576,14 @@ describe("agents that a cut list leaves out", () => {
   });
 });
 
+it("drops the form of a matter with its desk", async () => {
+  const fake = open("#/desk/r1");
+  await fireEvent.click(button(en.matters.edit));
+  fake.router = { ...fake.router, place: { desk: "r2", agent: null } };
+  await tick();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 describe("a form whose request is on its way", () => {
   it("takes no more changes", async () => {
     const fake = open("#/desk/r1");
@@ -599,6 +611,23 @@ describe("a form whose request is on its way", () => {
     expect(sent(fake, "update_matter")).toEqual([]);
     expect(screen.getByText(en.matters.control)).toBeTruthy();
   });
+});
+
+it("sends only the title when only the title was changed, however the goal begins", async () => {
+  const fake = open("#/desk/r1", [
+    agents(),
+    rooms(),
+    matters(matter({ title: "\ufeffOld", goal: "\ufeffgoal" })),
+  ]);
+  await fireEvent.click(button(en.matters.edit));
+  await type(en.matters.titleLabel, "New");
+  await fireEvent.click(button(en.matters.save, dialog()));
+  expect(sent(fake, "update_matter")).toEqual([{ matter_id: "m1", title: "New" }]);
+  await settle();
+  await fireEvent.click(button(en.matters.edit));
+  await type(en.matters.goalLabel, "other");
+  await fireEvent.click(button(en.matters.save, dialog()));
+  expect(sent(fake, "update_matter")[1]).toEqual({ matter_id: "m1", goal: "other" });
 });
 
 describe("rooms with one name", () => {
@@ -820,7 +849,7 @@ describe("the settings of an agent", () => {
     const fake = open("#/agent/a", settingsEvents());
     fake.push(reset("started", "r1"), reset("completed", "r1"));
     await tick();
-    expect(screen.queryByText(en.settings.resetDone)).toBeNull();
+    expect(screen.queryByText(en.settings.lastResetDone)).toBeNull();
   });
 
   it("shows in the panel only the notes of that agent", async () => {
@@ -851,7 +880,7 @@ describe("the settings of an agent", () => {
     // Someone else's reset is not the answer.
     fake.push(reset("started", "x1"), reset("completed", "x1"));
     await tick();
-    expect(screen.queryByText(en.settings.resetDone)).toBeNull();
+    expect(screen.queryByText(en.settings.lastResetDone)).toBeNull();
     // The note above the page stays when the conversation is closed.
     fake.router = { ...fake.router, place: { desk: null, agent: null } };
     await tick();
@@ -867,7 +896,7 @@ describe("the settings of an agent", () => {
     await settle();
     fake.reconnected(settingsEvents());
     await tick();
-    expect(screen.getByText(en.settings.resetDone)).toBeTruthy();
+    expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
     expect(screen.queryByText(en.settings.resultLost("A"))).toBeNull();
   });
 
@@ -916,7 +945,7 @@ describe("the settings of an agent", () => {
     const fake = open("#/agent/a", settingsEvents());
     fake.push(reset("started", "r0"), reset("failed", "r0", { reason: "timeout" }));
     await tick();
-    const earlier = en.settings.otherResetFailed(en.reasons.timeout!);
+    const earlier = en.settings.lastResetFailed(en.reasons.timeout!);
     expect(screen.getByText(earlier)).toBeTruthy();
     await fireEvent.click(button(en.settings.newSession));
     await fireEvent.click(button(en.settings.start, dialog()));
@@ -930,24 +959,59 @@ describe("the settings of an agent", () => {
     expect(button(en.settings.newSession).disabled).toBe(true);
     fake.push(reset("completed", "r1"));
     await tick();
-    expect(screen.getByText(en.settings.resetDone)).toBeTruthy();
+    expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
     fake.push(reset("started", "r2"), reset("failed", "r2", { reason: "timeout" }));
     await tick();
     expect(screen.getByText(earlier)).toBeTruthy();
   });
 
-  it("says why the own reset failed, once", async () => {
+  it("never says whose run it was that ended", async () => {
     const fake = open("#/agent/a", settingsEvents());
     await fireEvent.click(button(en.settings.newSession));
     await fireEvent.click(button(en.settings.start, dialog()));
     await settle();
-    fake.push(reset("started", "r1"), reset("failed", "r1", { reason: "timeout" }));
+    // Another operator's run can be told late, between the acceptance and the own run.
+    fake.push(reset("started", "x1"), reset("failed", "x1", { reason: "timeout" }));
     await tick();
-    expect(screen.getByText(en.settings.resetFailed(en.reasons.timeout!))).toBeTruthy();
-    expect(screen.queryByText(en.settings.otherResetFailed(en.reasons.timeout!))).toBeNull();
+    expect(screen.getByText(en.settings.lastResetFailed(en.reasons.timeout!))).toBeTruthy();
+    fake.push(reset("started", "r1"), reset("completed", "r1"));
+    await tick();
+    expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
     fake.router = { ...fake.router, place: { desk: null, agent: null } };
     await tick();
     expect(fake.changes.resets.size).toBe(0);
+  });
+
+  it.each([
+    [
+      "another reset that failed",
+      [reset("started", "x1"), reset("failed", "x1", { reason: "timeout" })],
+    ],
+    ["an ability that came back", [["envelope", wire("a")], agents(CAPABLE)]],
+  ] as [string, Events][])("does not revive a question after %s", async (_, events) => {
+    const fake = open("#/agent/a", settingsEvents());
+    await fireEvent.click(button(en.settings.newSession));
+    for (const event of events) {
+      fake.push(event);
+      await tick();
+    }
+    const start = button(en.settings.start, dialog());
+    expect(start.disabled).toBe(true);
+    expect(within(dialog()).getByText(en.settings.askAgain)).toBeTruthy();
+    start.click();
+    expect(sent(fake, "session_reset")).toEqual([]);
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await fireEvent.click(button(en.settings.newSession));
+    expect(button(en.settings.start, dialog()).disabled).toBe(false);
+  });
+
+  it("does not miss a reset that began and failed before the page showed it", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    await fireEvent.click(button(en.settings.newSession));
+    const start = button(en.settings.start, dialog());
+    fake.push(reset("started", "x1"), reset("failed", "x1", { reason: "timeout" }));
+    start.click();
+    expect(sent(fake, "session_reset")).toEqual([]);
   });
 
   it.each([

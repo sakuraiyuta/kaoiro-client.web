@@ -137,6 +137,7 @@ export const en = {
     closedNone: "No closed matters.",
     closedFailed: (why: string) => `The list could not be read. ${why}`,
     listLoading: "Reading…",
+    listOffline: "This list is read again when the connection is back.",
     more: "Show more",
     roomThen: (name: string) => `Room at the time: ${name}`,
     unnamed: "(no name)",
@@ -213,11 +214,10 @@ export const en = {
     accepted: "Accepted. No result has arrived yet.",
     resultLost: (name: string) =>
       `The new session of ${name} was accepted, but the connection was lost before the result arrived. Look at the conversation.`,
-    otherResetFailed: (why: string) => `The last known switch of this session failed. ${why}`,
+    lastResetFailed: (why: string) => `The last known switch of this session failed. ${why}`,
     askAgain:
       "The agent or the connection has changed since you were asked. Close this and start again.",
-    resetDone: "A new session has started.",
-    resetFailed: (why: string) => `The session was not switched. ${why}`,
+    lastResetDone: "The last known switch of this session succeeded.",
     uncertain: (name: string, what: string) =>
       `The change of ${what.toLowerCase()} for ${name} may or may not have happened. The state of the agent shows what it has now.`,
     now: (what: string, value: string) => `${what} now: ${value}`,

@@ -138,6 +138,7 @@ export const ja: Messages = {
     closedNone: "閉じた案件はありません。",
     closedFailed: (why) => `一覧を読めませんでした。${why}`,
     listLoading: "読み込んでいます…",
+    listOffline: "接続が戻ったら、この一覧を読み直します。",
     more: "続きを読む",
     roomThen: (name) => `当時のルーム: ${name}`,
     unnamed: "(名前なし)",
@@ -211,11 +212,10 @@ export const ja: Messages = {
     accepted: "受け付けられました。結果はまだ届いていません。",
     resultLost: (name) =>
       `${name} のセッションの切り替えは受け付けられましたが、結果が届く前に接続が切れました。会話を確かめてください。`,
-    otherResetFailed: (why) => `このセッションの直近の切り替えは失敗しています。${why}`,
+    lastResetFailed: (why) => `このセッションの直近の切り替えは失敗しています。${why}`,
     askAgain:
       "確認を出した後に、エージェントか接続が変わりました。閉じて、もう一度始めてください。",
-    resetDone: "新しいセッションになりました。",
-    resetFailed: (why) => `セッションを切り替えられませんでした。${why}`,
+    lastResetDone: "このセッションの直近の切り替えは成功しています。",
     uncertain: (name, what) =>
       `${name} の${what}は変わったかもしれません。今の状態は、エージェントの表示のとおりです。`,
     now: (what, value) => `今の${what}: ${value}`,

@@ -38,7 +38,7 @@
   // What was asked for. A closed matter, a new connection or another room start again.
   const wanted = $derived(JSON.stringify([app.generation, roomId, closed]));
 
-  const shown = $derived(page?.wanted === wanted ? page : null);
+  const shown = $derived(live && page?.wanted === wanted ? page : null);
 
   async function load(after: string | null): Promise<void> {
     const asked = wanted;
@@ -66,7 +66,9 @@
   });
 </script>
 
-{#if shown === null}
+{#if !live}
+  <p>{t.listOffline}</p>
+{:else if shown === null}
   {#if failed === null}<p>{t.listLoading}</p>{/if}
 {:else if shown.rows.length === 0}
   <p>{t.closedNone}</p>
@@ -95,7 +97,7 @@
     </button>
   {/if}
 {/if}
-{#if failed !== null}<p role="alert"><strong>{t.closedFailed(failed)}</strong></p>{/if}
+{#if live && failed !== null}<p role="alert"><strong>{t.closedFailed(failed)}</strong></p>{/if}
 
 <style>
   ul {

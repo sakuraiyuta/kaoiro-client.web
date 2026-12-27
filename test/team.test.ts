@@ -4,7 +4,7 @@ import type { Outcome, Phase } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import { parseEnvelope } from "../src/protocol/parse";
 import type { Json, LobbyState } from "../src/protocol/types";
-import { goalProblem, nameProblem } from "../src/ui/limits";
+import { goalProblem, nameProblem, normalGoal, trimmed } from "../src/ui/limits";
 import {
   currentEffort,
   effortChoices,
@@ -89,46 +89,35 @@ describe("a session reset that was asked for here", () => {
   };
   const LOST = [{ kind: "reset", agentId: "a" }];
 
-  it("takes the next one that a person started in this mode for its own", async () => {
-    const { push, accept, own } = create();
+  it("waits for the end of a run that may be it", async () => {
+    const { push, accept, own, changes } = create();
     push("started", "r0");
     push("failed", "r0", { reason: "timeout" });
     await accept();
-    expect(own()).toMatchObject({ state: "accepted", runId: null });
     push("completed", "x1", { origin: undefined });
     push("started", "x2", { origin: "director" });
     push("completed", "x2");
     push("started", "x3", { mode: "clear" });
     push("completed", "x3", { mode: "clear" });
-    expect(own()).toMatchObject({ state: "accepted", runId: null });
     push("started", "r1");
-    expect(own()).toMatchObject({ state: "accepted", runId: "r1" });
-    push("completed", "r9");
     expect(own()).toMatchObject({ state: "accepted" });
     push("completed", "r1");
-    expect(own()).toMatchObject({ state: "done" });
-    push("started", "r2");
-    push("failed", "r2", { reason: "timeout" });
-    expect(own()).toMatchObject({ state: "done", runId: "r1" });
+    expect(own()).toMatchObject({ state: "ended" });
+    expect(changes.notes).toEqual([]);
   });
 
-  it("does not take one that was over before the server accepted", async () => {
+  it.each([
+    ["was over", ["started", "completed"], []],
+    ["had begun", [], ["completed"]],
+  ])("does not count a run that %s before the server accepted", async (_, during, after) => {
     const { changes, push, own, answer } = create();
+    if (after.length > 0) push("started", "r1");
     const sending = changes.reset("a", "new");
-    push("started", "r1");
-    push("completed", "r1");
+    for (const event of during) push(event, "r1");
     answer({ kind: "done", reply: {} });
     await sending;
-    expect(own()).toMatchObject({ state: "accepted", runId: null });
-  });
-
-  it("takes one that runs when the server accepted", async () => {
-    const { changes, push, own, answer } = create();
-    const sending = changes.reset("a", "new");
-    push("started", "r1");
-    answer({ kind: "done", reply: {} });
-    await sending;
-    expect(own()).toMatchObject({ state: "accepted", runId: "r1" });
+    for (const event of after) push(event, "r1");
+    expect(own()).toMatchObject({ state: "accepted" });
   });
 
   it.each([[[]], [["started"]]])(
@@ -148,13 +137,13 @@ describe("a session reset that was asked for here", () => {
     },
   );
 
-  it("keeps a known end when the connection is lost later", async () => {
+  it("leaves no note when a run that may be it ended before the loss", async () => {
     const { changes, push, lose, accept, own } = create();
     await accept();
     push("started", "r1");
     push("failed", "r1", { reason: "timeout" });
     lose();
-    expect(own()).toMatchObject({ state: "failed", reason: "timeout" });
+    expect(own()).toMatchObject({ state: "ended" });
     expect(changes.notes).toEqual([]);
     changes.forgetReset("a");
     expect(own()).toBeUndefined();
@@ -212,6 +201,13 @@ describe("the limits of names and goals", () => {
     // A line break counts once, however it was typed.
     expect(goalProblem(`${"a\r\n".repeat(2_048)}`)).toBeNull();
   });
+});
+
+it("trims as the server does", () => {
+  expect(trimmed(" \t\n\u0085\u3000a b\u2028 ")).toBe("a b");
+  expect(trimmed("\ufeff a \ufeff")).toBe("\ufeff a \ufeff");
+  expect(trimmed(" \n ")).toBe("");
+  expect(normalGoal("\ufeffgoal\r\n")).toBe("\ufeffgoal");
 });
 
 describe("what an agent says about its settings", () => {

@@ -112,7 +112,7 @@ it("follows an accepted session reset through the events of the connection", asy
   await sending;
   reset("started", "r1");
   reset("completed", "r1");
-  expect(app.changes!.resets.get("a")?.state).toBe("done");
+  expect(app.changes!.resets.get("a")?.state).toBe("ended");
   const again = app.changes!.reset("a", "new");
   last().pushes[1]!.answer({ kind: "ok", reply: {} });
   await again;

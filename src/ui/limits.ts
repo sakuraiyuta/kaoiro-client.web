@@ -9,17 +9,29 @@ const bytes = (value: string) => new TextEncoder().encode(value).length;
 const characters = (value: string) => [...new Intl.Segmenter().segment(value)].length;
 
 export function nameProblem(value: string): Problem | null {
-  const name = value.trim();
+  const name = trimmed(value);
   if (name === "") return "blank";
   if (CONTROL.test(name)) return "control";
   return characters(name) > 64 || bytes(name) > 256 ? "long" : null;
+}
+
+/** White space as the server sees it: the byte order mark is not, U+0085 is. */
+const SPACE = /[^\S\ufeff]|\x85/;
+
+/** Trims as the server does, so that a text that nobody touched stays the same. */
+export function trimmed(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && SPACE.test(value[start]!)) start += 1;
+  while (end > start && SPACE.test(value[end - 1]!)) end -= 1;
+  return value.slice(start, end);
 }
 
 const lineBreaks = (value: string) => value.replace(/\r\n?/g, "\n");
 
 /** A goal as the server stores it; empty means none. */
 export function normalGoal(value: string): string {
-  return lineBreaks(value).trim();
+  return trimmed(lineBreaks(value));
 }
 
 export function goalProblem(value: string): Problem | null {

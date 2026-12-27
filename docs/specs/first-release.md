@@ -89,13 +89,13 @@ open, and links to the bundled dashboard, where they are listed and closed. Room
 share a name are shown with the start of their id.
 
 **Session reset.** The confirmation belongs to the session and the connection that it was
-opened for; if either changes, the person has to start again. The reply says only that
-the server accepted. The server runs one reset of an agent at a time and names each by a
-request id, so the next one that a person starts in this mode is the own one, and only its
-end is the result. If the connection is lost before that, the result stays unknown and a
-note says so, whatever arrives later. Other resets are shown as running, or as the last
-known failure, and never as the own result. No message can be sent to an agent while its
-session is being reset; the text stays.
+opened for. If either changes, or another reset begins, it stays invalid, and the person
+has to start again. The reply says only that the server accepted; it names no request, and
+the reset of another operator can be told after it. So the client never calls a run the
+own one. It shows that a reset was accepted, whether one runs, and how the last known one
+ended. If the connection is lost after the acceptance and before the end of any run that
+may be the own one, a note says that the result is not known, whatever arrives later. No
+message can be sent to an agent while its session is being reset; the text stays.
 
 **Where the controls are.** An agent is moved in the settings of its conversation.
 An agent that loses its connection keeps its seat. Agents that the server knows only

@@ -91,9 +91,9 @@
   const resetting = $derived(isResetting(lobby, agentId));
   const own = $derived(app.changes?.resets.get(agentId));
   const lastRun = $derived(lobby.resetRuns.get(agentId)?.at(-1));
-  /** Why the last reset failed that is not known to be an own one. */
-  const otherFailure = $derived(
-    lastRun === undefined || app.changes?.ownRuns.has(lastRun.id) ? null : lastRun.end?.failure,
+  /** A new connection knows no earlier runs; the end that was seen here is kept. */
+  const lastEnd = $derived(
+    lastRun?.end ?? (own?.state === "ended" ? { failure: own.reason } : null),
   );
 
   /** What the person is asked about: this session on this connection. */
@@ -101,17 +101,26 @@
     mode: ResetMode;
     sessionId: string | null;
     generation: number;
+    lastRun: string | null;
+    /** Once something changed, it stays invalid, also if that is taken back. */
+    over: boolean;
   }
   let confirming = $state.raw<Confirming | null>(null);
   const asksFor = (mode: ResetMode): Confirming => ({
     mode,
     sessionId: present?.sessionId ?? null,
     generation: app.generation,
+    lastRun: lastRun?.id ?? null,
+    over: false,
   });
   const stillTrue = $derived.by(() => {
     if (confirming === null || !live || resetting || !modes.includes(confirming.mode)) return false;
-    const now = asksFor(confirming.mode);
-    return now.sessionId === confirming.sessionId && now.generation === confirming.generation;
+    return JSON.stringify(asksFor(confirming.mode)) === JSON.stringify(confirming);
+  });
+  $effect(() => {
+    if (confirming !== null && !stillTrue && !confirming.over) {
+      confirming = { ...confirming, over: true };
+    }
   });
 
   async function reset(): Promise<void> {
@@ -122,7 +131,7 @@
     confirming = null;
   }
 
-  // How it ended was shown here. A result that is still to come is kept.
+  // How it went was shown here. One that is still to end is kept.
   onDestroy(() => app.changes?.forgetReset(agentId));
 
   const anything = $derived(
@@ -135,15 +144,12 @@
   <div role="status">
     {#if resetting}
       <p>{t.resetting}</p>
-    {:else if own?.state === "done"}
-      <p>{t.resetDone}</p>
-    {:else if own?.state === "failed"}
-      <p>{t.resetFailed(i18n.reason(own.reason ?? ""))}</p>
     {:else if own?.state === "accepted"}
       <p>{t.accepted}</p>
-    {/if}
-    {#if !resetting && own?.state !== "accepted" && otherFailure != null}
-      <p>{t.otherResetFailed(i18n.reason(otherFailure))}</p>
+    {:else if lastEnd?.failure != null}
+      <p>{t.lastResetFailed(i18n.reason(lastEnd.failure))}</p>
+    {:else if own?.state === "ended"}
+      <p>{t.lastResetDone}</p>
     {/if}
     {#if typeof pendingModel === "string"}<p>{t.pending(pendingModel)}</p>{/if}
     {#if typeof pendingEffort === "string"}<p>{t.pending(pendingEffort)}</p>{/if}

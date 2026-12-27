@@ -3,7 +3,7 @@
   import type { Outcome } from "../protocol/connection";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
-  import { goalProblem, nameProblem } from "./limits";
+  import { goalProblem, nameProblem, trimmed } from "./limits";
 
   /** A title, and for a matter its goal. The dialog stays when the server refused. */
   let {
@@ -50,7 +50,7 @@
     event.preventDefault();
     if (!ready) return;
     refused = null;
-    const request = send(typedName.trim(), typedGoal);
+    const request = send(trimmed(typedName), typedGoal);
     if (request === null) return onclose();
     sending = true;
     const outcome = await request;
