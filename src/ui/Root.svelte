@@ -6,6 +6,7 @@
   import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
   import Desk from "./Desk.svelte";
+  import { watchFocus } from "./focus";
   import Home from "./Home.svelte";
   import Login from "./Login.svelte";
   import MarkNotes from "./MarkNotes.svelte";
@@ -24,6 +25,11 @@
   $effect(() => {
     document.documentElement.lang = i18n.locale;
   });
+  $effect(() => {
+    const abort = new AbortController();
+    watchFocus(abort.signal);
+    return () => abort.abort();
+  });
 </script>
 
 <Bar {app} />
@@ -36,11 +42,7 @@
     {#if place.desk === null}<Home {lobby} />{:else}<Desk {lobby} roomId={place.desk} />{/if}
     {#if place.agent !== null}
       {#key place.agent}
-        <AgentPanel
-          {lobby}
-          agentId={place.agent}
-          onclose={() => app.router.go({ desk: place.desk })}
-        />
+        <AgentPanel {lobby} agentId={place.agent} onclose={() => app.router.closeAgent()} />
       {/key}
     {/if}
     {#if workspace?.card && app.operator}
@@ -56,5 +58,10 @@
     max-width: 1320px;
     margin: 0 auto;
     padding: 24px;
+  }
+  @media (max-width: 640px) {
+    main {
+      padding: 14px;
+    }
   }
 </style>

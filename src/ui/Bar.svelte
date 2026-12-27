@@ -3,6 +3,7 @@
   import { EXPIRY_WARNING_MS } from "../auth/session";
   import { i18n, type Locale } from "../i18n/index.svelte";
   import { placeLink } from "./router.svelte";
+  import { narrow } from "./screen";
   import { isStopped, waitingOf } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -22,29 +23,39 @@
   const expiring = $derived(
     app.session.kind === "logged_in" && app.session.expiresAt - now < EXPIRY_WARNING_MS,
   );
+
+  let open = $state(false);
+  let toggle = $state<HTMLButtonElement>();
+  const id = $props.id();
+
+  /** Closes the menu when the person turns to something else. */
+  function leaving(event: Event): void {
+    const inside = (event.target as Element).closest?.(`#${CSS.escape(id)}`) != null;
+    if (!inside && event.target !== toggle) open = false;
+  }
+
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || !open || isOpenList(event.target)) return;
+    open = false;
+    toggle?.focus();
+  }
+
+  /** Whether this key closes the list of a select. Not every browser can tell. */
+  function isOpenList(target: EventTarget | null): boolean {
+    try {
+      return (target as Element).matches("select:open");
+    } catch {
+      return false;
+    }
+  }
 </script>
 
-<header>
-  <h1>{t.appName}</h1>
-  <div class="status" role="status">
-    {#if app.link.phase === "connecting"}
-      <span>{t.connection.connecting}</span>
-    {:else if app.link.phase === "waiting"}
-      <span>{t.connection.waiting}</span>
-    {/if}
-    {#if app.link.staleSince !== null}
-      <span>{t.connection.stale(i18n.time(app.link.staleSince))}</span>
-    {/if}
-    {#if expiring}<span>{t.connection.expiring}</span>{/if}
-  </div>
-  {#if waiting.length > 0}
-    <a class={["btn", { stopped: stopped > 0 }]} href={placeLink({})}>
-      {t.waiting.count(stopped, waiting.length)}
-    </a>
-  {/if}
-  {#if app.link.phase === "waiting"}
-    <button class="btn" onclick={() => app.retry()}>{t.connection.retry}</button>
-  {/if}
+<svelte:document
+  onpointerdown={open ? leaving : undefined}
+  onfocusin={open ? leaving : undefined}
+/>
+
+{#snippet account()}
   <label>
     <span class="hidden">{t.language}</span>
     <select
@@ -60,6 +71,46 @@
     <button class="btn" onclick={() => app.logOut()}>
       {app.session.kept ? t.account.logOutBrowser : t.account.logOut}
     </button>
+  {/if}
+{/snippet}
+
+<!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
+<header {onkeydown}>
+  <h1>{t.appName}</h1>
+  <div class="status" role="status">
+    {#if app.link.phase === "connecting"}
+      <span>{t.connection.connecting}</span>
+    {:else if app.link.phase === "waiting"}
+      <span>{t.connection.waiting}</span>
+    {/if}
+    {#if app.link.staleSince !== null}
+      <span>{t.connection.stale(i18n.time(app.link.staleSince))}</span>
+    {/if}
+    {#if expiring}<span>{t.connection.expiring}</span>{/if}
+  </div>
+  {#if app.link.phase === "waiting"}
+    <button class="btn retry" onclick={() => app.retry()}>{t.connection.retry}</button>
+  {/if}
+  {#if waiting.length > 0}
+    <a class={["btn", "waits", { stopped: stopped > 0 }]} href={placeLink({})}>
+      {narrow.current
+        ? t.waiting.short(stopped, waiting.length)
+        : t.waiting.count(stopped, waiting.length)}
+    </a>
+  {/if}
+  {#if narrow.current}
+    <button
+      class="btn toggle"
+      aria-expanded={open}
+      aria-controls={id}
+      bind:this={toggle}
+      onclick={() => (open = !open)}
+    >
+      {t.menu}
+    </button>
+    <div class="menu" {id} hidden={!open}>{@render account()}</div>
+  {:else}
+    {@render account()}
   {/if}
 </header>
 
@@ -106,5 +157,40 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  @media (max-width: 640px) {
+    header {
+      gap: 0 10px;
+      padding: 8px 14px;
+    }
+    h1 {
+      margin-right: auto;
+    }
+    /* A second row, only while it has something to say. */
+    .status {
+      flex: 1 1 60%;
+      order: 1;
+      font-size: 13px;
+    }
+    .status:empty {
+      display: none;
+    }
+    .retry {
+      order: 1;
+    }
+    .toggle {
+      flex: none;
+    }
+    .menu {
+      display: flex;
+      flex: 1 0 100%;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+      padding-top: 8px;
+    }
+    .menu[hidden] {
+      display: none;
+    }
   }
 </style>

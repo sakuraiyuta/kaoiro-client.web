@@ -50,10 +50,12 @@ closed by hand.
 ## The far side
 
 - The lead has a fixed seat. The other seats keep their order, so that a place
-  stands for a person.
+  stands for a person, unless the operator orders them by the latest answer
+  ([moving around](moving-around.md)).
 - When not everyone fits, the rest are behind one seat that opens a list of all.
   One fixed seat is used to bring forward an agent who waits for the operator.
-  Seats do not move while the operator is looking.
+  Ordered by the latest answer, seats move when one arrives. Ordered by name, no answer
+  moves them, only a new name or another member.
 - A question lies as a paper in front of the agent who asked. The face and the
   name plate always open the conversation, the paper opens the question.
 - Agents are told apart by agent id. Two agents with the same persona can sit at

@@ -40,6 +40,7 @@
   let sending = $state(false);
   let refused = $state<string | null>(null);
 
+  const untouched = $derived(typedName === name && typedGoal === (goal ?? ""));
   const problem = $derived(nameProblem(typedName));
   const goalWrong = $derived(goal === null ? null : goalProblem(typedGoal));
   // Whether a text is too long is left to the server, which may count characters otherwise.
@@ -60,7 +61,7 @@
   }
 </script>
 
-<Dialog title={heading} busy={sending} {onclose}>
+<Dialog title={heading} busy={sending} light={untouched} {onclose}>
   <form onsubmit={submit}>
     <label for={nameId}>{label}</label>
     <input id={nameId} readonly={sending} bind:value={typedName} aria-describedby="{nameId}-hint" />

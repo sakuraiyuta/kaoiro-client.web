@@ -4,6 +4,7 @@ import { LoginStore } from "./auth/store";
 import { Changes } from "./changes.svelte";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
 import { Leads } from "./leads.svelte";
+import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
 import { channelTransport } from "./protocol/channel";
 import { Connection, type ConnectionView, type Outcome } from "./protocol/connection";
@@ -25,6 +26,7 @@ export class App {
 
   readonly router = new Router();
   readonly leads = new Leads(storage("localStorage"));
+  readonly orders = new Orders(storage("localStorage"));
   /** Everything that belongs to one login and ends with it. */
   workspace = $state.raw<Workspace | null>(null);
   changes = $state.raw<Changes | null>(null);
@@ -143,6 +145,7 @@ export class App {
   #onStorage(event: StorageEvent): void {
     this.#session.onStorage(event);
     this.leads.read();
+    this.orders.read();
   }
 
   #onVisibility(): void {

@@ -1,0 +1,117 @@
+---
+title: Phone layout
+description: How the pages use the small window of a phone, with the heights they have to keep.
+status: draft
+last_updated: 2026-12-27
+related_adrs: [5]
+related_specs: [first-release, moving-around, desk]
+---
+
+# Phone layout
+
+The operator sent pictures from a phone on 2026-12-27. The page gets 360 by 575 CSS
+pixels there, without the bars of the browser. In a conversation, about a third of that
+was left for the log, and with a long name less than a fifth.
+
+"Narrow" below means a window of up to 640 pixels of width. In a wider window the
+conversation has at most 560 pixels and keeps the layout it has today. No function and
+no information is removed; the text says where it moves.
+
+## Measure
+
+| Page | Has to hold |
+|------|-------------|
+| Conversation, agent idle | The log is at least 340 pixels high |
+| Conversation, agent working, button to stop shown | The log is at least 300 pixels high |
+| Every page, nothing to say about the connection or the login | The bar at the top is at most 60 pixels high |
+| List of desks | The names of the first two desks are visible without scrolling |
+
+The measured case: 360 by 575, no keyboard on the screen, text size of the browser not
+changed, English and Japanese, connected, settings closed, empty field, names of up to ten
+characters, no outcome shown. For the list: nothing waits, up to eight agents at a desk, no
+lead chosen.
+
+In every other case the numbers give way, not the content. Notices, a longer text, opened
+settings, a bigger font and a keyboard on the screen take the height they need. The log
+then keeps at least 120 pixels, and the conversation as a whole scrolls if that does not
+fit, so that every control can be reached.
+
+With a keyboard on the screen this holds if the page gets smaller for it. The page asks the
+browser for that (`interactive-widget=resizes-content`); Chrome on Android since version 108
+and Safari since 27.3 are examples that follow it. If the page does not get smaller, the 120
+pixels are not promised. A real phone is checked before the client is published: the height
+of the log with the keyboard open, and that the field, the send button and the close button
+can be reached.
+
+Targets for a finger stay at least 40 pixels high, except links within a text. The page itself never scrolls sideways.
+The row of seats does, and content that needs its form does so in itself, such as code and
+the output of a tool.
+
+## Conversation
+
+- **Head.** Face, name and state in one row; the close button at its end. A use of the
+  context of 80 percent or more is said next to the state, as on the seat.
+- **Model, use of the context and id** are the first lines inside the settings. Someone
+  who has no settings, a viewer, sees them below the head as today.
+- **Settings and filters.** One row: the settings, closed, and the two filters with short
+  names. Opened, the settings take the whole width below, with a height of their own to
+  scroll in as today.
+- **Writing.** The field and the send button share a row. The field has one line and
+  grows with the text up to five, then it scrolls; where the browser cannot do that it has
+  two lines.
+- The button to stop the work has a row of its own, only while the agent works or the
+  outcome of a stop is shown.
+
+## Field for a message
+
+This is for every width, in the conversation and on the desk.
+
+- The empty field says to whom the message goes and how to send it with the keyboard. The
+  second part is left out on devices whose main pointer is a finger. The hint is cut at the
+  end if it is longer than the field, and has the contrast of other text.
+- The send button names the key as well, for people with a keyboard and when the field is
+  not empty: as its tooltip and for screen readers, on every device.
+- The label above the field stays for screen readers. It is seen on the desk, where
+  nothing else next to the field says whom it is for. In a conversation the head says it.
+- What the line below the field tells today stays: not connected, session being reset,
+  sending, passed on, refused, not confirmed. It takes no room while there is nothing to
+  say, and is announced as before.
+
+## Bar at the top
+
+- One row on a narrow window: the name of the application, what waits, and a button "Menu"
+  that shows and hides the language, the account and the logout. Before the login it has
+  only the language.
+- A second row, only while there is something to say: the state of the connection with the
+  time of what is shown, the button to connect now, and an expiring login. They can all be
+  there at once.
+- The menu is a part of the page that is shown or hidden, not a dialog. Its button says
+  whether it is open. Tab goes from the button through it. Escape closes it from the button
+  or from inside, and the focus goes to the button; an Escape that closes the list of
+  languages does only that. A click or a focus elsewhere closes it and is not taken away.
+  Choosing a language leaves it open.
+- What has the focus when the window changes its width or the login ends follows the rule
+  in [moving around](moving-around.md).
+
+## List of desks
+
+- The row of faces is 72 pixels high on a narrow window.
+- At every width, a number after the faces says how many known members are not drawn
+  there, also those the server knows only by name.
+- At every width, the line below the name says how the members are. Everybody known to
+  belong to the desk is counted once, by the state that the seat shows. Up to three are
+  named with their state, those the operator is needed for first, then errors, then those
+  who work. The others are a number: "and 5 more". Opening the desk shows everybody.
+- If a list from the server was cut, the line says "at least", with the number of all
+  known members if none is left to count. Somebody whose state is not known is not called
+  "not connected".
+
+## Words
+
+The place of a team is a "desk" (机) wherever the page says "room" (ルーム) today:
+
+- the messages about the list of rooms and an unknown room,
+- creating, renaming, deleting and moving, with their confirmations, notes and refusals,
+- the matters of a room that is gone, and the choice of a room in the settings.
+
+The waiting room (控え室) keeps its name. Names of the protocol in the code stay.

@@ -51,6 +51,12 @@
 html {
   background: var(--mat);
 }
+/* Pulling the page sideways goes to the next desk, not back in the history. */
+@media (pointer: coarse) {
+  html {
+    overscroll-behavior-x: none;
+  }
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -122,4 +128,18 @@ button {
   background: var(--act);
   color: var(--act-ink);
   font-weight: 700;
+}
+/* Links in a text belong to its lines, and that of a tile is the whole tile. */
+@media (pointer: coarse) {
+  .link,
+  :where(a:not(.md *, h2 *), summary, label:has([type="checkbox"], [type="radio"])) {
+    min-height: 40px;
+  }
+  :where(a:not(.md *, h2 *), label:has([type="checkbox"], [type="radio"])) {
+    display: inline-flex;
+    align-items: center;
+  }
+  :where(summary) {
+    align-content: center;
+  }
 }

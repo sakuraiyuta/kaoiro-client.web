@@ -16,7 +16,9 @@
   {#if url !== null}
     <img src={url} alt="" onerror={() => images?.broken(url)} />
   {:else}
-    <span class="initial" aria-hidden="true">{[...(persona?.name ?? "?")][0] ?? "?"}</span>
+    <span class="initial" style:width="{Math.min(64, height - 8)}px" aria-hidden="true">
+      {[...(persona?.name ?? "?")][0] ?? "?"}
+    </span>
   {/if}
 </span>
 
@@ -38,9 +40,8 @@
   }
   .initial {
     display: grid;
-    flex: none;
-    width: 64px;
-    height: 64px;
+    min-width: 0;
+    aspect-ratio: 1;
     margin-bottom: 8px;
     border-radius: 50%;
     place-items: center;

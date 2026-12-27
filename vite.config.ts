@@ -58,6 +58,11 @@ export default defineConfig(({ command, mode }) => {
     },
     resolve: mode === "test" ? { conditions: ["browser"] } : {},
     build: { target: "es2023", modulePreload: { polyfill: false }, assetsInlineLimit: 0 },
-    test: { environment: "jsdom", include: ["test/**/*.test.ts"], restoreMocks: true },
+    test: {
+      environment: "jsdom",
+      include: ["test/**/*.test.ts"],
+      setupFiles: "test/setup.ts",
+      restoreMocks: true,
+    },
   };
 });

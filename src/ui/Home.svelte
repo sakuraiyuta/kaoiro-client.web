@@ -3,36 +3,28 @@
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import { useApp } from "./context";
-  import { teamsOf, type Team } from "./desks";
+  import type { Team } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import { membersOf } from "./members";
+  import { listingOf } from "./order";
+  import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
+  import { narrow } from "./screen";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
-  import { agentOf, isStopped, waitingOf } from "./waiting";
   import WaitingList from "./WaitingList.svelte";
 
   let { lobby }: { lobby: LobbyState } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t);
-  const teams = $derived(teamsOf(lobby));
+  const teams = $derived(listingOf(app, lobby));
+  /** How many faces fit on a tile. */
+  const faces = $derived(narrow.current ? 4 : 5);
   const nobody = $derived(teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody);
-  const waiting = $derived(
-    app.operator ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()) : [],
-  );
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
-  /** How much waits at a desk; stopped work counts first. */
-  const waitingAt = (roomId: string) => {
-    const here = waiting.filter((item) => roomOf(agentOf(item)) === roomId);
-    return { stopped: here.filter(isStopped).length, all: here.length };
-  };
-  const desks = $derived(
-    teams.desks
-      .map((team) => ({ ...team, waits: waitingAt(team.room.id) }))
-      .sort((a, b) => b.waits.stopped - a.waits.stopped || b.waits.all - a.waits.all),
-  );
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
 
@@ -45,21 +37,34 @@
 {#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
 {#if teams.incomplete}<p>{t.rooms.incomplete}</p>{/if}
 
-<WaitingList {lobby} items={waiting} room={roomName} />
+<WaitingList {lobby} items={teams.waiting} room={roomName} />
 
 {#if lobby.rooms !== null}
   <h1>{t.desks.title}</h1>
 {/if}
-<RoomControls />
+<div class="above">
+  <RoomControls action="create" />
+  {#if lobby.rooms !== null}
+    <OrderChoice of="desks" answers={teams.answers} />
+    <OrderChoice of="agents" answers={teams.answers} />
+  {/if}
+</div>
 {#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
 <ul class="tiles">
-  {#each desks as team (team.room.id)}
+  {#each teams.desks as team (team.room.id)}
     {const lead = $derived(leadOf(team))}
+    {const members = $derived(membersOf(team))}
+    {const drawn = $derived(Math.min(faces, team.seats.length))}
     <li class="paper">
       <div class="heads">
-        {#each team.seats.slice(0, 5) as agent (agent.agentId)}
-          <Face persona={agent.persona} state={agent.state} height={88} />
+        {#each team.seats.slice(0, faces) as agent (agent.agentId)}
+          <Face persona={agent.persona} state={agent.state} height={narrow.current ? 62 : 88} />
         {/each}
+        {#if members.all > faces || team.absent.length > 0}
+          <span class="hidden" title={t.desks.hidden(members.all - drawn)}>
+            +{members.all - drawn}
+          </span>
+        {/if}
       </div>
       <div class="body">
         <h2>
@@ -70,15 +75,20 @@
             <strong>{t.waiting.count(team.waits.stopped, team.waits.all)}</strong>
           </p>
         {/if}
-        {#if team.seats.length === 0}
-          <p class="sub">{nobody}</p>
-        {:else}
-          <p class="sub">
-            {team.seats
-              .map((agent) => `${agent.displayName}: ${t.states[agent.state] ?? agent.state}`)
-              .join(" · ")}
-          </p>
-        {/if}
+        <p class="sub">
+          {#if members.all === 0}
+            {nobody}
+          {:else}
+            {[
+              ...members.named.map(({ name, state }) => `${name}: ${t.states[state] ?? state}`),
+              ...(members.others > 0
+                ? [t.desks.more(members.others, members.named.length > 0, teams.incomplete)]
+                : teams.incomplete
+                  ? [t.desks.atLeast(members.all)]
+                  : []),
+            ].join(" · ")}
+          {/if}
+        </p>
         {#if lead !== undefined}
           <h3>{t.desk.says(lead.displayName)}</h3>
           <div class="line"><StatusText {lobby} agentId={lead.agentId} /></div>
@@ -118,6 +128,13 @@
     margin-bottom: 14px;
     font-size: 22px;
   }
+  .above {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
@@ -136,6 +153,22 @@
     overflow: hidden;
     border-bottom: 7px solid var(--mat-edge);
     background: var(--wall);
+  }
+  /* The faces give way, so that the number after them is always seen. */
+  .heads > :global(.face) {
+    min-width: 0;
+  }
+  .hidden {
+    flex: none;
+    align-self: center;
+    color: var(--wall-ink);
+    font-size: 15px;
+  }
+  @media (max-width: 640px) {
+    .heads {
+      height: 72px;
+      padding: 0 14px;
+    }
   }
   .body {
     display: grid;

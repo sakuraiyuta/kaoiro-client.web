@@ -61,7 +61,7 @@ export function isPresent(agent: Envelope | undefined): boolean {
   return agent !== undefined && agent.state !== "disconnected";
 }
 
-function byName(a: Envelope, b: Envelope): number {
+export function byName(a: Envelope, b: Envelope): number {
   return a.displayName.localeCompare(b.displayName) || (a.agentId < b.agentId ? -1 : 1);
 }
 
@@ -77,7 +77,7 @@ export function personaOf(lobby: LobbyState, agentId: string): Persona | null {
 
 const WORKING = new Set(["sending", "thinking", "tool_running"]);
 
-export function isWorking(agent: Envelope | undefined): boolean {
+export function isWorking(agent: Pick<Envelope, "state"> | undefined): boolean {
   return agent !== undefined && WORKING.has(agent.state);
 }
 

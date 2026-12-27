@@ -2,11 +2,14 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
   import type { LobbyState } from "../protocol/types";
+  import AgentFacts from "./AgentFacts.svelte";
   import AgentSettings from "./AgentSettings.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
-  import { contextUse, isPresent, isWorking, modelOf, nameOf, personaOf } from "./desks";
+  import { contextUse, isPresent, isWorking, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
+  import { modal } from "./focus";
+  import { narrow } from "./screen";
   import Transcript from "./Transcript.svelte";
   import { waitingOf } from "./waiting";
 
@@ -23,9 +26,13 @@
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
   let stopped = $state<Outcome["kind"] | null>(null);
+  let stopping = $state(false);
 
   async function stop(): Promise<void> {
+    if (stopping) return;
+    stopping = true;
     stopped = (await app.request("interrupt", { agent_id: agentId })).kind;
+    stopping = false;
   }
 
   // Opening the conversation is how a person looks at an error.
@@ -36,23 +43,23 @@
       }
     }
   });
-
-  function open(dialog: HTMLDialogElement) {
-    dialog.showModal();
-  }
 </script>
 
-<dialog class="paper" aria-labelledby={id} {@attach open} {onclose}>
+<dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
   <header>
-    <Face {persona} state={agent?.state ?? (unlisted ? "unknown" : "disconnected")} height={104} />
+    <Face
+      {persona}
+      state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+      height={narrow.current ? 48 : 104}
+    />
     <div>
       <h2 {id}>{name}</h2>
       {#if agent !== undefined}
-        <p>{t.states[agent.state] ?? agent.state}</p>
         <p>
-          {[modelOf(agent), context === null ? null : t.agent.context(context)]
-            .filter((part) => part !== null)
-            .join(" · ")}
+          {t.states[agent.state] ?? agent.state}
+          {#if narrow.current && context !== null && context >= 80}
+            · {t.agent.context(context)}
+          {/if}
         </p>
       {:else}
         <p>
@@ -63,18 +70,19 @@
               : t.states.disconnected}
         </p>
       {/if}
-      <p class="id">{agentId}</p>
+      {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
     </div>
     <form method="dialog"><button class="btn">{t.agent.close}</button></form>
   </header>
   {#if app.operator}
-    <AgentSettings {lobby} {agentId} />
-    <Transcript {lobby} {agentId} />
+    <Transcript {lobby} {agentId}>
+      {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
+    </Transcript>
     <div class="write">
       {#if isWorking(agent) || stopped !== null}
         <div class="stop">
           {#if isWorking(agent)}
-            <button class="btn" disabled={app.link.phase !== "live"} onclick={stop}>
+            <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
               {t.agent.stop}
             </button>
           {/if}
@@ -83,7 +91,7 @@
         </div>
       {/if}
       {#if isPresent(agent) || (unlisted && persona !== null)}
-        <Composer {agentId} {name} />
+        <Composer {agentId} {name} headed />
       {:else}
         <p>{i18n.reason("agent_unavailable")}</p>
       {/if}
@@ -129,10 +137,6 @@
     font-size: 19px;
     overflow-wrap: anywhere;
   }
-  .id {
-    font-size: 12px;
-    overflow-wrap: anywhere;
-  }
   header form {
     align-self: flex-start;
   }
@@ -148,5 +152,34 @@
     gap: 6px 12px;
     align-items: center;
     font-size: 13px;
+  }
+  @media (max-width: 640px) {
+    dialog {
+      overflow-y: auto;
+    }
+    header {
+      gap: 12px;
+      align-items: center;
+      padding: 6px 14px 0;
+      border-bottom-width: 4px;
+    }
+    header :global(.face) {
+      align-self: flex-end;
+    }
+    header div {
+      padding-bottom: 6px;
+    }
+    header form {
+      align-self: center;
+      padding-bottom: 6px;
+    }
+    h2 {
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .write {
+      gap: 8px;
+      padding: 8px 14px 10px;
+    }
   }
 </style>
