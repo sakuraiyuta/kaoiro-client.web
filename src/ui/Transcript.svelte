@@ -1,115 +1,231 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
   import Markdown from "./Markdown.svelte";
-  import { itemReader, visible } from "./transcript";
+  import { narrow } from "./screen";
+  import { itemReader, visible, type Item } from "./transcript";
 
-  let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
+  let { lobby, agentId, beside }: { lobby: LobbyState; agentId: string; beside?: Snippet } =
+    $props();
 
   const STEP = 60;
+  const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
   const t = $derived(i18n.t.talk);
   let messages = $state(false);
   let tools = $state(false);
-  let shown = $state(STEP);
+  /** The first entry shown while the end is not followed. */
+  let first = $state.raw<Item | null>(null);
   const read = $derived(itemReader(agentId));
-  const items = $derived(visible(read(lobby.transcripts.get(agentId) ?? []), { messages, tools }));
-  const rows = $derived(items.slice(-shown));
+  // The list stays the same object until this agent gets an entry.
+  const entries = $derived(lobby.transcripts.get(agentId));
+  const items = $derived(visible(read(entries ?? []), { messages, tools }));
+  const rows = $derived(items.slice(startOf(items, first)));
   const peer = (id: string) => (id === "server" ? t.server : nameOf(lobby, id));
 
-  let box = $state<HTMLElement>();
-  /** Whether new entries should stay in view: true until the person scrolls up. */
-  let following = true;
-  const atEnd = (node: HTMLElement) => node.scrollHeight - node.scrollTop - node.clientHeight < 40;
-  $effect(() => {
+  function startOf(all: readonly Item[], from: Item | null): number {
+    if (from === null) return -STEP;
+    const same = all.findIndex(({ key }) => key === from.key);
+    const at = same >= 0 ? same : all.findIndex(({ ts }) => ts >= from.ts);
+    return at >= 0 ? at : -STEP;
+  }
+
+  let log: HTMLElement;
+  /** Whether the end stays in view: until the person looks at something else. */
+  let following = $state(true);
+  // What the last look at the log found, to tell a movement of the person from others.
+  let top = 0;
+  let size = "";
+  /**
+   * Until when a movement counts as made by the person: shortly after they turned the
+   * wheel and the like, and as long as it goes on without a break.
+   */
+  let hand = 0;
+  let dragging = false;
+  const byHand = () => (hand = performance.now() + 200);
+  const letGo = () => (dragging = false);
+  /** The entries as they are on the screen, one for each `[data-row]`. */
+  let drawn: readonly Item[] = [];
+
+  function look(): void {
+    top = log.scrollTop;
+    size = `${log.scrollHeight} ${log.clientHeight}`;
+  }
+
+  function toEnd(): void {
+    log.scrollTop = log.scrollHeight;
+    look();
+  }
+
+  function pause(): void {
+    if (!following) return;
+    first = rows[0] ?? null;
+    following = false;
+  }
+
+  function follow(): void {
+    first = null;
+    following = true;
+    void tick().then(toEnd);
+  }
+
+  /** The dialog around this is not shown yet when it is made, and content grows later. */
+  function watchSize(content: HTMLElement) {
+    log = content.parentElement!;
+    const observer = new ResizeObserver(() => (untrack(() => following) ? toEnd() : look()));
+    observer.observe(log);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }
+
+  function scrolled(): void {
+    const { scrollTop, scrollHeight, clientHeight } = log;
+    const before = top;
+    const person = dragging || performance.now() < hand;
+    if (person) byHand();
+    const sameSize = size === `${scrollHeight} ${clientHeight}`;
+    look();
+    // With a new size it was not the person who moved the view, and the observer is next.
+    if (!sameSize) return;
+    const left = scrollHeight - scrollTop - clientHeight;
+    if (scrollTop < before && left > 1) pause();
+    else if (scrollTop > before && left < 40 && !following && person) follow();
+  }
+
+  const nodes = () => log.querySelectorAll<HTMLElement>("[data-row]");
+
+  // Keeps what the person reads in its place while entries come and go.
+  $effect.pre(() => {
     void rows;
-    if (box !== undefined && following) box.scrollTop = box.scrollHeight;
+    if (untrack(() => following)) return;
+    const edge = log.getBoundingClientRect().top;
+    const old = drawn;
+    const shown = [...nodes()];
+    const at = shown.findIndex((node) => node.getBoundingClientRect().bottom > edge);
+    if (at < 0) return;
+    const offset = shown[at]!.getBoundingClientRect().top - edge;
+    void tick().then(() => {
+      const now = new Map(drawn.map(({ key }, index) => [key, index]));
+      const kept = old.slice(at).find(({ key }) => now.has(key));
+      if (kept === undefined) {
+        // What comes after it was not on the screen yet, or nothing is left.
+        const later = drawn.findIndex(({ ts }) => ts >= old[at]!.ts);
+        if (drawn.length === 0) return follow();
+        if (later < 0) return toEnd();
+        log.scrollTop += nodes()[later]!.getBoundingClientRect().top - edge;
+      } else {
+        const place = nodes()[now.get(kept.key)!]!.getBoundingClientRect().top - edge;
+        log.scrollTop += place - (kept === old[at] ? offset : 0);
+      }
+      look();
+    });
+  });
+  $effect(() => {
+    drawn = rows;
   });
 
-  async function showEarlier(): Promise<void> {
-    if (box === undefined) return;
-    const fromEnd = box.scrollHeight - box.scrollTop;
-    following = false;
-    shown += STEP;
-    await tick();
-    box.scrollTop = box.scrollHeight - fromEnd;
+  function showEarlier(): void {
+    pause();
+    first = items[Math.max(0, items.length - rows.length - STEP)] ?? null;
   }
 </script>
 
-<div class="filter">
-  <label><input type="checkbox" bind:checked={messages} />{t.messages}</label>
-  <label><input type="checkbox" bind:checked={tools} />{t.tools}</label>
+<!-- Not every browser tells when the scrollbar was let go; then the next move does. -->
+<svelte:window onpointerup={letGo} onpointercancel={letGo} onpointermove={letGo} />
+<div class="tools">
+  {@render beside?.()}
+  <div class="filter">
+    <label>
+      <input type="checkbox" bind:checked={messages} />
+      {narrow.current ? t.messagesShort : t.messages}
+    </label>
+    <label>
+      <input type="checkbox" bind:checked={tools} />
+      {narrow.current ? t.toolsShort : t.tools}
+    </label>
+  </div>
 </div>
-<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region has to be reachable) -->
+<!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
   class="log"
   role="log"
   tabindex="0"
   aria-label={nameOf(lobby, agentId)}
-  bind:this={box}
-  onscroll={(event) => (following = atEnd(event.currentTarget))}
+  onscroll={scrolled}
+  onwheel={byHand}
+  ontouchmove={byHand}
+  onkeydown={({ key }) => SCROLL_KEYS.has(key) && byHand()}
+  onpointerdown={({ offsetX }) => (dragging = offsetX >= log.clientWidth)}
 >
-  {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
-      {t.incomplete}
-    </p>{/if}
-  {#if rows.length < items.length}
-    <button class="link" onclick={showEarlier}>{t.earlier(items.length - rows.length)}</button>
-  {/if}
-  {#if items.length === 0}
-    <p class="note">{lobby.historyReceived ? t.empty : t.notReceived}</p>
-  {/if}
-  <ol>
-    {#each rows as item, index (item.key)}
-      {const day = $derived(i18n.day(item.ts))}
-      {#if index === 0 || day !== i18n.day(rows[index - 1]!.ts)}
-        <li class="line">{day}</li>
-      {/if}
-      {#if item.kind === "divider"}
-        <li class="line">{item.cleared ? t.clearedSession : t.newSession}</li>
-      {:else if item.kind === "system"}
-        <li class="note">{item.text}</li>
-      {:else if item.kind === "tool"}
-        <li class="tool">
-          <details>
-            <summary>{t.tool(item.name)}</summary>
-            {#if item.input !== null}<pre>{item.input}</pre>{/if}
-            {#if item.output !== null}<pre>{item.output}</pre>{/if}
-            {#if item.cut}<p class="note">{t.cut}</p>{/if}
-          </details>
-        </li>
-      {:else if item.kind === "error"}
-        <li class="bubble failed">
-          <b>{t.error}{item.code === null ? "" : ` (${item.code})`}</b>
-          {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
-          <time datetime={item.ts}>{i18n.time(item.ts)}</time>
-        </li>
-      {:else if item.kind === "rejected"}
-        <li class="bubble failed"><b>{t.rejected(item.reason)}</b></li>
-      {:else if item.kind === "message"}
-        <li class="bubble peer">
-          <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
-          <Markdown text={item.error ?? item.text} />
-          <time datetime={item.ts}>{i18n.time(item.ts)}</time>
-        </li>
-      {:else}
-        <li class={["bubble", item.kind === "operator" && "me"]}>
-          {#if item.kind === "operator"}<small>{t.you}</small>{/if}
-          <Markdown text={item.text} />
-          <time datetime={item.ts}>{i18n.time(item.ts)}</time>
-        </li>
-      {/if}
-    {/each}
-  </ol>
+  <div {@attach watchSize}>
+    {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
+        {t.incomplete}
+      </p>{/if}
+    {#if rows.length < items.length}
+      <button class="link" onclick={showEarlier}>{t.earlier(items.length - rows.length)}</button>
+    {/if}
+    {#if items.length === 0}
+      <p class="note">{lobby.historyReceived ? t.empty : t.notReceived}</p>
+    {/if}
+    <ol>
+      {#each rows as item, index (item.key)}
+        {const day = $derived(i18n.day(item.ts))}
+        {#if index === 0 || day !== i18n.day(rows[index - 1]!.ts)}
+          <li class="line">{day}</li>
+        {/if}
+        {#if item.kind === "divider"}
+          <li data-row class="line">{item.cleared ? t.clearedSession : t.newSession}</li>
+        {:else if item.kind === "system"}
+          <li data-row class="note">{item.text}</li>
+        {:else if item.kind === "tool"}
+          <li data-row class="tool">
+            <details>
+              <summary onclick={pause}>{t.tool(item.name)}</summary>
+              {#if item.input !== null}<pre>{item.input}</pre>{/if}
+              {#if item.output !== null}<pre>{item.output}</pre>{/if}
+              {#if item.cut}<p class="note">{t.cut}</p>{/if}
+            </details>
+          </li>
+        {:else if item.kind === "error"}
+          <li data-row class="bubble failed">
+            <b>{t.error}{item.code === null ? "" : ` (${item.code})`}</b>
+            {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
+            <time datetime={item.ts}>{i18n.time(item.ts)}</time>
+          </li>
+        {:else if item.kind === "rejected"}
+          <li data-row class="bubble failed"><b>{t.rejected(item.reason)}</b></li>
+        {:else if item.kind === "message"}
+          <li data-row class="bubble peer">
+            <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
+            <Markdown text={item.error ?? item.text} />
+            <time datetime={item.ts}>{i18n.time(item.ts)}</time>
+          </li>
+        {:else}
+          <li data-row class={["bubble", item.kind === "operator" && "me"]}>
+            {#if item.kind === "operator"}<small>{t.you}</small>{/if}
+            <Markdown text={item.text} />
+            <time datetime={item.ts}>{i18n.time(item.ts)}</time>
+          </li>
+        {/if}
+      {/each}
+    </ol>
+    {#if !following}
+      <p class="newest"><button class="btn" onclick={follow}>{t.newest}</button></p>
+    {/if}
+  </div>
 </div>
 
 <style>
+  .tools {
+    border-bottom: 1px solid var(--line);
+  }
   .filter {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 18px;
     padding: 8px 20px;
-    border-bottom: 1px solid var(--line);
     font-size: 13px;
   }
   .filter label {
@@ -119,10 +235,17 @@
     min-height: 28px;
   }
   .log {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 120px;
+    min-height: 120px;
     padding: 14px 20px;
     overflow-y: auto;
+    overflow-anchor: none;
+  }
+  .newest {
+    position: sticky;
+    bottom: 0;
+    margin-top: 10px;
+    text-align: center;
   }
   ol {
     display: flex;
@@ -185,5 +308,24 @@
     border-radius: 4px;
     background: var(--code);
     font-size: 12.5px;
+  }
+  @media (max-width: 640px) {
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 0 14px;
+    }
+    .filter {
+      flex: 1 0 auto;
+      gap: 0 14px;
+      justify-content: flex-end;
+      padding: 0;
+    }
+    .filter label {
+      min-height: 40px;
+    }
+    .log {
+      padding: 10px 14px;
+    }
   }
 </style>

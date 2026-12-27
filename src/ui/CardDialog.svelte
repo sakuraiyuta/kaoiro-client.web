@@ -5,6 +5,7 @@
   import { useApp } from "./context";
   import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
+  import { modal } from "./focus";
   import PermissionCard from "./PermissionCard.svelte";
   import QuestionCard from "./QuestionCard.svelte";
   import { cardKey, cardStatus, requestKey, type Card } from "./waiting";
@@ -32,12 +33,13 @@
 
   const close = () => (workspace.card = null);
 
-  function open(dialog: HTMLDialogElement) {
-    dialog.showModal();
-  }
+  /** The list still leads to this card with all it shows. */
+  const reachable = $derived(
+    live && status === "waiting" && (last === undefined || last.state.kind === "refused"),
+  );
 </script>
 
-<dialog class="paper" aria-labelledby={id} {@attach open} onclose={close}>
+<dialog class="paper" aria-labelledby={id} {@attach modal(() => reachable)} onclose={close}>
   <header>
     <div>
       <p class="kind">{card.kind === "question" ? t.question(name) : t.permission(name)}</p>

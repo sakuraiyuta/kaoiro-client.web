@@ -8,7 +8,9 @@
   const t = $derived(i18n.t.login);
   let keep = $state(false);
   let now = $state(Date.now());
-  $effect(() => {
+  $effect.pre(() => {
+    if (view.kind !== "waiting") return;
+    now = Date.now();
     const timer = setInterval(() => (now = Date.now()), 5_000);
     return () => clearInterval(timer);
   });

@@ -51,6 +51,12 @@
 html {
   background: var(--mat);
 }
+/* Pulling the page sideways goes to the next desk, not back in the history. */
+@media (pointer: coarse) {
+  html {
+    overscroll-behavior-x: none;
+  }
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -122,4 +128,9 @@ button {
   background: var(--act);
   color: var(--act-ink);
   font-weight: 700;
+}
+@media (pointer: coarse) {
+  .link {
+    min-height: 40px;
+  }
 }

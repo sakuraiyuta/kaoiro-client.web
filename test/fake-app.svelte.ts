@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { App } from "../src/app.svelte";
 import { Changes } from "../src/changes.svelte";
 import { Leads } from "../src/leads.svelte";
+import { Orders } from "../src/orders.svelte";
 import type { PersonaImages } from "../src/personas.svelte";
 import type { ConnectionView, Outcome } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
@@ -23,7 +24,7 @@ const answering = () =>
 function routerAt(hash: string) {
   const place = parsePlace(hash);
   const link = (change: Partial<Place>) => placeLink({ ...place, ...change });
-  return { place, link, go: vi.fn() };
+  return { place, link, replace: vi.fn(), closeAgent: vi.fn() };
 }
 
 /** A stand-in for App whose connection can change while a page is open. */
@@ -46,6 +47,7 @@ export class FakeApp {
   };
   router = $state(routerAt(""));
   readonly leads = new Leads(localStorage);
+  readonly orders = new Orders(localStorage);
   readonly request;
   /** Stands for the new connection after a change whose outcome is not known. */
   readonly reconnect = vi.fn();

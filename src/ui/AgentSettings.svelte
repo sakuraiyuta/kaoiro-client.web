@@ -5,10 +5,12 @@
   import { isResetting } from "../protocol/lobby";
   import type { LobbyState, Room } from "../protocol/types";
   import { useApp } from "./context";
+  import AgentFacts from "./AgentFacts.svelte";
   import Dialog from "./Dialog.svelte";
   import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
   import Notes from "./Notes.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
+  import { narrow } from "./screen";
   import { currentEffort, effortChoices, modelChoices, resetModes, switchError } from "./settings";
   import type { ResetMode } from "./settings";
 
@@ -168,10 +170,11 @@
     {#if present?.ext.effort_reset === true}<p>{t.effortReset}</p>{/if}
   </div>
 
-  {#if anything}
+  {#if anything || narrow.current}
     <details>
       <summary>{t.title}</summary>
       <div class="fields">
+        {#if narrow.current}<div class="sub"><AgentFacts {lobby} {agentId} /></div>{/if}
         {#if rooms !== null && known}
           <p class="sub">
             {room === null ? t.roomUnknown : t.inRoom(label(room))}
@@ -344,5 +347,19 @@
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
+  }
+  @media (max-width: 640px) {
+    .settings {
+      flex: 0 1 auto;
+      padding: 0;
+    }
+    /* With something to say or to choose it takes the whole row. */
+    .settings:has(> details[open]),
+    .settings:has(> :not(details) p) {
+      flex: 1 0 100%;
+    }
+    summary {
+      padding-right: 12px;
+    }
   }
 </style>

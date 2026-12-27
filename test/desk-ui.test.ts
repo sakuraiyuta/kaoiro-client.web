@@ -300,7 +300,7 @@ describe("the conversation with an agent", () => {
   it("goes back to the desk when it is closed", async () => {
     const { router } = open("#/desk/r1/agent/b");
     await fireEvent(screen.getByRole("dialog"), new Event("close"));
-    expect(router.go).toHaveBeenCalledExactlyOnceWith({ desk: "r1" });
+    expect(router.closeAgent).toHaveBeenCalledOnce();
   });
 });
 
