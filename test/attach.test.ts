@@ -95,6 +95,7 @@ describe("what an agent takes", () => {
     ["another session", [snapshot(all), report({ session_id: "s2" })]],
     ["a refusal without a session", [snapshot(all), report({ session_id: null })]],
     ["a new connection", [snapshot({ type: "instruction_rejected" })]],
+    ["a latest envelope of another kind", [snapshot(all), snapshot({ type: "session_boundary" })]],
   ] satisfies [string, Step[]][])("forgets it after %s", (_, steps) => {
     expect(taken(...steps)).toBeNull();
   });
