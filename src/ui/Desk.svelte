@@ -45,8 +45,10 @@
       </p>{/if}
   </div>
   <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
-  <MatterSheet {lobby} {roomId} />
-
+{/if}
+<!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
+{#key roomId}<MatterSheet {lobby} {roomId} />{/key}
+{#if team !== undefined}
   {#if waiting.length > 0}<div class="waits"><WaitingList {lobby} items={waiting} /></div>{/if}
 
   <div class="desk">
@@ -98,8 +100,8 @@
     </div>
   {/if}
 
-  <div class="room"><RoomControls room={team.room} /></div>
 {/if}
+{#key roomId}<div class="room"><RoomControls {roomId} /></div>{/key}
 
 <style>
   nav a {

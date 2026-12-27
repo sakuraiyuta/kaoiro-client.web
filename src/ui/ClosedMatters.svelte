@@ -13,7 +13,6 @@
   const t = $derived(i18n.t.matters);
 
   interface Page {
-    roomId: string | null;
     rows: readonly Matter[];
     next: string | null;
   }
@@ -22,13 +21,20 @@
   let failed = $state<string | null>(null);
 
   const live = $derived(app.link.phase === "live");
-  const openIds = $derived.by(() => {
+  // Only a matter that was closed starts the list again, not any other change.
+  let closed = $state(0);
+  let open: readonly string[] = [];
+  $effect(() => {
     const matters = app.link.lobby?.matters;
-    return matters?.kind === "known" ? matters.open.map((matter) => matter.id).join() : null;
+    if (matters?.kind !== "known") return;
+    const now = matters.open
+      .filter((matter) => roomId === null || matter.roomId === roomId)
+      .map((matter) => matter.id);
+    if (open.some((id) => !now.includes(id))) untrack(() => (closed += 1));
+    open = now;
   });
   // What was asked for. A closed matter, a new connection or another room start again.
-  const wanted = $derived(JSON.stringify([app.generation, roomId, openIds]));
-  const shown = $derived(page !== null && page.roomId === roomId ? page : null);
+  const wanted = $derived(JSON.stringify([app.generation, roomId, closed]));
 
   async function load(after: string | null): Promise<void> {
     const asked = wanted;
@@ -47,7 +53,7 @@
     }
     const rows = list(outcome.reply.matters).flatMap((row) => parseMatter(row) ?? []);
     const next = typeof outcome.reply.next === "string" ? outcome.reply.next : null;
-    page = { roomId: room, rows: after === null ? rows : [...(shown?.rows ?? []), ...rows], next };
+    page = { rows: after === null ? rows : [...(page?.rows ?? []), ...rows], next };
   }
 
   $effect(() => {
@@ -56,13 +62,13 @@
   });
 </script>
 
-{#if shown === null}
+{#if page === null}
   {#if failed === null}<p>{t.listLoading}</p>{/if}
-{:else if shown.rows.length === 0}
+{:else if page.rows.length === 0}
   <p>{t.closedNone}</p>
 {:else}
   <ul>
-    {#each shown.rows as matter (matter.id)}
+    {#each page.rows as matter (matter.id)}
       <li>
         <h4>{matter.title}</h4>
         <p class="sub">
@@ -79,8 +85,8 @@
       </li>
     {/each}
   </ul>
-  {#if shown.next !== null}
-    <button class="btn" disabled={loading || !live} onclick={() => load(shown.next)}>
+  {#if page.next !== null}
+    <button class="btn" disabled={loading || !live} onclick={() => load(page!.next)}>
       {t.more}
     </button>
   {/if}

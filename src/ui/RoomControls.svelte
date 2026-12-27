@@ -3,26 +3,29 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Room } from "../protocol/types";
   import { useApp } from "./context";
-  import { roomLabel } from "./desks";
+  import { LOBBY, roomLabel } from "./desks";
   import PreviewConfirm from "./PreviewConfirm.svelte";
   import TitleForm from "./TitleForm.svelte";
 
-  /** Rename and delete for one room; without a room, creating one. */
-  let { room = null }: { room?: Room | null } = $props();
+  /** Rename and delete for one room; without one, creating a room. */
+  let { roomId = null }: { roomId?: string | null } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.roomActions);
-  let naming = $state(false);
-  let deleting = $state(false);
-
   const live = $derived(app.link.phase === "live");
+  const rooms = $derived(app.link.lobby?.rooms ?? null);
+  const room = $derived(rooms?.rooms.find((other) => other.id === roomId) ?? null);
+  const offered = $derived(roomId === null ? rooms !== null : room !== null && room.id !== LOBBY);
+  // What a dialog was opened for; a push or a new connection does not change it.
+  let naming = $state.raw<{ room: Room | null } | null>(null);
+  let deleting = $state.raw<Room | null>(null);
 
-  function name(value: string) {
-    if (room === null) {
+  function name(of: Room | null, value: string) {
+    if (of === null) {
       return app.changes?.send("create_room", { name: value }, { kind: "room" }) ?? null;
     }
-    if (value === room.name) return null;
-    const body = { room_id: room.id, name: value };
+    if (value === of.name) return null;
+    const body = { room_id: of.id, name: value };
     return app.changes?.send("rename_room", body, { kind: "room" }) ?? null;
   }
 
@@ -34,38 +37,39 @@
   }
 </script>
 
-{#if app.operator}
+{#if app.operator && offered}
   <div class="actions">
-    <button class="btn" disabled={!live} onclick={() => (naming = true)}>
-      {room === null ? t.create : t.rename}
+    <button class="btn" disabled={!live} onclick={() => (naming = { room })}>
+      {roomId === null ? t.create : t.rename}
     </button>
     {#if room !== null}
-      <button class="btn" disabled={!live} onclick={() => (deleting = true)}>{t.remove}</button>
+      <button class="btn" disabled={!live} onclick={() => (deleting = room)}>{t.remove}</button>
     {/if}
   </div>
+{/if}
 
-  {#if naming}
-    <TitleForm
-      heading={room === null ? t.create : t.rename}
-      label={t.nameLabel}
-      action={room === null ? t.createGo : i18n.t.matters.save}
-      name={room?.name ?? ""}
-      send={name}
-      onclose={() => (naming = false)}
-    />
-  {/if}
-  {#if deleting && room !== null}
-    {const id = $derived(room.id)}
-    <PreviewConfirm
-      heading={t.deleteHeading(roomLabel(room, i18n.t.desks.waitingRoom))}
-      note={t.deleteNote}
-      action={t.deleteGo}
-      preview="preview_room_delete"
-      payload={{ room_id: id }}
-      confirm={() => remove(id)}
-      onclose={() => (deleting = false)}
-    />
-  {/if}
+{#if naming !== null}
+  {const of = $derived(naming.room)}
+  <TitleForm
+    heading={of === null ? t.create : t.rename}
+    label={t.nameLabel}
+    action={of === null ? t.createGo : i18n.t.matters.save}
+    name={of?.name ?? ""}
+    send={(value) => name(of, value)}
+    onclose={() => (naming = null)}
+  />
+{/if}
+{#if deleting !== null}
+  {const target = $derived(deleting)}
+  <PreviewConfirm
+    heading={t.deleteHeading(roomLabel(target, i18n.t.desks.waitingRoom))}
+    note={t.deleteNote}
+    action={t.deleteGo}
+    preview="preview_room_delete"
+    payload={{ room_id: target.id }}
+    confirm={() => remove(target.id)}
+    onclose={() => (deleting = null)}
+  />
 {/if}
 
 <style>

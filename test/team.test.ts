@@ -140,9 +140,18 @@ describe("what an agent says about its settings", () => {
     expect(of({ model: "one", pending_model: "two" })).toEqual(["low", "high"]);
     expect(of({ model: "three" })).toEqual([]);
     expect(of({ model: "unheard-of" })).toEqual([]);
-    expect(
-      of({ models: [{ value: "default", display_name: "D", effort_levels: ["low"] }] }),
-    ).toEqual(["low"]);
+    const lone = { value: "default", display_name: "D", effort_levels: ["low"] };
+    expect(of({ model: "default", models: [lone] })).toEqual([]);
+    expect(of({ model: undefined, models: [lone] })).toEqual([]);
+    const more = { value: "x", display_name: "X" };
+    expect(of({ model: undefined, models: [lone, more] })).toEqual(["low"]);
+  });
+
+  it("takes each value and level once, so that no list can break the page", () => {
+    const row = { value: "one", display_name: "One", effort_levels: ["low", "low"] };
+    const twice = agent({ ...capable, model: "one", models: [row, row] });
+    expect(modelChoices(twice)).toHaveLength(1);
+    expect(effortChoices(twice)).toEqual(["low"]);
   });
 
   it("reads the effort that is in force", () => {

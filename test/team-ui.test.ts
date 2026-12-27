@@ -76,6 +76,68 @@ const choose = (label: string, value: string) =>
 const sent = (fake: FakeApp, event: string) =>
   fake.request.mock.calls.filter(([name]) => name === event).map(([, payload]) => payload);
 
+describe("a new connection", () => {
+  it("keeps a form and what was typed, although the rooms arrive later", async () => {
+    const fake = open("#/desk/r1");
+    await fireEvent.click(button(en.matters.edit));
+    await type(en.matters.titleLabel, "Half typed");
+    fake.reconnected([agents()]);
+    await tick();
+    expect(screen.getByLabelText<HTMLInputElement>(en.matters.titleLabel).value).toBe("Half typed");
+    fake.push(rooms(), matters(matter()));
+    await tick();
+    expect(screen.getByLabelText<HTMLInputElement>(en.matters.titleLabel).value).toBe("Half typed");
+  });
+
+  it("keeps a room form on the desk and on the list", async () => {
+    for (const hash of ["#/desk/r1", "#/"]) {
+      const fake = open(hash);
+      const opener = hash === "#/" ? en.roomActions.create : en.roomActions.rename;
+      await fireEvent.click(button(opener));
+      await type(en.roomActions.nameLabel, "Half typed");
+      fake.reconnected([agents()]);
+      await tick();
+      expect(screen.getByLabelText<HTMLInputElement>(en.roomActions.nameLabel).value).toBe(
+        "Half typed",
+      );
+      cleanup();
+    }
+  });
+});
+
+describe("a dialog", () => {
+  it("is dropped with its room, so that it cannot act on another one", async () => {
+    const fake = open("#/desk/r1");
+    await fireEvent.click(button(en.roomActions.rename));
+    fake.router = { place: { desk: "r2", agent: null }, go: () => {} };
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("cannot be dismissed while its request is under way", async () => {
+    const fake = open("#/desk/r1");
+    fake.request.mockImplementation(() => new Promise(() => {}));
+    await fireEvent.click(button(en.matters.close));
+    await fireEvent.click(button(en.matters.close, dialog()));
+    expect(button(en.matters.cancel, dialog()).disabled).toBe(true);
+    cleanup();
+    const second = open("#/desk/r1");
+    second.request.mockImplementation(() => new Promise(() => {}));
+    await fireEvent.click(button(en.roomActions.rename));
+    await type(en.roomActions.nameLabel, "Red");
+    await fireEvent.click(button(en.matters.save, dialog()));
+    expect(button(en.matters.cancel, dialog()).disabled).toBe(true);
+    const escape = new Event("cancel", { cancelable: true });
+    dialog().dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    // A browser can close it anyway.
+    const closed = dialog() as HTMLDialogElement;
+    closed.open = false;
+    await fireEvent(closed, new Event("close"));
+    expect(closed.open).toBe(true);
+  });
+});
+
 describe("the matter on a desk", () => {
   it("shows the title of the open matter and its goal as Markdown", () => {
     open("#/desk/r1");
@@ -123,9 +185,8 @@ describe("the matter on a desk", () => {
 
   it("does not show the closed matters of another room while it reads", async () => {
     const fake = open("#/desk/r1");
-    answers(fake, {
-      list_matters: done({ matters: [matter({ title: "Of r1", closed_at: at(2) })] }),
-    });
+    const old = matter({ title: "Of r1", closed_at: at(2) });
+    answers(fake, { list_matters: done({ matters: [old] }) });
     await fireEvent.click(button(en.matters.closedHere));
     expect(await screen.findByText("Of r1")).toBeTruthy();
     fake.request.mockImplementation(() => new Promise(() => {}));
@@ -211,6 +272,15 @@ describe("the matter on a desk", () => {
     expect(sent(fake, "update_matter")[1]).toEqual({ matter_id: "m1", title: "Ship it now" });
   });
 
+  it("closes the matter it asked about, also if the desk shows another one meanwhile", async () => {
+    const fake = open("#/desk/r1");
+    await fireEvent.click(button(en.matters.close));
+    fake.push(matters(matter({ id: "m9", title: "Newer" }), LEFT_OVER));
+    await tick();
+    await fireEvent.click(button(en.matters.close, dialog()));
+    expect(sent(fake, "close_matter")).toEqual([{ matter_id: "m1" }]);
+  });
+
   it("asks before it closes a matter, and says that it cannot be undone", async () => {
     const fake = open("#/desk/r1");
     await fireEvent.click(button(en.matters.close));
@@ -258,7 +328,11 @@ describe("the matter on a desk", () => {
     const fake = open("#/desk/r1");
     await fireEvent.click(button(en.matters.closedHere));
     await settle();
-    fake.push(matters(LEFT_OVER));
+    const added = matter({ id: "m3", room_id: "r2", title: "Elsewhere" });
+    fake.push(matters(matter(), LEFT_OVER, added));
+    await settle();
+    expect(sent(fake, "list_matters")).toHaveLength(1);
+    fake.push(matters(LEFT_OVER, added));
     await settle();
     expect(sent(fake, "list_matters")).toHaveLength(2);
   });
@@ -267,23 +341,28 @@ describe("the matter on a desk", () => {
 describe("matters on the list of desks", () => {
   it("has a place for matters whose room is gone", () => {
     open("#/");
-    expect(screen.getByRole("heading", { name: en.matters.roomGone })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: en.matters.noDesk })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Left over" })).toBeTruthy();
     expect(screen.getByText(en.matters.roomThen("Old"))).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Ship it" })).toBeNull();
     expect(button(en.matters.close)).toBeTruthy();
   });
 
+  it("lists an open matter of the waiting room, which has no desk", () => {
+    open("#/", [...EVENTS.slice(0, 2), matters(matter({ room_id: "lobby", title: "Parked" }))]);
+    expect(screen.getByRole("heading", { name: "Parked" })).toBeTruthy();
+  });
+
   it("says nothing about rooms while the list of rooms has not arrived", () => {
     open("#/", [agents(), matters(matter(), LEFT_OVER)]);
     expect(screen.getByRole("heading", { name: en.matters.openOnes })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: en.matters.roomGone })).toBeNull();
+    expect(screen.queryByRole("heading", { name: en.matters.noDesk })).toBeNull();
     expect(screen.getByRole("heading", { name: "Ship it" })).toBeTruthy();
   });
 
   it("is not there for a login that the server does not tell about matters", () => {
     open("#/", EVENTS, {});
-    expect(screen.queryByRole("heading", { name: en.matters.roomGone })).toBeNull();
+    expect(screen.queryByRole("heading", { name: en.matters.noDesk })).toBeNull();
     expect(screen.queryByRole("button", { name: en.matters.closedAll })).toBeNull();
   });
 
@@ -291,6 +370,13 @@ describe("matters on the list of desks", () => {
     const fake = open("#/");
     await fireEvent.click(button(en.matters.closedAll));
     expect(sent(fake, "list_matters")).toEqual([{}]);
+    // Only a closed matter starts the list again.
+    fake.push(matters(matter(), LEFT_OVER, matter({ id: "m3", room_id: "r2" })));
+    await settle();
+    expect(sent(fake, "list_matters")).toHaveLength(1);
+    fake.push(matters(matter()));
+    await settle();
+    expect(sent(fake, "list_matters")).toHaveLength(2);
   });
 });
 
@@ -528,7 +614,8 @@ describe("the settings of an agent", () => {
       }),
     );
     expect(screen.getByText(en.settings.pending("beta"))).toBeTruthy();
-    expect(screen.getByText(en.settings.switchFailed("max", "control_rejected"))).toBeTruthy();
+    const why = en.settings.switchReasons.control_rejected!;
+    expect(screen.getByText(en.settings.switchFailed("max", why))).toBeTruthy();
   });
 
   it("words a fallback of the engine the other way round, and says that an effort was reset", () => {
@@ -560,6 +647,52 @@ describe("the settings of an agent", () => {
     expect(screen.getByText(other)).toBeTruthy();
   });
 
+  it("says what a failed change went back to, also for a reason it does not know", () => {
+    const failed = { kind: "model", requested: "beta", reason: "boom", rolled_back_to: "alpha" };
+    open("#/agent/a", settingsEvents({ ...CAPABLE, switch_error: failed }));
+    const said = `${en.settings.switchFailed("beta", "boom")} ${en.settings.rolledBack("alpha")}`;
+    expect(screen.getByText(said)).toBeTruthy();
+  });
+
+  it("does not bring back an earlier result after a refusal", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    fake.push(["session_reset_failed", { agent_id: "a", reason: "timeout" }]);
+    answers(fake, { session_reset: { kind: "refused", reason: "agent_busy" } });
+    await fireEvent.click(button(en.settings.newSession));
+    await fireEvent.click(button(en.settings.start, dialog()));
+    await settle();
+    expect(screen.queryByText(en.settings.resetFailed(en.reasons.timeout!))).toBeNull();
+  });
+
+  it("says that the result is lost when the connection was replaced after accepting", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    await fireEvent.click(button(en.settings.newSession));
+    await fireEvent.click(button(en.settings.start, dialog()));
+    await settle();
+    fake.reconnected(settingsEvents());
+    await tick();
+    expect(screen.getByText(en.settings.resultLost)).toBeTruthy();
+  });
+
+  it("shows a result that arrived, also after the connection was replaced", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    await fireEvent.click(button(en.settings.newSession));
+    await fireEvent.click(button(en.settings.start, dialog()));
+    await settle();
+    fake.push(["session_reset_completed", { agent_id: "a", mode: "new" }]);
+    await settle();
+    fake.reconnected(settingsEvents());
+    await tick();
+    expect(screen.getByText(en.settings.resetDone)).toBeTruthy();
+    expect(screen.queryByText(en.settings.resultLost)).toBeNull();
+  });
+
+  it("shows a reason that names a property of every object as it is", () => {
+    const failed = { kind: "model", requested: "beta", reason: "constructor" };
+    open("#/agent/a", settingsEvents({ ...CAPABLE, switch_error: failed }));
+    expect(screen.getByText(en.settings.switchFailed("beta", "constructor"))).toBeTruthy();
+  });
+
   it("reads the model again after an unknown end of a change", async () => {
     const fake = open("#/agent/a", settingsEvents());
     answers(fake, { set_model: { kind: "unconfirmed" } });
@@ -572,6 +705,14 @@ describe("the settings of an agent", () => {
     expect(fake.reconnect).toHaveBeenCalledOnce();
     expect(button(en.settings.changeModel).disabled).toBe(true);
     expect(screen.queryByText(en.settings.passedOn)).toBeNull();
+  });
+
+  it("does not offer a reset while another change is under way", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    fake.request.mockImplementation(() => new Promise(() => {}));
+    await choose(en.settings.model, "beta");
+    await fireEvent.click(button(en.settings.changeModel));
+    expect(button(en.settings.newSession).disabled).toBe(true);
   });
 
   it("asks before it ends a session, and says what is lost", async () => {

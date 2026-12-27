@@ -79,7 +79,7 @@
   }
 </script>
 
-<Dialog title={heading} {onclose}>
+<Dialog title={heading} busy={sending} {onclose}>
   {#if note !== null}<p>{note}</p>{/if}
   {#if counted === null}
     <p role="status">{t.counting}</p>
@@ -93,7 +93,7 @@
   {/if}
   {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
   <div class="actions">
-    <button class="btn" onclick={onclose}>{i18n.t.matters.cancel}</button>
+    <button class="btn" disabled={sending} onclick={onclose}>{i18n.t.matters.cancel}</button>
     <button class="btn main" disabled={sending || !live || !counted?.counts} onclick={apply}>
       {action}
     </button>

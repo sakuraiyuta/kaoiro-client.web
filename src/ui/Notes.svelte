@@ -65,7 +65,13 @@
       <p><a href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a></p>
     {:else if note.kind === "setting"}
       {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
-      <p><strong>{i18n.t.settings.uncertain(who, i18n.t.settings[note.setting])}</strong></p>
+      <p>
+        <strong>
+          {note.setting === "session"
+            ? i18n.t.settings.uncertainSession(who)
+            : i18n.t.settings.uncertain(who, i18n.t.settings[note.setting])}
+        </strong>
+      </p>
       {const now = $derived(settingNow(note))}
       {#if now !== null}<p>{now}</p>{/if}
     {:else}

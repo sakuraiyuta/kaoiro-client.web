@@ -20,10 +20,15 @@ const text = (value: unknown): string | null => (typeof value === "string" ? val
 const record = (value: unknown): Json => (isRecord(value) ? value : {});
 const capabilities = (agent: Envelope) => record(agent.ext.session_capabilities);
 
+/** The models the agent offers; of two rows with one value the first counts. */
 function catalog(agent: Envelope): Json[] {
-  return list(agent.ext.models).filter(
-    (row): row is Json => isRecord(row) && text(row.value) !== null && !!text(row.display_name),
-  );
+  const rows = new Map<string, Json>();
+  for (const row of list(agent.ext.models)) {
+    if (!isRecord(row) || !text(row.display_name)) continue;
+    const value = text(row.value);
+    if (value !== null && !rows.has(value)) rows.set(value, row);
+  }
+  return [...rows.values()];
 }
 
 export function modelChoices(agent: Envelope): readonly ModelChoice[] {
@@ -39,12 +44,15 @@ export function effortChoices(agent: Envelope): readonly string[] {
   if (capabilities(agent).supports_effort_switch !== true) return [];
   const model = text(agent.ext.pending_model) ?? text(agent.ext.model) ?? "default";
   const rows = catalog(agent);
+  // A lone "default" is what an agent says before it knows its models.
+  if (rows.length === 1 && rows[0]!.value === "default") return [];
   const exact = rows.find((row) => row.value === model);
   const matches = exact ? [exact] : rows.filter((row) => row.resolved_model === model);
   // Several names can stand for one model; only what all of them offer counts.
   const levels = matches.map((row) => list(row.effort_levels).filter((level) => !!text(level)));
   const [first = [], ...rest] = levels;
-  return first.filter((level) => rest.every((other) => other.includes(level))) as string[];
+  const shared = first.filter((level) => rest.every((other) => other.includes(level)));
+  return [...new Set(shared)] as string[];
 }
 
 export function currentEffort(agent: Envelope): string | null {

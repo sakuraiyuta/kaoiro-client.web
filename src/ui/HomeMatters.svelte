@@ -4,9 +4,10 @@
   import CloseMatter from "./CloseMatter.svelte";
   import ClosedMatters from "./ClosedMatters.svelte";
   import { useApp } from "./context";
+  import { LOBBY } from "./desks";
   import Markdown from "./Markdown.svelte";
 
-  /** Open matters that no desk shows, and the closed ones of all rooms. */
+  /** Open matters without a desk, and the closed ones of all rooms. */
   let { lobby }: { lobby: LobbyState } = $props();
 
   const app = useApp();
@@ -17,7 +18,8 @@
     if (matters.kind !== "known") return [];
     if (rooms === null) return matters.open;
     const ids = new Set(rooms.rooms.map((room) => room.id));
-    return matters.open.filter((matter) => !ids.has(matter.roomId));
+    // The waiting room has no desk, and another client can open a matter there.
+    return matters.open.filter((matter) => matter.roomId === LOBBY || !ids.has(matter.roomId));
   });
   let closedShown = $state(false);
 </script>
@@ -30,7 +32,7 @@
       <p>{t.unavailable}</p>
     {:else}
       {#if listed.length > 0}
-        <h2>{lobby.rooms === null ? t.openOnes : t.roomGone}</h2>
+        <h2>{lobby.rooms === null ? t.openOnes : t.noDesk}</h2>
         <ul>
           {#each listed as matter (matter.id)}
             <li class="paper">

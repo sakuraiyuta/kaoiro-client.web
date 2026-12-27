@@ -49,9 +49,9 @@
 
 {#if lobby.rooms !== null}
   <h1>{t.desks.title}</h1>
-  <RoomControls />
-  {#if teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
 {/if}
+<RoomControls />
+{#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
 <ul class="tiles">
   {#each desks as team (team.room.id)}
     {const lead = $derived(leadOf(team))}

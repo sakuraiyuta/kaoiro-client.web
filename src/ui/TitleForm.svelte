@@ -12,6 +12,7 @@
     action,
     name = "",
     goal = null,
+    blocked = false,
     send,
     onclose,
   }: {
@@ -21,6 +22,8 @@
     name?: string;
     /** Null for something without a goal. */
     goal?: string | null;
+    /** The server cannot take it now. */
+    blocked?: boolean;
     send: (name: string, goal: string) => Promise<Outcome> | null;
     onclose: () => void;
   } = $props();
@@ -54,7 +57,7 @@
   }
 </script>
 
-<Dialog title={heading} {onclose}>
+<Dialog title={heading} busy={sending} {onclose}>
   <form onsubmit={submit}>
     <label for={nameId}>{label}</label>
     <input id={nameId} bind:value={typedName} aria-describedby="{nameId}-hint" />
@@ -75,10 +78,10 @@
     {/if}
     {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
     <div class="actions">
-      <button type="button" class="btn" onclick={onclose}>{t.cancel}</button>
+      <button type="button" class="btn" disabled={sending} onclick={onclose}>{t.cancel}</button>
       <button
         class="btn main"
-        disabled={sending || app.link.phase !== "live" || problem === "blank"}
+        disabled={sending || blocked || app.link.phase !== "live" || problem === "blank"}
       >
         {action}
       </button>
