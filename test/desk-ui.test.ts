@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { App } from "../src/app.svelte";
 import { LOGGED_OUT } from "../src/auth/session";
@@ -11,7 +12,8 @@ import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import Root from "../src/ui/Root.svelte";
 import { parsePlace, placeLink, type Place } from "../src/ui/router.svelte";
 import { Workspace } from "../src/workspace.svelte";
-import { at, log, message, wire } from "./envelope";
+import { FakeApp } from "./fake-app.svelte";
+import { at, log, message, permission, question, result, wire } from "./envelope";
 
 const request = vi.fn<(event: string, payload: object) => Promise<Outcome>>();
 
@@ -60,7 +62,7 @@ function open(
   const link = (change: Partial<Place>) => placeLink({ ...place, ...change });
   const router = { place, link, go: vi.fn() };
   const lobby = events.reduce((state, [name, body]) => applyEvent(state, name, body), emptyLobby());
-  const app = {
+  const app = new FakeApp({
     session: {
       kind: "logged_in",
       id: "1",
@@ -73,14 +75,15 @@ function open(
       phase,
       lobby,
       staleSince: null,
-      capabilities: {},
+      capabilities: operator ? { action_marker: "v1", action_marker_clear: "v1" } : {},
     },
     router,
     leads,
     operator,
     workspace: new Workspace(images, request, () => lobby),
     request,
-  } as unknown as App;
+    reconnect: vi.fn(),
+  }) as unknown as App;
   render(Root, { app });
   return { app, router };
 }
@@ -233,6 +236,187 @@ describe("the conversation with an agent", () => {
     const { router } = open("#/desk/r1/agent/b");
     await fireEvent(screen.getByRole("dialog"), new Event("close"));
     expect(router.go).toHaveBeenCalledExactlyOnceWith({ desk: "r1" });
+  });
+});
+
+describe("what waits for the person", () => {
+  const events: [string, unknown][] = [
+    ["snapshot", { agents: { a: question("a", "q1"), b: permission("b", "p1"), w: wire("w") } }],
+    EVENTS[1]!,
+    [
+      "action_marker_snapshot",
+      { agents: { w: [{ id: "m1", reason: "call me", updated_at: at(1) }] }, requests: {} },
+    ],
+  ];
+  const push = (app: App, ...more: [string, unknown][]) => {
+    const { link } = app;
+    app.link = {
+      ...link,
+      lobby: more.reduce((state, [name, body]) => applyEvent(state, name, body), link.lobby!),
+    };
+  };
+
+  it("is listed for all desks at once and at each desk for itself", () => {
+    open("#/", { events });
+    expect(screen.getByRole("heading", { name: en.waiting.title(3) })).toBeTruthy();
+    expect(screen.getByText(en.waiting.count(2, 2))).toBeTruthy();
+    cleanup();
+    open("#/desk/r1", { events });
+    expect(screen.getByRole("heading", { name: en.waiting.title(2) })).toBeTruthy();
+    expect(screen.queryByText("call me")).toBeNull();
+    expect(screen.getByRole("link", { name: en.waiting.count(2, 3) })).toBeTruthy();
+  });
+
+  it("is not shown to a viewer", () => {
+    open("#/", { events, operator: false });
+    expect(screen.queryByText("call me")).toBeNull();
+    expect(screen.queryByRole("button", { name: en.waiting.answer })).toBeNull();
+  });
+
+  it("closes a card when the person is no longer an operator", async () => {
+    const { app } = open("#/", { events, operator: false });
+    app.workspace!.card = {
+      kind: "permission",
+      agentId: "b",
+      requestId: "p1",
+      since: null,
+      tool: "Bash",
+      input: null,
+      cut: false,
+    };
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers to clear a mark only if the server can do it", () => {
+    const { app } = open("#/", { events });
+    cleanup();
+    app.link = { ...app.link, capabilities: { action_marker: "v1" } };
+    render(Root, { app });
+    expect(screen.getByText("call me")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.waiting.clear })).toBeNull();
+  });
+
+  it("puts the desks with stopped work first", () => {
+    const rooms = ["r1", "r2", "r3"].map((id) => ({ id, name: id }));
+    const memberships = { a: "r1", w: "r2", b: "r3" };
+    const quiet: [string, unknown][] = [
+      ["snapshot", { agents: { a: wire("a"), b: permission("b", "p1"), w: wire("w") } }],
+      ["rooms_snapshot", { rooms, memberships }],
+      events[2]!,
+    ];
+    open("#/", { events: quiet });
+    const names = screen.getAllByRole("link", { name: /^r\d$/ }).map((link) => link.textContent);
+    expect(names).toEqual(["r3", "r2", "r1"]);
+  });
+
+  it("answers a question with one choice or with own words, never with both", async () => {
+    open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: en.cards.answer });
+    const words = screen.getByLabelText<HTMLTextAreaElement>(en.cards.ownWords);
+    const second = screen.getByLabelText<HTMLInputElement>(/Second/);
+    expect(send.disabled).toBe(true);
+    expect(screen.getByText("<b>pre</b>")).toBeTruthy();
+    await fireEvent.input(words, { target: { value: "neither" } });
+    await fireEvent.click(second);
+    expect(words.value).toBe("");
+    await fireEvent.input(words, { target: { value: "neither" } });
+    expect(second.checked).toBe(false);
+    await fireEvent.click(send);
+    expect(request).toHaveBeenCalledExactlyOnceWith("question_response", {
+      agent_id: "a",
+      request_id: "q1",
+      answers: { "Which one?": "neither" },
+    });
+    expect(await screen.findByText(en.cards.passedOn)).toBeTruthy();
+    expect(send.disabled).toBe(true);
+  });
+
+  it("closes after the answer when the agent goes on", async () => {
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
+    await fireEvent.click(screen.getByLabelText(/First/));
+    await fireEvent.click(screen.getByRole("button", { name: en.cards.answer }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    push(app, ["envelope", wire("a", { state: "thinking" })]);
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the card of a request that ended elsewhere, and what was written", async () => {
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
+    const words = screen.getByLabelText<HTMLTextAreaElement>(en.cards.ownWords);
+    await fireEvent.input(words, { target: { value: "draft" } });
+    push(app, ["envelope", question("a", "q2")]);
+    expect(await screen.findByText(en.cards.over)).toBeTruthy();
+    expect(screen.getByText(en.cards.notAnswered)).toBeTruthy();
+    expect(words.value).toBe("draft");
+    expect(words.readOnly).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: en.cards.answer }).disabled).toBe(
+      true,
+    );
+    await fireEvent(screen.getByRole("dialog"), new Event("close"));
+    await fireEvent.click(await screen.findByRole("button", { name: en.waiting.answer }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>(en.cards.ownWords).value).toBe("");
+  });
+
+  it("does not take a lost connection for the end of a request", async () => {
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
+    app.link = { ...app.link, phase: "waiting" };
+    expect(await screen.findByText(en.cards.offline)).toBeTruthy();
+    expect(screen.queryByText(en.cards.over)).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: en.cards.allow }).disabled).toBe(
+      true,
+    );
+  });
+
+  it("shows what a tool would do, and says when that is missing", async () => {
+    open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
+    expect(screen.getByText(/"command": "ls"/)).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: en.cards.deny }));
+    expect(request).toHaveBeenCalledExactlyOnceWith("permission_decision", {
+      agent_id: "b",
+      request_id: "p1",
+      allow: false,
+    });
+    cleanup();
+    const cut = permission("b", "p1", { input: undefined, truncated: true });
+    open("#/", { events: [["snapshot", { agents: { b: cut } }]] });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
+    expect(screen.getByText(en.cards.inputCut)).toBeTruthy();
+  });
+
+  it("clears a mark, and reads everything again when the outcome is not known", async () => {
+    const { app } = open("#/", { events });
+    const done = screen.getByRole("button", { name: en.waiting.clear });
+    await fireEvent.click(done);
+    expect(request).toHaveBeenCalledExactlyOnceWith("clear_action_marker", {
+      agent_id: "w",
+      id: "m1",
+    });
+    expect(screen.getByText("call me")).toBeTruthy();
+    expect(app.reconnect).not.toHaveBeenCalled();
+    request.mockResolvedValue({ kind: "unconfirmed" });
+    await fireEvent.click(done);
+    expect(await screen.findByText(en.waiting.clearUnconfirmed)).toBeTruthy();
+    expect(app.reconnect).toHaveBeenCalledOnce();
+  });
+
+  it("forgets an error when the person opens the conversation", async () => {
+    const failed: [string, unknown][] = [
+      ...events.slice(0, 2),
+      ["history", { agents: { w: [result("w", 1, true)] } }],
+    ];
+    const { app } = open("#/", { events: failed });
+    expect(screen.getByText("limit")).toBeTruthy();
+    cleanup();
+    open("#/agent/w", { events: failed });
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(document.querySelectorAll("section .title")).toHaveLength(2);
+    expect(app.workspace?.seenErrors.size).toBe(0);
   });
 });
 
