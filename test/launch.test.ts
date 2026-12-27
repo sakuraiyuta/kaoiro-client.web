@@ -870,6 +870,16 @@ describe("ending an agent", () => {
     expect(sent(fake, "stop")).toHaveLength(1);
   });
 
+  it("keeps the question to say that it is over, also before the desks are known", async () => {
+    const fake = open(panel);
+    await fireEvent.click(button(t.stop));
+    fake.reconnected([
+      ["snapshot", { agents: { "pc.a": wire("pc.a", { state: "disconnected" }) } }],
+    ]);
+    await tick();
+    expect(screen.getByText(t.over)).toBeTruthy();
+  });
+
   it("counts what was not known when it was asked from when it is", async () => {
     const [seats, desks, offers] = EVENTS;
     const fake = open("#/desk/r1/agent/pc.a", [seats!, desks!, offers!]);
