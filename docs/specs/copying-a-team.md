@@ -14,9 +14,14 @@ and one start for each agent, with the same choices typed again. The operator de
 2026-12-26 to begin with copying a team
 ([open question](../open-questions/team-setup.md)).
 
-One dialog makes the new desk and starts the agents that are chosen in it. It uses the
-requests of [starting agents](starting-agents.md) and nothing new on the server. Only
-operators see it.
+One dialog makes the new desk and starts the agents that are chosen in it. It fills in what
+the client can know, asks for the rest, and shows everything that will be sent before anything
+is sent. It uses the requests of [starting agents](starting-agents.md) and nothing new on the
+server. Only operators see it.
+
+**The copy is of what was asked for, not of what is in force.** Nothing on the page says that
+a new agent may do the same as the old one. What it may do is told by its own report, as for
+every start.
 
 ## Not included
 
@@ -26,82 +31,129 @@ operators see it.
 - Restoring several agents at once. Each is one press at its desk.
 - Taking back what was started. An agent can be ended one by one, a desk can be deleted once
   it is empty.
+- An empty desk. That is made as before.
 
-## What is known about an agent
+## What a row is filled with
 
-Measured on 2026-12-27 with a real server and runner at kaoiro
-`c62a6f8d31691d9213b64bcf9fd66f54433ca7db`:
+A row is filled once, when the dialog opens. It says at the top that these are the values as
+they were known at that time. **What the agents report later changes nothing in it**, so that
+what is sent is what was read.
 
-| Value | Known from |
-|-------|------------|
-| Host, persona | Always |
-| Engine | `ext.engine`, while connected |
-| Model, effort | `ext.effective.model` and `ext.effective.effort` with the source `launch`: somebody chose them. With another source, or while a fallback runs, the default or the choice is meant and not what runs |
-| Directory | `ext.cwd`, while connected. Claude Code reports it from its first turn on, and it is where the agent **is now**, which can differ from where it was started |
-| Claude Code: mode | `ext.permission_mode`, also before the first turn |
-| Codex: sandbox, network | `ext.permission_control.requested`, also before the first turn |
-| Other engines: sandbox, network, asking | `ext.permission_control.requested`, else `ext.permission` and `ext.effective.network_access`, once reported |
-| Anything of an agent that is not connected | Nothing but the host and the persona |
+"Open" below means: the field is empty, says so, and the person has to choose before anything
+can be sent. Every value also has to be one that the chosen host offers now; else it is open.
 
-These are the values of **now**. A mode that was changed after the start is copied as it is.
+| Field | Filled with | Otherwise |
+|-------|-------------|-----------|
+| Host | The one in the id of the agent, if it is connected | Open |
+| Persona | That of the agent | Open |
+| Name | The name of the agent, if it is not only that of its persona | Empty |
+| Directory | The one the agent was **started** in: the reply to `get_restore_cwd`, asked for each agent when the dialog opens, if the server says that it can (`restore_cwd: "v1"`). It is known for agents that are not connected as well. Where the agent is now (`ext.cwd`) is not used | Open, also while the reply is awaited |
+| Engine | `ext.engine` | Open |
+| Model | `ext.effective.model` if its source is `launch`: chosen for this agent at its start. This is the choice also while the engine runs another one as a fallback | "Default of the engine". If another model is known to run or was set later, the row names it and says that it is not copied |
+| Effort | `ext.effective.effort` in the same way, if the model of the row offers it | "Default of the engine", with the same words |
+| First message | Never | Empty |
+
+The agent has to be connected for the engine, the model, the effort and the permission. For
+the others the page says that only the host, the persona, the name and the directory are known.
+
+### Permission of a row
+
+| Engine | Filled with | Open if |
+|--------|-------------|---------|
+| Claude Code | `ext.permission_mode`: the mode that it reports, which may have been changed after the start | It reports none |
+| Any other, with a `permission_control` | Its `requested` values: what was asked for last and applies at the latest from its next turn on | Its status is `failed` or `unknown`: what was asked for did not come into force. The row says so |
+| Any other, without one | Sandbox, approval and network of the same report (`ext.permission`, `ext.effective.network_access`) | Whatever of them it does not report |
+
+- **A permission never gets the first value of a new start here**, neither at first nor when
+  "Change" is opened, nor when the host or the engine of the row is changed. It is open until
+  it is known or chosen. Changing the sandbox to the middle level leaves the network open as
+  well: it has three states here, used, not used, and open.
+- Only an axis that the host lets the operator choose can be open. If it is fixed or not known
+  there, nothing is sent for it and it does not hold up the start. The row shows the words and
+  the warning of a [start](starting-agents.md#permission), and, if the other agent has a value
+  for it, that this value is not asked for.
+- The words of a row say which it is: "as asked for" or "as reported".
 
 ## The dialog
 
 "Start a team like this" is at every desk with an agent, not in the waiting room. The dialog
-has:
+has the name of the new desk, empty at first and needed, and one row for each agent of the
+desk.
 
-- **The name of the new desk**, empty at first and needed.
-- **One row for each agent of the desk**, with its face, its name, its engine and a line with
-  everything that would be sent: model, effort, directory, permission. A row can be left out.
-  At first those that are connected are taken, the others are left out.
-- **"Change" in a row** opens the fields of a start as described in
-  [starting agents](starting-agents.md#start-an-agent), without the desk and the first message.
-
-Rules:
-
-- A row is filled with what the table above knows **and the host offers now**. Nothing is
-  guessed: what is not known, or not offered, is empty and says so. A value that was not
-  chosen at the start, such as a model that is the default, stays "Default of the engine".
-- **A permission that is not known stays empty.** It does not get the first value that a new
-  start would get, since the person expects the one of the other agent.
-- The name of a row is the name of the agent, if that is not only the name of its persona.
-- "Start" is possible when the desk has a name and every row that is taken is complete. A row
-  that is not says what is missing.
-- A permission without limits (`bypassPermissions`, `danger-full-access`, or one that is not
-  chosen here) carries its warning in the row, also when nobody opened its fields.
-- While the dialog is open, a new list of the hosts empties what is no longer offered, in the
-  same way as for one start. **What the agents report meanwhile changes nothing in it**, so
-  that what is sent is what was read. An agent that joins or leaves the desk meanwhile is not
-  added or removed.
+- **A row shows everything that would be sent** without opening it: persona, name, host,
+  directory, engine, model, effort, permission. What is open is named there. "Change" opens
+  the fields of a start, without the desk and the first message.
+- **A row can be left out.** At first those that are known to be connected are taken. An agent
+  that is not connected, or of which that is not known, is left out.
+- If the server cut its list of agents or of desks, the page says that there may be more agents
+  at this desk than these.
+- An agent that joins or leaves the desk while the dialog is open is not added or removed.
+- "Start" is possible when the connection is live, the desk has a name, at least one row is
+  taken, and nothing in a taken row is open.
+- `bypassPermissions`, `danger-full-access` and a sandbox that is not chosen here carry their
+  warning in the row.
+- A new list of the hosts opens what is no longer offered, in the same way as for one start.
 
 ## What happens at the start
 
-1. The desk is made. If that is refused, the reason is shown and nothing else happens. If there
-   is no reply, nothing else is sent; the page says that the desk may exist and that no agent
-   was started.
-2. Each row that is taken is asked for, one after the other, at the desk that the reply named.
-   The next one is sent when the one before has its answer.
+One attempt makes one desk and asks for each row at most once at a time. From the first request
+on, the name of the desk and the rows that were asked for cannot be changed.
 
-- **Every row shows its own result** in the dialog: waiting, asked, refused with the reason and
-  whether an entry may be left, or not known. One failure does not stop the others.
-- **If there is no reply, the rest is not sent.** The connection is made again then, and those
-  rows say that they were not asked for. So do they if the connection ends or the role is
-  taken away.
-- Rows that were refused or not asked for can be changed and asked for again, at the same new
-  desk. A row that was asked for or whose result is not known cannot be sent again from here.
-- The dialog cannot be closed while a request waits. Afterwards it can be at any time; what
-  was not started by then is dropped, and the dialog says so before it closes.
-- "Open the desk" is there from the moment it exists.
-- What becomes of each agent after it was asked for is told by the same notes as for one start.
+### The desk
 
-If the desk is deleted while rows are left, the server refuses them with `unknown_room`. That
-is shown like any refusal; no second desk is made.
+| Known | Then |
+|-------|------|
+| Waiting | "Start" cannot be pressed again, nor by the enter key |
+| The reply with an id | The rows are asked for, at the desk with this id. "Open the desk" is offered |
+| Refused, for a reason after which nothing was changed | The reason. No row is asked for. The person can press "Start" again |
+| No reply, `room_change_unconfirmed`, or a reply without an id | The page says that the desk may exist, and that no agent was started. It offers neither to try again nor a desk of that name from the list: a name does not tell who made it |
+
+### The rows
+
+They are asked for one after the other. The next one is sent when the one before has its
+answer. **Before each one, all of this is looked at again**: the same connection is live, the
+person is an operator, the desk was not deleted, and every value of the row is still offered.
+
+| What is found | Then |
+|---------------|------|
+| All is so | The row counts as asked for, before its request is sent, and is never sent by itself again |
+| A value is no longer offered | This row is not sent. It says what is open. The others go on |
+| The connection, the role or the desk is gone | Nothing more is sent, also if the connection is back already |
+
+| Result of a row | Said | Can it be asked for again |
+|-----------------|------|---------------------------|
+| Passed on | "Asked the host to start it", and the note of a [start](starting-agents.md#after-a-start) from there on | No. What the host reports later, and what is offered then, is in the note |
+| Refused | The reason, and the words of a start about an entry that may have been left | Yes, by a press on this row. If an entry may be left, it says that there can be two then. The others go on, unless the reason is `forbidden` or `unknown_room` |
+| No reply, or the connection ended meanwhile | It is not known whether it was started | No |
+| Not asked for | That it was not, and why | Yes, by a press, if all of the above is so |
+
+- **Nothing goes on by itself after a stop.** After a new connection the rows that were not
+  asked for wait for a press, and everything is looked at again first. This needs the desk in the
+  list of the server.
+- **A desk that was deleted ends the attempt.** It counts as deleted if a full list of the desks
+  had it and a later one does not, or if the first full list of a new connection does not have
+  it. No row can be sent any more, and "Open the desk" goes. What was asked for before may still start, and stands in the waiting room then; the
+  notes tell. No second desk is made, and no other is taken instead. A cut list says nothing
+  about it.
+- If the role is taken away, the dialog closes: nothing of it may be seen any more.
+- The dialog cannot be closed while a request waits. Afterwards it can be at any time. If there
+  are rows that were not started, it says first that they are dropped.
 
 ## Checked
 
-- With a stand-in server: each of the outcomes above for the desk and for the first, a middle
-  and the last row; that nothing is sent twice; that a row with an unknown permission cannot be
-  sent; 360 px and a finger.
-- With a real server and runner before it lands: a team of a Claude Code agent with a changed
-  mode, a Codex agent that never worked with a chosen network, and one that is not connected.
-  The new agents report the permission of the old ones.
+- With a stand-in server:
+  - the tables above, for the first, a middle and the last row;
+  - a permission that is open in each way of the table, and that opening "Change" or changing
+    the host, the engine or the sandbox gives it no value;
+  - a `requested` that waits, one that failed, and a network that is reported as not used and
+    one that is not reported;
+  - an agent that moved to another directory, before the dialog opened and while it is open;
+  - `room_change_unconfirmed`, and the list of desks before the reply;
+  - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
+    hosts before the next row;
+  - that nothing is sent twice, and that no row is sent with something open;
+  - 360 px and a finger.
+- With a real server and runner before it lands: a team of a Claude Code agent whose mode was
+  changed while it ran, a Codex agent that never worked with a chosen network, one whose sandbox
+  was changed while it ran, and one that is not connected. What the runner is asked for is what
+  the rows showed.
