@@ -17,18 +17,20 @@ The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f544
 and [permission state](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/permission-state.md).
 Only operators see any of this.
 
-**The page shows the last message about the agent, and concludes nothing from it.** It keeps no
-history of its own, does not match a report to a request, and never says that a request worked.
-**What it sends depends on nothing that it shows**: a request has every value that the person
-chose, and nothing is filled in from what the server or the agent said.
+**The page shows the last report about the agent, and concludes nothing from it.** It keeps no
+history of its own, does not match a report to a request, never says that a request worked, and
+does not say what the next work will use: no message tells that for sure.
+
+**It sends the fields that the person chose, and nothing else.** No report fills a field. What
+has no field is not sent. The server puts such a part together with what it has stored, which
+the page does not know.
 
 ## Not included
 
-- An agent that is not connected. The server can keep a mode for the next launch of some of
-  them; restoring first is one press more and shows what is true.
+- An agent that is not connected.
 - Applying the same permission again for an agent that is blocked. The mark for it does not say
   which values these are. The list of those waiting keeps its link to the bundled dashboard.
-  Whether an agent is still blocked is told by that mark, not by anything here.
+  Nothing here says whether an agent is blocked.
 - Several agents at once.
 
 ## What can be changed
@@ -44,17 +46,15 @@ An agent has either a mode or the axes, by what it says itself.
 - A value above the limit is in the list, cannot be chosen, and says that the host does not
   allow it. The network can be switched off whatever its limit is.
 - **Grok does not take the middle level without the network.** For it that cannot be chosen
-  together, with the reason. Any other pair that an agent does not take is told by its report,
-  as `failed`.
-- What has no field is named with its value and that it is fixed, or that it is not known. An
-  agent without any field says that its permission cannot be changed here.
+  together, with the reason. Which pairs another agent does not take is not known here.
+- What has no field is named, with the value in the last report if there is one, and that it
+  cannot be changed here. If nothing can be changed, the page says so.
 - **All fields are empty at first**, also for an agent that reports something. What it reported is
   next to them, and is not a choice.
-- "Apply" is possible when every field that is there is chosen: the sandbox, the network if it is
-  the middle level, and the approval if it has a field. All of them are sent, so it does not
-  matter with what the server would have put a part of them together. For the other two levels
-  the network follows from the level. At the middle level without a field for the network, the
-  page says that it is not known whether the network can be used.
+- "Apply" is possible when every field that is shown is chosen. The network has a field only if
+  it can be changed and the middle level is chosen here, since the other two decide it. At the
+  middle level without that field the page says that it is not known whether the network can be
+  used. If only the approval can be changed, only that is shown and sent.
 - `bypassPermissions` and `danger-full-access` carry the same warning in words as in the dialog
   of a [start](starting-agents.md#permission). Next to `bypassPermissions` it also says that the
   agent does not take it if its start did not allow it.
@@ -64,30 +64,26 @@ An agent has either a mode or the axes, by what it says itself.
 
 ## What is said about the axes
 
-The last message about the agent that has a `permission_control`, under the words "last reported":
+The newest state of the agent, under the words "last reported". A state without a
+`permission_control` has only "in force", from `permission` as it is shown today.
 
-| Line | From | Says |
-|------|------|------|
-| Request | `requested`, `status`, `reason` | The values of a request, whoever made it, and how far it is: waits for the next work (`pending`), is being applied (`applying`), was applied (`applied`), refused or not as asked, with the reason (`failed`), not confirmed, with the reason (`unknown`) |
-| In force | `effective`, with its own values | These values. Without it: not known. Never `last_effective`; `rolled_back_to` is not shown |
+| Line | From `permission_control` | Says |
+|------|---------------------------|------|
+| Setting | `requested`, `status`, `reason` | The values, and one of: waits for its next work (`pending`), being applied (`applying`), applied (`applied`), failed, with the reason (`failed`), not confirmed, with the reason (`unknown`) |
+| In force | `effective`, with its own values | These values. Without it: not known. Never `last_effective` |
 
 - The two can differ: what waits stands beside what the work under way uses.
-- **It is what was said last, and may be behind.** If two people ask at nearly the same time, the
-  server can show the earlier request after the later one until the agent reports again. After a
-  refusal the next work uses the values of a request before it, and no message names them for
-  sure. For both the page has one sentence: "This is the last report. To be sure, apply what you
-  want."
-- After `applied` it may be `applying` or `pending` again with the same values: for its next
-  work, or because the agent began anew.
-- Without `permission_control` there is only "in force", from `permission` as it is shown today.
+- `rolled_back_to` is not shown.
+- The page adds one sentence: "This is the last report. It can be behind. Below you can ask for
+  a change." It does not say who asked for the setting, whether it is the newest request, or
+  what comes after a failure.
 
 ## What is said about a mode
 
 - The mode that the agent reported last, and after "Apply" which one was asked for.
 - **Nothing tells whether the agent took it**
-  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). A changed mode is
-  in the next report of its state, which may come with its next work or for another reason. The
-  page says that next to the two.
+  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The page says that
+  next to the two.
 
 ## What is said about the own request
 
@@ -127,6 +123,8 @@ On a server and a runner made for this, at the commit above, with a stand-in for
     anew while the page stayed connected; a refusal with and without a fallback; a lower revision
     after a higher one;
   - that nothing of these fills a field or changes what is sent, also while the person chooses;
+  - the keys and the values that are sent: the network on and off at the middle level, neither
+    at the other two nor where it cannot be changed, and an approval alone;
   - a state before and after the reply, and a request by somebody else between them;
   - abilities that go with a rejection and come back;
   - for Grok: the network off at the middle level, chosen in either order;
