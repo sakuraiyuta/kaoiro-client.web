@@ -44,6 +44,7 @@
   let hand = 0;
   let dragging = false;
   const byHand = () => (hand = performance.now() + 200);
+  const letGo = () => (dragging = false);
   /** The entries as they are on the screen, one for each `[data-row]`. */
   let drawn: readonly Item[] = [];
 
@@ -130,8 +131,8 @@
   }
 </script>
 
-<!-- The pointer moves on the page again only after it let go of the scrollbar. -->
-<svelte:window onpointermove={() => (dragging = false)} />
+<!-- Not every browser tells when the scrollbar was let go; then the next move does. -->
+<svelte:window onpointerup={letGo} onpointercancel={letGo} onpointermove={letGo} />
 <div class="tools">
   {@render beside?.()}
   <div class="filter">
