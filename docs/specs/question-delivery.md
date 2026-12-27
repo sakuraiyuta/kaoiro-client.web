@@ -35,8 +35,8 @@ operator.
 In both cases the operator's word arrives as a new input. So the kinds differ in what the
 card says and how the client lists it, and not in how the answer travels.
 
-An open tool call would not do. For Codex, kaoiro itself ends a call of its own tools after
-310 seconds
+An open tool call would not do. For the Codex app server, kaoiro sets a limit of 310 seconds
+for the tools of its bridge
 ([session of the Codex app server](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/engines/codex-app-server-session.md)),
 and an open call is lost with the process of the agent. An operator may answer hours later.
 
@@ -48,7 +48,7 @@ and an open call is lost with the process of the agent. An operator may answer h
 | Asked back | The operator asked something about the newest revision | No | Open by a revision, answered, withdrawn, closed |
 | Answered | The operator decided. Final | No | — |
 | Withdrawn | The agent took it back. Final | No | — |
-| Closed | Nobody can take the answer any more, or the operator closed it. Final | No | — |
+| Closed | The agent was deleted, so nobody can take an answer. Final | No | — |
 
 | Who | Can | With |
 |-----|-----|------|
@@ -57,20 +57,23 @@ and an open call is lost with the process of the agent. An operator may answer h
 | | Withdraw it | The revision it means, and a reason |
 | Any operator | Answer it, also after asking back | The revision that was shown |
 | | Ask back while it is open | The same, and a text |
-| | Close it without an answer | The same |
+| | Send an input again whose delivery is unknown and that is still needed | The input it means |
 
-- **One order.** The server checks who asks, the state and the revision, and stores the
-  change, as one step. Of two changes that meet, the first one counts. The second is
-  refused and gets the present state and revision.
+- **One order.** The server takes one change after the other. For each it checks who asks and
+  whether the change is possible in the state and revision that are stored at that moment,
+  and stores it, as one step. One that is not possible any more is refused and gets the
+  present state and revision. So an answer that comes after the asking back of another
+  operator counts, and an asking back that comes after an answer is refused.
 - Every change names the revision it is about, and one about an older revision is refused.
   So an agent cannot withdraw what it has not seen, and an operator cannot answer what was
   not shown.
 - A final state stays. There is one answer for a question, not one for each revision.
 - A client whose answer was refused keeps the draft. After a revision it can be confirmed
   again; after a final state it can only be read and copied, next to what happened.
-- A second counter-question waits until the first is answered. The operator can still
-  decide meanwhile; the counter-question is then settled, and a revision that comes later is
-  refused.
+- While a counter-question is open, a second one is refused. The operator can still decide
+  meanwhile; a revision that comes later is refused.
+- There is no way to close a question without telling the agent. An operator who does not want
+  to decide says so with a comment, which is an answer and reaches an agent that waits.
 - A revision after asking back shows the counter-question as the server stored it, with the
   agent's reply. The agent sends only the reply, and is refused without one.
 
@@ -84,15 +87,22 @@ The state above says what was decided. Separate from it, each input has one of t
 | Kept | It was certainly not handed over yet: the agent is busy, offline or changing its session |
 | Accepted | The engine took it as an input. It does not say that the agent understood or acted |
 | Unknown | It may have been taken: the connection or a process ended in between |
+| Not needed any more | A counter-question that was overtaken before it was handed over |
 | Not possible | The agent does not exist any more |
 
 - What the server confirmed to somebody survives an ordinary restart: the question, its
   revisions, the operator's word and its delivery.
 - After a restart a kept input is still kept and is delivered later. One that was being
   handed over becomes unknown.
+- **A counter-question is delivered only while its question is asked back.** If the question
+  was answered or withdrawn, or the agent revised it, before that, the counter-question stays
+  in the record as "not needed any more" and is not handed over, neither by itself nor by
+  sending it again. If it was accepted or unknown by then, the record keeps saying so.
+  An answer is final and is needed as long as the agent exists.
 - **An unknown one is never sent again by itself**, neither after a reconnect nor after a
-  restart. The operator sees it, with the text, and can send it again knowingly or leave it.
-  A repeated one says that it is a repetition.
+  restart. The operator sees it, with the text, and can send it again knowingly or leave it, as
+  long as it is still needed. A repeated one says that it is a repetition. Of two operators
+  who send it again, the second is refused, because it is on its way by then.
 - Both sides can lose a reply. An agent can ask for the list of its own questions with
   state, revision and answer, and a client gets it after every join. Neither has to repeat a
   request to find out whether it worked.
@@ -102,7 +112,8 @@ The state above says what was decided. Separate from it, each input has one of t
 - A question belongs to the agent by its id. The name, the persona and the room do not
   matter. A new session of the same agent keeps its questions and gets the answers. A new
   agent with the same name gets nothing.
-- Deleting the agent closes its open questions. Kept inputs become "not possible". The
+- Deleting the agent closes its questions, those that are open and those that were asked
+  back. Kept inputs become "not possible"; accepted and unknown ones stay what they are. The
   record stays readable for operators as long as such records are kept.
 - The room at the time of asking is stored for display only. After a move the question goes
   with the agent, the answer is delivered as before, and the card says where it was asked.
@@ -142,13 +153,13 @@ The state above says what was decided. Separate from it, each input has one of t
 A proposal for the split of part 3 of
 [kaoiro issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012):
 
-1. Ask, answer, withdraw and close, both kinds, delivery with its four outcomes, the store,
+1. Ask, answer and withdraw, both kinds, delivery with its four outcomes, the store,
    and the text form with an option, a comment or both.
 2. Asking back and revisions.
 3. Answers that are an order of the options.
 4. The link from a question to a matter.
 
-Until the second step a question that is unclear is closed or answered with a comment.
+Until the second step a question that is unclear is answered with a comment.
 
 ## Examples to accept it by
 
@@ -160,6 +171,11 @@ Until the second step a question that is unclear is closed or answered with a co
 | The withdrawal comes first, then an answer | Refused; the reason of the withdrawal is shown |
 | A withdrawal of revision 1 after revision 2 | Refused |
 | The operator asked back, then decides | Answered; the revision that comes later is refused |
+| Two operators, one revision: asking back is first, then the answer | Answered |
+| The same, the answer is first | The asking back is refused and told that it was answered |
+| The agent is offline. The operator asks back, then answers | When it is back it gets the answer and not the counter-question |
+| It is not known whether a counter-question arrived, then the agent withdraws or revises | It stays "unknown" in the record and cannot be sent again |
+| The agent is deleted while a question is asked back | Closed; the record stays readable |
 | The server restarts while an answer is kept | The agent gets it once |
 | The server restarts after the wrapper may have taken it | Unknown; nothing is sent by itself |
 | The agent starts a new session, then the answer comes | The new session gets it and can understand it |
@@ -177,5 +193,7 @@ Until the second step a question that is unclear is closed or answered with a co
   choice becomes final when its date passes
   ([card-lifecycle](../open-questions/card-lifecycle.md)). The proposal here: the first by a
   revision, the second never. The operator is told that the date passed.
+- Whether an operator can put a question aside without an answer. Not here: an agent that waits
+  would stay stopped without anybody seeing it.
 - Whether an answer can be changed after it was sent. Here it cannot.
 - Whether a list of open questions replaces the marks that agents raise today.
