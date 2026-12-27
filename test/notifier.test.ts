@@ -99,10 +99,34 @@ describe("the switch", () => {
       installing: Object.assign(new EventTarget(), { state: "redundant" }),
       waiting: null,
     });
-    await notifier.press();
+    void notifier.press();
+    await flush();
     expect(notifier.state).toBe("failed");
     await notifier.press();
     expect(notifier.state).toBe("on");
+  });
+
+  it("tries again only at a press, also if it failed at the start", async () => {
+    localStorage.setItem(KEY, "on");
+    its.register.mockRejectedValueOnce(new TypeError("404"));
+    const notifier = await start();
+    expect(notifier.state).toBe("failed");
+    its.focus(true);
+    await flush();
+    expect([notifier.state, its.register.mock.calls.length]).toEqual(["failed", 1]);
+    await notifier.press();
+    expect(notifier.state).toBe("on");
+  });
+
+  it("is not on without the permission or without the service worker", async () => {
+    const notifier = await on();
+    its.Notification.permission = "default";
+    notifier.tell(notice);
+    expect([notifier.state, its.asked]).toEqual(["off", []]);
+    its.Notification.permission = "granted";
+    (its.registration as { active: unknown }).active = null;
+    notifier.tell(notice);
+    expect([notifier.state, its.asked]).toEqual(["off", []]);
   });
 
   it("waits ten seconds for the service worker to become active, not longer", async () => {
@@ -158,14 +182,14 @@ describe("the switch", () => {
 
   it("stops the setting up when another tab turned it off", async () => {
     localStorage.setItem(KEY, "on");
-    let give: (registration: object) => void = () => {};
-    its.register.mockImplementation(() => new Promise((resolve) => (give = resolve)));
+    let refuse: (reason: Error) => void = () => {};
+    its.register.mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
     const notifier = await start();
     expect(notifier.state).toBe("preparing");
     localStorage.setItem(KEY, "off");
     notifier.read();
     expect(notifier.state).toBe("off");
-    give(its.registration);
+    refuse(new TypeError("404"));
     await flush();
     expect(notifier.state).toBe("off");
   });

@@ -115,7 +115,6 @@ export class App {
     this.workspace?.end();
     this.workspace = null;
     this.#endChanges();
-    this.notifier.closeOwn();
     this.#news = new News();
     if (id === null) return;
     const images = new PersonaImages((path, init) => this.#session.get(path, init));
@@ -138,6 +137,7 @@ export class App {
     if (revoked && this.changes !== null) this.#renewChanges();
     this.changes?.observe();
     this.launches?.observe();
+    // Also at the end of the login.
     if (revoked) this.notifier.closeOwn();
     this.#tell();
     if (becameLive) {
@@ -148,9 +148,9 @@ export class App {
 
   /** Tells a person who looks elsewhere what waits for them since the last look. */
   #tell(): void {
-    const { phase, lobby } = this.link;
-    if (phase !== "live" || lobby === null || !this.operator || this.workspace === null) return;
-    // The states of the agents are there as soon as the connection is live.
+    // This state changes only while the connection is live, and has the agents from then on.
+    const { lobby } = this.link;
+    if (lobby === null || !this.operator || this.workspace === null) return;
     if (lobby.markersIncomplete || !lobby.historyReceived) return;
     const waiting = waitingOf(lobby, this.workspace.seenErrors);
     const [first] = this.#news.look(lobby, waiting);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
 import type { TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
+import { waitingOf } from "../src/ui/waiting";
 import { browser, noBrowser } from "./browser";
 import { at, question, result, wire } from "./envelope";
 
@@ -75,6 +76,17 @@ it("tells what is new, and closes it when nothing waits any more", () => {
   expect(shown()).toEqual([]);
   envelope(wire("b", { ts: at(2) }));
   expect(shown()).toEqual(["close"]);
+});
+
+it("does not count an error that the person has looked at", () => {
+  goLive([wire("a")]);
+  envelope(result("a", 1, true));
+  expect(shown()).toEqual(["A: ended with an error"]);
+  const [item] = waitingOf(app.link.lobby!, new Set());
+  if (item?.kind !== "error") throw new Error("no error");
+  app.workspace!.seenErrors.add(item.key);
+  envelope(question("a", "q1"));
+  expect(its.asked).toMatchObject([{ title: "A: question", body: "1 waiting for you" }]);
 });
 
 it("tells the first of several, in the order of the list", () => {
@@ -152,11 +164,12 @@ it("closes what it told at a logout, and begins anew with the next login", async
   envelope(question("a", "q1"));
   app.logOut();
   expect(shown()).toEqual(["A: question", "close"]);
-  localStorage.setItem(`${LOGIN}2`, JSON.stringify(login("2")));
+  // The next one logs in at the same page.
   stop();
-  app = new App();
+  localStorage.setItem(`${LOGIN}2`, JSON.stringify(login("2")));
   stop = app.start();
   await flush();
+  expect(app.session).toMatchObject({ id: "2" });
   goLive([question("a", "q5")]);
   expect(shown()).toEqual([]);
 });

@@ -6,13 +6,10 @@ export const narrow = new MediaQuery("max-width: 640px");
 export const finger = new MediaQuery("pointer: coarse");
 
 const watchFocus = createSubscriber((update) => {
-  const abort = new AbortController();
-  for (const name of ["focus", "blur"]) {
-    window.addEventListener(name, update, { signal: abort.signal });
-  }
-  return () => abort.abort();
+  window.addEventListener("focus", update);
+  return () => window.removeEventListener("focus", update);
 });
-/** Whether the person is at this page, and not at another window or tab. */
+/** Whether the person is at this page, and not at another window or tab. It tells when they come. */
 export const pageFocus = {
   get current(): boolean {
     watchFocus();
