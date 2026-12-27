@@ -7,7 +7,7 @@ export type Note =
   | { kind: "matter"; roomId: string; tried: string | null }
   | { kind: "room" }
   | { kind: "membership"; agentId: string | null }
-  | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" }
+  | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" | "permission" }
   /** A session reset that was accepted and whose result did not arrive. */
   | { kind: "reset"; agentId: string }
   | { kind: "name"; agentId: string; tried: string }
@@ -60,8 +60,8 @@ export class Changes {
   readonly lastEnds = new SvelteMap<string, { id: string; failure: string | null }>();
   /** Runs that cannot be the own reset: they began before it was asked for or were over. */
   #earlier = new Map<string, ReadonlySet<string>>();
-  /** Agents whose new name waits for its reply, whatever form it was sent from. */
-  readonly #naming = new SvelteSet<string>();
+  /** What waits for its reply for which agent, whatever form it was sent from. */
+  readonly #waiting = new SvelteSet<string>();
   /** Deletions that wait for their reply. */
   readonly #deleting = new SvelteSet<string>();
   /** Agents that the server does not know, as long as this connection lasts. */
@@ -85,18 +85,28 @@ export class Changes {
     return outcome;
   }
 
-  isNaming(agentId: string): boolean {
-    return this.#naming.has(agentId);
+  isWaiting(what: "name" | "permission", agentId: string): boolean {
+    return this.#waiting.has(`${what} ${agentId}`);
   }
 
-  /** Gives an agent another name. Null while an earlier one waits: nothing is sent then. */
-  rename(agentId: string, tried: string): Promise<Outcome> | null {
-    if (this.isNaming(agentId)) return null;
-    this.#naming.add(agentId);
-    const body = { agent_id: agentId, display_name: tried };
-    return this.send("rename_agent", body, { kind: "name", agentId, tried }).finally(() =>
-      this.#naming.delete(agentId),
+  /** Like `send`. Null while an earlier one of this kind waits: nothing is sent then. */
+  once(
+    what: "name" | "permission",
+    event: string,
+    payload: Json & { agent_id: string },
+    note: Note,
+  ): Promise<Outcome> | null {
+    const { agent_id: agentId } = payload;
+    if (this.isWaiting(what, agentId)) return null;
+    this.#waiting.add(`${what} ${agentId}`);
+    return this.send(event, payload, note).finally(() =>
+      this.#waiting.delete(`${what} ${agentId}`),
     );
+  }
+
+  rename(agentId: string, tried: string): Promise<Outcome> | null {
+    const body = { agent_id: agentId, display_name: tried };
+    return this.once("name", "rename_agent", body, { kind: "name", agentId, tried });
   }
 
   canDelete(agentId: string): boolean {

@@ -2,10 +2,12 @@
   import { onDestroy } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import { connected } from "../launches.svelte";
   import { isResetting } from "../protocol/lobby";
   import type { LobbyState, Room } from "../protocol/types";
   import { useApp } from "./context";
   import AgentFacts from "./AgentFacts.svelte";
+  import AgentPermission from "./AgentPermission.svelte";
   import Dialog from "./Dialog.svelte";
   import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
@@ -136,11 +138,18 @@
   // How it went was shown here. One that is still to end is kept.
   onDestroy(() => app.changes?.forgetReset(agentId));
 
+  /** A cut list does not say that it went away. */
+  const permits = $derived(connected(lobby, agentId) !== false);
   const anything = $derived(
-    (rooms !== null && known) || models.length > 0 || efforts.length > 0 || modes.length > 0,
+    (rooms !== null && known) ||
+      permits ||
+      models.length > 0 ||
+      efforts.length > 0 ||
+      modes.length > 0,
   );
   // Something may be asked about in here while a new connection has not told it all again.
   let shown = $state(false);
+  let isOpen = $state(false);
   $effect(() => {
     if (anything) shown = true;
   });
@@ -180,7 +189,7 @@
   </div>
 
   {#if anything || shown || narrow.current}
-    <details>
+    <details bind:open={isOpen}>
       <summary>{t.title}</summary>
       <div class="fields">
         {#if narrow.current}
@@ -258,6 +267,8 @@
         {#if sent !== null}
           <p role="status">{sent.refused === null ? t.passedOn : i18n.reason(sent.refused)}</p>
         {/if}
+
+        {#if permits}<AgentPermission {lobby} {agentId} open={isOpen} />{/if}
 
         {#if modes.length > 0}
           <p class="label">{t.session}</p>

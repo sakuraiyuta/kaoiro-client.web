@@ -307,6 +307,16 @@ describe("requests", () => {
       ),
       ["delete_agent", { kind: "error", reply: { reason: "timeout" } }, { kind: "unconfirmed" }],
       ["delete_agent", { kind: "error", reply: null }, { kind: "unconfirmed" }],
+      [
+        "set_permission",
+        { kind: "error", reply: { reason: "persistence_failed" } },
+        { kind: "unconfirmed" },
+      ],
+      [
+        "set_model",
+        { kind: "error", reply: { reason: "persistence_failed" } },
+        { kind: "refused", reason: "persistence_failed" },
+      ],
     ];
     for (const [event, reply, outcome] of answers) {
       const result = connection.request(event, { agent_id: "a" });

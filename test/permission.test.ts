@@ -1,0 +1,471 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
+import type { Outcome } from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import {
+  abilitiesOf,
+  NOTHING,
+  reportOf,
+  requestFor,
+  shownFields,
+  type Wanted,
+} from "../src/ui/permission";
+import Root from "../src/ui/Root.svelte";
+import { wire } from "./envelope";
+import { FakeApp, state, type Events } from "./fake-app.svelte";
+
+const t = en.permission;
+const l = en.launch;
+beforeEach(() => {
+  i18n.locale = "en";
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(cleanup);
+
+const AXES = { supports_permission_switch: true };
+const MODE = { supports_permission_mode_switch: true };
+const row = (ext: Json, more: Json = {}): Events[number] => [
+  "envelope",
+  wire("pc.a", { ext, ...more }),
+];
+const agentOf = (ext: Json) =>
+  state([["snapshot", { agents: { "pc.a": wire("pc.a", { ext }) } }]]).agents.get("pc.a")!;
+const able = (capabilities: unknown, more: Json = {}) =>
+  abilitiesOf(agentOf({ session_capabilities: capabilities, ...more }));
+const limited = (axes: unknown, more: Json = {}) =>
+  able({ ...AXES, permission_switch_axes: axes }, more);
+/** The values of a field; one that cannot be chosen has a mark in front. */
+const offered = (abilities: ReturnType<typeof abilitiesOf>, field: keyof Wanted) =>
+  abilities?.fields[field]?.map(({ value, no }) =>
+    no === null ? value : `${no === "limit" ? "-" : "!"}${value}`,
+  );
+const ALL_SANDBOXES = ["read-only", "workspace-write", "danger-full-access"];
+
+describe("what an agent says that can be changed", () => {
+  it("is not known without its abilities, and nothing without the right ones", () => {
+    expect([abilitiesOf(agentOf({})), able(null), able("x")]).toEqual([null, null, null]);
+    for (const one of [{}, { supports_permission_switch: "true" }]) {
+      expect(able(one)?.fields).toEqual({});
+    }
+  });
+
+  it("is a mode only if nothing names another enforcement", () => {
+    const isMode = (more: Json) => able({ ...MODE, ...AXES }, more)!.isMode;
+    expect(isMode({})).toBe(true);
+    expect(isMode({ permission: { enforcement: "mode" } })).toBe(true);
+    expect(isMode({ permission: { sandbox: "read-only" } })).toBe(true);
+    expect(isMode({ permission: { enforcement: "os" } })).toBe(false);
+    expect(isMode({ permission_control: { constraints: { enforcement: "os" } } })).toBe(false);
+    expect(offered(able(MODE), "mode")).toHaveLength(6);
+    expect(able({ supports_permission_mode_switch: 1 })?.fields).toEqual({});
+  });
+
+  it("is the sandbox and the network without limits, and no approval", () => {
+    const abilities = able(AXES);
+    expect(offered(abilities, "sandbox")).toEqual(ALL_SANDBOXES);
+    expect(offered(abilities, "network")).toEqual(["on", "off"]);
+    expect(offered(abilities, "approval")).toBeUndefined();
+  });
+
+  it("is each axis with a well-formed limit", () => {
+    expect(offered(limited({ sandbox: { max: "read-only" } }), "sandbox")).toEqual([
+      "read-only",
+      "-workspace-write",
+      "-danger-full-access",
+    ]);
+    expect(offered(limited({ network_access: { max: false } }), "network")).toEqual(["-on", "off"]);
+    expect(offered(limited({ approval: { max: "on-request" } }), "approval")).toEqual([
+      "untrusted",
+      "on-request",
+      "-local",
+      "-never",
+    ]);
+    const values = ["untrusted", "never"];
+    expect(offered(limited({ approval: { max: "never", values } }), "approval")).toEqual(values);
+    for (const axes of [
+      null,
+      [],
+      {},
+      { sandbox: null, network_access: null, approval: null },
+      { sandbox: {}, network_access: { max: "true" }, approval: { max: "on-failure" } },
+      { sandbox: { max: "full" }, approval: { max: "never", values: [] } },
+      { approval: { max: "never", values: null } },
+      { approval: { max: "never", values: ["untrusted"] } },
+      { approval: { max: "never", values: ["never", "never"] } },
+      { approval: { max: "never", values: ["never", "on-failure"] } },
+      { approval: { values: ["never"] } },
+    ]) {
+      const { fields } = limited(axes)!;
+      expect([fields.sandbox, fields.network, fields.approval]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    }
+  });
+
+  it("is not the middle level without the network for Grok", () => {
+    expect(offered(able(AXES, { engine: "grok" }), "network")).toEqual(["on", "!off"]);
+    const none = limited({ network_access: { max: false } }, { engine: "grok" });
+    expect(offered(none, "network")).toEqual(["-on", "!off"]);
+  });
+});
+
+describe("the request", () => {
+  const ask = (abilities: ReturnType<typeof abilitiesOf>, wanted: Partial<Wanted>) =>
+    requestFor(abilities!, { ...NOTHING, ...wanted });
+
+  it("has what was chosen, once every field that is shown is", () => {
+    const all = limited({
+      sandbox: { max: "danger-full-access" },
+      network_access: { max: true },
+      approval: { max: "never" },
+    });
+    const [approval, sandbox] = ["never", "workspace-write"];
+    expect(ask(able(MODE), { mode: "plan" })).toEqual({ mode: "plan" });
+    expect(ask(able(AXES), { sandbox: "read-only" })).toEqual({ sandbox: "read-only" });
+    expect(ask(able(AXES), { sandbox: "read-only", network: "on" })).toEqual({
+      sandbox: "read-only",
+    });
+    expect(ask(able(AXES), { sandbox })).toBeNull();
+    expect(ask(able(AXES), { sandbox, network: "on" })).toEqual({ sandbox, network_access: true });
+    expect(ask(able(AXES), { sandbox, network: "off" })).toEqual({
+      sandbox,
+      network_access: false,
+    });
+    expect(ask(all, { sandbox: "read-only" })).toBeNull();
+    expect(ask(all, { approval })).toBeNull();
+    expect(ask(all, { sandbox: "read-only", approval })).toEqual({
+      sandbox: "read-only",
+      approval,
+    });
+  });
+
+  it("leaves out what cannot be changed", () => {
+    const sandboxOnly = limited({ sandbox: { max: "workspace-write" } });
+    expect(ask(sandboxOnly, { sandbox: "workspace-write", network: "on" })).toEqual({
+      sandbox: "workspace-write",
+    });
+    const approvalOnly = limited({ approval: { max: "never" }, network_access: { max: true } });
+    expect(shownFields(approvalOnly!, { ...NOTHING, sandbox: "workspace-write" })).toEqual([
+      "approval",
+    ]);
+    expect(ask(approvalOnly, { approval: "never" })).toEqual({ approval: "never" });
+    expect(ask(limited({ network_access: { max: true } }), { network: "on" })).toBeNull();
+    expect(ask(able({}), {})).toBeNull();
+  });
+
+  it("does not take what is above a limit, not offered, or not together", () => {
+    expect(
+      ask(limited({ sandbox: { max: "read-only" } }), { sandbox: "danger-full-access" }),
+    ).toBeNull();
+    const values = ["untrusted", "never"];
+    const some = limited({ approval: { max: "never", values } });
+    expect(ask(some, { approval: "on-request" })).toBeNull();
+    const grok = able(AXES, { engine: "grok" });
+    const sandbox = "workspace-write";
+    expect(ask(grok, { sandbox, network: "off" })).toBeNull();
+    expect(ask(grok, { sandbox, network: "on" })).toEqual({ sandbox, network_access: true });
+  });
+});
+
+const observed = (sandbox: string, network_access: boolean, approval = "never"): Json => ({
+  revision: 1,
+  permission: { sandbox, approval, enforcement: "os" },
+  network_access,
+});
+const control = (status: string, sandbox: string, more: Json = {}): Json => ({
+  permission_control: {
+    revision: 2,
+    requested: { sandbox, network_access: true },
+    constraints: { approval: "never", enforcement: "os" },
+    status,
+    ...more,
+  },
+});
+
+describe("the report", () => {
+  it("keeps what was asked for and what is in force apart, and takes nothing old", () => {
+    expect(reportOf(agentOf({ permission: { sandbox: "read-only" } }))).toBeNull();
+    const waiting = control("pending", "danger-full-access", {
+      effective: observed("read-only", false),
+      last_effective: observed("workspace-write", true),
+    });
+    expect(reportOf(agentOf(waiting))).toEqual({
+      setting: {
+        requested: { sandbox: "danger-full-access", approval: null, network: null },
+        status: "pending",
+        reason: null,
+      },
+      inForce: { sandbox: "read-only", approval: "never", network: false },
+    });
+    const old = { last_effective: observed("read-only", false), reason: "policy_mismatch" };
+    expect(reportOf(agentOf(control("unknown", "workspace-write", old)))).toEqual({
+      setting: {
+        requested: { sandbox: "workspace-write", approval: null, network: true },
+        status: "unknown",
+        reason: "policy_mismatch",
+      },
+      inForce: null,
+    });
+    expect(reportOf(agentOf({ permission_control: { status: 1, effective: {} } }))).toEqual({
+      setting: {
+        requested: { sandbox: null, approval: null, network: null },
+        status: "",
+        reason: null,
+      },
+      inForce: null,
+    });
+  });
+});
+
+const CODEX = { session_capabilities: AXES, engine: "codex" };
+const CLAUDE = { session_capabilities: MODE, engine: "claude-code", permission_mode: "plan" };
+const ROOMS: Events[number] = [
+  "rooms_snapshot",
+  { rooms: [{ id: "lobby", name: null }], memberships: { "pc.a": "lobby" } },
+];
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+const DONE: Outcome = { kind: "done", reply: {} };
+
+describe("the section", () => {
+  function open(ext: Json, operator = true) {
+    const fake = new FakeApp("#/agent/pc.a", [ROOMS], {});
+    fake.operator = operator;
+    fake.push(["snapshot", { agents: { "pc.a": wire("pc.a", { ext }) } }]);
+    render(Root, { app: Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() }).app });
+    return fake;
+  }
+  const section = () => within(screen.getByRole("region", { name: l.permission, hidden: true }));
+  const text = () =>
+    screen
+      .getByRole("region", { name: l.permission, hidden: true })
+      .textContent.replace(/\s+/g, " ");
+  const field = (name: string) =>
+    section().getByRole<HTMLSelectElement>("combobox", { name, hidden: true });
+  const has = (name: string) => section().queryByRole("combobox", { name, hidden: true }) !== null;
+  const choose = async (name: string, value: string) => {
+    const element = field(name);
+    const at = [...element.options].findIndex((option) => option.value === value);
+    element.selectedIndex = at;
+    await fireEvent.change(element);
+  };
+  const go = () =>
+    section().getByRole<HTMLButtonElement>("button", { name: t.change, hidden: true });
+  const sent = (fake: FakeApp) => fake.request.mock.calls;
+  const toggle = async (isOpen: boolean) => {
+    const details = screen
+      .getByRole("region", { name: l.permission, hidden: true })
+      .closest("details")!;
+    details.open = isOpen;
+    await fireEvent(details, new Event("toggle"));
+  };
+
+  it("begins empty, whatever was reported, and sends what was chosen once", async () => {
+    const more = control("applied", "read-only", { effective: observed("read-only", false) });
+    const fake = open({ ...CODEX, ...more });
+    expect([field(l.sandbox).selectedIndex, go().disabled]).toEqual([0, true]);
+    expect(has(l.networkField)).toBe(false);
+    await choose(l.sandbox, "workspace-write");
+    expect([field(l.networkField).selectedIndex, go().disabled]).toEqual([0, true]);
+    await choose(l.networkField, "off");
+    // Reports go on while the person chooses.
+    fake.push(row({ ...CODEX, ...control("applied", "danger-full-access") }));
+    await tick();
+    expect(field(l.sandbox).value).toBe("workspace-write");
+    await fireEvent.click(go());
+    await settle();
+    expect(sent(fake)).toEqual([
+      ["set_permission", { agent_id: "pc.a", sandbox: "workspace-write", network_access: false }],
+    ]);
+    expect(section().getByText(t.accepted)).toBeTruthy();
+    expect([field(l.sandbox).selectedIndex, go().disabled]).toEqual([0, true]);
+  });
+
+  it("asks for a mode, and never says that it was taken", async () => {
+    const fake = open(CLAUDE);
+    expect(text()).toContain(t.lastMode(l.modes.plan!));
+    expect(text()).toContain(t.modeNotTold);
+    expect(text()).not.toContain("In force");
+    await choose(l.mode, "bypassPermissions");
+    expect(text()).toContain(l.warnOpen);
+    expect(text()).toContain(t.onlyIfAllowed);
+    await fireEvent.click(go());
+    await settle();
+    expect(sent(fake)).toEqual([
+      ["set_permission_mode", { agent_id: "pc.a", mode: "bypassPermissions" }],
+    ]);
+    expect(text()).toContain(t.askedMode(l.modes.bypassPermissions!));
+    expect(text()).toContain(t.lastMode(l.modes.plan!));
+    fake.push(row({ ...CLAUDE, permission_mode: "bypassPermissions" }));
+    await tick();
+    expect(text()).toContain(t.lastMode(l.modes.bypassPermissions!));
+    expect(text()).toContain(t.modeNotTold);
+    await toggle(true);
+    expect(text()).toContain(t.accepted);
+    await toggle(false);
+    expect(text()).not.toContain(t.accepted);
+    expect(text()).not.toContain(t.askedMode(l.modes.bypassPermissions!));
+  });
+
+  it("shows the last report line by line", async () => {
+    const fake = open(CODEX);
+    expect(text()).toContain(t.inForce(t.notKnown));
+    fake.push(row({ ...CODEX, permission: { sandbox: "read-only", approval: "never" } }));
+    await tick();
+    const reads = l.sandboxes["read-only"]!;
+    const never = l.approvals.never!;
+    expect(text()).toContain(t.inForce(`${reads} · ${never}`));
+    expect(text()).not.toContain("Setting last reported");
+    const effective = observed("read-only", false);
+    const inForce = `${reads} · ${l.networkOff} · ${never}`;
+    const wanted = `${l.sandboxes["workspace-write"]} · ${l.networkOn}`;
+    for (const [status, more, said, force] of [
+      ["pending", { effective }, t.states.pending!, inForce],
+      ["applying", { last_effective: effective }, t.states.applying!, t.notKnown],
+      ["applied", { effective }, t.states.applied!, inForce],
+      ["pending", { effective }, t.states.pending!, inForce],
+      [
+        "failed",
+        { effective, reason: "policy_mismatch" },
+        `${t.states.failed} (${t.reasons.policy_mismatch})`,
+        inForce,
+      ],
+      [
+        "failed",
+        { reason: "other", rolled_back_to: { sandbox: "danger-full-access" } },
+        `${t.states.failed} (other)`,
+        t.notKnown,
+      ],
+      ["unknown", { reason: "lost" }, `${t.states.unknown} (lost)`, t.notKnown],
+      ["else", {}, "else", t.notKnown],
+    ] as [string, Json, string, string][]) {
+      fake.push(row({ ...CODEX, ...control(status, "workspace-write", more) }));
+      await tick();
+      expect(text()).toContain(t.setting(wanted, said));
+      expect(text()).toContain(`${t.inForce(force)} `);
+      expect(text()).toContain(t.canBeBehind);
+      expect(text()).not.toContain(l.sandboxes["danger-full-access"]! + " ·");
+    }
+  });
+
+  it("names what cannot be changed here", async () => {
+    const axes = { sandbox: { max: "workspace-write" } };
+    const limits = { session_capabilities: { ...AXES, permission_switch_axes: axes } };
+    const more = control("applied", "read-only", { effective: observed("read-only", false) });
+    const fake = open({ ...limits, ...more });
+    expect(text()).toContain(t.fixedAt(l.approval, l.approvals.never!));
+    expect(text()).toContain(t.fixedAt(l.networkField, l.networkOff));
+    expect(text()).not.toContain(t.networkNotKnown);
+    await choose(l.sandbox, "workspace-write");
+    expect(has(l.networkField)).toBe(false);
+    expect(text()).toContain(t.networkNotKnown);
+    const full = [...field(l.sandbox).options].at(-1)!;
+    expect(full.disabled).toBe(true);
+    expect(full.textContent).toContain(t.overLimit);
+    fake.push(row({ session_capabilities: {} }));
+    await tick();
+    expect(text()).toContain(t.nothing);
+    expect(text()).toContain(t.fixed(l.sandbox));
+    expect(section().queryByRole("button", { hidden: true })).toBeNull();
+  });
+
+  it("says why Grok does not take the middle level without the network", async () => {
+    open({ ...CODEX, engine: "grok" });
+    await choose(l.sandbox, "workspace-write");
+    const off = [...field(l.networkField).options].at(-1)!;
+    expect(off.disabled).toBe(true);
+    expect(off.textContent).toContain(t.needsNetwork);
+    await choose(l.networkField, "on");
+    expect(go().disabled).toBe(false);
+  });
+
+  it("warns in words at the widest level only", async () => {
+    open(CODEX);
+    await choose(l.sandbox, "read-only");
+    expect(text()).not.toContain(l.warnOpen);
+    await choose(l.sandbox, "danger-full-access");
+    expect(text()).toContain(l.warnOpen);
+    expect(text()).not.toContain(t.onlyIfAllowed);
+  });
+
+  it("keeps what was chosen while the agent names no abilities, and sends nothing", async () => {
+    const fake = open(CODEX);
+    await choose(l.sandbox, "read-only");
+    expect(go().disabled).toBe(false);
+    fake.push(row({}, { type: "instruction_rejected" }));
+    await tick();
+    expect([field(l.sandbox).value, go().disabled]).toEqual(["read-only", true]);
+    expect(text()).toContain(t.waitsForAbilities);
+    fake.push(row(CODEX));
+    await tick();
+    expect([field(l.sandbox).value, go().disabled]).toEqual(["read-only", false]);
+    // The list was cut, so nothing says that it went away.
+    fake.push(["snapshot", { agents: {}, snapshot_incomplete: true }]);
+    await tick();
+    expect([field(l.sandbox).value, go().disabled]).toEqual(["read-only", true]);
+    fake.push(row(CODEX, { state: "disconnected" }));
+    await tick();
+    expect(screen.queryByRole("region", { name: l.permission, hidden: true })).toBeNull();
+    fake.push(row(CODEX));
+    await tick();
+    expect(field(l.sandbox).selectedIndex).toBe(0);
+  });
+
+  it("stays as it was typed after a refusal, and leaves a note without a reply", async () => {
+    const fake = open(CODEX);
+    fake.request.mockResolvedValue({ kind: "refused", reason: "exceeds_launch_ceiling" });
+    await choose(l.sandbox, "read-only");
+    await fireEvent.click(go());
+    await settle();
+    expect(section().getByText(en.reasons.exceeds_launch_ceiling!)).toBeTruthy();
+    expect([field(l.sandbox).value, go().disabled]).toEqual(["read-only", false]);
+    fake.request.mockResolvedValue({ kind: "unconfirmed" });
+    await fireEvent.click(go());
+    await settle();
+    expect(screen.getAllByText(t.uncertain("PC.A")).length).toBeGreaterThan(0);
+    expect(text()).not.toContain(t.accepted);
+    expect(field(l.sandbox).selectedIndex).toBe(0);
+    fake.push(["agent_deleted", { agent_id: "pc.a", version: "0" }]);
+    await tick();
+    expect(screen.queryByText(t.uncertain("PC.A"))).toBeNull();
+  });
+
+  it("waits for the reply to the one before, also after it was opened again", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(CODEX);
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await choose(l.sandbox, "read-only");
+    await fireEvent.click(go());
+    cleanup();
+    render(Root, { app: fake.app });
+    await choose(l.sandbox, "danger-full-access");
+    expect(go().disabled).toBe(true);
+    expect(text()).toContain(t.sending);
+    give(DONE);
+    await settle();
+    expect(text()).not.toContain(t.sending);
+    await fireEvent.click(go());
+    expect(sent(fake).map(([, { sandbox }]) => sandbox)).toEqual([
+      "read-only",
+      "danger-full-access",
+    ]);
+  });
+
+  it("sends nothing without a connection, and is not there for a viewer", async () => {
+    const fake = open(CODEX);
+    await choose(l.sandbox, "read-only");
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(go().disabled).toBe(true);
+    cleanup();
+    open(CODEX, false);
+    expect(screen.queryByRole("region", { name: l.permission, hidden: true })).toBeNull();
+  });
+});

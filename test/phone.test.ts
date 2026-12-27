@@ -210,7 +210,8 @@ describe("the conversation", () => {
     open("#/agent/a", { events: [EVENTS[0]!] });
     expect(panel().getByText(en.settings.title)).toBeTruthy();
     cleanup();
-    open("#/agent/a", { events: [EVENTS[0]!], queries: [] });
+    const away = ["snapshot", { agents: { a: wire("a", { state: "disconnected" }) } }] as const;
+    open("#/agent/a", { events: [away], queries: [] });
     expect(panel().queryByText(en.settings.title)).toBeNull();
   });
 });
