@@ -116,7 +116,7 @@ with the login, and when the person loses a role or an ability that the server h
 ## Not in the first release
 
 Starting, stopping and restoring one agent came later, see
-[starting agents](starting-agents.md).
+[starting agents](starting-agents.md), and notifications, see [notifications](notifications.md).
 
 Attachments, launching and restoring agents, permission settings (except answering
 a request), deleting agents, notifications, A2UI cards, user and server

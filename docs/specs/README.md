@@ -14,3 +14,4 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [phone-layout](phone-layout.md) | draft | The small window of a phone |
 | [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |
 | [copying-a-team](copying-a-team.md) | draft | A new desk with agents like those of another one |
+| [notifications](notifications.md) | draft | Telling a person who looks elsewhere that something new waits |
