@@ -66,6 +66,7 @@
 
 {#each notes as note (note.key)}
   {const failed = $derived(note.report?.ok === false)}
+  {const toRepeat = $derived(note.action === "start" && failed && !note.arrived)}
   {const where = $derived(place(note))}
   {const report = $derived(told(note))}
   <div class="paper note">
@@ -80,10 +81,10 @@
           {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
         </p>
       {/if}
-      {#if note.action === "start" && failed}<p>{t.entryStays}</p>{/if}
+      {#if toRepeat}<p>{t.entryStays}</p>{/if}
     </div>
     <div class="actions">
-      {#if note.action === "start" && failed}
+      {#if toRepeat}
         <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
         <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
       {/if}

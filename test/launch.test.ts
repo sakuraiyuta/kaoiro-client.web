@@ -681,6 +681,100 @@ describe("ending an agent", () => {
   });
 });
 
+describe("the order in which the reply, the report and the states arrive", () => {
+  const orders = <T>(all: readonly T[]): T[][] =>
+    all.length < 2
+      ? [[...all]]
+      : all.flatMap((one, i) => orders(all.toSpliced(i, 1)).map((rest) => [one, ...rest]));
+  const report = (agent: string): [string, unknown] => [
+    "spawn_result",
+    { agent_id: agent, ok: false, reason: "already_running" },
+  ];
+  /** The notes and their buttons after every order of these, each with the reply once. */
+  async function after(ask: (fake: FakeApp) => Promise<void>, reply: Outcome, more: Events) {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] });
+    const seen = new Set<string>();
+    for (const order of orders(["reply" as const, ...more])) {
+      const fake = open();
+      let answer = (_: Outcome) => {};
+      fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      await ask(fake);
+      for (const event of order) {
+        if (event === "reply") answer(reply);
+        else fake.push(event);
+        await settle();
+      }
+      // Other papers on the page have the same class.
+      const texts = [...document.querySelectorAll(".note")].map((note) => note.textContent.trim());
+      const ours = [t.notes.start("").trim(), t.notes.restore("").trim()];
+      seen.add(texts.filter((text) => ours.some((head) => text.startsWith(head))).join("|"));
+      cleanup();
+    }
+    expect(seen.size).toBe(1);
+    return [...seen][0]!.replace(/\s+/g, " ");
+  }
+  const start = async () => {
+    await fill();
+    await fireEvent.click(button(t.go, dialog()));
+  };
+  const restore = () => fireEvent.click(button(t.restoreNamed("PC.OFF"))).then(() => {});
+  const came: [string, unknown] = ["envelope", wire("pc.new")];
+
+  it("does not matter for a new agent at another desk", async () => {
+    const text = await after(start, started("r2"), [
+      came,
+      report("pc.new"),
+      rooms({ "pc.new": "r2" }),
+    ]);
+    for (const part of [t.arrived, t.placed("Other"), t.reports.already_running!]) {
+      expect(text).toContain(part);
+    }
+    // It is there, so the failure that was reported invites nobody to start another one.
+    expect(text).not.toContain(t.again);
+    expect(text).not.toContain(t.entryStays);
+    expect(text).not.toContain(t.end);
+  });
+
+  it("does not matter for a new agent at the right desk", async () => {
+    expect(await after(start, started("r1"), [came, report("pc.new")])).toBe("");
+  });
+
+  it("does not matter for a restore that was refused", async () => {
+    const refused = { kind: "refused", reason: "no_session" } as const;
+    const text = await after(restore, refused, [report("pc.off")]);
+    expect(text).toContain(t.notSent(en.reasons.no_session!));
+    expect(text).toContain(t.reports.already_running!);
+    expect(text).toContain(t.end);
+  });
+
+  it("keeps a refusal although the agent is there", async () => {
+    const refused = { kind: "refused", reason: "not_disconnected" } as const;
+    const back: [string, unknown] = ["envelope", wire("pc.off", { state: "idle" })];
+    const text = await after(restore, refused, [back]);
+    expect(text).toContain(t.notSent(en.reasons.not_disconnected!));
+  });
+
+  it("does not matter for a restore that was passed on", async () => {
+    const done = { kind: "done", reply: {} } as const;
+    expect(await after(restore, done, [report("pc.off")])).toContain(t.end);
+    const back: [string, unknown] = ["envelope", wire("pc.off", { state: "idle" })];
+    expect(await after(restore, done, [report("pc.off"), back])).toBe("");
+  });
+
+  it("leaves a refusal as it is when the connection is lost", async () => {
+    const fake = open();
+    replies(fake, { restore: { kind: "refused", reason: "no_session" } });
+    await restore();
+    await settle();
+    fake.push(report("pc.off"));
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(screen.getByText(new RegExp(t.reports.already_running!))).toBeTruthy();
+    expect(screen.queryByText(t.lost)).toBeNull();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+  });
+});
+
 describe("restoring an agent", () => {
   const named = t.restoreNamed("PC.OFF");
   it("is offered on the desk and in the conversation while the host is there", async () => {

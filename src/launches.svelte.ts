@@ -93,33 +93,42 @@ export class Launches {
     this.observe();
   }
 
-  /** Follows the notes. Called whenever the connection or its state changed. */
+  /**
+   * Follows the notes. Called whenever the connection or its state changed. The reply, the
+   * reports of the host and the state of the agent come in any order, so each is taken in
+   * whatever is known of the others.
+   */
   observe(): void {
     const { phase, lobby } = this.#link();
-    const live = phase === "live" && lobby !== null;
     for (const note of this.notes) {
-      if (note.agentId === null || note.reply === "refused") continue;
-      if (note.arrived && !live) continue;
-      if (!live) {
-        if (!note.lost || !note.old) this.#update(note.key, { lost: true, old: true });
+      if (note.agentId === null) continue;
+      if (phase !== "live" || lobby === null) {
+        this.#lose(note);
         continue;
       }
-      // Nothing ends before the reply, but a report that comes first is kept.
-      const isConnected = connected(lobby, note.agentId);
-      if (note.reply !== "waiting" && isSettled(note, isConnected, lobby)) {
-        this.dismiss(note);
-        continue;
-      }
-      if (note.arrived) continue;
-      if (note.action === "start" && isConnected === true) {
-        clearTimeout(this.#timers.get(note.key));
-        this.#update(note.key, { arrived: true, report: null, lost: false, quiet: false });
-        continue;
-      }
-      const report = lobby.reports.get(note.agentId);
-      if (report === undefined || report === this.#before.get(note.key)) continue;
-      this.#before.set(note.key, report);
-      this.#update(note.key, { report, old: false });
+      this.#record(note, lobby.reports.get(note.agentId));
+      this.#advance(note, connected(lobby, note.agentId), lobby);
+    }
+  }
+
+  #lose(note: LaunchNote): void {
+    const lost = note.lost || !(note.arrived || note.reply === "refused");
+    if (lost !== note.lost || !note.old) this.#update(note.key, { lost, old: true });
+  }
+
+  #record(note: LaunchNote, report: HostReport | undefined): void {
+    if (report === undefined || report === this.#before.get(note.key)) return;
+    this.#before.set(note.key, report);
+    this.#update(note.key, { report, old: false });
+  }
+
+  /** Ends the note, or says that the agent came. Neither happens before the reply. */
+  #advance(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): void {
+    if (note.reply === "waiting" || note.reply === "refused") return;
+    if (isSettled(note, isConnected, lobby)) this.dismiss(note);
+    else if (note.action === "start" && isConnected === true && !note.arrived) {
+      clearTimeout(this.#timers.get(note.key));
+      this.#update(note.key, { arrived: true, lost: false, quiet: false });
     }
   }
 

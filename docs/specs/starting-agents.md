@@ -94,7 +94,9 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
 ## What is known after a request
 
 Three things arrive on their own and in any order. The page shows each as what it is and does
-not conclude one from the other.
+not conclude one from the other. **Once all have arrived, their order makes no difference to
+what is shown and offered**: a report is taken in whatever the reply was and whether the agent
+is connected.
 
 | What | Says |
 |------|------|
