@@ -338,6 +338,38 @@ describe("the dialog", () => {
     expect(button(t.go, dialog()).disabled).toBe(false);
   });
 
+  it("keeps the choices while a new connection has not told the lists yet", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const fake = open();
+    await fill();
+    await choose(t.model, "opus");
+    // In both orders: each list takes away only what it is about.
+    for (const [first, second] of [
+      [desks!, offers!],
+      [offers!, desks!],
+    ]) {
+      fake.reconnected([seats!]);
+      await tick();
+      expect(dialog().textContent).not.toContain("not offered any more");
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      fake.push(first!);
+      await tick();
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      fake.push(second!);
+      await tick();
+      expect(dialog().textContent).not.toContain("not offered any more");
+      expect(field(t.directory).value).toBe("/work/a");
+      expect(field(t.model).value).toBe("opus");
+      expect(field(t.room).value).toBe("r1");
+      expect(button(t.go, dialog()).disabled).toBe(false);
+    }
+    // One that arrives without it does.
+    fake.reconnected([seats!, desks!, hosts([{ ...PC, cwd_allowlist: ["/work/b"] }])]);
+    await tick();
+    expect(within(dialog()).getByText(t.gone("/work/a"))).toBeTruthy();
+    expect(button(t.go, dialog()).disabled).toBe(true);
+  });
+
   it("does not choose a permission that can be chosen from now on", async () => {
     const fake = open();
     await fill("grok");

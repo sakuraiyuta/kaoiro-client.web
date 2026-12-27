@@ -56,9 +56,10 @@ Only operators see any of this.
 - **A choice never changes to another one by itself.** If the person changes a field, those that
   depend on it start again with their first value, in sight. If a new list from the server
   no longer has what was chosen, that field becomes empty with a word about it, and has to be
-  chosen again before anything can be sent. This goes for the permission as well. If it cannot
-  be chosen any more at all, the page shows what applies instead, and nothing can be sent
-  before the person says to go on with that.
+  chosen again before anything can be sent. A list that has not arrived, as at the beginning of
+  a new connection, takes nothing away; until then nothing can be sent. This goes for the
+  permission as well. If it cannot be chosen any more at all, the page shows what applies
+  instead, and nothing can be sent before the person says to go on with that.
 - The host is asked for if there was not exactly one when the dialog opened, also if only one
   is there now.
 
