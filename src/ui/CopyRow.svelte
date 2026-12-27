@@ -53,28 +53,38 @@
       : null,
   );
 
-  function axisWords(name: "sandbox" | "approval", axis: Axis): string | null {
+  /** What applies to an axis for which the host takes no choice. */
+  function fixedWords(name: "sandbox" | "approval", axis: Axis): string | null {
     if (axis.kind === "unknown") return `${labels[name]}: ${w.unknown}`;
     if (axis.kind === "fixed") {
       const fixed = axis.value === null ? w.fixedUnknown : w.fixed(choice.nameOf(name, axis.value));
       return `${labels[name]}: ${fixed}`;
     }
-    const value = draft[name];
-    return value === null ? null : choice.nameOf(name, value);
+    return null;
   }
   const permission = $derived.by(() => {
-    if (choice.engine === undefined || choice.axes === null) return "";
-    if (choice.engine.id === CLAUDE) {
-      return draft.mode === null ? "" : choice.nameOf("mode", draft.mode);
-    }
+    const { engine, axes } = choice;
+    if (engine === undefined || axes === null) return "—";
     const network = draft.network === null ? null : draft.network ? w.networkOn : w.networkOff;
-    return [
-      axisWords("sandbox", choice.axes.sandbox),
-      draft.sandbox === "workspace-write" ? network : null,
-      axisWords("approval", choice.axes.approval),
-    ]
-      .filter((part) => part !== null)
-      .join(" · ");
+    const word = (field: "mode" | "sandbox" | "approval") => {
+      const value = draft[field];
+      return value === null ? null : choice.nameOf(field, value);
+    };
+    const join = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(" · ");
+    const isMode = engine.id === CLAUDE;
+    const asked = isMode
+      ? join([word("mode")])
+      : join([
+          word("sandbox"),
+          draft.sandbox === "workspace-write" ? network : null,
+          word("approval"),
+        ]);
+    // Where it is from is said of what is asked for only.
+    const chosen = asked === "" ? null : from === null ? asked : `${asked} (${from})`;
+    const fixed = isMode
+      ? []
+      : [fixedWords("sandbox", axes.sandbox), fixedWords("approval", axes.approval)];
+    return join([chosen, ...fixed]) || "—";
   });
   function directory(chosen: string): string {
     if (draft.directory === null) return row.looking ? t.looking : chosen;
@@ -95,7 +105,7 @@
       [w.engine, word("engine")],
       [w.model, word("model")],
       [w.effort, word("effort")],
-      [w.permission, `${permission || "—"}${from === null ? "" : ` (${from})`}`],
+      [w.permission, permission],
     ];
   });
   /** What of the agent is not taken over, as long as its host and engine are. */

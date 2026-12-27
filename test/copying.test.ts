@@ -625,7 +625,8 @@ describe("the dialog", () => {
     const bea = rowOf("bea").textContent;
     expect(bea).toContain(w.sandboxes["workspace-write"]);
     expect(bea).toContain(w.networkOff);
-    expect(bea).toContain(t.permission.asked);
+    // What the host decides is not said to be asked for.
+    expect(bea).toContain(`${w.networkOff} (${t.permission.asked}) · ${w.approval}: `);
     await go();
     expect(spawned(fake)).toEqual([
       {
