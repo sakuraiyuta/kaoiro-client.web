@@ -814,6 +814,48 @@ describe("the order in which the reply, the report and the states arrive", () =>
     expect(await after(restore, refused, off)).toBe(note(title, why, t.deleted));
   });
 
+  it("does not take back a deletion for a state that comes late", async () => {
+    for (const [ask, id] of [
+      [start, "pc.new"],
+      [restore, "pc.off"],
+    ] as const) {
+      const fake = open();
+      replies(fake, { spawn: started("r1") });
+      await ask();
+      await settle();
+      fake.push(["agent_deleted", { agent_id: id }], ["envelope", wire(id)]);
+      await tick();
+      expect(screen.getByText(t.deleted)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("ends the note of a stop when the agent is deleted, also with a cut list", async () => {
+    for (const cut of [true, false]) {
+      for (const early of [true, false]) {
+        const events: Events = [
+          ["snapshot", { agents: { "pc.a": wire("pc.a") }, snapshot_incomplete: cut }],
+          rooms(),
+          hosts(),
+        ];
+        const fake = open("#/desk/r1/agent/pc.a", events);
+        let answer = (_: Outcome) => {};
+        fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        await fireEvent.click(button(t.stop));
+        await fireEvent.click(button(t.stop, dialog()));
+        expect(screen.getAllByText(t.notes.stop("PC.A")).length).toBeGreaterThan(0);
+        const deletion: [string, unknown] = ["agent_deleted", { agent_id: "pc.a" }];
+        if (early) fake.push(deletion);
+        answer({ kind: "done", reply: {} });
+        await settle();
+        if (!early) fake.push(deletion);
+        await tick();
+        expect(screen.queryByText(t.notes.stop("PC.A"))).toBeNull();
+        cleanup();
+      }
+    }
+  });
+
   it("keeps a deletion over a new connection", async () => {
     const fake = open();
     replies(fake, { restore: { kind: "done", reply: {} } });

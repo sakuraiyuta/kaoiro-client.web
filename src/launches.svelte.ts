@@ -110,8 +110,11 @@ export class Launches {
         this.#lose(note);
         continue;
       }
-      if (note.gone || lobby.deleted.has(note.agentId)) this.#remove(note);
-      else this.#record(note, lobby.reports.get(note.agentId));
+      if (note.gone || lobby.deleted.has(note.agentId)) {
+        this.#remove(note);
+        continue;
+      }
+      this.#record(note, lobby.reports.get(note.agentId));
       this.#advance(note, connected(lobby, note.agentId), lobby);
     }
   }
@@ -121,8 +124,11 @@ export class Launches {
     if (lost !== note.lost || !note.old) this.#update(note.key, { lost, old: true });
   }
 
+  /** The last word. One that was to be stopped is not connected any more. */
   #remove(note: LaunchNote): void {
-    if (!note.gone) this.#update(note.key, { gone: true });
+    if (note.action === "stop" && note.reply !== "waiting" && note.reply !== "refused") {
+      this.dismiss(note);
+    } else if (!note.gone) this.#update(note.key, { gone: true });
   }
 
   #record(note: LaunchNote, report: HostReport | undefined): void {
