@@ -38,9 +38,11 @@
   async function move(to: string) {
     const note = { kind: "membership", agentId } as const;
     const body = { agent_id: agentId, room_id: to };
-    const outcome = await app.changes?.send("move_agent", body, note);
+    // The answer belongs to this login, also when it comes during the next one.
+    const { changes } = app;
+    const outcome = await changes?.send("move_agent", body, note);
     if (outcome?.kind === "done") {
-      app.changes?.add(movedNote(agentId, outcome.reply));
+      changes?.add(movedNote(agentId, outcome.reply));
       target = null;
     }
     return outcome;

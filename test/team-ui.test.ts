@@ -580,6 +580,33 @@ const CAPABLE = {
 };
 const settingsEvents = (ext: Json = CAPABLE): Events => [agents(ext), rooms()];
 
+describe("an answer that comes during the next login", () => {
+  it.each(["move_agent", "delete_room"])("adds no note there: %s", async (event) => {
+    let answer = (_: Outcome) => {};
+    const fake = open(event === "move_agent" ? "#/agent/w" : "#/desk/r1");
+    fake.request.mockImplementation((name) =>
+      name === event
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve(done({ closing_count: 0, member_count: 1 })),
+    );
+    if (event === "move_agent") {
+      await choose(en.settings.moveTo, "r2");
+      await fireEvent.click(button(en.settings.move));
+      await settle();
+      await fireEvent.click(button(en.roomActions.moveGo, dialog()));
+    } else {
+      await fireEvent.click(button(en.roomActions.remove));
+      await settle();
+      await fireEvent.click(button(en.roomActions.deleteGo, dialog()));
+    }
+    expect(sent(fake, event)).toHaveLength(1);
+    fake.nextLogin();
+    answer(done({ closed_count: 1, member_count: 1 }));
+    await settle();
+    expect(fake.changes.notes).toEqual([]);
+  });
+});
+
 describe("the settings of an agent", () => {
   it("offers only what the session says it can do", () => {
     open("#/agent/a", settingsEvents({}));

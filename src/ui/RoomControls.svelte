@@ -31,8 +31,10 @@
 
   async function remove(id: string) {
     const note = { kind: "membership", agentId: null } as const;
-    const outcome = await app.changes?.send("delete_room", { room_id: id }, note);
-    if (outcome?.kind === "done") app.changes?.add(movedNote(null, outcome.reply));
+    // The answer belongs to this login, also when it comes during the next one.
+    const { changes } = app;
+    const outcome = await changes?.send("delete_room", { room_id: id }, note);
+    if (outcome?.kind === "done") changes?.add(movedNote(null, outcome.reply));
     return outcome;
   }
 </script>

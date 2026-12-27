@@ -48,10 +48,7 @@ export class FakeApp {
   readonly leads = new Leads(localStorage);
   readonly request;
   readonly reconnect = vi.fn();
-  readonly changes = new Changes(
-    (event, payload) => this.request(event, payload),
-    () => this.reconnect(),
-  );
+  changes = $state.raw(this.#newChanges());
   readonly workspace: Workspace;
 
   constructor(hash: string, events: Events, capabilities: Json, request = answering()) {
@@ -76,6 +73,19 @@ export class FakeApp {
   reconnected(events: Events): void {
     this.link = { ...this.link, lobby: state(events) };
     this.generation += 1;
+  }
+
+  /** Another person logs in; the notes of the last login end. */
+  nextLogin(): void {
+    this.changes.end();
+    this.changes = this.#newChanges();
+  }
+
+  #newChanges(): Changes {
+    return new Changes(
+      (event, payload) => this.request(event, payload),
+      () => this.reconnect(),
+    );
   }
 
   get app(): App {
