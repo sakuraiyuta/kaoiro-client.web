@@ -6,6 +6,7 @@
     title,
     busy = false,
     light = false,
+    hold,
     onclose,
     children,
   }: {
@@ -14,6 +15,8 @@
     busy?: boolean;
     /** A click beside the dialog closes it, because nothing would be lost. */
     light?: boolean;
+    /** Asks the person something first if it returns true. The dialog stays then. */
+    hold?: () => boolean;
     onclose: () => void;
     children: Snippet;
   } = $props();
@@ -22,7 +25,7 @@
 
   function closed(event: Event): void {
     // The browser lets a repeated Escape through; a request under way keeps its dialog.
-    if (busy) (event.currentTarget as HTMLDialogElement).showModal();
+    if (busy || hold?.()) (event.currentTarget as HTMLDialogElement).showModal();
     else onclose();
   }
 </script>
@@ -31,7 +34,7 @@
   class="paper"
   aria-labelledby={id}
   {@attach modal(() => light && !busy)}
-  oncancel={(event) => busy && event.preventDefault()}
+  oncancel={(event) => (busy || hold?.()) && event.preventDefault()}
   onclose={closed}
 >
   <h2 {id}>{title}</h2>

@@ -189,10 +189,11 @@ describe("a draft", () => {
       const of = draft(change);
       return missing(of, optionsOf(of, parsed(hosts()), ["lobby", "r1"]));
     };
-    expect(check({})).toEqual({ gone: [], open: [] });
+    expect(check({})).toEqual({ gone: [], open: [], network: false });
     expect(check({ persona: null, model: "opus", effort: "high" })).toEqual({
       gone: [],
       open: ["persona"],
+      network: false,
     });
     expect(check({ model: "haiku", effort: "high" }).gone).toEqual(["effort"]);
     expect(check({ room: "r9" }).gone).toEqual(["room"]);
@@ -749,6 +750,17 @@ describe("the note of a start", () => {
     fake.push(["spawn_result", { agent_id: "pc.new", ok: false, reason: "error" }]);
     await tick();
     expect(screen.queryByText(t.quietStarted)).toBeNull();
+  });
+
+  it("counts an answer that names no agent as none", async () => {
+    for (const reply of [{}, { agent_id: "" }, { agent_id: 1 }]) {
+      const fake = open();
+      replies(fake, { spawn: { kind: "done", reply } });
+      await fill();
+      await go();
+      expect(fake.launches!.notes).toMatchObject([{ agentId: null, reply: "unconfirmed" }]);
+      cleanup();
+    }
   });
 
   it("matches a start without an answer to no agent", async () => {

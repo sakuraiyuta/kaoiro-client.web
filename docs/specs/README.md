@@ -14,3 +14,4 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [phone-layout](phone-layout.md) | draft | The small window of a phone |
 | [attachments](attachments.md) | draft | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |
+| [copying-a-team](copying-a-team.md) | draft | A new desk with agents like those of another one |

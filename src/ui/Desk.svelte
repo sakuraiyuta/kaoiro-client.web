@@ -5,6 +5,7 @@
   import AwayAgents from "./AwayAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
+  import CopyTeam from "./CopyTeam.svelte";
   import { byName, emptiness, isPresent, roomLabel } from "./desks";
   import { focusOn } from "./focus";
   import MatterSheet from "./MatterSheet.svelte";
@@ -34,10 +35,19 @@
   );
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
   const choices = $derived(team?.seats.toSorted(byName) ?? []);
+  /** All of the team in the order of the page, also those whose name is not known yet. */
+  const roster = $derived([
+    ...new Set([
+      ...(team?.seats.map(({ agentId }) => agentId) ?? []),
+      ...(team?.absent ?? []),
+      ...(team?.members ?? []),
+    ]),
+  ]);
   const at = $derived(teams.desks.findIndex(({ room }) => room.id === roomId));
   const before = $derived(at > 0 ? teams.desks[at - 1]!.room : null);
   const after = $derived(at >= 0 ? (teams.desks[at + 1]?.room ?? null) : null);
   const label = (room: Room) => roomLabel(room, t.desks.waitingRoom, lobby.rooms?.rooms);
+  const teamLabel = $derived(team === undefined ? roomId : label(team.room));
 
   /** The heading of a desk that was reached from another one. */
   let heading = $state<HTMLElement>();
@@ -100,6 +110,7 @@
   {/if}
   {#key roomId}<RoomControls {roomId} action="rename" />{/key}
   {#key roomId}<StartAgent room={roomId} />{/key}
+  {#key roomId}<CopyTeam desk={teamLabel} agentIds={roster} />{/key}
   {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
 </div>
 {#if team !== undefined}

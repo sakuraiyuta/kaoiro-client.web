@@ -26,7 +26,8 @@ export interface Draft {
   effort: string | null;
   mode: string | null;
   sandbox: string | null;
-  network: boolean;
+  /** Null only in a copy, where nothing is chosen for the person. */
+  network: boolean | null;
   approval: string | null;
   prompt: string;
   room: string | null;
@@ -80,6 +81,32 @@ export function firstDraft(
   return draft;
 }
 
+/** No permission. Nothing of it can be sent before the person chose it. */
+export const OPEN = { mode: null, sandbox: null, network: null, approval: null } as const;
+
+/** The first values below a host in a copy. Nothing is chosen that the other agent did not have. */
+const OPEN_HOST = { persona: null, directory: null, ...engineValues(undefined), ...OPEN };
+
+/** The draft after a choice. What depends on it starts again, in a copy without a permission. */
+export function chosen(
+  draft: Draft,
+  field: Choice,
+  value: string,
+  hosts: Hosts | null,
+  isCopy: boolean,
+): Partial<Draft> {
+  const host = hosts?.hosts.get(field === "host" ? value : (draft.host ?? ""));
+  const open = isCopy ? OPEN : {};
+  let below: Partial<Draft> = {};
+  if (field === "host") below = isCopy ? OPEN_HOST : hostValues(host, directories.read(value));
+  if (field === "engine") {
+    below = { ...engineValues(host?.engines.find(({ id }) => id === value)), ...open };
+  }
+  if (field === "model") below = { effort: "" };
+  if (field === "sandbox") below = { network: isCopy ? null : false };
+  return { ...below, [field]: value };
+}
+
 /** What each field offers now. A field that does not exist for this engine offers nothing. */
 export function optionsOf(
   draft: Draft,
@@ -117,7 +144,9 @@ export function missing(draft: Draft, options: Record<Choice, readonly string[]>
     const exists = !(PERMISSIONS as readonly string[]).includes(field) || options[field].length > 0;
     return exists && draft[field] === null;
   });
-  return { gone, open };
+  // The other two levels say themselves whether the network is used.
+  const network = draft.sandbox === "workspace-write" && draft.network === null;
+  return { gone, open, network };
 }
 
 /**
