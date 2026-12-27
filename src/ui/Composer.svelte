@@ -29,8 +29,12 @@
   const uploading = $derived(sent?.kind === "uploading");
   const live = $derived(app.link.phase === "live");
   const resetting = $derived(isResetting(app.link.lobby, agentId));
-  /** The files that were not added, the last time. */
-  let left = $state.raw<{ name: string; unfit: Unfit }[]>([]);
+  /** The files that were not added the last time, for the agent they were meant for. */
+  let refused = $state.raw<{ to: string; files: { name: string; unfit: Unfit }[] }>({
+    to: "",
+    files: [],
+  });
+  const left = $derived(refused.to === agentId ? refused.files : []);
 
   let form: HTMLFormElement;
   let field: HTMLTextAreaElement;
@@ -46,7 +50,7 @@
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    left = [];
+    refused = { to: agentId, files: [] };
     void workspace?.send(agentId);
   }
 
@@ -57,7 +61,7 @@
   }
 
   function add(list: Iterable<File>): void {
-    left = attachments?.add(agentId, [...list]) ?? [];
+    refused = { to: agentId, files: attachments?.add(agentId, [...list]) ?? [] };
   }
 
   function chosen(): void {
