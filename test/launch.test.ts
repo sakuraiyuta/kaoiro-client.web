@@ -140,6 +140,9 @@ describe("the hosts", () => {
     const twice = { ...PC, engines: [...(PC.engines as Json[]), (PC.engines as Json[])[3]!] };
     const lies = { id: "mine", models: [], launch_permission_axes: { sandbox: true } };
     const operations = { version: 1, spawn: true };
+    const refuses = { id: "mine", models: [], operations: { version: 1, spawn: false } };
+    const those = parsed(hosts([{ ...PC, engines: [refuses] }])).hosts.get("pc")!;
+    expect(those.engines.map(({ id }) => id)).not.toContain("mine");
     expect(
       parsed(hosts([twice]))
         .hosts.get("pc")!
