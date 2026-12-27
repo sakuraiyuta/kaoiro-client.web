@@ -2,7 +2,7 @@
 title: Attachments
 description: Sending images and files to an agent from the input of its conversation, and what happens when that fails.
 status: draft
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 related_adrs: [2, 7]
 related_specs: [connection, first-release]
 ---
@@ -10,7 +10,8 @@ related_specs: [connection, first-release]
 # Attachments
 
 The operator sends photos, screenshots and other files to an agent from the input of its
-conversation, and from the input for the lead [at a desk](#at-a-desk). This adds what the
+conversation, and from the input for the lead [at a desk](#at-a-desk), while the agent
+[may be connected](#while-the-agent-is-not-connected). This adds what the
 [first release](first-release.md#not-in-the-first-release) left out. The contracts are the
 kaoiro [attachment wire](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/attachments.md)
 and [rendering by engine](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/engines/attachment-rendering.md),
@@ -99,7 +100,10 @@ the end; some engines also refuse files that are too large together.
   size, empty, or more than 10.
 - The list shows name, size and, for an image, a small picture. It belongs to the agent
   like the text of a draft: it survives a lost connection and a change of the agent, and
-  ends with the page or the login.
+  ends with the page, the login, or [the deletion of the agent](#a-deleted-agent).
+- The chooser of the system gives its files to the agent it was opened for, as long as
+  that input is on the page. If the input goes away while the chooser is open, the
+  selection is lost and has to be made again. What is in the list already stays.
 - "Send" is off while the list holds a file that [the rule](#what-an-agent-takes) does not
   allow.
 
@@ -151,18 +155,48 @@ Every send again is made by the person, with new ids. A send ends when it ends b
 dispatch, when the server refuses it, or when the next send with files to the agent is
 dispatched.
 
+## While the agent is not connected
+
+The input, with its text field, "Attach" and "Send", is there only for an agent that may
+be connected: the client has a state of it that is not `disconnected`, or it has no state
+only because the list of the agents was cut off, and it still knows the persona. A lost
+link to the server does not by itself take the input away.
+
+For any other agent, the conversation shows in that place what the input holds of files,
+to be read: the line about a message with files that is not known to have been passed on,
+the list, and the notes. A note can be closed; after that the focus goes to the "Close" of
+the next note, if there is one. Nothing else can be done with what is shown: there is no
+"Put back" and no remove button, and no file is taken. The draft, the list and the notes
+stay, and are in the input again when it returns.
+
 ## At a desk
 
-The input for the lead of a desk is the same as that of a conversation. What it holds
-belongs to an agent, not to the desk:
+The input for the lead of a desk is the same as that of a conversation, and is there while
+the desk shows the lead connected. What it holds belongs to an agent, not to the desk:
 
 - A chosen file stays with the agent it was chosen for, also if the lead changes: it does
-  not appear in the input of the new lead and is not sent to that agent.
-- The chooser of the system gives its files to the agent it was opened for, as long as that
-  input is on the page. If the input goes away while the chooser is open, for example
-  because the lead is cleared or moved to another desk, the selection is lost and has to be
-  made again.
+  not appear in the input of the new lead and is not sent to that agent. A chooser that is
+  open when the lead is cleared or moved to another desk loses its selection.
 - A send goes once, to the agent it was made for, also if the lead changes meanwhile.
+
+A desk shows nothing of what an input holds for a lead that is not connected; that is read
+in the conversation. While the client does not see the chosen lead connected and its input
+holds something of files, the desk has one link to that conversation. This goes by the id
+of the chosen lead alone, also if the desk does not show that agent.
+
+## A deleted agent
+
+When the client learns that an agent was deleted, everything of the input for it ends: the
+draft, the list, the line, the notes and the record of each send. A send that is not
+dispatched stops, and no `instruction` follows. A dispatched one cannot be called back;
+the client only stops showing what becomes of it. For this id nothing is added or sent
+again in this login: not by a chooser, a drop or a paste, not by an answer that arrives
+later, and not on a new connection.
+
+The client learns of a deletion from `agent_deleted` or from the `ok` to its own request
+([Changing agents](changing-agents.md#delete)). It is not told of one that happens while
+its link is down: what the input held then stays until the login ends, to be read like that
+of any agent that is not connected.
 
 ## What becomes of a dispatched message
 
@@ -189,9 +223,8 @@ not dispatched ends for that reason ([Sending](#sending)).
   that [the rule](#what-an-agent-takes) allows) and puts the text into a field that holds
   nothing. It sends nothing. There is no note if the person had taken all of it out
   before. The note stays until everything is back, the person closes it, the login ends,
-  or a role or ability that the server had granted is taken away (the draft and the list
-  stay). A deleted agent has neither a page nor a place at a desk any more
-  ([Changing agents](changing-agents.md#delete)), and what its input held goes with them.
+  [the agent is deleted](#a-deleted-agent), or a role or ability that the server had
+  granted is taken away (the draft and the list stay).
 
 Some engines write the words into the conversation before they look at the files, so the
 words can show there although the message was not taken. The line about the refusal
@@ -204,9 +237,8 @@ Nothing is ever sent again by itself. Before dispatch the text and the list stay
 are, except at logout and when the page goes.
 
 The line about a message with files that is not known to have been passed on, the list and
-a note stay in the conversation, and at the desk, also when the agent disconnects or the
-link is lost. While the agent is not connected the input offers neither "Attach" nor
-"Send", and takes no file.
+a note stay, also when the agent disconnects or the link is lost. For an agent that is not
+connected they are [read in its conversation](#while-the-agent-is-not-connected).
 
 | Before dispatch | What the person sees | Send again |
 |-----------------|----------------------|------------|
@@ -218,6 +250,7 @@ link is lost. While the agent is not connected the input offers neither "Attach"
 | A rejection of this send | Instruction not sent, with its reason | After the cause |
 | A file cannot be read (changed or removed on the device) | Instruction not sent, with its name | After choosing it again |
 | 4½ minutes are over | Instruction not sent: too slow, send fewer or smaller files | Yes |
+| The agent is deleted | Nothing: [everything of it ends](#a-deleted-agent) | — |
 | Logout, or the page is closed or reloaded | Draft and list are gone | — |
 
 | After dispatch | What the person sees | Send again |
@@ -225,6 +258,7 @@ link is lost. While the agent is not connected the input offers neither "Attach"
 | The server refuses | Not sent, with the reason | Yes |
 | No answer, or the connection is lost | No answer, it may have arrived | By the person, after a look at the conversation |
 | A rejection of this send | Not taken, with the reason | By the person |
+| The agent is deleted | Nothing more (the message may arrive or have arrived) | — |
 | Logout, or the page is closed or reloaded | — (the message may still arrive) | — |
 
 A send goes on while another conversation is open; its line is shown in its own.
@@ -289,7 +323,7 @@ Checks, each with a case that fails without the rule:
    `ok`; an edit of blanks only, and blanks that were not sent; "Put back" with a new
    draft, a field of blanks and a full list; files removed and text changed while the
    answer to `instruction` is out, so that the note holds only what was taken out; a role
-   taken back; a deleted agent.
+   taken back.
 3. [The rule](#what-an-agent-takes): each row of its table through the button, the
    chooser, drop, paste and the check before dispatch. A report without a session id
    allows files, and a rejection after it leaves them unknown; with a session id they stay
@@ -312,9 +346,17 @@ Checks, each with a case that fails without the rule:
 6. Against a real kaoiro server with a stand-in agent computer, with the code of the
    client: what arrives has the SHA-256 of the file.
 7. At a desk: a change of the lead before and during a send, and with the chooser open,
-   also when the input goes away.
-8. With the agent or the link gone: the line, the list and the note stay, in the
-   conversation and at the desk.
+   also when the input goes away. A chosen lead that is not connected has no input there,
+   and one link to its conversation only while its input holds something of files, also
+   for a lead that the desk does not show.
+8. With the link lost, the line, the list and the notes stay in the input. For an agent
+   that is reported as disconnected, and for one that only the directory names: no text
+   field, "Attach", "Send", "Put back" or remove button; the line, the list and the notes
+   are there to be read, a note can be closed, and all of it is in the input again when
+   the agent is. With a list that was cut off the input stays.
+9. A deletion: before dispatch no `instruction` follows; after it nothing more is shown;
+   the draft, the list, the line and the notes are gone; a chooser, a drop, a paste and a
+   late answer add nothing, also on a new connection.
 
 ## Measured and not measured
 
