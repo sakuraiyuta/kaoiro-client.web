@@ -60,11 +60,16 @@ What was asked for and what the agent reports are two lines and never one:
 | `applied`, for the revision that was asked for last | It is in force, as the agent reports it |
 | `failed` | It is not in force, with the reason. What the agent reports instead, if it does |
 | `unknown` | It is not known what is in force, with the reason |
-| A mode | What the agent reports now. As long as that is another than was asked for, both |
+| A mode | What was asked for, and what the agent reports. It reports a new mode only with its next work, so until then: "it says so with its next work". If a report after that names another one: that it is not the one that was asked for |
 | Refused | The reason. The fields stay as they were typed |
 | No reply | It is not known whether the server took it. What the agent reports next says it |
 
 - What the agent said before is shown only as "before", never as what applies now.
+- That a mode was refused is not told by anybody: the reply is `ok` as well, and the next report
+  has the old one ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)).
+  `bypassPermissions` is refused that way if the start did not allow it, so the words next to it
+  say that the agent may have to be started anew for it.
+- A change of a sandbox during a turn is for the one after it.
 - Somebody else can ask for another one meanwhile. The server counts these with a revision;
   a state with a higher one is what counts, and the note says that it was asked for again.
 
@@ -80,8 +85,9 @@ row ends when the server ends it.
   listed. The field starts with the name it has now.
 - A name has at least one visible character, at most 64 characters as a person counts them and
   256 bytes, and no control characters. The field says what is wrong before anything is sent.
-- The reply says that the server has the name. It is then the name on this page, also while the
-  agent still reports the one before. The agent itself learns it when it is connected.
+- The reply says that the server has the name, without the blanks around it. It is then the name
+  on this page, also while the agent still reports the one before. The agent itself learns it
+  when it is connected.
 - Without a reply the field keeps what was typed and the page says that the server may have
   taken it.
 - Two agents may have one name; the page says so and does not forbid it, since the id tells them
@@ -103,6 +109,7 @@ row ends when the server ends it.
   conversation of that one.
 - `not_disconnected`: it was connected when the server looked, so it is still listed. The page says
   that it was not deleted, and nothing about its connection: the server may have cut it already.
+- `unknown_agent`: the server does not know it any more, so it was deleted already.
 - **No reply, or another refusal, says nothing about what was deleted.** The page says that parts
   may be gone, and does not offer it again before a new connection told what is still listed.
 
@@ -131,20 +138,25 @@ row ends when the server ends it.
   person can close them, they end with the login. That of a permission ends once what was asked
   for last is in force, that of a name once the server has the name.
 
-## Measured before the implementation
+## Measured
 
-On a server and a runner made for this:
+On a server and a runner made for this, at the commit above, with a stand-in for the model:
 
-1. A mode that the start did not allow (`bypassPermissions`): what the reply is and what the
-   agent reports.
-2. Codex before its first turn, between two turns and during one: the states that arrive and
-   their order.
-3. A rename of a connected agent and of another one: the reply, the directory, and what the
-   agent reports before and after it learned the name.
-4. A deletion, also while the process still runs without a connection: the reply, the events,
-   and the lists of the next connection.
+| What | Found |
+|------|-------|
+| A mode of an idle Claude Code agent | `ok`, and no report within 2.5 s, neither before its first turn nor after one. The mode is in the reports of its next turn |
+| `bypassPermissions` that the start did not allow | `ok`, and no report. Another value than the six: `invalid value: mode` |
+| The sandbox of Codex before its first turn | `ok` with what is asked for and its revision, and at once a report with `pending`. `applying` and `applied` come with the turn |
+| Twice between two turns | Only the last one is applied, with its revision |
+| During a turn | The turn goes on with the one before |
+| An approval of Codex, a sandbox of Claude Code, a mode of Codex | `unsupported_permission_switch`; nothing to change: `invalid_payload` |
+| A rename of a connected agent | The reply, then the directory, then a report with the new name, all at once. Blanks around it are cut off; empty, 65 characters or a control character: `invalid_name` |
+| A rename of one that is not connected | The reply and the directory |
+| A deletion of a connected one, of one that is not, and once more | `not_disconnected`; `ok` and `agent_deleted`; `unknown_agent`. Neither the lists of the next connection nor a restore know it |
+| A deletion while the process runs without a connection | `ok`. The process goes on and does not come back |
 
 ## Checked
 
 With a stand-in server each row of the tables above, the order of reply and report both ways,
-a second request by somebody else, 360 px and a finger. With the real ones the four cases above.
+a second request by somebody else, 360 px and a finger. With the real ones a mode, a sandbox, a
+name and a deletion, each from the page.
