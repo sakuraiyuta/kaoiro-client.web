@@ -36,9 +36,8 @@ Only operators see any of this.
 - **The reply says what was saved, and changes no name on the page.** The names come from the
   directory and from the reports of the agents, as before. So a late reply does not undo what
   somebody else wrote after it.
-- A name that is the one of the agent at that moment is not sent, and the dialog closes. It is
-  compared with the name that a list has now, not with the one that the dialog was opened with.
-  Without a name in a list it is sent.
+- "Save" sends what is in the field, also if the agent is called so already. What the page shows
+  can be behind, so it does not decide that nothing has to be done.
 - After a refusal the field stays as it was typed. Without a reply the dialog closes, and a note
   says that the server may have taken the name, and which one it was.
 - Two agents may have one name; the page says so and does not forbid it, since the id tells them

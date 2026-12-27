@@ -436,14 +436,12 @@ describe("renaming an agent", () => {
     }
   });
 
-  it("sends nothing for the same name or one that cannot be", async () => {
+  it("sends nothing for a name that cannot be", async () => {
     const fake = await begin();
     for (const wrong of ["", "  ", "a\tb"]) {
       await type(wrong);
       expect(save().disabled).toBe(true);
     }
-    await type(" Ann ");
-    await fireEvent.click(save());
     expect(sent(fake, "rename_agent")).toEqual([]);
   });
 
@@ -463,22 +461,20 @@ describe("renaming an agent", () => {
     expect(sent(fake, "rename_agent")).toHaveLength(4);
   });
 
-  it("compares with the name that the agent has now", async () => {
-    const fake = await begin();
-    fake.push(names({ ...NAMES, "pc.a": "Other" }));
-    await tick();
-    await fireEvent.click(save());
-    await settle();
-    expect(sent(fake, "rename_agent")).toEqual([{ agent_id: "pc.a", display_name: "Ann" }]);
-    await fireEvent.click(button(t.renameNamed("Other")));
-    await type("Eve");
-    fake.push(names({ ...NAMES, "pc.a": "Eve" }));
-    await tick();
-    await fireEvent.click(save());
-    expect(sent(fake, "rename_agent")).toHaveLength(1);
-  });
-
-  it("sends the id as a name while no list has a name", async () => {
+  it("is sent also if the page shows the same name", async () => {
+    // It can be a name that somebody else changed, the id, or the one of the persona.
+    const away = wire("pc.off", { state: "disconnected", display_name: "" });
+    for (const [events, id, shown] of [
+      [EVENTS, "pc.a", "Ann"],
+      [[["snapshot", { agents: { "pc.off": away } }]], "pc.off", "Mio"],
+    ] as [Events, string, string][]) {
+      const fake = await begin(events, id, shown);
+      await fireEvent.click(save());
+      await settle();
+      expect(sent(fake, "rename_agent")).toEqual([{ agent_id: id, display_name: shown }]);
+      expect(document.querySelectorAll("dialog")).toHaveLength(1);
+      cleanup();
+    }
     const fake = await begin();
     fake.reconnected([["snapshot", { agents: {}, snapshot_incomplete: true }]]);
     await type("pc.a");
