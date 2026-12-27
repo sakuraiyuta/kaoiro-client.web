@@ -110,6 +110,7 @@ row ends when the server ends it.
 - `not_disconnected`: it was connected when the server looked, so it is still listed. The page says
   that it was not deleted, and nothing about its connection: the server may have cut it already.
 - `unknown_agent`: the server does not know it any more, so it was deleted already.
+- `forbidden`, or no connection when it was pressed: nothing was deleted, with the reason.
 - **No reply, or another refusal, says nothing about what was deleted.** The page says that parts
   may be gone, and does not offer it again before a new connection told what is still listed.
 
