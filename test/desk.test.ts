@@ -59,6 +59,8 @@ describe("teams", () => {
     expect(teamsOf(cut).incomplete).toBe(true);
     const some = run([["snapshot", { agents: {}, snapshot_incomplete: true }]], state);
     expect(teamsOf(some).incomplete).toBe(true);
+    const names = run([["directory", { entries: {}, directory_incomplete: true }]], state);
+    expect(teamsOf(names).incomplete).toBe(true);
   });
 
   it("places nobody while the rooms are not known", () => {

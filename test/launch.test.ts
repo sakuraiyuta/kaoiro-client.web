@@ -19,6 +19,7 @@ import {
   type Draft,
 } from "../src/ui/launch";
 import Root from "../src/ui/Root.svelte";
+import { isChanged, learned, targetOf, type Target } from "../src/ui/target";
 import { wire } from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
 
@@ -48,7 +49,11 @@ const PC: Json = {
   capabilities: ["claude-code", "codex", "grok", "muse", "mine", "other"],
   engines: [
     { id: "claude-code", models: [model("opus", "low", "high"), model("haiku")] },
-    { id: "codex", models: [], launch_permission_axes: { sandbox: true, approval: false } },
+    {
+      id: "codex",
+      models: [model("sol", "low", "high")],
+      launch_permission_axes: { sandbox: true, approval: false },
+    },
     { id: "grok", models: [], launch_permission_axes: { sandbox: false, approval: false } },
     { id: "mine", models: [model("m")], operations: { version: 1, spawn: true } },
     { id: "other", models: [], operations: { version: 2, spawn: true } },
@@ -336,6 +341,117 @@ describe("the dialog", () => {
     await choose(t.model, "");
     expect(within(dialog()).queryByText(t.gone("opus"))).toBeNull();
     expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
+  it("keeps the choices while the lists do not tell whether they are gone", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const cut = { hosts_incomplete: true };
+    const another = { ...PC, host_id: "x" };
+    const cutRooms = rooms();
+    (cutRooms[1] as Json).snapshot_incomplete = true;
+    (cutRooms[1] as Json).rooms = [{ id: "lobby", name: null }];
+    // What arrives one after the other on a new connection, until all is known again.
+    const orders: Events[] = [
+      [desks!, offers!],
+      [offers!, desks!],
+      [hosts([another], cut), desks!, offers!],
+      [desks!, hosts([], cut), offers!],
+      [offers!, cutRooms, desks!],
+    ];
+    const fake = open();
+    await fill("codex");
+    await choose(t.model, "sol");
+    await choose(t.effort, "high");
+    await fireEvent.click(field(t.network));
+    const names = [t.persona, t.directory, t.engine, t.model, t.effort, t.sandbox, t.room];
+    const shown = () => names.map((label) => field(label).value);
+    const all = ["ao", "/work/a", "codex", "sol", "high", "workspace-write", "r1"];
+    for (const order of orders) {
+      fake.reconnected([seats!]);
+      await tick();
+      for (const list of order) {
+        expect(dialog().textContent).not.toContain("not offered any more");
+        expect(button(t.go, dialog()).disabled).toBe(true);
+        // Whatever is not known now stays in sight.
+        expect(shown()).toEqual(all);
+        expect(within(dialog()).getByLabelText<HTMLInputElement>(t.network).checked).toBe(true);
+        fake.push(list);
+        await tick();
+      }
+      expect(dialog().textContent).not.toContain("not offered any more");
+      expect(shown()).toEqual(all);
+      expect(button(t.go, dialog()).disabled).toBe(false);
+    }
+    fake.push(hosts([another], cut));
+    await tick();
+    expect(field(t.host).value).toBe("pc");
+    expect(within(dialog()).getByText(t.hostUnsure)).toBeTruthy();
+    cleanup();
+    // The mode of Claude Code and its warning as well, and what nobody could choose.
+    const other = open();
+    await fill();
+    await choose(t.mode, "bypassPermissions");
+    other.push(hosts([another], cut));
+    await tick();
+    expect(field(t.mode).value).toBe("bypassPermissions");
+    expect(within(dialog()).getByText(t.warnOpen)).toBeTruthy();
+    other.push(hosts());
+    await tick();
+    await choose(t.engine, "grok");
+    other.push(hosts([another], cut));
+    await tick();
+    expect(within(dialog()).getAllByText(t.unknown)).toHaveLength(2);
+    expect(within(dialog()).getByText(t.warnUnknown)).toBeTruthy();
+  });
+
+  it("shows a host that was chosen later, and what is left to the engine, all the same", async () => {
+    const fake = open();
+    await fireEvent.click(button(t.open));
+    const two = hosts([PC, { ...PC, host_id: "x" }]);
+    fake.push(two);
+    await tick();
+    await choose(t.host, "x");
+    await choose(t.persona, "ao");
+    await choose(t.directory, "/work/a");
+    await choose(t.engine, "claude-code");
+    await choose(t.model, "opus");
+    await choose(t.model, "");
+    fake.reconnected([EVENTS[0]!, EVENTS[1]!]);
+    await tick();
+    const now = [t.host, t.persona, t.model, t.effort, t.mode].map((label) => field(label).value);
+    expect(now).toEqual(["x", "ao", "", "", "default"]);
+    expect(field(t.model).selectedOptions[0]!.text).toBe(t.byDefault);
+    fake.push(two);
+    await tick();
+    expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
+  it("empties them as soon as a list tells that they are gone", async () => {
+    const [seats, desks] = EVENTS;
+    const less = { ...PC, cwd_allowlist: ["/work/b"] };
+    // A cut list that has the host tells about it; a full one without it as well.
+    for (const [list, gone] of [
+      [hosts([less], { hosts_incomplete: true }), "/work/a"],
+      [hosts([{ ...PC, host_id: "x" }]), "pc"],
+      [hosts([]), "pc"],
+    ] as const) {
+      const fake = open();
+      await fill();
+      fake.reconnected([seats!, desks!, list]);
+      await tick();
+      fake.push(hosts());
+      await tick();
+      expect(within(dialog()).getByText(t.gone(gone))).toBeTruthy();
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      cleanup();
+    }
+    const fake = open();
+    await fill();
+    const none = rooms();
+    (none[1] as Json).rooms = [{ id: "lobby", name: null }];
+    fake.push(none);
+    await tick();
+    expect(within(dialog()).getByText(t.gone("r1"))).toBeTruthy();
   });
 
   it("does not choose a permission that can be chosen from now on", async () => {
@@ -687,6 +803,82 @@ describe("ending an agent", () => {
     expect(sent(fake, "stop")).toEqual([]);
   });
 
+  it("keeps the question while the lists do not tell, and sends nothing until they do", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const cutHosts = hosts([], { hosts_incomplete: true });
+    const none: [string, unknown] = ["rooms_snapshot", { rooms: [], memberships: {} }];
+    const cutRooms: [string, unknown] = [
+      none[0],
+      { ...(none[1] as Json), snapshot_incomplete: true },
+    ];
+    const cutSeats: [string, unknown] = ["snapshot", { agents: {}, snapshot_incomplete: true }];
+    const orders: Events[] = [
+      [seats!, desks!, offers!],
+      [seats!, offers!, desks!],
+      [seats!, cutHosts, desks!, offers!],
+      [seats!, offers!, cutRooms, desks!],
+      [cutSeats, desks!, offers!, ["envelope", wire("pc.a")]],
+    ];
+    const fake = open(panel);
+    await fireEvent.click(button(t.stop));
+    const confirm = () => button(t.stop, dialog());
+    for (const [first, ...order] of orders) {
+      fake.reconnected([first!]);
+      for (const list of order) {
+        await tick();
+        expect(screen.queryByText(t.over)).toBeNull();
+        // The desk is not needed for it.
+        const { agents, hosts } = fake.link.lobby!;
+        const known = agents.has("pc.a") && hosts?.hosts.has("pc") === true;
+        expect(confirm().disabled).toBe(!known);
+        fake.push(list);
+      }
+      await tick();
+      expect(confirm().disabled).toBe(false);
+    }
+    await fireEvent.click(confirm());
+    expect(sent(fake, "stop")).toHaveLength(1);
+  });
+
+  it("counts what was not known when it was asked from when it is", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const fake = open("#/desk/r1/agent/pc.a", [seats!, desks!, offers!]);
+    fake.reconnected([seats!, offers!]);
+    await tick();
+    await fireEvent.click(button(t.stop));
+    fake.push(desks!);
+    await tick();
+    expect(button(t.stop, dialog()).disabled).toBe(false);
+    fake.push(rooms({ "pc.a": "r2" }));
+    await tick();
+    expect(screen.queryByText(t.stopKeeps)).toBeNull();
+    expect(screen.getByText(t.over)).toBeTruthy();
+  });
+
+  it("closes the question as soon as a list tells of a change", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const names: [string, unknown] = ["directory", { entries: {} }];
+    const without: [string, unknown] = ["snapshot", { agents: {} }];
+    const changes: Events[] = [
+      [seats!, rooms({ "pc.a": "r2" })],
+      [seats!, ["rooms_snapshot", { rooms: [], memberships: {} }]],
+      [seats!, desks!, hosts([])],
+      [agents({ "pc.a": wire("pc.a", { state: "disconnected" }) })],
+      [without, names],
+    ];
+    for (const change of changes) {
+      const fake = open(panel);
+      await fireEvent.click(button(t.stop));
+      fake.reconnected(change);
+      await tick();
+      fake.push(seats!, desks!, offers!);
+      await tick();
+      expect(screen.queryByText(t.stopKeeps)).toBeNull();
+      expect(sent(fake, "stop")).toEqual([]);
+      cleanup();
+    }
+  });
+
   it("is offered only while the agent and its host are connected", async () => {
     open("#/desk/r1/agent/pc.off");
     expect(screen.queryByRole("button", { name: t.stop })).toBeNull();
@@ -827,6 +1019,26 @@ describe("the order in which the reply, the report and the states arrive", () =>
       await tick();
       expect(screen.getByText(t.deleted)).toBeTruthy();
       cleanup();
+    }
+  });
+
+  it("offers nothing more for one that was deleted, whatever comes late", async () => {
+    const names: [string, unknown] = [
+      "directory",
+      { entries: { "pc.a": { display_name: "A", persona: persona("ao", "Ao") } } },
+    ];
+    for (const state of ["idle", "disconnected"]) {
+      for (const hash of ["#/desk/r1", "#/desk/r1/agent/pc.a"]) {
+        const fake = open(hash);
+        fake.push(["agent_deleted", { agent_id: "pc.a" }]);
+        fake.push(["envelope", wire("pc.a", { state })], names);
+        await tick();
+        expect(screen.queryByRole("button", { name: t.stop })).toBeNull();
+        expect(screen.queryByRole("button", { name: t.restoreNamed("PC.A") })).toBeNull();
+        expect(screen.queryByRole("button", { name: t.restoreNamed("A") })).toBeNull();
+        expect(screen.queryByRole("link", { name: /pc\.a/i })).toBeNull();
+        cleanup();
+      }
     }
   });
 
@@ -1112,5 +1324,114 @@ describe("the facts of an agent", () => {
     expect(await line("os", { network_access: true })).toBe(parts(t.networkOn, never));
     expect(await line("os", { network_access: false })).toBe(parts(t.networkOff, never));
     expect(await line("advisory")).toBe(parts(t.networkUnknown, never, t.advisory));
+  });
+});
+
+describe("what the lists tell about an agent", () => {
+  const seat = agents({});
+  const names = (entries: Json = {}, more: Json = {}): [string, unknown] => [
+    "directory",
+    { entries, ...more },
+  ];
+  const told = (...events: Events) => targetOf(state(events), "pc.z");
+  const entry = { "pc.z": { display_name: "Z", persona: persona("ao", "Ao") } };
+
+  it("is yes, no or not known, for each of the four", () => {
+    const cut = { snapshot_incomplete: true };
+    const none = { exists: null, isConnected: false, host: null, room: null };
+    expect(told(seat)).toEqual(none);
+    expect(told(["snapshot", { agents: {}, ...cut }])).toEqual({ ...none, isConnected: null });
+    expect(told(seat, names()).exists).toBe(false);
+    expect(told(seat, names({}, { directory_incomplete: true })).exists).toBeNull();
+    expect(told(["snapshot", { agents: {}, ...cut }], names()).exists).toBeNull();
+    expect(told(seat, names(entry, { directory_incomplete: true })).exists).toBe(true);
+    expect(told(seat, ["agent_deleted", { agent_id: "pc.z" }]).exists).toBe(false);
+    expect(told(agents({ "pc.z": wire("pc.z") }))).toMatchObject({
+      exists: true,
+      isConnected: true,
+    });
+    expect(told(hosts()).host).toBe(true);
+    expect(told(hosts([])).host).toBe(false);
+    expect(told(hosts([], { hosts_incomplete: true })).host).toBeNull();
+    expect(told(hosts([PC], { hosts_incomplete: true })).host).toBe(true);
+    const of = (memberships: Json, more: Json = {}): [string, unknown] => [
+      "rooms_snapshot",
+      { rooms: [], memberships, ...more },
+    ];
+    expect(told(of({ "pc.z": "r1" }, cut)).room).toBe("r1");
+    expect(told(of({}, cut)).room).toBeNull();
+    // Without a place an agent is in the waiting room.
+    expect(told(of({})).room).toBe("lobby");
+  });
+
+  it("is a change only between two known facts", () => {
+    const facts = { exists: true, isConnected: true, host: true, room: "r1" };
+    const others = { exists: false, isConnected: false, host: false, room: "r2" };
+    expect(isChanged(facts, facts)).toBe(false);
+    for (const name of ["exists", "isConnected", "host", "room"] as const) {
+      const unknown: Target = { ...facts, [name]: null };
+      const other: Target = { ...facts, [name]: others[name] };
+      expect(isChanged(facts, unknown)).toBe(false);
+      expect(isChanged(unknown, facts)).toBe(false);
+      expect(isChanged(facts, other)).toBe(true);
+      // What was not known at first counts from when it is.
+      expect(isChanged(learned(unknown, facts), other)).toBe(true);
+      expect(learned(facts, other)).toEqual(facts);
+    }
+  });
+});
+
+describe("nobody at a desk", () => {
+  const { nobody, nobodyYet, nobodyKnown } = en.desks;
+  const words = [nobody, nobodyYet, nobodyKnown];
+  const said = () => words.filter((word) => screen.queryAllByText(word).length > 0);
+  const none: [string, unknown] = ["snapshot", { agents: {} }];
+  const at = (memberships: Json, more: Json = {}): [string, unknown] => [
+    "rooms_snapshot",
+    {
+      rooms: [
+        { id: "lobby", name: null },
+        { id: "r1", name: "Team" },
+      ],
+      memberships,
+      ...more,
+    },
+  ];
+  const names = (...ids: string[]): [string, unknown] => [
+    "directory",
+    {
+      entries: Object.fromEntries(
+        ids.map((id) => [id, { display_name: id, persona: persona("ao", "Ao") }]),
+      ),
+    },
+  ];
+
+  it.each(["#/desk/r1", "#/"])(
+    "is said only if the list of the desks knows it, at %s",
+    async (hash) => {
+      // Somebody in the waiting room, so that only the desk decides.
+      const fake = open(hash, [none, at({ far: "r1", x: "lobby" })]);
+      expect(said()).toEqual([nobodyYet]);
+      fake.push(names("far", "x"));
+      await tick();
+      expect(said()).toEqual([]);
+      fake.push(["agent_deleted", { agent_id: "far" }]);
+      await tick();
+      expect(said()).toEqual([nobody]);
+      fake.push(at({ x: "lobby" }, { snapshot_incomplete: true }));
+      await tick();
+      expect(said()).toEqual([nobodyKnown]);
+    },
+  );
+
+  it("is said of the waiting room in the same way", async () => {
+    const fake = open("#/", [none, at({ far: "r1", x: "lobby" }), names("far")]);
+    expect(said()).toEqual([nobodyYet]);
+    fake.push(names("far", "x"));
+    await tick();
+    expect(said()).toEqual([]);
+    fake.push(at({ far: "r1" }));
+    await tick();
+    expect(said()).toEqual([nobody]);
   });
 });

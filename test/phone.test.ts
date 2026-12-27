@@ -67,7 +67,8 @@ describe("the members of a desk", () => {
     const lobby = state([
       ["snapshot", { agents: Object.fromEntries(agents.map((a) => [a.agent_id, a])) }],
     ]);
-    return { room: { id: "r", name: "R" }, seats: [...lobby.agents.values()], absent };
+    const seats = [...lobby.agents.values()];
+    return { room: { id: "r", name: "R" }, seats, absent, members: seats.length + absent.length };
   };
 
   it("names those who need the person, then errors, then work, and counts the rest", () => {

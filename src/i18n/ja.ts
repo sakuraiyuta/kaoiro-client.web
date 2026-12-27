@@ -57,6 +57,7 @@ export const ja: Messages = {
     waitingRoom: "控え室",
     waitingNote: "チームに入っていないエージェント",
     nobody: "誰もいません。",
+    nobodyYet: "誰がいるか、まだ分かりません。",
     nobodyKnown: "誰がいるか分かりません。サーバーからの一覧が途中で切れています。",
     absent: (count) => `未接続 ${count} 人`,
     stateUnknown: (count) => `状態が分からない人 ${count} 人`,
@@ -216,6 +217,7 @@ export const ja: Messages = {
     hostsUnknown: "ホストの一覧がまだ届いていません。",
     noHosts: "接続しているホストが無いため、起動できません。",
     hostsCut: "ホストの一覧が途中で切れています。ほかにもあるかもしれません。",
+    hostUnsure: "このホストが接続しているか分かりません。分かるまでは送れません。",
     noEngine: "このホストには、ここから起動できるものがありません。",
     permission: "してよいこと",
     permissionNote:
@@ -269,7 +271,7 @@ export const ja: Messages = {
     endNote:
       "ホストに、この人のプロセスがまだあるか、起動の途中か、別のエージェントが同じセッションを使っています。停止すると、していることが途中で切れます。",
     endKeeps: "止まったかどうかは、ここでは分かりません。数秒おいてから、もう一度復元を試せます。",
-    over: "確認を出した後に、エージェントの状態が変わりました。何も送っていません。",
+    over: "確認を出した後に、エージェントかホストの状態が変わりました。何も送っていません。",
     notes: {
       start: (name) => `${name} の起動`,
       restore: (name) => `${name} の復元`,

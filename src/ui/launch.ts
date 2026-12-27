@@ -1,6 +1,6 @@
 /** What can be chosen when an agent is started. See docs/specs/starting-agents.md. */
 import { isRecord } from "../protocol/parse";
-import type { Envelope, Host, Hosts, Json, LaunchEngine } from "../protocol/types";
+import type { Envelope, Host, Hosts, Json, LaunchEngine, Rooms } from "../protocol/types";
 import { LOBBY } from "./desks";
 
 export const CLAUDE = "claude-code";
@@ -118,6 +118,21 @@ export function missing(draft: Draft, options: Record<Choice, readonly string[]>
     return exists && draft[field] === null;
   });
   return { gone, open };
+}
+
+/**
+ * Of the choices that are not offered, those that a list says are gone. A list that has not
+ * arrived, or was cut before the host or the desk, does not tell.
+ */
+export function withdrawn(
+  draft: Draft,
+  gone: readonly Choice[],
+  hosts: Hosts | null,
+  rooms: Rooms | null,
+): readonly Choice[] {
+  const listed = hosts?.hosts.has(draft.host ?? "") === true;
+  const hostsTell = listed || hosts?.incomplete === false;
+  return gone.filter((field) => (field === "room" ? rooms?.incomplete === false : hostsTell));
 }
 
 /** The request. Only for a draft in which nothing is missing. */

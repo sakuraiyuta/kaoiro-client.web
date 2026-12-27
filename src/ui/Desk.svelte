@@ -5,7 +5,7 @@
   import AwayAgents from "./AwayAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
-  import { byName, isPresent, roomLabel } from "./desks";
+  import { byName, emptiness, isPresent, roomLabel } from "./desks";
   import { focusOn } from "./focus";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
@@ -105,9 +105,9 @@
   <div class="far">
     {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
-    {#if team.seats.length === 0}<p>
-        {teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody}
-      </p>{/if}
+    {#if team.seats.length === 0 && team.absent.length === 0}
+      <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
+    {/if}
   </div>
   <AwayAgents {lobby} seats={team.seats} />
   <AbsentAgents {lobby} ids={team.absent} desk={roomId} />

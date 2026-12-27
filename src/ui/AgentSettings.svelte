@@ -138,6 +138,11 @@
   const anything = $derived(
     (rooms !== null && known) || models.length > 0 || efforts.length > 0 || modes.length > 0,
   );
+  // Something may be asked about in here while a new connection has not told it all again.
+  let shown = $state(false);
+  $effect(() => {
+    if (anything) shown = true;
+  });
 </script>
 
 <div class="settings">
@@ -173,7 +178,7 @@
     {#if present?.ext.effort_reset === true}<p>{t.effortReset}</p>{/if}
   </div>
 
-  {#if anything || narrow.current}
+  {#if anything || shown || narrow.current}
     <details>
       <summary>{t.title}</summary>
       <div class="fields">

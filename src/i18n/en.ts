@@ -57,6 +57,7 @@ export const en = {
     waitingRoom: "Waiting room",
     waitingNote: "Agents without a team",
     nobody: "Nobody is here.",
+    nobodyYet: "It is not known yet who is here.",
     nobodyKnown: "Nobody is known to be here. The list of the server is incomplete.",
     absent: (count: number) => `${count} not connected`,
     stateUnknown: (count: number) => `${count} whose state is not known`,
@@ -219,6 +220,7 @@ export const en = {
     hostsUnknown: "The list of hosts has not arrived.",
     noHosts: "No host is connected, so no agent can be started.",
     hostsCut: "The list of hosts is incomplete. There may be more.",
+    hostUnsure: "It is not known whether this host is connected. Nothing can be sent until it is.",
     noEngine: "This host has nothing that can be started from here.",
     permission: "What it may do",
     permissionNote:
@@ -273,7 +275,7 @@ export const en = {
       "The host still has a process for this agent, is starting one, or another agent has the same session. Ending it breaks off what it does.",
     endKeeps:
       "Whether it ended cannot be seen here. Restoring can be tried again after some seconds.",
-    over: "The agent has changed since you were asked, so nothing was sent.",
+    over: "The agent or its host has changed since you were asked, so nothing was sent.",
     notes: {
       start: (name: string) => `Start of ${name}`,
       restore: (name: string) => `Restoring ${name}`,

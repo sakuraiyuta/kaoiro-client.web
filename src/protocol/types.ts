@@ -124,6 +124,7 @@ export interface LobbyState {
   agentsIncomplete: boolean;
   /** Every agent the server has known, or null before it arrived. */
   directory: ReadonlyMap<string, DirectoryEntry> | null;
+  directoryIncomplete: boolean;
   rooms: Rooms | null;
   matters: Matters;
   statusLines: ReadonlyMap<string, StatusLine> | null;
