@@ -109,12 +109,18 @@ keeps a file. It holds no token and asks no server. It is registered when the sw
 - Whether the system shows a notification that the browser accepted (a mode without
   disturbance, for example) is not known and not said.
 
-## To be measured before it is built
+## Measured before it is built
 
-| Premise | How |
-|---------|-----|
-| The policy of the page lets the service worker be registered, and a hidden page gets a notification shown | The built client in Chromium |
-| A page that was hidden for more than six minutes, when Chromium slows its timers down, still tells a new entry | The same, with the normal throttling. The time until it is told is written down here |
+Chrome 157 on Linux with its normal throttling, the built client with its policy, a stand-in
+for the server, and a script in the place of the reading:
+
+| Premise | Found |
+|---------|-------|
+| The policy of the page lets the service worker be registered, and a hidden page gets a notification shown | It does |
+| A page that was hidden for long still tells | After 30 s, 6.5 and 11 minutes, each within 40 ms of the message of the server |
+| Its connection holds | After about four minutes the heartbeat comes every 60 s instead of 30 s. A server that closes a silent connection after 60 s kept it here, but only just. If one is lost, the reading after the next connection tells what came up meanwhile |
+
+Nobody clicked in this, and a page that a phone has paused was not measured.
 
 ## Verification
 
