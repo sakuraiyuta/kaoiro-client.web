@@ -212,6 +212,9 @@ describe("the switch", () => {
     const pressed = notifier.press();
     await flush();
     expect(notifier.state).toBe("preparing");
+    // Another press meanwhile begins nothing.
+    await notifier.press();
+    expect([notifier.state, its.register.mock.calls.length]).toEqual(["preparing", 1]);
     // It is told of both late, when the storage has the last one already.
     localStorage.setItem(KEY, "off");
     // Something else that changed ends nothing.
@@ -237,6 +240,20 @@ describe("the switch", () => {
     await pressed;
     expect([notifier.state, localStorage.getItem(KEY)]).toEqual(["off", "off"]);
     expect(its.register).not.toHaveBeenCalled();
+  });
+
+  it("sets up once for two presses while the browser asks the person", async () => {
+    its.Notification.permission = "default";
+    const answers: (() => void)[] = [];
+    its.Notification.requestPermission.mockImplementation(
+      () => new Promise((resolve) => answers.push(() => resolve(its.Notification.permission))),
+    );
+    const notifier = await start();
+    const pressed = [notifier.press(), notifier.press()];
+    its.Notification.permission = "granted";
+    for (const answer of answers) answer();
+    await Promise.all(pressed);
+    expect([notifier.state, its.register.mock.calls.length]).toEqual(["on", 1]);
   });
 
   it("looks again once it hears of changes, and at each press", async () => {

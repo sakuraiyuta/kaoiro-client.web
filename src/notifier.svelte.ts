@@ -59,7 +59,7 @@ export class Notifier {
     // One that is left from an earlier choice still has to close what it showed.
     void navigator.serviceWorker.getRegistration().then(
       (found) => {
-        if (this.#worker === null && found !== undefined) this.#use(found);
+        if (found !== undefined) this.#use(found);
       },
       () => {},
     );
@@ -100,7 +100,7 @@ export class Notifier {
       return;
     }
     if (this.state !== "off" && this.state !== "failed") return;
-    const attempt = (this.#attempt += 1);
+    const attempt = this.#attempt;
     // Only this asks the person.
     if (this.#permission === "default") await Notification.requestPermission();
     this.#look();
