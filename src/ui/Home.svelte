@@ -6,10 +6,12 @@
   import type { Team } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import { membersOf } from "./members";
   import { listingOf } from "./order";
   import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
+  import { narrow } from "./screen";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
   import WaitingList from "./WaitingList.svelte";
@@ -19,6 +21,8 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(listingOf(app, lobby));
+  /** How many faces fit on a tile. */
+  const faces = $derived(narrow.current ? 4 : 5);
   const nobody = $derived(teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody);
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
@@ -49,11 +53,18 @@
 <ul class="tiles">
   {#each teams.desks as team (team.room.id)}
     {const lead = $derived(leadOf(team))}
+    {const members = $derived(membersOf(team))}
+    {const drawn = $derived(Math.min(faces, team.seats.length))}
     <li class="paper">
       <div class="heads">
-        {#each team.seats.slice(0, 5) as agent (agent.agentId)}
-          <Face persona={agent.persona} state={agent.state} height={88} />
+        {#each team.seats.slice(0, faces) as agent (agent.agentId)}
+          <Face persona={agent.persona} state={agent.state} height={narrow.current ? 62 : 88} />
         {/each}
+        {#if members.all > faces || team.absent.length > 0}
+          <span class="hidden" title={t.desks.hidden(members.all - drawn)}>
+            +{members.all - drawn}
+          </span>
+        {/if}
       </div>
       <div class="body">
         <h2>
@@ -64,15 +75,18 @@
             <strong>{t.waiting.count(team.waits.stopped, team.waits.all)}</strong>
           </p>
         {/if}
-        {#if team.seats.length === 0}
-          <p class="sub">{nobody}</p>
-        {:else}
-          <p class="sub">
-            {team.seats
-              .map((agent) => `${agent.displayName}: ${t.states[agent.state] ?? agent.state}`)
-              .join(" · ")}
-          </p>
-        {/if}
+        <p class="sub">
+          {#if members.all === 0}
+            {nobody}
+          {:else}
+            {[
+              ...members.named.map(({ name, state }) => `${name}: ${t.states[state] ?? state}`),
+              ...(members.others > 0
+                ? [t.desks.more(members.others, members.named.length > 0, teams.incomplete)]
+                : []),
+            ].join(" · ")}
+          {/if}
+        </p>
         {#if lead !== undefined}
           <h3>{t.desk.says(lead.displayName)}</h3>
           <div class="line"><StatusText {lobby} agentId={lead.agentId} /></div>
@@ -137,6 +151,17 @@
     overflow: hidden;
     border-bottom: 7px solid var(--mat-edge);
     background: var(--wall);
+  }
+  .hidden {
+    align-self: center;
+    color: var(--wall-ink);
+    font-size: 15px;
+  }
+  @media (max-width: 640px) {
+    .heads {
+      height: 72px;
+      padding: 0 14px;
+    }
   }
   .body {
     display: grid;

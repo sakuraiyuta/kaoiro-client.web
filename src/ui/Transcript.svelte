@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { tick, untrack } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
   import Markdown from "./Markdown.svelte";
+  import { narrow } from "./screen";
   import { itemReader, visible, type Item } from "./transcript";
 
-  let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
+  let { lobby, agentId, beside }: { lobby: LobbyState; agentId: string; beside?: Snippet } =
+    $props();
 
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
@@ -121,9 +123,18 @@
   }
 </script>
 
-<div class="filter">
-  <label><input type="checkbox" bind:checked={messages} />{t.messages}</label>
-  <label><input type="checkbox" bind:checked={tools} />{t.tools}</label>
+<div class="tools">
+  {@render beside?.()}
+  <div class="filter">
+    <label>
+      <input type="checkbox" bind:checked={messages} />
+      {narrow.current ? t.messagesShort : t.messages}
+    </label>
+    <label>
+      <input type="checkbox" bind:checked={tools} />
+      {narrow.current ? t.toolsShort : t.tools}
+    </label>
+  </div>
 </div>
 <!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -198,12 +209,14 @@
 </div>
 
 <style>
+  .tools {
+    border-bottom: 1px solid var(--line);
+  }
   .filter {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 18px;
     padding: 8px 20px;
-    border-bottom: 1px solid var(--line);
     font-size: 13px;
   }
   .filter label {
@@ -213,8 +226,8 @@
     min-height: 28px;
   }
   .log {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 120px;
+    min-height: 120px;
     padding: 14px 20px;
     overflow-y: auto;
     overflow-anchor: none;
@@ -286,5 +299,24 @@
     border-radius: 4px;
     background: var(--code);
     font-size: 12.5px;
+  }
+  @media (max-width: 640px) {
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 0 14px;
+    }
+    .filter {
+      flex: 1 0 auto;
+      gap: 0 14px;
+      justify-content: flex-end;
+      padding: 0;
+    }
+    .filter label {
+      min-height: 40px;
+    }
+    .log {
+      padding: 10px 14px;
+    }
   }
 </style>

@@ -77,7 +77,7 @@ export function personaOf(lobby: LobbyState, agentId: string): Persona | null {
 
 const WORKING = new Set(["sending", "thinking", "tool_running"]);
 
-export function isWorking(agent: Envelope | undefined): boolean {
+export function isWorking(agent: Pick<Envelope, "state"> | undefined): boolean {
   return agent !== undefined && WORKING.has(agent.state);
 }
 

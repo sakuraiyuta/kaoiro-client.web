@@ -59,4 +59,9 @@
     margin: 0 auto;
     padding: 24px;
   }
+  @media (max-width: 640px) {
+    main {
+      padding: 14px;
+    }
+  }
 </style>
