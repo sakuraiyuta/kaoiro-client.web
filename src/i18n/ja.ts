@@ -57,6 +57,7 @@ export const ja: Messages = {
     waitingRoom: "控え室",
     waitingNote: "チームに入っていないエージェント",
     nobody: "誰もいません。",
+    nobodyYet: "誰がいるか、まだ分かりません。",
     nobodyKnown: "誰がいるか分かりません。サーバーからの一覧が途中で切れています。",
     absent: (count) => `未接続 ${count} 人`,
     stateUnknown: (count) => `状態が分からない人 ${count} 人`,

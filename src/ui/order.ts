@@ -66,7 +66,7 @@ export function listingOf(app: App, lobby: LobbyState): Listing {
     at: by === "answer" ? lastAnswer(lobby, id) : null,
   });
   const ordered = (team: Team): Team => ({
-    room: team.room,
+    ...team,
     seats: sorted(team.seats, ({ agentId }) => agent(agentId)),
     absent: sorted(team.absent, agent),
   });

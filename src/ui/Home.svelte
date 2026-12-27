@@ -4,7 +4,7 @@
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
   import { useApp } from "./context";
-  import { LOBBY, type Team } from "./desks";
+  import { LOBBY, type Team, emptiness } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import { membersOf } from "./members";
@@ -25,7 +25,6 @@
   const teams = $derived(listingOf(app, lobby));
   /** How many faces fit on a tile. */
   const faces = $derived(narrow.current ? 4 : 5);
-  const nobody = $derived(teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody);
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
@@ -79,7 +78,7 @@
         {/if}
         <p class="sub">
           {#if members.all === 0}
-            {nobody}
+            {t.desks[emptiness(team, teams.incomplete)]}
           {:else}
             {[
               ...members.named.map(({ name, state }) => `${name}: ${t.states[state] ?? state}`),
@@ -100,13 +99,13 @@
   {/each}
 </ul>
 
-{#snippet seats(title: string, note: string | null, agents: typeof teams.unplaced)}
+{#snippet seats(title: string, note: string | null, agents: typeof teams.unplaced, none = "")}
   <section>
     <h2>{title}</h2>
     {#if note !== null}<p class="matsub">{note}</p>{/if}
     <div class="row">
       {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
-        <p>{nobody}</p>
+        <p>{none}</p>
       {/each}
     </div>
   </section>
@@ -117,6 +116,7 @@
     teams.lobby.room.name ?? t.desks.waitingRoom,
     t.desks.waitingNote,
     teams.lobby.seats,
+    teams.lobby.absent.length > 0 ? "" : t.desks[emptiness(teams.lobby, teams.incomplete)],
   )}
   <AwayAgents {lobby} seats={teams.lobby.seats} />
   <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />

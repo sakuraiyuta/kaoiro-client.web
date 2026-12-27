@@ -200,12 +200,16 @@ The button starts a new one.
   this page. After "no reply" the next one is possible once the person closed the note.
 - **What a list does not tell is not known, and that is not the same as "no".** A list that has
   not arrived, as at the beginning of a new connection, or that was cut before what is looked
-  for, takes no choice away and closes no confirmation. What was chosen stays in sight. A
+  for, takes no choice away and closes no confirmation. As long as it is not known whether the
+  chosen host is there, the dialog of a start shows all of its fields with what was chosen. A
   request can be sent only while all that it needs is known: for a start each choice, for an end
   that the agent is there, whether it is connected, and its host. At which desk an agent is does
   not matter for ending it, so only a move that is known closes that question.
 - **A deletion is the last word on its connection.** Whatever arrives about that agent
-  afterwards is dropped, so it is not shown again and nothing is offered for it.
+  afterwards does not bring it back: it is in no list and at no desk, and nothing is offered for
+  it. What it said to another agent belongs to the conversation of that one as well and is shown
+  there, also if it arrives later.
+- That nobody is at a desk is said only if the list of the desks has nobody there.
 - If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
   or its host disappears, the confirmation closes with a word about it. A new connection alone
   is no such change, except for "stop the process", which is offered only for a report of the
