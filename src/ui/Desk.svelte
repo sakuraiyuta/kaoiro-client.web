@@ -89,12 +89,16 @@
 </nav>
 {#if team === undefined}
   <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
-{:else}
-  <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
 {/if}
-{#key roomId}<RoomControls {roomId} action="rename" />{/key}
+<!-- Outside the desk, as the matter below. -->
+<div class="head">
+  {#if team !== undefined}
+    <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
+  {/if}
+  {#key roomId}<RoomControls {roomId} action="rename" />{/key}
+  {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
+</div>
 {#if team !== undefined}
-  <OrderChoice of="agents" answers={teams.answers} />
   <div class="far">
     {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
@@ -173,8 +177,18 @@
     color: var(--mat-ink);
     overflow-wrap: anywhere;
   }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .head > :global(label) {
+    margin-left: auto;
+  }
   h1 {
-    margin: 4px 0 10px;
+    margin: 0;
     font-size: 22px;
     overflow-wrap: anywhere;
   }

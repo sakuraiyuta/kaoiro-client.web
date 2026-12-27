@@ -22,13 +22,14 @@ function settle(): void {
   held = null;
   if (!free()) return;
   const top = dialogs.at(-1);
-  const places = [from, log, (top ?? document).querySelector<HTMLElement>(top ? "h2" : HEADING)];
+  const heading = top
+    ? top.querySelector<HTMLElement>("h2")
+    : (document.querySelector<HTMLElement>("main h1") ?? document.querySelector("main h2"));
+  const places = [from, log, heading];
   const place = places.find((element) => usable(element) && (!top || top.contains(element)));
   if (place === undefined || place === null) return;
   focusOn(place);
 }
-
-const HEADING = "main :is(h1, h2)";
 
 /** Moves the focus, also to a heading. */
 export function focusOn(element: HTMLElement): void {
@@ -52,7 +53,7 @@ export function watchFocus(signal: AbortSignal): void {
       // Browsers also tell this while the page removes or moves the element, which the
       // observer sees first. Only a person who leaves it lets go of it.
       setTimeout(() => {
-        if (held?.element === target && free()) held = null;
+        if (!signal.aborted && held?.element === target && free()) held = null;
       });
     },
     { signal },

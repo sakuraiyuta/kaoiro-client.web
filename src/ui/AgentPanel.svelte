@@ -27,6 +27,7 @@
   let stopping = $state(false);
 
   async function stop(): Promise<void> {
+    if (stopping) return;
     stopping = true;
     stopped = (await app.request("interrupt", { agent_id: agentId })).kind;
     stopping = false;
@@ -74,7 +75,7 @@
       {#if isWorking(agent) || stopped !== null}
         <div class="stop">
           {#if isWorking(agent)}
-            <button class="btn" disabled={app.link.phase !== "live"} onclick={stop}>
+            <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
               {t.agent.stop}
             </button>
           {/if}

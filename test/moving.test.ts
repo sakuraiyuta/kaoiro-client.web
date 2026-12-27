@@ -226,12 +226,17 @@ describe("a click beside a dialog", () => {
   it("does nothing while a stop has no outcome", async () => {
     let answer!: (outcome: Outcome) => void;
     const working = snapshot(wire("a", { state: "thinking" }));
-    const { router } = open(
+    const { router, request } = open(
       "#/agent/a",
       [working, ROOMS],
       () => new Promise((done) => (answer = done)),
     );
     await press(en.agent.stop);
+    const stop = screen.getByRole<HTMLButtonElement>("button", { name: en.agent.stop });
+    expect(stop.disabled).toBe(true);
+    stop.disabled = false;
+    await fireEvent.click(stop);
+    expect(request).toHaveBeenCalledOnce();
     await clickBeside(dialogs()[0]!);
     expect(router.closeAgent).not.toHaveBeenCalled();
     answer({ kind: "unconfirmed" });
@@ -384,6 +389,21 @@ describe("the focus", () => {
     fake.push(["agent_deleted", { agent_id: "b" }]);
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Zebra" })),
+    );
+  });
+
+  it("goes to the heading of the page, not of something above it", async () => {
+    const fake = open("#/", [snapshot(permission("a", "p1"), question("b", "q1")), ROOMS]);
+    const button = screen.getByRole("button", { name: en.waiting.look });
+    button.focus();
+    await fireEvent.click(button);
+    fake.push(["envelope", wire("a")]);
+    await tick();
+    dialogs()[0]!.close();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 1, name: en.desks.title }),
+      ),
     );
   });
 
