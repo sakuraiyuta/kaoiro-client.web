@@ -115,6 +115,7 @@ export class App {
       (event, payload) => this.request(event, payload),
       () => this.link,
       (event, payload) => this.change(event, payload),
+      () => this.#connection.channel(),
     );
     this.#renewChanges();
     this.#connection.start();
@@ -128,6 +129,7 @@ export class App {
     this.link = view;
     if (revoked && this.changes !== null) this.#renewChanges();
     this.changes?.observe();
+    this.workspace?.observe();
     if (becameLive) {
       this.generation += 1;
       void this.workspace?.images.refresh();

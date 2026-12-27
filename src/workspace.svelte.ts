@@ -1,6 +1,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import { Attachments, type Why } from "./attachments.svelte";
 import type { PersonaImages } from "./personas.svelte";
-import type { ConnectionView, Outcome } from "./protocol/connection";
+import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
 import { isResetting } from "./protocol/lobby";
 import type { Json } from "./protocol/types";
 import {
@@ -15,7 +16,11 @@ import {
 } from "./ui/waiting";
 
 export type SendState =
-  { kind: "sending" | "passed_on" | "unconfirmed" } | { kind: "refused"; reason: string };
+  | { kind: "sending" | "unconfirmed" }
+  | { kind: "passed_on"; files?: number }
+  | { kind: "refused"; reason: string }
+  | { kind: "uploading"; file: number; of: number; sent: number; total: number }
+  | { kind: "not_sent" | "not_taken"; why: Why };
 
 /** How an answer went, and the content (`cardKey`) that was answered. */
 export interface Reply {
@@ -37,6 +42,8 @@ type Request = (event: string, payload: Json) => Promise<Outcome>;
 /** What one login works on: images and unsent text. Nothing of it outlives the login. */
 export class Workspace {
   readonly images: PersonaImages;
+  /** The files of the next messages. */
+  readonly attachments: Attachments;
   /** Unsent messages by agent. */
   readonly drafts = new SvelteMap<string, string>();
   /** How the last message to an agent went. */
@@ -60,14 +67,19 @@ export class Workspace {
   #change: Request;
   #ended = false;
 
-  /** `change` is a request that reads everything again if its outcome is not known. */
+  /**
+   * `change` is a request that reads everything again if its outcome is not known. `open`
+   * gives the connection for the requests of an upload.
+   */
   constructor(
     images: PersonaImages,
     request: Request,
     link: () => Pick<ConnectionView, "phase" | "lobby">,
     change: Request,
+    open: () => Channel | null = () => null,
   ) {
     this.images = images;
+    this.attachments = new Attachments(link, open, this.drafts, this.sends);
     this.#request = request;
     this.#link = link;
     this.#change = change;
@@ -78,13 +90,21 @@ export class Workspace {
   }
 
   /**
-   * Whether sending now would send something: live, with a text, none on its way, and an
-   * agent whose session is not being reset.
+   * Whether sending now would send something: live, with a text or files that the agent
+   * takes, none on its way, and an agent whose session is not being reset.
    */
   canSend(agentId: string): boolean {
     const text = this.drafts.get(agentId)?.trim() ?? "";
-    const busy = this.sends.get(agentId)?.kind === "sending";
-    return this.#live && text !== "" && !busy && !isResetting(this.#link().lobby, agentId);
+    const files = this.attachments.trays.get(agentId);
+    const kind = this.sends.get(agentId)?.kind;
+    const busy = kind === "sending" || kind === "uploading";
+    const lobby = this.#link().lobby;
+    const something =
+      files === undefined
+        ? text !== ""
+        : lobby?.agents.get(agentId)?.state !== "disconnected" &&
+          this.attachments.allowed(agentId, files);
+    return this.#live && something && !busy && !isResetting(lobby, agentId);
   }
 
   /**
@@ -93,6 +113,7 @@ export class Workspace {
    */
   async send(agentId: string): Promise<void> {
     if (!this.canSend(agentId)) return;
+    if (this.attachments.trays.has(agentId)) return this.attachments.send(agentId);
     const text = this.drafts.get(agentId)!.trim();
     this.sends.set(agentId, { kind: "sending" });
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
@@ -108,7 +129,14 @@ export class Workspace {
     if (text === "") this.drafts.delete(agentId);
     else this.drafts.set(agentId, text);
     const kind = this.sends.get(agentId)?.kind;
-    if (kind === "passed_on" || kind === "refused") this.sends.delete(agentId);
+    if (kind !== "sending" && kind !== "unconfirmed" && kind !== "uploading") {
+      this.sends.delete(agentId);
+    }
+  }
+
+  /** Looks at the state after each change of it. */
+  observe(): void {
+    this.attachments.observe();
   }
 
   /** Answers a question; null declines to answer. */
@@ -169,6 +197,7 @@ export class Workspace {
 
   end(): void {
     this.#ended = true;
+    this.attachments.end();
     this.images.release();
     this.card = null;
     const { drafts, sends, answers, remarks, replies, seenErrors, clearing, markNotes } = this;

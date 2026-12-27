@@ -14,3 +14,7 @@ globalThis.matchMedia = (media) =>
     media: { value: media },
     matches: { get: () => [...matching].some((query) => media.includes(query)) },
   }) as MediaQueryList;
+
+/** jsdom has no blob URLs. */
+URL.createObjectURL ??= () => "blob:test";
+URL.revokeObjectURL ??= () => {};

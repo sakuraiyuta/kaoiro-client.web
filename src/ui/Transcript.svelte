@@ -195,7 +195,9 @@
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else if item.kind === "rejected"}
-          <li data-row class="bubble failed"><b>{t.rejected(item.reason)}</b></li>
+          <li data-row class="bubble failed">
+            <b>{t.rejected(i18n.refusedFiles(item.reason))}</b>
+          </li>
         {:else if item.kind === "message"}
           <li data-row class="bubble peer">
             <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
@@ -205,6 +207,7 @@
         {:else}
           <li data-row class={["bubble", item.kind === "operator" && "me"]}>
             {#if item.kind === "operator"}<small>{t.you}</small>{/if}
+            {#if item.kind === "operator" && item.text === ""}<p class="note">{t.filesOnly}</p>{/if}
             <Markdown text={item.text} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>

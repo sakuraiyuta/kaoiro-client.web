@@ -110,7 +110,8 @@ export const en = {
     tool: (name: string) => `Tool: ${name}`,
     cut: "The server shortened this.",
     error: "The turn ended with an error",
-    rejected: (reason: string) => `A message was not accepted (${reason})`,
+    rejected: (reason: string) => `A message was not accepted. ${reason}`,
+    filesOnly: "Files without text",
     newSession: "New session",
     clearedSession: "New session, the display was cleared",
     server: "kaoiro",
@@ -126,6 +127,58 @@ export const en = {
     unconfirmed:
       "No answer. The message may have arrived. Look at the conversation before you send it again.",
     refused: (reason: string) => `Not sent. ${reason}`,
+  },
+  attach: {
+    button: "Attach files",
+    notTaken: "This agent does not take files.",
+    notSaid: "The agent has not said yet whether it takes files.",
+    remove: (name: string) => `Remove ${name}`,
+    size: (bytes: number) =>
+      bytes < 1024
+        ? `${bytes} B`
+        : bytes < 1024 * 1024
+          ? `${Math.round(bytes / 1024)} KB`
+          : `${(bytes / 1024 / 1024).toFixed(1)} MB`,
+    unfit: {
+      kind: (name: string) => `${name}: this kind of file is not taken.`,
+      empty: (name: string) => `${name}: the file is empty.`,
+      size: (name: string) => `${name}: larger than 128 MB.`,
+      count: (name: string) => `${name}: no more than 10 files.`,
+    },
+    sending: (file: number, of: number) => `Sending file ${file} of ${of}…`,
+    cancel: "Cancel",
+    passedOn: (files: number) =>
+      `Passed on with ${files} ${files === 1 ? "file" : "files"} to the agent's computer.`,
+    notSent: (why: string) => `Instruction not sent. ${why}`,
+    refused: (why: string) => `Not taken. ${why}`,
+    here: {
+      cancelled: "Cancelled.",
+      stopped: "Stopped.",
+      connection: "The connection was lost.",
+      session: "The session changed.",
+      reset: "The session is being reset.",
+      disconnected: "The agent is not connected.",
+      kind: "The agent no longer takes one of the files.",
+      slow: "Too slow. Send fewer or smaller files.",
+      no_answer: "The server did not answer during the upload.",
+      unreadable: "A file could not be read. Choose it again.",
+    } as Record<string, string>,
+    agent: {
+      size_over: "A file is too large, or did not arrive whole.",
+      mime_denied: "The agent does not take this kind of file.",
+      count_over:
+        "Too many files, or earlier uploads are still held; they are dropped after some minutes.",
+      timeout: "The agent's computer did not have all the files.",
+      interrupted: "Stopped before the message was taken.",
+      unfittable_image: "A file could not be made small enough.",
+      unfittable_pdf: "A file could not be made small enough.",
+      text_too_large: "A text file is too large.",
+      total_request_over: "The files are too large together. Send fewer at a time.",
+      sdk_error: "The agent's computer could not process the files.",
+    } as Record<string, string>,
+    note: "A message was not taken",
+    putBack: "Put back",
+    close: "Close this note",
   },
   matters: {
     unknown: "The matters have not arrived.",
@@ -248,6 +301,7 @@ export const en = {
     agent_unavailable: "The agent is not connected.",
     agent_busy: "The agent is busy.",
     session_reset_pending: "The session is being reset.",
+    unknown_upload: "The server no longer has this upload.",
     reserved_session_command: "This text is a command for the session. Use the button for it.",
     payload_too_large: "The text is too long.",
     invalid_payload: "The server did not accept the request.",

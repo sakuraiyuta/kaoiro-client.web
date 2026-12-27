@@ -31,6 +31,7 @@
   async function stop(): Promise<void> {
     if (stopping) return;
     stopping = true;
+    app.workspace?.attachments.cancel(agentId, "stopped");
     stopped = (await app.request("interrupt", { agent_id: agentId })).kind;
     stopping = false;
   }

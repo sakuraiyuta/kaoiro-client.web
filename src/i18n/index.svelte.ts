@@ -52,6 +52,11 @@ export const i18n = {
   date(at: number | string): string {
     return format(at, { year: "numeric", month: "short", day: "numeric" });
   },
+  /** The reason with which the agent's computer refused files, in words. */
+  refusedFiles(code: string): string {
+    const { attach, unknownReason } = TABLES[current];
+    return Object.hasOwn(attach.agent, code) ? attach.agent[code]! : unknownReason(code);
+  },
   /** The reason of a refusal in words. */
   reason(code: string): string {
     const { reasons, unknownReason } = TABLES[current];

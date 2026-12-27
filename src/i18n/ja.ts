@@ -110,7 +110,8 @@ export const ja: Messages = {
     tool: (name) => `ツール: ${name}`,
     cut: "長いため、サーバーが途中で切っています。",
     error: "エラーで終わりました",
-    rejected: (reason) => `メッセージが受け付けられませんでした (${reason})`,
+    rejected: (reason) => `メッセージが受け付けられませんでした。${reason}`,
+    filesOnly: "本文のないファイル",
     newSession: "新しいセッション",
     clearedSession: "新しいセッション (表示を消去)",
     server: "kaoiro",
@@ -126,6 +127,57 @@ export const ja: Messages = {
     unconfirmed:
       "応答がありません。届いているかもしれないので、送り直す前に会話を確かめてください。",
     refused: (reason) => `送れませんでした。${reason}`,
+  },
+  attach: {
+    button: "ファイルを添付",
+    notTaken: "このエージェントはファイルを受け付けません。",
+    notSaid: "ファイルを受け付けるかを、エージェントがまだ知らせていません。",
+    remove: (name) => `${name} を外す`,
+    size: (bytes) =>
+      bytes < 1024
+        ? `${bytes} B`
+        : bytes < 1024 * 1024
+          ? `${Math.round(bytes / 1024)} KB`
+          : `${(bytes / 1024 / 1024).toFixed(1)} MB`,
+    unfit: {
+      kind: (name) => `${name}: この種類のファイルは受け付けられません。`,
+      empty: (name) => `${name}: 中身が空です。`,
+      size: (name) => `${name}: 128 MB を超えています。`,
+      count: (name) => `${name}: 添付できるのは 10 個までです。`,
+    },
+    sending: (file, of) => `ファイルを送っています (${file}/${of})…`,
+    cancel: "取り消す",
+    passedOn: (files) => `ファイル ${files} 個と一緒に、エージェントのいるマシンに渡しました。`,
+    notSent: (why) => `指示は送っていません。${why}`,
+    refused: (why) => `受け取られませんでした。${why}`,
+    here: {
+      cancelled: "取り消しました。",
+      stopped: "停止しました。",
+      connection: "接続が切れました。",
+      session: "セッションが変わりました。",
+      reset: "セッションの切り替え中です。",
+      disconnected: "エージェントが接続していません。",
+      kind: "添付の 1 つを、エージェントが受け付けなくなりました。",
+      slow: "時間がかかりすぎました。ファイルを減らすか、小さくしてください。",
+      no_answer: "送っている途中で、サーバーから応答がなくなりました。",
+      unreadable: "読めないファイルがあります。選び直してください。",
+    },
+    agent: {
+      size_over: "ファイルが大きすぎるか、全部は届きませんでした。",
+      mime_denied: "この種類のファイルは、エージェントが受け付けません。",
+      count_over:
+        "ファイルが多すぎるか、前に送った分がまだ残っています。残りは数分で捨てられます。",
+      timeout: "エージェントのいるマシンに、ファイルが揃っていませんでした。",
+      interrupted: "受け取られる前に停止しました。",
+      unfittable_image: "ファイルを十分に小さくできませんでした。",
+      unfittable_pdf: "ファイルを十分に小さくできませんでした。",
+      text_too_large: "テキストファイルが大きすぎます。",
+      total_request_over: "ファイルの合計が大きすぎます。分けて送ってください。",
+      sdk_error: "エージェントのいるマシンが、ファイルを処理できませんでした。",
+    },
+    note: "受け取られなかったメッセージ",
+    putBack: "戻す",
+    close: "この控えを閉じる",
   },
   matters: {
     unknown: "案件の一覧がまだ届いていません。",
@@ -245,6 +297,7 @@ export const ja: Messages = {
     agent_unavailable: "エージェントが接続していません。",
     agent_busy: "エージェントが作業中です。",
     session_reset_pending: "セッションを切り替えている途中です。",
+    unknown_upload: "送りかけのファイルは、サーバーにもうありません。",
     reserved_session_command: "この文はセッションの操作と同じです。専用のボタンを使ってください。",
     payload_too_large: "文が長すぎます。",
     invalid_payload: "サーバーが要求を受け付けませんでした。",
