@@ -18,10 +18,11 @@
   const FACTS = ["exists", "isConnected", "room", "name"] as const;
   const app = useApp();
   const t = $derived(i18n.t.change);
-  const { agentId, name, toldOn } = $derived(doomed);
+  const { agentId, toldOn } = $derived(doomed);
+  const name = $derived(doomed.name ?? agentId);
   const now = $derived(deletable(lobby, agentId, toldOn === app.generation));
   /** What the person was asked about, by the name that is shown here. */
-  let asked = $state.raw(untrack(() => ({ ...now, name: name === agentId ? now.name : name })));
+  let asked = $state.raw(untrack(() => ({ ...now, name: doomed.name ?? now.name })));
   const isOver = $derived(isChanged(asked, now, FACTS));
   const ready = $derived(
     !isOver && now.exists === true && now.isConnected === false && changes.canDelete(agentId),

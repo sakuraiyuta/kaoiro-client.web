@@ -3,7 +3,7 @@
   import { isListed, isPlaced, type LaunchNote } from "../launches.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import { LOBBY, nameOf, roomLabel } from "./desks";
+  import { listedName, LOBBY, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import type { Draft } from "./launch";
   import StartDialog from "./StartDialog.svelte";
@@ -23,9 +23,9 @@
   function nameFor({ agentId: id, name, draft }: LaunchNote): string {
     const typed = draft?.name.trim();
     if (typed) return typed;
-    const known = id !== null && lobby !== null ? nameOf(lobby, id) : null;
-    if (known !== null && known !== id) return known;
-    if (name !== null && name !== id) return name;
+    const known = id !== null && lobby !== null ? listedName(lobby, id) : null;
+    if (known !== null) return known;
+    if (name !== null) return name;
     const host = draft?.host == null ? undefined : lobby?.hosts?.hosts.get(draft.host);
     return host?.personas.find((one) => one.id === draft?.persona)?.name ?? draft?.persona ?? id!;
   }

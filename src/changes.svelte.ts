@@ -16,10 +16,11 @@ export type Note =
   | { kind: "deleted"; agentId: string; name: string }
   | { kind: "moved"; agentId: string | null; closed: number; members: number };
 
-/** An agent whose deletion the person is asked about, by the name that is shown for it. */
+/** An agent whose deletion the person is asked about. */
 export interface Doomed {
   agentId: string;
-  name: string;
+  /** The name that is shown for it, or null if only its id is known. */
+  name: string | null;
   /** The connection on which the server named it before any list did; see `deletable`. */
   toldOn: number | null;
 }
@@ -89,9 +90,12 @@ export class Changes {
     return this.#naming.has(agentId);
   }
 
-  /** Gives an agent another name. Null while an earlier one waits: nothing is sent then. */
+  /**
+   * Gives an agent another name. Nothing is sent, and the result is null, while an earlier one
+   * waits and once the agent is gone.
+   */
   rename(agentId: string, tried: string): Promise<Outcome> | null {
-    if (this.isNaming(agentId)) return null;
+    if (this.isNaming(agentId) || this.#isGone(agentId)) return null;
     this.#naming.add(agentId);
     const body = { agent_id: agentId, display_name: tried };
     return this.send("rename_agent", body, { kind: "name", agentId, tried }).finally(() =>
@@ -112,7 +116,8 @@ export class Changes {
   /** The agent is another one than the person was asked about. Nothing was sent. */
   dropDeletion(): void {
     if (this.doomed === null) return;
-    const { agentId, name } = this.doomed;
+    const { agentId } = this.doomed;
+    const name = this.doomed.name ?? agentId;
     this.doomed = null;
     if (this.#isGone(agentId)) this.deleted(agentId, name);
     else this.add({ kind: "deletion", agentId, name, reason: "changed" });

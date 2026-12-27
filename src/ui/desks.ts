@@ -76,10 +76,15 @@ export function byName(a: Envelope, b: Envelope): number {
   return a.displayName.localeCompare(b.displayName) || (a.agentId < b.agentId ? -1 : 1);
 }
 
+/** The name that a list has for an agent. It can be the same text as the id. */
+export function listedName(lobby: LobbyState, agentId: string): string | null {
+  const { agents, directory } = lobby;
+  return agents.get(agentId)?.displayName ?? directory?.get(agentId)?.displayName ?? null;
+}
+
+/** What to call an agent: its name, or the id while no list has it. */
 export function nameOf(lobby: LobbyState, agentId: string): string {
-  return (
-    lobby.agents.get(agentId)?.displayName ?? lobby.directory?.get(agentId)?.displayName ?? agentId
-  );
+  return listedName(lobby, agentId) ?? agentId;
 }
 
 export function personaOf(lobby: LobbyState, agentId: string): Persona | null {

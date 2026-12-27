@@ -1,6 +1,6 @@
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { HostReport, Json, LobbyState } from "./protocol/types";
-import { isPresent, LOBBY, nameOf } from "./ui/desks";
+import { isPresent, listedName, LOBBY } from "./ui/desks";
 import { directories, requestOf, type Draft } from "./ui/launch";
 
 /** `end` stops the process of an agent that is not connected. */
@@ -170,7 +170,7 @@ export class Launches {
     const key = ++this.#keys;
     const { lobby } = this.#link();
     const before = note.agentId === null ? undefined : lobby?.reports.get(note.agentId);
-    const name = note.agentId === null || lobby === null ? null : nameOf(lobby, note.agentId);
+    const name = note.agentId === null || lobby === null ? null : listedName(lobby, note.agentId);
     // The id of a new agent is new, so a report about it that came before the reply counts.
     if (note.action !== "start") this.#before.set(key, before);
     const none = { old: false, arrived: false, gone: false, lost: false, quiet: false };

@@ -37,7 +37,8 @@ Only operators see any of this.
   directory and from the reports of the agents, as before. So a late reply does not undo what
   somebody else wrote after it.
 - A name that is the one of the agent at that moment is not sent, and the dialog closes. It is
-  compared with the name now, not with the one that the dialog was opened with.
+  compared with the name that a list has now, not with the one that the dialog was opened with.
+  Without a name in a list it is sent.
 - After a refusal the field stays as it was typed. Without a reply the dialog closes, and a note
   says that the server may have taken the name, and which one it was.
 - Two agents may have one name; the page says so and does not forbid it, since the id tells them
@@ -70,8 +71,8 @@ Only operators see any of this.
 
 - **`ok` and `agent_deleted` are the last word**, whatever other reply or list comes before or
   after them: it is gone from its desk, from the lists and from the choice of the lead, and
-  [nothing brings it back](starting-agents.md#in-every-case) on that connection. A person whose
-  page shows it is led to the desk.
+  [nothing brings it back](starting-agents.md#in-every-case) on that connection. Its page goes at
+  once with everything that was open in it, and the person is led to the desk.
 
 ## In every case
 

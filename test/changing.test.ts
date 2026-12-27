@@ -295,8 +295,13 @@ describe("deleting an agent", () => {
   it("leads away from the page of one that is deleted, whoever did it", async () => {
     const fake = open("#/desk/r1/agent/pc.a");
     expect(fake.router.closeAgent).not.toHaveBeenCalled();
+    // The form for a new name is open, and the address changes only later.
+    await fireEvent.click(button(t.renameNamed("Ann")));
     fake.push(GONE("pc.a"));
     await tick();
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(fake.changes.rename("pc.a", "Eve")).toBeNull();
+    expect(sent(fake, "rename_agent")).toEqual([]);
     fake.push(names({}));
     await tick();
     expect(fake.router.closeAgent).toHaveBeenCalledTimes(1);
@@ -357,6 +362,20 @@ describe("deleting an agent", () => {
       expect(within(dialog()).getByText("pc.new")).toBeTruthy();
       await fireEvent.click(go());
       expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.new" }]);
+    });
+
+    it("has the name of the list, also if that is the id", async () => {
+      const fake = await failed();
+      await fireEvent.click(button(en.matters.cancel, dialog()));
+      fake.push(names({ ...NAMES, "pc.new": "pc.new" }));
+      await tick();
+      await fireEvent.click(button(t.removeNamed("pc.new")));
+      expect(
+        within(dialog()).getByRole("heading", { name: t.removeHeading("pc.new") }),
+      ).toBeTruthy();
+      fake.push(names({ ...NAMES, "pc.new": "New" }));
+      await tick();
+      expect(screen.getByText(t.over("pc.new"))).toBeTruthy();
     });
 
     it("waits for the lists of the next connection", async () => {
@@ -457,6 +476,14 @@ describe("renaming an agent", () => {
     await tick();
     await fireEvent.click(save());
     expect(sent(fake, "rename_agent")).toHaveLength(1);
+  });
+
+  it("sends the id as a name while no list has a name", async () => {
+    const fake = await begin();
+    fake.reconnected([["snapshot", { agents: {}, snapshot_incomplete: true }]]);
+    await type("pc.a");
+    await fireEvent.click(save());
+    expect(sent(fake, "rename_agent")).toEqual([{ agent_id: "pc.a", display_name: "pc.a" }]);
   });
 
   it("waits for the reply to the one before, also in another dialog", async () => {
