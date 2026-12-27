@@ -408,16 +408,11 @@ describe("the focus", () => {
   });
 
   it("goes to the heading of the dialog that is still open", async () => {
-    const fake = open("#/desk/r1/agent/a", [
-      ALL,
-      ROOMS,
-      past({ a: [log("a", 1)], b: [log("b", 1)] }),
-    ]);
-    const [move] = screen.getAllByRole("combobox").slice(-1);
-    move!.focus();
-    fake.push(["rooms_snapshot", { rooms: [], memberships: {} }]);
-    await tick();
-    if (move!.isConnected) move!.remove();
+    open("#/desk/r1/agent/a", [ALL, ROOMS]);
+    expect(screen.getByRole("heading", { level: 1, name: "Zebra" })).toBeTruthy();
+    const move = within(dialogs()[0]!).getByRole("combobox");
+    move.focus();
+    move.remove();
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(within(dialogs()[0]!).getByRole("heading", { level: 2 })),
     );

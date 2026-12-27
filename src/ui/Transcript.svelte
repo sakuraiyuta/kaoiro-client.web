@@ -37,8 +37,13 @@
   // What the last look at the log found, to tell a movement of the person from others.
   let top = 0;
   let size = "";
-  /** The person is scrolling; the browser tells when that movement ends. */
-  let hand = false;
+  /**
+   * Until when a movement counts as made by the person: shortly after they turned the
+   * wheel and the like, and as long as it goes on without a break.
+   */
+  let hand = 0;
+  let dragging = false;
+  const byHand = () => (hand = performance.now() + 200);
   /** The entries as they are on the screen, one for each `[data-row]`. */
   let drawn: readonly Item[] = [];
 
@@ -76,13 +81,15 @@
   function scrolled(): void {
     const { scrollTop, scrollHeight, clientHeight } = log;
     const before = top;
+    const person = dragging || performance.now() < hand;
+    if (person) byHand();
     const sameSize = size === `${scrollHeight} ${clientHeight}`;
     look();
     // With a new size it was not the person who moved the view, and the observer is next.
     if (!sameSize) return;
     const left = scrollHeight - scrollTop - clientHeight;
     if (scrollTop < before && left > 1) pause();
-    else if (scrollTop > before && left < 8 && !following && hand) follow();
+    else if (scrollTop > before && left < 40 && !following && person) follow();
   }
 
   const nodes = () => log.querySelectorAll<HTMLElement>("[data-row]");
@@ -123,6 +130,8 @@
   }
 </script>
 
+<!-- The pointer moves on the page again only after it let go of the scrollbar. -->
+<svelte:window onpointermove={() => (dragging = false)} />
 <div class="tools">
   {@render beside?.()}
   <div class="filter">
@@ -144,11 +153,10 @@
   tabindex="0"
   aria-label={nameOf(lobby, agentId)}
   onscroll={scrolled}
-  onwheel={() => (hand = true)}
-  ontouchmove={() => (hand = true)}
-  onkeydown={({ key }) => SCROLL_KEYS.has(key) && (hand = true)}
-  onpointerdown={({ offsetX }) => offsetX >= log.clientWidth && (hand = true)}
-  onscrollend={() => (hand = false)}
+  onwheel={byHand}
+  ontouchmove={byHand}
+  onkeydown={({ key }) => SCROLL_KEYS.has(key) && byHand()}
+  onpointerdown={({ offsetX }) => (dragging = offsetX >= log.clientWidth)}
 >
   <div {@attach watchSize}>
     {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
