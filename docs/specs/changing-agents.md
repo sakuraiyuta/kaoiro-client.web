@@ -83,8 +83,8 @@ Only operators see any of this.
   a note about a change of it goes, and none is added for a request that is answered, or given
   up, after that. This goes for the notes about its model, its effort and its session too.
 - **A request needs only what it is about**: a name the id of the agent, a deletion that the
-  agent is there and not connected. For this the reply to a start counts like a list, on its own
-  connection only. Neither its desk nor its host is needed. What is not known
+  agent is there and not connected. For this the reply to a start and
+  the report of its host count like a list, on their own connection only. Neither its desk nor its host is needed. What is not known
   yet, as at the beginning of a new connection, takes away nothing that was typed and closes
   nothing. It only keeps the request from being sent, and the page says what it waits for.
 

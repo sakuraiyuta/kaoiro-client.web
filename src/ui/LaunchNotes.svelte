@@ -102,12 +102,7 @@
       {#if toRepeat}
         <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
         {#if note.agentId !== null && lobby !== null}
-          <DeleteAgent
-            {lobby}
-            agentId={note.agentId}
-            named
-            told={note.lost ? null : nameFor(note)}
-          />
+          <DeleteAgent {lobby} agentId={note.agentId} named told={nameFor(note)} />
         {/if}
       {/if}
       {#if note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}

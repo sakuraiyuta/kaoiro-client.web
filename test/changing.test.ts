@@ -109,9 +109,10 @@ describe("a deletion that was asked for here", () => {
   it("says nothing after the login ended", async () => {
     const { changes, give } = create();
     void changes.delete("a", "Ann");
+    changes.askToDelete({ agentId: "b", name: "Ben", toldOn: null });
     changes.end();
     await give(LOST);
-    expect(changes.notes).toEqual([]);
+    expect([changes.notes, changes.doomed]).toEqual([[], null]);
   });
 
   it("ends the notes about changes of the agent, also those that would come later", async () => {
@@ -402,6 +403,14 @@ describe("deleting an agent", () => {
       expect(go().disabled).toBe(false);
       await fireEvent.click(go());
       expect(sent(fake, "delete_agent")).toHaveLength(1);
+    });
+
+    it("closes when somebody else deletes it", async () => {
+      const fake = await failed();
+      fake.push(GONE("pc.new"));
+      await tick();
+      expect(document.querySelector("dialog")).toBeNull();
+      expect(screen.getByText(t.removed("New"))).toBeTruthy();
     });
 
     it("closes when the lists have another name for it, or do not have it", async () => {
