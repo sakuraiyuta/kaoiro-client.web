@@ -2,6 +2,9 @@
 
 export type Json = Record<string, unknown>;
 
+/** A kind of file that can be attached. */
+export type Kind = "image" | "text" | "pdf" | "office";
+
 export interface Persona {
   id: string;
   name: string;
@@ -100,6 +103,11 @@ export interface LobbyState {
   historyReceived: boolean;
   historyIncomplete: boolean;
   clearWatermarks: ReadonlyMap<string, string>;
+  /**
+   * What an agent said it takes, from the last envelope of this connection that named
+   * it, with a session id. See `takesOf`.
+   */
+  takes: ReadonlyMap<string, { sessionId: string; takes: ReadonlySet<Kind> }>;
   /** Session resets by agent, the oldest first. Only one runs at a time. */
   resetRuns: ReadonlyMap<string, readonly ResetRun[]>;
   /** Events and rows that were dropped because they were malformed. */

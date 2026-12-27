@@ -12,9 +12,14 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export type TicketResult =
   { kind: "ticket"; ticket: string } | { kind: "unauthorized" } | { kind: "failed" };
 
+/** "full" if the frame would leave more than the limit waiting; nothing was sent. */
+export type Offered = "sent" | "full" | "gone";
+
 /** One transport with one joined channel. It is used once and never reconnects. */
 export interface Transport {
   push(event: string, payload: Json, timeoutMs: number): Promise<PushReply>;
+  /** Sends binary data, to which there is no answer. */
+  offer(event: string, data: Uint8Array, limit: number): Offered;
   close(): void;
 }
 
@@ -36,6 +41,13 @@ const UNCERTAIN_REASONS = new Set(["matter_change_unconfirmed", "room_change_unc
 /** See "Requests" in docs/specs/connection.md. */
 export type Outcome =
   { kind: "done"; reply: Json } | { kind: "refused"; reason: string } | { kind: "unconfirmed" };
+
+/** The connection that was live when it was asked for, and never another one. */
+export interface Channel {
+  current(): boolean;
+  request(event: string, payload: Json): Promise<Outcome>;
+  offer(event: string, data: Uint8Array, limit: number): Offered;
+}
 
 export type Phase = "connecting" | "live" | "waiting" | "stopped";
 
@@ -109,6 +121,22 @@ export class Connection {
   /** Replaces a connection that may be dead without knowing it. */
   replace(): void {
     if (this.#view.phase !== "stopped") this.#connect();
+  }
+
+  /** For requests that belong together and must not move to a new connection. */
+  channel(): Channel | null {
+    const attempt = this.#attempt;
+    if (this.#view.phase !== "live" || attempt?.transport == null) return null;
+    const { transport } = attempt;
+    const current = () => this.#attempt === attempt;
+    return {
+      current,
+      request: (event, payload) =>
+        current()
+          ? this.request(event, payload)
+          : Promise.resolve({ kind: "refused", reason: "not_connected" }),
+      offer: (event, data, limit) => (current() ? transport.offer(event, data, limit) : "gone"),
+    };
   }
 
   async request(event: string, payload: Json): Promise<Outcome> {

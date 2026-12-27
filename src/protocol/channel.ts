@@ -77,6 +77,14 @@ export function channelTransport(url: string, version: string): OpenTransport {
     };
 
     return {
+      offer: (event, data, limit) => {
+        if (socket.readyState !== WebSocket.OPEN) return "gone";
+        const frame = pushFrame(JOIN_REF, String(lastRef + 1), TOPIC, event, data);
+        if (socket.bufferedAmount + frame.byteLength > limit) return "full";
+        lastRef += 1;
+        socket.send(frame);
+        return "sent";
+      },
       push: (event, payload, timeoutMs) =>
         new Promise((resolve) => {
           if (socket.readyState !== WebSocket.OPEN) return resolve({ kind: "timeout" });
@@ -92,6 +100,27 @@ export function channelTransport(url: string, version: string): OpenTransport {
       close: () => void finish(),
     };
   };
+}
+
+/** A push with binary data: kind 0, four lengths, the four names, then the data. */
+export function pushFrame(
+  joinRef: string,
+  ref: string,
+  topic: string,
+  event: string,
+  data: Uint8Array,
+): Uint8Array<ArrayBuffer> {
+  const names = [joinRef, ref, topic, event].map((name) => new TextEncoder().encode(name));
+  const head = [0, ...names.map((name) => name.length)];
+  const parts = [...names, data];
+  const frame = new Uint8Array(parts.reduce((size, part) => size + part.length, head.length));
+  frame.set(head);
+  let at = head.length;
+  for (const part of parts) {
+    frame.set(part, at);
+    at += part.length;
+  }
+  return frame;
 }
 
 type Frame = [string | null, string | null, string, string, unknown];

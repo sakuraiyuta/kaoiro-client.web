@@ -1,3 +1,4 @@
+import { namedTakes } from "./attach";
 import {
   isRecord,
   list,
@@ -46,6 +47,7 @@ export function emptyLobby(): LobbyState {
     historyReceived: false,
     historyIncomplete: false,
     clearWatermarks: new Map(),
+    takes: new Map(),
     resetRuns: new Map(),
     dropped: 0,
   };
@@ -68,6 +70,7 @@ const REDUCERS: Record<string, Reducer> = {
     return {
       ...state,
       agents: rows,
+      takes: [...rows.values()].reduce(remember, state.takes),
       agentsIncomplete: payload.snapshot_incomplete === true,
       dropped: state.dropped + dropped,
     };
@@ -78,7 +81,11 @@ const REDUCERS: Record<string, Reducer> = {
     if (envelope === null) return null;
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
-      next = { ...next, agents: new Map(next.agents).set(envelope.agentId, envelope) };
+      next = {
+        ...next,
+        agents: new Map(next.agents).set(envelope.agentId, envelope),
+        takes: remember(next.takes, envelope),
+      };
     }
     if (TRANSCRIPT_TYPES.has(envelope.type)) {
       for (const pane of panesOf(envelope)) {
@@ -175,6 +182,7 @@ const REDUCERS: Record<string, Reducer> = {
       markers: state.markers && without(state.markers, agentId),
       transcripts: without(state.transcripts, agentId),
       clearWatermarks: without(state.clearWatermarks, agentId),
+      takes: without(state.takes, agentId),
       resetRuns: without(state.resetRuns, agentId),
     };
   },
@@ -250,6 +258,20 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, markers: new Map(state.markers).set(payload.agent_id, row) };
   },
 };
+
+/**
+ * Keeps what an agent said it takes, for the envelopes that say nothing about it. A
+ * report of its state without it, or one without a session id, ends that.
+ */
+function remember(takes: LobbyState["takes"], envelope: Envelope): LobbyState["takes"] {
+  const named = namedTakes(envelope);
+  const { agentId, sessionId } = envelope;
+  if (named === undefined && envelope.type !== "state_change") return takes;
+  if (named !== undefined && sessionId !== null) {
+    return new Map(takes).set(agentId, { sessionId, takes: named });
+  }
+  return takes.has(agentId) ? without(takes, agentId) : takes;
+}
 
 /** A message between agents belongs to both of them. */
 function panesOf(envelope: Envelope): string[] {

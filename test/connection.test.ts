@@ -19,6 +19,9 @@ class FakeTransport {
   push(event: string, payload: Json): Promise<PushReply> {
     return new Promise((answer) => this.pushes.push({ event, payload, answer }));
   }
+  offer(): "sent" {
+    return "sent";
+  }
   close(): void {
     this.closed = true;
   }
