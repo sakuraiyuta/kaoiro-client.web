@@ -10,3 +10,4 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [moving-around](moving-around.md) | draft | Closing dialogs, order of desks and agents, going from desk to desk |
+| [phone-layout](phone-layout.md) | draft | The small window of a phone |
