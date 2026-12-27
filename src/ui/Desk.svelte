@@ -292,6 +292,12 @@
     margin-top: 22px;
     padding: 14px 26px 16px;
   }
+  .talk a {
+    display: inline-block;
+    padding: 8px 0;
+    color: var(--link);
+    overflow-wrap: anywhere;
+  }
   @media (max-width: 900px) {
     .desk {
       grid-template-columns: minmax(0, 1fr);
