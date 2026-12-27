@@ -144,8 +144,8 @@ There is one transcript for each agent, as in the server's `history`.
   `history` or of `history_replay_envelope` goes to the agent it names, and to nobody
   else.
 - `history` is the start of all transcripts. The server sends it before any other event
-  about them, and it contains everything until then. Such events are ignored before
-  it. An entry is identified and ordered as the bundled dashboard does it.
+  about them, and it contains what the server keeps until then. Such events are ignored
+  before it. An entry is identified and ordered as the bundled dashboard does it.
 - `history_reset` empties the transcript of one agent; the replay fills it again.
   `history_cleared` keeps the entries of the named session, without the messages
   between agents up to the watermark. A session reset with mode `clear` leaves its
