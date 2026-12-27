@@ -16,6 +16,7 @@
     leavesNothing,
     missing,
     optionsOf,
+    withdrawn,
     type Axis,
     type Choice,
     type Draft,
@@ -33,7 +34,6 @@
   const id = $props.id();
   const hosts = $derived(app.link.lobby?.hosts ?? null);
   const rooms = $derived(app.link.lobby?.rooms?.rooms ?? []);
-  const roomsKnown = $derived(app.link.lobby?.rooms != null);
   const live = $derived(app.link.phase === "live");
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));
@@ -51,10 +51,7 @@
     ),
   );
   const holes = $derived(missing(draft, options));
-  /** What the lists took away. A list that has not arrived takes nothing away. */
-  const gone = $derived(
-    holes.gone.filter((name) => (name === "room" ? roomsKnown : hosts !== null)),
-  );
+  const gone = $derived(withdrawn(draft, holes.gone, hosts, app.link.lobby?.rooms ?? null));
   const host = $derived(draft.host === null ? undefined : hosts?.hosts.get(draft.host));
   const engine = $derived(host?.engines.find((other) => other.id === draft.engine));
   const axes = $derived(engine === undefined ? null : axesOf(engine));
@@ -141,6 +138,10 @@
       onchange={(event) => choose(name, event.currentTarget.value)}
     >
       <option value={null} disabled>{t.choose}</option>
+      {#if draft[name] !== null && !options[name].includes(draft[name])}
+        <!-- Chosen, and not known now whether it is offered. -->
+        <option value={draft[name]} disabled>{nameOf(name, draft[name])}</option>
+      {/if}
       {#each options[name] as value (value)}
         <option {value}>{nameOf(name, value)}</option>
       {/each}
