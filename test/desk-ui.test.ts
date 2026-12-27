@@ -7,6 +7,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome, Phase } from "../src/protocol/connection";
 import { applyEvent } from "../src/protocol/lobby";
 import Root from "../src/ui/Root.svelte";
+import { parsePlace } from "../src/ui/router.svelte";
 import { FakeApp } from "./fake-app.svelte";
 import type { App } from "../src/app.svelte";
 import { at, log, message, permission, question, result, wire } from "./envelope";
@@ -368,6 +369,7 @@ describe("what waits for the person", () => {
     const second = screen.getByLabelText<HTMLInputElement>(/Second/);
     expect(send.disabled).toBe(true);
     expect(screen.getByText("<b>pre</b>")).toBeTruthy();
+    expect(screen.getByText("Choice")).toBeTruthy();
     await fireEvent.input(words, { target: { value: "neither" } });
     await fireEvent.click(second);
     expect(words.value).toBe("");
@@ -383,14 +385,61 @@ describe("what waits for the person", () => {
     expect(send.disabled).toBe(true);
   });
 
-  it("closes after the answer when the agent goes on", async () => {
-    const { app } = open("#/", { events });
+  const answerFirst = async () => {
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
     await fireEvent.click(screen.getByLabelText(/First/));
     await fireEvent.click(screen.getByRole("button", { name: en.cards.answer }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    push(app, ["envelope", wire("a", { state: "thinking" })]);
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  };
+  const goesOn: [string, unknown] = ["envelope", wire("a", { state: "thinking" })];
+
+  it("says at the end that the answer was passed on, and not that it counted", async () => {
+    const { app } = open("#/", { events });
+    await answerFirst();
+    push(app, goesOn);
+    expect(await screen.findByText(en.cards.over)).toBeTruthy();
+    expect(screen.getByText(en.cards.passedOnOnly)).toBeTruthy();
+    expect(screen.queryByText(en.cards.passedOn)).toBeNull();
+    expect(screen.queryByText(en.cards.stops)).toBeNull();
+  });
+
+  it("completes the end when the reply comes after the state", async () => {
+    let answer = (_: Outcome) => {};
+    request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const { app } = open("#/", { events });
+    await answerFirst();
+    push(app, goesOn);
+    expect(await screen.findByText(en.cards.over)).toBeTruthy();
+    expect(screen.getByText(en.composer.sending)).toBeTruthy();
+    answer({ kind: "done", reply: {} });
+    expect(await screen.findByText(en.cards.passedOnOnly)).toBeTruthy();
+  });
+
+  it("does not claim that an answer without a reply was sent", async () => {
+    request.mockResolvedValue({ kind: "unconfirmed" });
+    const { app } = open("#/", { events });
+    await answerFirst();
+    app.link = { ...app.link, phase: "waiting" };
+    await tick();
+    app.link = { ...app.link, phase: "live" };
+    push(app, ["snapshot", { agents: { a: wire("a") } }]);
+    expect(await screen.findByText(en.cards.over)).toBeTruthy();
+    expect(screen.getByText(en.cards.unconfirmed)).toBeTruthy();
+    expect(screen.queryByText(en.cards.passedOnOnly)).toBeNull();
+  });
+
+  it("does not take a cut list for the end of a request", async () => {
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
+    await fireEvent.click(screen.getByLabelText(/First/));
+    push(app, ["snapshot", { agents: { w: wire("w") }, snapshot_incomplete: true }]);
+    expect(await screen.findByText(en.cards.unknown)).toBeTruthy();
+    expect(screen.queryByText(en.cards.over)).toBeNull();
+    expect(screen.queryByText(en.cards.notAnswered)).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>(/First/).checked).toBe(true);
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: en.cards.answer });
+    expect(send.disabled).toBe(true);
+    push(app, events[0]!);
+    await vi.waitFor(() => expect(send.disabled).toBe(false));
   });
 
   it("keeps the card of a request that ended elsewhere, and what was written", async () => {
@@ -437,22 +486,46 @@ describe("what waits for the person", () => {
     open("#/", { events: [["snapshot", { agents: { b: cut } }]] });
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
     expect(screen.getByText(en.cards.inputCut)).toBeTruthy();
+    expect(screen.getByText(new RegExp(en.cards.cannotAllow.slice(0, 20)))).toBeTruthy();
+    const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+    expect(button(en.cards.allow).disabled).toBe(true);
+    expect(button(en.cards.deny).disabled).toBe(false);
   });
 
-  it("clears a mark, and reads everything again when the outcome is not known", async () => {
-    const { app } = open("#/", { events });
-    const done = screen.getByRole("button", { name: en.waiting.clear });
-    await fireEvent.click(done);
-    expect(request).toHaveBeenCalledExactlyOnceWith("clear_action_marker", {
-      agent_id: "w",
-      id: "m1",
-    });
-    expect(screen.getByText("call me")).toBeTruthy();
-    expect(app.reconnect).not.toHaveBeenCalled();
+  it("asks for no words that Codex would not get", async () => {
+    const codex = permission("b", "p1", { tool_name: "codex:command" });
+    open("#/", { events: [["snapshot", { agents: { b: codex } }]] });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
+    expect(screen.queryByLabelText(en.cards.remark)).toBeNull();
+    cleanup();
+    open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
+    expect(screen.getByLabelText(en.cards.remark)).toBeTruthy();
+  });
+
+  it("keeps the note about a mark until the person closes it", async () => {
     request.mockResolvedValue({ kind: "unconfirmed" });
-    await fireEvent.click(done);
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.clear }));
     expect(await screen.findByText(en.waiting.clearUnconfirmed)).toBeTruthy();
+    expect(screen.getByText(en.waiting.stillListed)).toBeTruthy();
     expect(app.reconnect).toHaveBeenCalledOnce();
+    push(app, ["action_marker_snapshot", { agents: {}, requests: {} }]);
+    expect(await screen.findByText(en.waiting.notListed)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.waiting.clear })).toBeNull();
+    app.link = { ...app.link, phase: "waiting" };
+    await tick();
+    expect(screen.queryByText(en.waiting.notListed)).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.dismiss }));
+    expect(screen.queryByText(en.waiting.clearUnconfirmed)).toBeNull();
+  });
+
+  it("offers a mark for clearing only once", async () => {
+    request.mockImplementation(() => new Promise(() => {}));
+    open("#/", { events });
+    const clear = screen.getByRole<HTMLButtonElement>("button", { name: en.waiting.clear });
+    await fireEvent.click(clear);
+    expect(clear.disabled).toBe(true);
   });
 
   it("forgets an error when the person opens the conversation", async () => {
@@ -462,11 +535,12 @@ describe("what waits for the person", () => {
     ];
     const { app } = open("#/", { events: failed });
     expect(screen.getByText("limit")).toBeTruthy();
-    cleanup();
-    open("#/agent/w", { events: failed });
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    app.router.place = parsePlace("#/agent/w");
+    await vi.waitFor(() => expect(app.workspace?.seenErrors.size).toBe(1));
+    app.router.place = parsePlace("#/");
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("limit")).toBeNull();
     expect(document.querySelectorAll("section .title")).toHaveLength(2);
-    expect(app.workspace?.seenErrors.size).toBe(0);
   });
 });
 

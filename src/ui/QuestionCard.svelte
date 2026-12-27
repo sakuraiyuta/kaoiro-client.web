@@ -49,7 +49,10 @@
 <form onsubmit={submit}>
   {#each card.questions as question, index (index)}
     <fieldset>
-      <legend>{question.text}</legend>
+      <legend>
+        {#if question.header !== ""}<small>{question.header}</small>{/if}
+        <span class="text">{question.text}</span>
+      </legend>
       {#if question.multiple}<p class="sub">{t.several}</p>{/if}
       {#each question.options as option, position (position)}
         <label class="option">
@@ -104,8 +107,14 @@
     font-size: 17px;
     font-weight: 700;
     line-height: 1.6;
+  }
+  small {
+    display: block;
+    color: var(--sub);
+    font-size: 13px;
+  }
+  .text {
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
   .option {
     display: flex;
@@ -116,7 +125,6 @@
     border: 1px solid var(--line);
     border-radius: 6px;
     cursor: pointer;
-    overflow-wrap: anywhere;
   }
   .option:has(:checked) {
     border-color: var(--act);

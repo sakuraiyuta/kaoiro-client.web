@@ -8,6 +8,7 @@
   import Desk from "./Desk.svelte";
   import Home from "./Home.svelte";
   import Login from "./Login.svelte";
+  import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
   import { cardKey } from "./waiting";
 
@@ -31,6 +32,7 @@
     <Login {app} view={app.session} />
   {:else if lobby !== null}
     <Notes />
+    {#if workspace !== null && app.operator}<MarkNotes {lobby} {workspace} />{/if}
     {#if place.desk === null}<Home {lobby} />{:else}<Desk {lobby} roomId={place.desk} />{/if}
     {#if place.agent !== null}
       {#key place.agent}

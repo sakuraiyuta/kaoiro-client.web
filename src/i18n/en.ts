@@ -213,6 +213,7 @@ export const en = {
     not_connected: "There is no connection.",
     forbidden: "You may not do this.",
     unknown_agent: "The server does not know this agent.",
+    unknown_action_marker: "The server has no such open mark.",
     agent_unavailable: "The agent is not connected.",
     agent_busy: "The agent is busy.",
     session_reset_pending: "The session is being reset.",
@@ -247,7 +248,13 @@ export const en = {
     count: (stopped: number, all: number) =>
       stopped > 0 ? `${stopped} stopped, ${all} waiting for you` : `${all} waiting for you`,
     stopped: "Stopped",
-    kinds: { card: "", recovery: "", unreadable: "", mark: "Asks for you", error: "Error" },
+    kinds: {
+      card: "",
+      recovery: "",
+      unreadable: "",
+      mark: "Asks for you",
+      error: "Ended with an error",
+    },
     permission: (tool: string) => `Wants to use the tool ${tool}`,
     recovery: "Cannot go on until its permission settings are applied again.",
     unreadable: "Has a request that this client cannot show.",
@@ -256,8 +263,11 @@ export const en = {
     talk: "Conversation",
     clear: "Done",
     dashboard: "Open the dashboard",
-    notCleared: (reason: string) => `Still open. ${reason}`,
-    clearUnconfirmed: "No answer. It may be cleared or not.",
+    notCleared: (reason: string) => `The mark was not cleared. ${reason}`,
+    clearUnconfirmed: "No answer. The mark may be cleared or not.",
+    stillListed: "The server lists it now.",
+    notListed: "The server does not list it now.",
+    dismiss: "Dismiss",
   },
   cards: {
     question: (name: string) => `${name} asks you`,
@@ -274,6 +284,8 @@ export const en = {
     input: "What it would do",
     inputCut: "The server left out what the tool would do, because it is too long.",
     noInput: "The agent did not say what the tool would do.",
+    cannotAllow:
+      "You can deny it here, but not allow it unseen. The bundled dashboard can allow it; it does not show more.",
     remark: "Message with your decision (optional)",
     allow: "Allow this once",
     deny: "Deny",
@@ -282,8 +294,9 @@ export const en = {
     offline: "Not connected. What you wrote stays here and is not sent.",
     over: "The agent is no longer waiting for this.",
     notAnswered: "You did not answer it here.",
-    notSent: "Your answer was not sent.",
-    mayBeLate: "Your answer was sent, but it is not known whether it counted.",
+    unknown: "It is not known whether the agent still waits for this. Nothing can be sent now.",
+    passedOnOnly:
+      "Your answer was passed on to the agent's computer. It is not known whether it counted.",
     write: (name: string) => `Write to ${name} instead`,
   },
   states: {

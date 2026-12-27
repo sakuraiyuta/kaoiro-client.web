@@ -5,7 +5,7 @@ import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import type { Json, LobbyState } from "../src/protocol/types";
 import {
   answersOf,
-  currentCard,
+  cardStatus,
   isStopped,
   waitingKey,
   waitingOf,
@@ -46,6 +46,22 @@ describe("what waits for the person", () => {
     }
   });
 
+  it("takes the server's list for the dialog only while the state does not name it", () => {
+    const listed = { agents: {}, requests: { a: [{ kind: "question" }] } };
+    const { ext, ...rest } = question("a", "q1") as { ext: Json };
+    const { session_capabilities: _, ...pending } = ext;
+    const bare = { ...rest, type: "instruction_rejected", ext: pending };
+    expect(waiting(agents(bare))).toEqual([]);
+    const state = run([["action_marker_snapshot", listed]], agents(bare));
+    expect(waiting(state)).toMatchObject([{ kind: "card", card: { requestId: "q1" } }]);
+    expect(cardStatus(state, cardOf(state))).toBe("waiting");
+    for (const named of [null, { supports_user_input_dialog: false }]) {
+      const told = agents({ ...rest, ext: { ...ext, session_capabilities: named } });
+      expect(waiting(run([["action_marker_snapshot", listed]], told))).toEqual([]);
+    }
+    expect(waiting(run([["action_marker_snapshot", listed]], agents(wire("a"))))).toEqual([]);
+  });
+
   it.each([
     ["no id", { request_id: "" }],
     ["no questions", { questions: [] }],
@@ -68,7 +84,6 @@ describe("what waits for the person", () => {
   it("forgets the requests of an agent without a connection", () => {
     const gone = { ...permission("a", "p1"), state: "disconnected" };
     expect(waiting(agents(gone))).toEqual([]);
-    expect(currentCard(agents(gone), cardOf(agents(permission("a", "p1"))))).toBeNull();
   });
 
   it("puts stopped agents before marks and errors", () => {
@@ -99,6 +114,33 @@ describe("what waits for the person", () => {
     expect(waiting(run([["envelope", result("a", 2, false)]], failed))).toEqual([]);
     const again = run([["envelope", result("a", 3, true)]], failed);
     expect(waiting(again, [(error as { key: string }).key])).toHaveLength(1);
+  });
+});
+
+describe("whether a request still waits", () => {
+  const { ext, ...rest } = question("a", "q1") as { ext: Json };
+  const { session_capabilities: _, ...pending } = ext;
+  const card = cardOf(agents(question("a", "q1")));
+  const cut = (...envelopes: Json[]) => ({ ...agents(...envelopes), agentsIncomplete: true });
+
+  it.each([
+    ["the same request", agents(question("a", "q1")), "waiting"],
+    ["another request", agents(question("a", "q2")), "over"],
+    ["no request", agents(wire("a")), "over"],
+    [
+      "no connection of the agent",
+      agents({ ...question("a", "q1"), state: "disconnected" }),
+      "over",
+    ],
+    ["a complete list without the agent", agents(), "over"],
+    ["a cut list without the agent", cut(), "unknown"],
+    ["a cut list with another request", cut(question("a", "q2")), "over"],
+    ["no list", null, "unknown"],
+    ["the request without a word on the dialog", agents({ ...rest, ext: pending }), "unknown"],
+    ["an unreadable request", agents(question("a", "", {})), "unknown"],
+    ["the same id with other questions", agents(question("a", "q1", { ts: at(2) })), "unknown"],
+  ])("with %s", (_, state, expected) => {
+    expect(cardStatus(state, card)).toBe(expected);
   });
 });
 
@@ -148,7 +190,8 @@ describe("sending an answer", () => {
     const request = vi.fn(() => Promise.resolve(outcome));
     const images = { release: () => {} } as unknown as PersonaImages;
     const link = () => ({ phase: live ? ("live" as const) : ("waiting" as const), lobby: state() });
-    return { request, workspace: new Workspace(images, request, link) };
+    const reconnect = vi.fn();
+    return { request, reconnect, workspace: new Workspace(images, request, link, reconnect) };
   };
   const reply = (workspace: Workspace) => [...workspace.replies.values()];
 
@@ -181,6 +224,30 @@ describe("sending an answer", () => {
     }
   });
 
+  it.each([
+    ["left out by the server", { input: undefined, truncated: true }],
+    ["cut", { truncated: true }],
+    ["missing", { input: undefined }],
+  ])("allows nothing whose input is %s, but denies it", async (_, change) => {
+    const state = agents(permission("a", "p1", change));
+    const { request, workspace } = create(() => state);
+    await workspace.decide(cardOf(state), true);
+    expect(request).not.toHaveBeenCalled();
+    await workspace.decide(cardOf(state), false);
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("allows only the input that was shown", async () => {
+    const other = agents(permission("a", "p1", { input: { command: "rm" } }));
+    const { request, workspace } = create(() => other);
+    await workspace.decide(card, true);
+    expect(request).not.toHaveBeenCalled();
+    const empty = agents(permission("a", "p1", { input: {} }));
+    const second = create(() => empty);
+    await second.workspace.decide(cardOf(empty), true);
+    expect(second.request).toHaveBeenCalledOnce();
+  });
+
   it("sends nothing without a connection", async () => {
     const { request, workspace } = create(() => open, { kind: "done", reply: {} }, false);
     await workspace.decide(card, true);
@@ -208,5 +275,69 @@ describe("sending an answer", () => {
       answers: {},
       cancelled: true,
     });
+  });
+});
+
+describe("clearing a mark", () => {
+  const mark = { kind: "mark", agentId: "w", id: "m1", reason: "call me", since: at(1) } as const;
+  let answer: (outcome: Outcome) => void;
+  const create = (live = true) => {
+    const request = vi.fn(() => new Promise<Outcome>((resolve) => (answer = resolve)));
+    const images = { release: () => {} } as unknown as PersonaImages;
+    const link = () => ({ phase: live ? ("live" as const) : ("waiting" as const), lobby: null });
+    const reconnect = vi.fn();
+    return { request, reconnect, workspace: new Workspace(images, request, link, reconnect) };
+  };
+
+  it("asks once, also after the server agreed", async () => {
+    const { request, reconnect, workspace } = create();
+    const first = workspace.clearMark(mark);
+    await workspace.clearMark(mark);
+    answer({ kind: "done", reply: {} });
+    await first;
+    await workspace.clearMark(mark);
+    expect(request).toHaveBeenCalledExactlyOnceWith("clear_action_marker", {
+      agent_id: "w",
+      id: "m1",
+    });
+    expect(workspace.markNotes.size).toBe(0);
+    expect(reconnect).not.toHaveBeenCalled();
+  });
+
+  it("notes a refusal without connecting again, and lets the person try again", async () => {
+    const { request, reconnect, workspace } = create();
+    const first = workspace.clearMark(mark);
+    answer({ kind: "refused", reason: "unknown_action_marker" });
+    await first;
+    expect([...workspace.markNotes.values()]).toEqual([{ mark, refused: "unknown_action_marker" }]);
+    expect(reconnect).not.toHaveBeenCalled();
+    void workspace.clearMark(mark);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(workspace.markNotes.size).toBe(0);
+  });
+
+  it("notes an unknown outcome and connects again", async () => {
+    const { reconnect, workspace } = create();
+    const first = workspace.clearMark(mark);
+    answer({ kind: "unconfirmed" });
+    await first;
+    expect([...workspace.markNotes.values()]).toEqual([{ mark, refused: null }]);
+    expect(reconnect).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the next login alone when the answer comes after the logout", async () => {
+    const { reconnect, workspace } = create();
+    const first = workspace.clearMark(mark);
+    workspace.end();
+    answer({ kind: "unconfirmed" });
+    await first;
+    expect(reconnect).not.toHaveBeenCalled();
+    expect(workspace.markNotes.size).toBe(0);
+  });
+
+  it("asks nothing without a connection", async () => {
+    const { request, workspace } = create(false);
+    await workspace.clearMark(mark);
+    expect(request).not.toHaveBeenCalled();
   });
 });

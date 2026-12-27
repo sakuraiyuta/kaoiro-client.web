@@ -44,7 +44,7 @@ export class FakeApp {
     expiresAt: Infinity,
     kept: false,
   };
-  router = $state.raw(routerAt(""));
+  router = $state(routerAt(""));
   readonly leads = new Leads(localStorage);
   readonly request;
   readonly reconnect = vi.fn();
@@ -58,7 +58,12 @@ export class FakeApp {
     this.request = request;
     this.router = routerAt(hash);
     const images = { url: () => null, load: () => {}, release: () => {} } as unknown;
-    this.workspace = new Workspace(images as PersonaImages, request, () => this.link);
+    this.workspace = new Workspace(
+      images as PersonaImages,
+      request,
+      () => this.link,
+      () => this.reconnect(),
+    );
     this.link = { phase: "live", lobby: state(events), staleSince: null, capabilities };
   }
 

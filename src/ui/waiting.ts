@@ -40,8 +40,8 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
   for (const agent of lobby.agents.values()) {
     const { agentId } = agent;
     if (agent.state === "disconnected") continue;
-    for (const read of [permissionOf, questionOf]) {
-      const card = read(agent);
+    for (const kind of ["permission", "question"] as const) {
+      const card = requestOf(lobby, agent, kind);
       if (card === "unreadable") stopped.push({ kind: "unreadable", agentId });
       else if (card !== null) stopped.push({ kind: "card", card });
     }
@@ -95,15 +95,51 @@ export function cardKey({ kind, agentId, requestId }: Card): string {
   return JSON.stringify([kind, agentId, requestId]);
 }
 
-/** The card if the state of the agent still has this very request. */
-export function currentCard(lobby: LobbyState | null, card: Card): Card | null {
+/**
+ * Whether the agent waits for this very request as it is shown on the card. "over" needs
+ * a state that says so: an agent that a cut list leaves out tells nothing.
+ */
+export function cardStatus(lobby: LobbyState | null, card: Card): "waiting" | "unknown" | "over" {
   const agent = lobby?.agents.get(card.agentId);
-  if (agent === undefined || agent.state === "disconnected") return null;
-  const now = card.kind === "permission" ? permissionOf(agent) : questionOf(agent);
-  return now !== null && now !== "unreadable" && now.requestId === card.requestId ? now : null;
+  if (agent === undefined) return lobby?.agentsIncomplete === false ? "over" : "unknown";
+  if (agent.state === "disconnected") return "over";
+  const pending = agent.ext[`pending_${card.kind}`];
+  if (pending === undefined || pending === null) return "over";
+  if (isRecord(pending) && filled(pending.request_id) && pending.request_id !== card.requestId) {
+    return "over";
+  }
+  const now = requestOf(lobby!, agent, card.kind);
+  return JSON.stringify(now) === JSON.stringify(card) ? "waiting" : "unknown";
+}
+
+/** Nobody can allow what the card does not show. */
+export function canAllow(card: Card): boolean {
+  return card.kind === "permission" && card.input !== null && !card.cut;
+}
+
+/** Codex takes only yes or no; words with the decision would be lost. */
+export function takesRemark({ tool }: Card & { kind: "permission" }): boolean {
+  return !tool.startsWith("codex:");
 }
 
 /** The request in the state of the agent is what counts, not the notification about it. */
+function requestOf(lobby: LobbyState, agent: Envelope, kind: Card["kind"]) {
+  if (kind === "permission") return permissionOf(agent);
+  return takesAnswers(lobby, agent) ? questionOf(agent) : null;
+}
+
+/**
+ * Whether the wrapper offers the question dialog. Some envelopes do not name the
+ * capabilities; then the server lists the question only if the wrapper offered it before.
+ */
+function takesAnswers(lobby: LobbyState, { agentId, ext }: Envelope): boolean {
+  if (!Object.hasOwn(ext, "session_capabilities")) {
+    return lobby.markers?.get(agentId)?.requests.includes("question") === true;
+  }
+  const capabilities = ext.session_capabilities;
+  return isRecord(capabilities) && capabilities.supports_user_input_dialog === true;
+}
+
 function permissionOf(agent: Envelope): Card | "unreadable" | null {
   const { pending_permission: pending } = agent.ext;
   if (pending === undefined || pending === null) return null;
@@ -122,9 +158,8 @@ function permissionOf(agent: Envelope): Card | "unreadable" | null {
 }
 
 function questionOf(agent: Envelope): Card | "unreadable" | null {
-  const { pending_question: pending, session_capabilities: capabilities } = agent.ext;
+  const { pending_question: pending } = agent.ext;
   if (pending === undefined || pending === null) return null;
-  if (!isRecord(capabilities) || capabilities.supports_user_input_dialog !== true) return null;
   if (!isRecord(pending) || !filled(pending.request_id) || !Array.isArray(pending.questions)) {
     return "unreadable";
   }

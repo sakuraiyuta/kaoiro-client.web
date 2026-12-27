@@ -2,10 +2,27 @@ import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { PersonaImages } from "./personas.svelte";
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { Json } from "./protocol/types";
-import { cardKey, currentCard, type AnswerDraft, type Card } from "./ui/waiting";
+import {
+  canAllow,
+  cardKey,
+  cardStatus,
+  waitingKey,
+  type AnswerDraft,
+  type Card,
+  type Waiting,
+} from "./ui/waiting";
 
 export type SendState =
   { kind: "sending" | "passed_on" | "unconfirmed" } | { kind: "refused"; reason: string };
+
+type Mark = Waiting & { kind: "mark" };
+
+/** A mark that was not cleared, or perhaps was. */
+export interface MarkNote {
+  mark: Mark;
+  /** Why the server refused, or null if the outcome is not known. */
+  refused: string | null;
+}
 
 type Request = (event: string, payload: Json) => Promise<Outcome>;
 
@@ -26,18 +43,25 @@ export class Workspace {
   readonly replies = new SvelteMap<string, SendState>();
   /** Errors the person has looked at. */
   readonly seenErrors = new SvelteSet<string>();
+  /** Marks whose removal was asked for. The id of a mark is never used again. */
+  readonly clearing = new SvelteSet<string>();
+  /** Told to the person until they close it, also when the mark is gone. */
+  readonly markNotes = new SvelteMap<string, MarkNote>();
   #request: Request;
   #link: () => Pick<ConnectionView, "phase" | "lobby">;
+  #reconnect: () => void;
   #ended = false;
 
   constructor(
     images: PersonaImages,
     request: Request,
     link: () => Pick<ConnectionView, "phase" | "lobby">,
+    reconnect: () => void,
   ) {
     this.images = images;
     this.#request = request;
     this.#link = link;
+    this.#reconnect = reconnect;
   }
 
   get #live(): boolean {
@@ -82,9 +106,10 @@ export class Workspace {
     });
   }
 
-  decide(card: Card, allow: boolean): Promise<void> {
+  async decide(card: Card, allow: boolean): Promise<void> {
+    if (allow && !canAllow(card)) return;
     const message = this.remarks.get(cardKey(card))?.trim() ?? "";
-    return this.#reply(card, "permission_decision", {
+    await this.#reply(card, "permission_decision", {
       allow,
       ...(message === "" ? {} : { message }),
     });
@@ -98,7 +123,7 @@ export class Workspace {
     const key = cardKey(card);
     const kind = this.replies.get(key)?.kind;
     if (kind === "sending" || kind === "passed_on") return;
-    if (!this.#live || currentCard(this.#link().lobby, card) === null) return;
+    if (!this.#live || cardStatus(this.#link().lobby, card) !== "waiting") return;
     this.replies.set(key, { kind: "sending" });
     const { agentId, requestId } = card;
     const outcome = await this.#request(event, {
@@ -109,14 +134,27 @@ export class Workspace {
     if (!this.#ended) this.replies.set(key, stateOf(outcome));
   }
 
+  /** Asks once to clear a mark. Only the server takes it off the list. */
+  async clearMark(mark: Mark): Promise<void> {
+    const key = waitingKey(mark);
+    if (!this.#live || this.clearing.has(key)) return;
+    this.clearing.add(key);
+    this.markNotes.delete(key);
+    const { agentId, id } = mark;
+    const outcome = await this.#request("clear_action_marker", { agent_id: agentId, id });
+    if (this.#ended || outcome.kind === "done") return;
+    this.clearing.delete(key);
+    this.markNotes.set(key, { mark, refused: outcome.kind === "refused" ? outcome.reason : null });
+    if (outcome.kind === "unconfirmed") this.#reconnect();
+  }
+
   end(): void {
     this.#ended = true;
     this.images.release();
     this.card = null;
-    for (const held of [this.drafts, this.sends, this.answers, this.remarks, this.replies]) {
-      held.clear();
-    }
-    this.seenErrors.clear();
+    const { drafts, sends, answers, remarks, replies, seenErrors, clearing, markNotes } = this;
+    const all = [drafts, sends, answers, remarks, replies, seenErrors, clearing, markNotes];
+    for (const held of all) held.clear();
   }
 }
 
