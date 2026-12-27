@@ -43,6 +43,7 @@ export function emptyLobby(): LobbyState {
     markers: null,
     transcripts: new Map(),
     historyReceived: false,
+    replayedEarly: new Set(),
     historyIncomplete: false,
     clearWatermarks: new Map(),
     resets: new Set(),
@@ -97,11 +98,11 @@ const REDUCERS: Record<string, Reducer> = {
     }
     const known = { ...state, clearWatermarks };
     const transcripts = new Map<string, readonly Envelope[]>();
-    // Until now there were only live rows. The watermarks apply to them, not to the history.
+    // The watermarks apply to the live rows that came before, not to what the server selected.
     for (const [pane, rows] of state.transcripts) {
       transcripts.set(
         pane,
-        rows.filter((row) => !hidden(known, pane, row)),
+        rows.filter((row) => state.replayedEarly.has(row) || !hidden(known, pane, row)),
       );
     }
     let dropped = 0;
@@ -115,6 +116,7 @@ const REDUCERS: Record<string, Reducer> = {
       ...known,
       transcripts,
       historyReceived: true,
+      replayedEarly: new Set(),
       historyIncomplete: payload.history_incomplete === true,
       dropped: state.dropped + dropped,
     };
@@ -123,7 +125,9 @@ const REDUCERS: Record<string, Reducer> = {
   history_replay_envelope(state, payload) {
     const envelope = parseEnvelope(payload.envelope);
     if (envelope === null || typeof payload.pane_agent_id !== "string") return null;
-    return addToPane(state, payload.pane_agent_id, envelope);
+    const next = addToPane(state, payload.pane_agent_id, envelope);
+    if (state.historyReceived) return next;
+    return { ...next, replayedEarly: new Set(state.replayedEarly).add(envelope) };
   },
 
   /** The wrapper sends the whole transcript again after this. */

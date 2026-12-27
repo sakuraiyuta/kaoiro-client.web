@@ -151,6 +151,16 @@ describe("transcripts", () => {
     expect(pane(state, "b")).toEqual(["inter_agent_message@02", "inter_agent_message@06"]);
   });
 
+  it("keeps rows of a replay that came before the history and its watermark", () => {
+    const state = run([
+      ["envelope", message("b", "a", 1)],
+      ["history_replay_envelope", { pane_agent_id: "a", envelope: message("b", "a", 2) }],
+      ["history", { agents: {}, clear_watermarks: { a: at(5) } }],
+    ]);
+    expect(pane(state, "a")).toEqual(["inter_agent_message@02"]);
+    expect(state.replayedEarly.size).toBe(0);
+  });
+
   it("does not bring back a row that was cleared before the history arrived", () => {
     const state = run([
       ["envelope", message("b", "a", 1)],

@@ -70,8 +70,8 @@ depends on something read before**:
   ended nor expired and was approved last. After that it stays with its login. It logs
   out when that login gets an `ended` record or its record disappears, without ending
   any other login, and takes the newer token when another tab refreshed it.
-- If the browser refuses to write `ended.<id>`, the page logs out and says that only this
-  tab was logged out.
+- If the browser refuses to write `ended.<id>`, the page logs out and says that the logout
+  of the other tabs is not certain.
 - A page that was logged out by a 401 leaves the kept record as it is. A reload tries
   the record again.
 
