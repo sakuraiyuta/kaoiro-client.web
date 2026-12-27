@@ -13,3 +13,4 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [moving-around](moving-around.md) | draft | Closing dialogs, order of desks and agents, going from desk to desk |
 | [phone-layout](phone-layout.md) | draft | The small window of a phone |
 | [attachments](attachments.md) | draft | Sending images and files to an agent, and what happens when that fails |
+| [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |

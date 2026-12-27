@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEvent, emptyLobby, MAX_TRANSCRIPT, isResetting } from "../src/protocol/lobby";
-import type { LobbyState } from "../src/protocol/types";
+import type { Json, LobbyState } from "../src/protocol/types";
 import { at, log, message, wire } from "./envelope";
 
 const run = (events: [string, unknown][], from: LobbyState = emptyLobby()) =>
@@ -11,6 +11,29 @@ const divider = (second: number, request: string, mode: string) =>
 
 const pane = (state: LobbyState, id: string) =>
   (state.transcripts.get(id) ?? []).map((row) => `${row.type}@${row.ts.slice(17, 19)}`);
+
+it("keeps the given name of an agent that went away", () => {
+  const entries = (name: string) => ({
+    entries: { a: { persona: { id: "mio", name: "Mio" }, display_name: name } },
+  });
+  const { display_name: _, ...nameless } = wire("a", { state: "disconnected" });
+  const name = (...events: [string, unknown][]) => run(events).agents.get("a")?.displayName;
+  expect(name(["directory", entries("Ada")], ["envelope", nameless])).toBe("Ada");
+  // The directory comes with the connection and after a renaming only.
+  const live = wire("a", { display_name: "Eve" });
+  expect(name(["envelope", live], ["envelope", nameless])).toBe("Eve");
+  expect(name(["envelope", live], ["envelope", wire("a", { display_name: "Eva" })])).toBe("Eva");
+  expect(name(["envelope", nameless])).toBe((nameless.persona as Json).name);
+  expect(name(["snapshot", { agents: { a: nameless } }], ["directory", entries("Ada")])).toBe(
+    "Ada",
+  );
+  expect(name(["directory", entries("Ada")], ["snapshot", { agents: { a: nameless } }])).toBe(
+    "Ada",
+  );
+  expect(
+    name(["directory", entries("Ada")], ["envelope", wire("a")], ["directory", entries("Bea")]),
+  ).toBe("Bea");
+});
 
 describe("state of agents", () => {
   it("keeps the last state in the order received, whatever its time", () => {
@@ -212,24 +235,46 @@ describe("transcripts", () => {
     expect(run([reset("completed", undefined)]).dropped).toBe(1);
   });
 
-  it("removes everything of a deleted agent", () => {
-    const state = talk([
+  it("removes everything of a deleted agent, also what comes later", () => {
+    const all: [string, unknown][] = [
       ["snapshot", { agents: { a: wire("a") } }],
       ["directory", { entries: { a: { persona: { id: "mio", name: "Mio" } } } }],
+      ["history", { agents: { a: [log("a", 1)] }, clear_watermarks: { a: at(0) } }],
       ["envelope", log("a", 1)],
+      ["envelope", wire("a")],
       ["status_line", { agent_id: "a", seq: 1, head: "x", updated_at: at(1) }],
       ["action_marker_changed", { agent_id: "a", markers: [], requests: [] }],
-      ["agent_deleted", { agent_id: "a" }],
-    ]);
-    for (const map of [
-      state.agents,
-      state.directory,
-      state.transcripts,
-      state.statusLines,
-      state.markers,
-    ]) {
-      expect(map?.size).toBe(0);
+      ["session_reset_started", { agent_id: "a", mode: "new", request_id: "r" }],
+      ["spawn_result", { agent_id: "a", ok: true }],
+    ];
+    const maps = [
+      "agents",
+      "directory",
+      "transcripts",
+      "clearWatermarks",
+      "statusLines",
+      "markers",
+      "resetRuns",
+      "reports",
+    ] as const;
+    const before = talk(all);
+    const after = talk([...all, ["agent_deleted", { agent_id: "a" }]]);
+    const late = talk([["agent_deleted", { agent_id: "a" }], ...all]);
+    for (const name of maps) {
+      expect([name, before[name]?.size]).toEqual([name, 1]);
+      expect([name, after[name]?.size]).toEqual([name, 0]);
+      expect([name, late[name]?.size]).toEqual([name, 0]);
     }
+  });
+
+  it("leaves what a deleted agent said in the conversation of the other one", () => {
+    const state = talk([
+      ["envelope", message("a", "b", 1)],
+      ["agent_deleted", { agent_id: "a" }],
+      ["envelope", message("a", "b", 2)],
+    ]);
+    expect(state.transcripts.get("b")).toHaveLength(2);
+    expect([state.transcripts.has("a"), state.agents.has("a")]).toEqual([false, false]);
   });
 
   it("keeps the newest entries", () => {

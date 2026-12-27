@@ -156,8 +156,9 @@ export class Connection {
     const body = isRecord(result.reply) ? result.reply : {};
     if (result.kind === "ok") return { kind: "done", reply: body };
     const reason = typeof body.reason === "string" ? body.reason : "unknown_error";
+    // A start that got this far without a confirmed desk was not passed on to the host.
     const uncertain =
-      UNCERTAIN_REASONS.has(reason) ||
+      (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable");
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };
   }

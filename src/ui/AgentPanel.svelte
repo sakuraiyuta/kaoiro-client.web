@@ -9,6 +9,7 @@
   import { contextUse, isPresent, isWorking, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
+  import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow } from "./screen";
   import Transcript from "./Transcript.svelte";
   import { waitingOf } from "./waiting";
@@ -92,7 +93,10 @@
           {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
         </div>
       {/if}
-      {#if !present}<p>{i18n.reason("agent_unavailable")}</p>{/if}
+      {#if !present}
+        <p>{i18n.reason("agent_unavailable")}</p>
+        {#if persona !== null}<div class="back"><RestoreAgent {lobby} {agentId} full /></div>{/if}
+      {/if}
       {#if present || app.workspace?.attachments.holds(agentId)}
         <Composer {agentId} {name} headed away={!present} />
       {/if}
@@ -147,6 +151,7 @@
     padding: 12px 20px 16px;
     border-top: 1px solid var(--line);
   }
+  .back,
   .stop {
     display: flex;
     flex-wrap: wrap;

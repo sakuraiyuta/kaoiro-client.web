@@ -162,8 +162,8 @@ There is one transcript for each agent, as in the server's `history`.
 | Outcome | Meaning |
 |---------|---------|
 | Done | The server replied `ok` |
-| Refused | The server replied with a reason, and nothing happened |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed`, and `action_marker_unavailable` when clearing a mark) |
+| Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, and `action_marker_unavailable` when clearing a mark) |
 
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**
@@ -186,6 +186,7 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|------------|---------------------|
 | Instruction, interrupt, model, effort | Passed on to the agent's computer | The transcript and the state of the agent |
 | Answer to a permission or question | Passed on. It can come too late | The request disappears from the state of the agent |
+| Start, restore, stop of an agent | Passed on to its host | The state of the agent, and what the host reports ([starting agents](starting-agents.md#what-is-known-after-a-request)) |
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
 | Matter, room, mark | Saved | The next snapshot |
 

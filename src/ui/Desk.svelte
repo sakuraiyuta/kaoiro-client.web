@@ -2,9 +2,10 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState, Room } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
+  import AwayAgents from "./AwayAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
-  import { byName, isPresent, roomLabel } from "./desks";
+  import { byName, emptiness, isPresent, roomLabel } from "./desks";
   import { focusOn } from "./focus";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
@@ -12,6 +13,7 @@
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
+  import StartAgent from "./StartAgent.svelte";
   import StatusText from "./StatusText.svelte";
   import { watchSwipes } from "./swipe";
   import { agentOf } from "./waiting";
@@ -97,16 +99,18 @@
     <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
   {/if}
   {#key roomId}<RoomControls {roomId} action="rename" />{/key}
+  {#key roomId}<StartAgent room={roomId} />{/key}
   {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
 </div>
 {#if team !== undefined}
   <div class="far">
     {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
-    {#if team.seats.length === 0}<p>
-        {teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody}
-      </p>{/if}
+    {#if team.seats.length === 0 && team.absent.length === 0}
+      <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
+    {/if}
   </div>
+  <AwayAgents {lobby} seats={team.seats} />
   <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
 {/if}
 <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->

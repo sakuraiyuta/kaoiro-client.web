@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { App } from "../src/app.svelte";
 import { Changes } from "../src/changes.svelte";
+import { Launches } from "../src/launches.svelte";
 import { Leads } from "../src/leads.svelte";
 import { Orders } from "../src/orders.svelte";
 import type { PersonaImages } from "../src/personas.svelte";
@@ -52,6 +53,7 @@ export class FakeApp {
   /** Stands for the new connection after a change whose outcome is not known. */
   readonly reconnect = vi.fn();
   changes = $state.raw(this.#newChanges());
+  launches = $state.raw(this.#newLaunches());
   readonly workspace: Workspace;
 
   constructor(hash: string, events: Events, capabilities: Json, request = answering()) {
@@ -81,6 +83,7 @@ export class FakeApp {
     this.#link = view;
     this.changes?.observe();
     this.workspace?.observe();
+    this.launches?.observe();
   }
 
   readonly change = async (event: string, payload: Json): Promise<Outcome> => {
@@ -106,6 +109,15 @@ export class FakeApp {
   nextLogin(): void {
     this.changes.end();
     this.changes = this.#newChanges();
+    this.launches.end();
+    this.launches = this.#newLaunches();
+  }
+
+  #newLaunches(): Launches {
+    return new Launches(
+      (event, payload) => this.change(event, payload),
+      () => this.link,
+    );
   }
 
   #newChanges(): Changes {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
 import type { PushReply, TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
+import { directories, firstDraft } from "../src/ui/launch";
 import { wire } from "./envelope";
 
 interface Transport {
@@ -188,4 +189,21 @@ it("keeps the note, the draft and the files over a new connection of the same ro
   expect(app.workspace!.attachments.notes.size).toBe(1);
   expect(app.workspace!.drafts.get("a")).toBe("draft");
   expect(app.workspace!.attachments.trays.get("a")).toHaveLength(1);
+});
+
+it("keeps nothing about starts after a logout, also if the answer comes later", async () => {
+  const draft = { ...firstDraft(null, "lobby", () => null), host: "pc", directory: "/work/a" };
+  const before = app.launches!;
+  const restoring = before.ask("restore", "pc.off", "pc");
+  last().pushes[0]!.answer({ kind: "ok", reply: {} });
+  await restoring;
+  expect(before.notes).toHaveLength(1);
+  const starting = before.start(draft);
+  app.logOut();
+  expect(app.launches).toBeNull();
+  expect(before.notes).toEqual([]);
+  last().pushes[1]!.answer({ kind: "ok", reply: { agent_id: "pc.new" } });
+  await starting;
+  expect(before.notes).toEqual([]);
+  expect(directories.read("pc")).toBeNull();
 });

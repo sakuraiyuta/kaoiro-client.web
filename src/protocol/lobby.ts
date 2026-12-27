@@ -4,8 +4,10 @@ import {
   list,
   parseDirectoryEntry,
   parseEnvelope,
+  parseHost,
   parseMarkers,
   parseMatter,
+  parseReport,
   parseRoom,
   parseStatusLine,
 } from "./parse";
@@ -45,6 +47,7 @@ export function emptyLobby(): LobbyState {
     agents: new Map(),
     agentsIncomplete: false,
     directory: null,
+    directoryIncomplete: false,
     rooms: null,
     matters: { kind: "unknown" },
     statusLines: null,
@@ -59,6 +62,9 @@ export function emptyLobby(): LobbyState {
     replays: new Map(),
     takes: new Map(),
     resetRuns: new Map(),
+    hosts: null,
+    reports: new Map(),
+    deleted: new Set(),
     dropped: 0,
   };
 }
@@ -70,7 +76,36 @@ export function applyEvent(state: LobbyState, event: string, payload: unknown): 
   const reducer = Object.hasOwn(REDUCERS, event) ? REDUCERS[event] : undefined;
   if (reducer === undefined) return state;
   const next = isRecord(payload) ? reducer(state, payload) : null;
-  return next ?? { ...state, dropped: state.dropped + 1 };
+  return next === null ? { ...state, dropped: state.dropped + 1 } : withoutDeleted(next);
+}
+
+const BY_AGENT = [
+  "agents",
+  "directory",
+  "statusLines",
+  "markers",
+  "transcripts",
+  "clearWatermarks",
+  "resetRuns",
+  "reports",
+  "sessions",
+  "replays",
+  "takes",
+] as const;
+
+/**
+ * A deletion is the last word about an agent: an id is never given again, so whatever names it
+ * afterwards was on its way before.
+ */
+function withoutDeleted(state: LobbyState): LobbyState {
+  let next = state;
+  for (const id of state.deleted) {
+    for (const name of BY_AGENT) {
+      const rows: ReadonlyMap<string, unknown> | null = next[name];
+      if (rows?.has(id)) next = { ...next, [name]: without(rows, id) };
+    }
+  }
+  return next;
 }
 
 const REDUCERS: Record<string, Reducer> = {
@@ -79,7 +114,7 @@ const REDUCERS: Record<string, Reducer> = {
     const { rows, dropped } = parseMap(payload.agents, parseEnvelope);
     return {
       ...[...rows.values()].reduce(reported, state),
-      agents: rows,
+      agents: named(rows, state.directory),
       agentsIncomplete: payload.snapshot_incomplete === true,
       dropped: state.dropped + dropped,
     };
@@ -91,7 +126,14 @@ const REDUCERS: Record<string, Reducer> = {
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
       next = reported(next, envelope);
-      next = { ...next, agents: new Map(next.agents).set(envelope.agentId, envelope) };
+      // What the server says about an agent that went away has no name of its own.
+      const before = state.agents.get(envelope.agentId);
+      const nameless = !payload.display_name && before !== undefined;
+      const kept = nameless ? { ...envelope, displayName: before.displayName } : envelope;
+      next = {
+        ...next,
+        agents: named(new Map(next.agents).set(envelope.agentId, kept), next.directory),
+      };
     } else if (envelope.sessionId !== null && !next.replays.has(envelope.agentId)) {
       // A line without a session id says nothing; a replayed one is from the past.
       next = seen(next, envelope.agentId, envelope.sessionId);
@@ -206,25 +248,39 @@ const REDUCERS: Record<string, Reducer> = {
   agent_deleted(state, payload) {
     const agentId = payload.agent_id;
     if (typeof agentId !== "string") return null;
+    return { ...state, deleted: new Set(state.deleted).add(agentId) };
+  },
+
+  hosts(state, payload) {
+    if (!isRecord(payload.hosts)) return null;
+    // The row of a host does not have to repeat its own key.
+    const named = Object.fromEntries(
+      Object.entries(payload.hosts).map(([id, row]) => [
+        id,
+        isRecord(row) ? { ...row, host_id: id } : row,
+      ]),
+    );
+    const { rows, dropped } = parseMap(named, parseHost);
     return {
       ...state,
-      agents: without(state.agents, agentId),
-      directory: state.directory && without(state.directory, agentId),
-      statusLines: state.statusLines && without(state.statusLines, agentId),
-      markers: state.markers && without(state.markers, agentId),
-      transcripts: without(state.transcripts, agentId),
-      clearWatermarks: without(state.clearWatermarks, agentId),
-      sessions: without(state.sessions, agentId),
-      replays: without(state.replays, agentId),
-      takes: without(state.takes, agentId),
-      resetRuns: without(state.resetRuns, agentId),
+      hosts: { hosts: rows, incomplete: payload.hosts_incomplete === true },
+      dropped: state.dropped + dropped,
     };
+  },
+
+  spawn_result(state, payload) {
+    const report = parseReport(payload);
+    if (report === null || typeof payload.agent_id !== "string") return null;
+    return { ...state, reports: new Map(state.reports).set(payload.agent_id, report) };
   },
 
   directory(state, payload) {
     if (!isRecord(payload.entries)) return null;
     const { rows, dropped } = parseMap(payload.entries, parseDirectoryEntry);
-    return { ...state, directory: rows, dropped: state.dropped + dropped };
+    const agents = named(state.agents, rows);
+    const directoryIncomplete = payload.directory_incomplete === true;
+    const total = state.dropped + dropped;
+    return { ...state, agents, directory: rows, directoryIncomplete, dropped: total };
   },
 
   rooms_snapshot(state, payload) {
@@ -314,10 +370,23 @@ function reported(state: LobbyState, envelope: Envelope): LobbyState {
   if (envelope.state === "disconnected") {
     next = { ...next, replays: without(next.replays, agentId) };
   }
-  const named = namedTakes(envelope);
-  if (named !== undefined) return { ...next, takes: new Map(next.takes).set(agentId, named) };
+  const said = namedTakes(envelope);
+  if (said !== undefined) return { ...next, takes: new Map(next.takes).set(agentId, said) };
   if (SPARSE_TYPES.has(type) && sessionId !== null) return next;
   return { ...next, takes: without(next.takes, agentId) };
+}
+
+/** The agents by the names in the directory, which has those given before this connection. */
+function named(
+  agents: ReadonlyMap<string, Envelope>,
+  directory: LobbyState["directory"],
+): ReadonlyMap<string, Envelope> {
+  return new Map(
+    [...agents].map(([id, agent]) => {
+      const name = directory?.get(id)?.displayName ?? agent.displayName;
+      return [id, name === agent.displayName ? agent : { ...agent, displayName: name }];
+    }),
+  );
 }
 
 /** A message between agents belongs to both of them. */

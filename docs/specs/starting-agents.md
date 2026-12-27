@@ -1,0 +1,243 @@
+---
+title: Starting agents
+description: Starting, stopping and restoring one agent from its desk.
+status: draft
+last_updated: 2026-12-27
+related_adrs: [5]
+related_specs: [connection, desk, first-release]
+---
+
+# Starting agents
+
+Work on a desk needs its agents. Today they are started, stopped and restored in the bundled
+dashboard. This brings it to the desk for one agent at a time, with the requests the server
+has.
+
+What can be taken back is limited, and the dialogs say so. An agent that was started can be
+stopped, but its entry stays on the server, and what it did on its first message stays done.
+One that was stopped can be restored with its last saved session; work that was broken off and
+what was not saved do not come back.
+
+The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f54433ca7db`:
+[runner control](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/runner-control.md).
+Only operators see any of this.
+
+## Not included
+
+- Copying a team and restoring several agents at once. They get a spec of their own on top of
+  this, once it was measured what can be known about the permission of a running agent.
+- Deleting an agent, renaming it and changing its permission. They come later, together. Until
+  then a link leads to the bundled dashboard.
+- Choosing an older session, for a new agent or an existing one. Restoring continues the last
+  one.
+- Asking a host to read its models again. The list it sent is used.
+- How messages are delivered while an agent works. The default of the host applies.
+
+## Start an agent
+
+"Start an agent" is at every desk and at the waiting room. It opens a dialog:
+
+| Field | Choices | At first |
+|-------|---------|----------|
+| Host | Those connected now. Shown only if there are several | The only one, else none |
+| Persona | Those the host allows, with their face | None |
+| Name | Free text | Empty: the name of the persona |
+| Directory | Those the host allows | The one chosen last in this browser for this host if it is still allowed, or the only one; else none |
+| Engine | Those the host can start | The only one, else none |
+| Model, effort | Those the host lists for the engine and the model | "Default of the engine" |
+| Permission | See below | See below |
+| First message | Free text | Empty: the agent waits |
+| Desk | All desks and the waiting room | Where the dialog was opened |
+
+- "Start" is possible when every field without a first value is chosen, the connection is live
+  and the host is connected.
+- An engine that this client does not know is offered only if the host lists it as one it can
+  run and with version 1 of the operations that says it can be started.
+- **A choice never changes to another one by itself.** If the person changes a field, those that
+  depend on it start again with their first value, in sight. If a new list from the server
+  no longer has what was chosen, that field becomes empty with a word about it, and has to be
+  chosen again before anything can be sent. This goes for the permission as well. If it cannot be chosen any more at all, the page shows what applies
+  instead, and nothing can be sent before the person says to go on with that.
+- The host is asked for if there was not exactly one when the dialog opened, also if only one
+  is there now.
+
+### Permission
+
+What an agent may do is asked for here, so it is always in sight and never folded away. For the
+sandbox and for the approval, each on its own, the page tells three cases apart:
+
+| What the host says about it (`launch_permission_axes`) | Case | Shown |
+|------|------|------|
+| `true` | The operator chooses | A field |
+| `false` | It is fixed on the host | "Fixed", with the value if the table below has one, else "fixed; this page does not know to what" |
+| Nothing about it, or an engine that kaoiro does not bring | Not known | "Not known what applies" |
+
+| Engine | Field | At first | Known fixed value |
+|--------|-------|----------|-------------------|
+| Claude Code | One of six modes, in place of the two | "Asks before it acts" (`default`) | — |
+| Any other, sandbox | The three levels, and the network for the middle one | Writing in its directory, no network | — |
+| Any other, approval | `untrusted`, `on-request`, `never` | `on-request` | Only if the sandbox is chosen here: Codex `never`, it does not ask when it starts; Grok `on-request` |
+
+- **A sandbox that is not chosen here, whether fixed or not known, has a warning**: the agent
+  may be able to do everything on the host.
+- What a field shows is always sent, also when it was not touched. Nothing is sent for what has
+  no field.
+- `bypassPermissions` and `danger-full-access` carry a warning in words next to the field. They
+  need no second dialog.
+- The dialog says what is asked for. It does not say that it is in force. For that the lines
+  about an agent in its conversation (model, context, id) get one more: the permission as the
+  agent reports it now, or that it has not reported any. Codex reports it from its first turn
+  on. For a sandbox this names the network as well (used, not used, not reported), and says if
+  the report calls itself advisory: then only the engine itself keeps to it.
+
+## What is known after a request
+
+Three things arrive on their own and in any order. The page shows each as what it is and does
+not conclude one from the other: a report is taken in whatever the reply was and whether the
+agent is connected. **As long as the agent does not come and go, or move back and forth, in the
+meantime, the order makes no difference** to what is shown and offered in the end. If it does,
+the note may have ended or may still stand; what it says is true in both cases.
+
+| What | Says |
+|------|------|
+| The reply to the own request | Passed on to the host, refused, or no reply |
+| `spawn_result` of an agent | What the host reported last about starting this agent, whoever asked for it |
+| The state of the agent | Whether it is connected now |
+
+For each request there is a note next to the agent and above the page. It is kept for the
+login, says what was asked and what is known, and never sends anything again. The person can
+always close it.
+
+- **A note ends for good once what was asked for has happened, whoever caused it**: for a
+  restore when the agent is connected, for a stop when it is not. Otherwise it stays. The state
+  before the request does not count: only one that arrived after it, or the first full list of
+  a later connection. What becomes of the agent afterwards is told by its seat, not by the note.
+- **For a start that is two things**: the agent was connected once, and it is at the desk that
+  was asked for, by the reply or by the list of the server. They need not be true at the same
+  moment. While only the second is missing the note stays, says that it was connected, and says
+  where it is: by the list of the server, or, while the agent is not in it, where the reply
+  put it.
+- **A refusal is the outcome of the request.** Its note stays until the person closes it, also if
+  the agent is connected later, since somebody else brought it back then.
+- **A deletion is the last word.** Once the server says that the agent was deleted, its note says
+  that, and after a refusal why it was refused, and nothing else any more: no report, no place
+  and no offer, whatever arrives before or after it. It stays until the person closes it. A
+  stop ends its note then, because the agent is not connected.
+- **Stopping the process of an agent that is not connected is the exception.** That the agent is
+  still not connected says nothing, neither now nor in a later connection. This note ends only
+  when the agent is connected again or the person closes it.
+- A report of the host is worded as such, with its time: "The host reported: the directory does
+  not exist". It is about the agent and never said to be about the own request, also not for a
+  new agent: somebody else may have tried to restore it already.
+- Reports and states are kept by the id of the agent for the connection, so that one that
+  arrives before the reply is not lost. After a new connection there are no earlier reports;
+  a note whose end was not seen says that the result is not known. A report that a note
+  already shows stays there with its time, but nothing is offered because of it any more.
+- What a note offers besides closing it:
+
+  | Offer | Only if all of this is so now |
+  |-------|-------------------------------|
+  | Start again with the same fields, and the link to delete the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
+  | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, and no request about it waits or is without a reply |
+- A minute after the reply without a change, the note adds that nothing was heard and that it
+  may still come, or, if the host said that it started the agent, that it is still not
+  connected. A host says "started" once it has a process. If that ends again at once, nothing
+  more may be reported: measured for a new agent whose directory is allowed but missing on
+  the disk.
+
+### After a start
+
+| Known | Said |
+|-------|------|
+| The reply with an id | "Asked the host to start it." If the reply names another desk than was asked for, or none, the note says that and where the server lists the agent now. The client does not move it |
+| Refused | "Not started", with the reason, in the dialog. The fields stay |
+| Refused, and the reason is not one of those that the server gives only before it writes | The same, and that the server may have kept an entry without a process. It would be listed at the desk or in the waiting room as not connected |
+| The host reported a failure | The reason, that the entry stays on the server, a button to open the dialog again with the same fields, and the link to delete the entry |
+| No reply | "It is not known whether it was started." The dialog closes. The note keeps the persona, the name and the desk, and says that a new agent may appear there. It is not matched to one by its name |
+
+Only these codes, compared as a whole, are known to come before it writes: `forbidden`,
+`missing_host_id`, `invalid_host_id`, `unknown_host`, `invalid_persona`, `unknown_persona`,
+`invalid_name`, `invalid_cwd`, `cwd_not_allowed`, `invalid_engine`, `engine_not_supported`,
+`unsupported_permission_switch`, `invalid_approval`, `invalid value: sandbox`,
+`invalid value: network_access`, `invalid value: approval`, `invalid_payload`,
+`payload_too_large`, `already_running`. Every other one gets the longer sentence, among them
+`unknown_room` and `policy_unknown`, which can come before and after, and codes that this
+client does not know.
+
+A failed one is not offered to be restored first: for some engines the server keeps only the
+directory of an agent that never ran, so it would come up with another model than was chosen.
+The button starts a new one.
+
+## Stop
+
+- In the settings of the conversation, below everything else, while the agent is connected and
+  its host is.
+- The confirmation says: work under way is broken off; the last saved session can be restored,
+  and what was said last may be missing in it; the host asks the process to end and does not
+  force it.
+- `ok` means passed on. That the agent is no longer connected ends the note. If it stays
+  connected, the note says after a minute that the process may not have ended.
+
+## Restore
+
+- Next to an agent that is not connected, on its desk and in its conversation, while its host is
+  connected. If the host is not, the page says so in its place.
+- A line next to it says: it continues the last saved session, or starts a new one if none was
+  saved.
+- `ok` means passed on. Reasons of a refusal are said in words, among them that the agent is
+  connected already (`not_disconnected`) and that the server does not know where it ran
+  (`no_session`).
+- **The host may report `already_running`**: it still has a process for this agent, one is being
+  started, or another agent has the same session. Only then "stop the process" is offered next
+  to the report, with a confirmation that says all three and what stopping breaks off. Whether
+  it ended cannot be seen here, because the agent was not connected before either; the note
+  says so and that restoring can be tried again after some seconds. That button is in the note,
+  and it takes the place of the note of the first restore.
+
+## In every case
+
+- A request is sent once. While one waits for its reply, no other is possible for this agent in
+  this page. After "no reply" the next one is possible once the person closed the note.
+- **What a list does not tell is not known, and that is not the same as "no".** A list that has
+  not arrived, as at the beginning of a new connection, or that was cut before what is looked
+  for, takes no choice away and closes no confirmation. As long as it is not known whether the
+  chosen host is there, the dialog of a start shows all of its fields with what was chosen. A
+  request can be sent only while all that it needs is known: for a start each choice, for an end
+  that the agent is there, whether it is connected, and its host. At which desk an agent is does
+  not matter for ending it, so only a move that is known closes that question.
+- **A deletion is the last word on its connection.** Whatever arrives about that agent
+  afterwards does not bring it back: it is in no list and at no desk, and nothing is offered for
+  it. What it said to another agent belongs to the conversation of that one as well and is shown
+  there, also if it arrives later.
+- That nobody is at a desk is said only if the list of the desks has nobody there.
+- If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
+  or its host disappears, the confirmation closes with a word about it. A new connection alone
+  is no such change, except for "stop the process", which is offered only for a report of the
+  same connection. Nothing is offered for one that was deleted.
+- An agent that is not connected keeps the name it was given. What the server says about it has
+  no name then. It is known from the directory, or from when the agent was connected.
+- The server sends the directory with a new connection and after a renaming. An agent that was
+  started and never connected is therefore listed at its desk from the next connection on.
+- If the host disappears, buttons that need it go, notes stay.
+
+## In the state of the connection
+
+- `hosts` is a full list that replaces the one before. Before it arrived the page says that
+  the hosts are not known; if it was cut, that there may be more. An agent whose host is not in
+  a cut list has a host that is "not known" and no buttons.
+- The last `spawn_result` of each agent is kept with the time of its arrival.
+- [Connection](connection.md) says that nothing happened after a refusal. A start is the one
+  exception, as described above; the table there gets a link to here.
+
+## Words
+
+"Start", "stop", "restore"; in Japanese 起動, 停止, 復元. A session reset stays "new session".
+To stop the work of an agent (an interrupt) keeps its longer name "stop what it is doing", and
+the confirmation of "stop" names the difference.
+
+## Checked with a real runner
+
+After the implementation and before it lands, on a server and a runner made for this: a start
+with each kind of permission field and what the agent then reports, a failure of the host, a
+stop, a stop of a process that lost its connection, a restore with and without a saved session, `already_running`, and a viewer who sees
+none of it.

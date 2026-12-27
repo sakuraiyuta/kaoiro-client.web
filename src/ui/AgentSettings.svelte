@@ -8,6 +8,8 @@
   import AgentFacts from "./AgentFacts.svelte";
   import Dialog from "./Dialog.svelte";
   import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
+  import EndAgent from "./EndAgent.svelte";
+  import LaunchNotes from "./LaunchNotes.svelte";
   import Notes from "./Notes.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
   import { narrow } from "./screen";
@@ -136,10 +138,16 @@
   const anything = $derived(
     (rooms !== null && known) || models.length > 0 || efforts.length > 0 || modes.length > 0,
   );
+  // Something may be asked about in here while a new connection has not told it all again.
+  let shown = $state(false);
+  $effect(() => {
+    if (anything) shown = true;
+  });
 </script>
 
 <div class="settings">
   <Notes {agentId} />
+  <LaunchNotes {agentId} />
   <div role="status">
     {#if resetting}
       <p>{t.resetting}</p>
@@ -170,7 +178,7 @@
     {#if present?.ext.effort_reset === true}<p>{t.effortReset}</p>{/if}
   </div>
 
-  {#if anything || narrow.current}
+  {#if anything || shown || narrow.current}
     <details>
       <summary>{t.title}</summary>
       <div class="fields">
@@ -264,6 +272,7 @@
             <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
+        <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
       </div>
     </details>
   {/if}
