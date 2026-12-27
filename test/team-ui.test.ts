@@ -109,7 +109,7 @@ describe("a dialog", () => {
   it("is dropped with its room, so that it cannot act on another one", async () => {
     const fake = open("#/desk/r1");
     await fireEvent.click(button(en.roomActions.rename));
-    fake.router = { place: { desk: "r2", agent: null }, go: () => {} };
+    fake.router = { ...fake.router, place: { desk: "r2", agent: null } };
     await tick();
     expect(screen.queryByRole("dialog")).toBeNull();
   });

@@ -7,7 +7,7 @@
   import Face from "./Face.svelte";
   import PermissionCard from "./PermissionCard.svelte";
   import QuestionCard from "./QuestionCard.svelte";
-  import { cardKey, cardStatus, type Card } from "./waiting";
+  import { cardKey, cardStatus, requestKey, type Card } from "./waiting";
 
   /** Shows one request until the person closes it, also when the agent stops waiting. */
   let { lobby, workspace, card }: { lobby: LobbyState; workspace: Workspace; card: Card } =
@@ -17,13 +17,18 @@
   const t = $derived(i18n.t.cards);
   const id = $props.id();
   const name = $derived(nameOf(lobby, card.agentId));
-  const reply = $derived(workspace.replies.get(cardKey(card)));
+  const last = $derived(workspace.replies.get(requestKey(card)));
+  const reply = $derived(last?.content === cardKey(card) ? last.state : undefined);
+  /** The answer went to another content of this request. */
+  const earlier = $derived(
+    reply === undefined && last !== undefined && last.state.kind !== "refused",
+  );
   const live = $derived(app.link.phase === "live");
   const status = $derived(cardStatus(lobby, card));
   /** Only a live state can say that the agent stopped waiting. */
   const over = $derived(live && status === "over");
   const unknown = $derived(live && status === "unknown");
-  const closed = $derived(over || reply?.kind === "sending" || reply?.kind === "passed_on");
+  const closed = $derived(over || ["sending", "passed_on"].includes(last?.state.kind ?? ""));
 
   const close = () => (workspace.card = null);
 
@@ -45,7 +50,9 @@
   <div class="status" role="status">
     {#if over}<p><strong>{t.over}</strong></p>{/if}
     {#if unknown}<p><strong>{t.unknown}</strong></p>{/if}
-    {#if reply === undefined}
+    {#if earlier}
+      <p><strong>{t.earlier}</strong></p>
+    {:else if reply === undefined}
       {#if over}<p>{t.notAnswered}</p>{/if}
     {:else if reply.kind === "refused"}
       <p><strong>{i18n.t.composer.refused(i18n.reason(reply.reason))}</strong></p>

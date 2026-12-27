@@ -90,9 +90,14 @@ export function waitingKey(waiting: Waiting): string {
   }
 }
 
+/** Identifies a request as the server and the agent do. It takes one answer. */
+export function requestKey({ kind, agentId, requestId }: Card): string {
+  return JSON.stringify([kind, agentId, requestId]);
+}
+
 /**
- * Identifies a request with all that the card shows. A draft and an answer belong to
- * that, so they never pass to another content, even under the same id.
+ * Identifies a request with all that the card shows. A draft and the outcome of an answer
+ * belong to that, so they never pass to another content, even under the same id.
  */
 export function cardKey(card: Card): string {
   return JSON.stringify(card);

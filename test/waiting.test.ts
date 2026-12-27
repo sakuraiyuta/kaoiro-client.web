@@ -194,7 +194,7 @@ describe("sending an answer", () => {
     const reconnect = vi.fn();
     return { request, reconnect, workspace: new Workspace(images, request, link, reconnect) };
   };
-  const reply = (workspace: Workspace) => [...workspace.replies.values()];
+  const reply = (workspace: Workspace) => [...workspace.replies.values()].map(({ state }) => state);
 
   it("names the agent and the request, and adds words only if there are some", async () => {
     const { request, workspace } = create(() => open);

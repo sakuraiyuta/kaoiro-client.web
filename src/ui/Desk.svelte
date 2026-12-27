@@ -99,7 +99,6 @@
       {/if}
     </div>
   {/if}
-
 {/if}
 {#key roomId}<div class="room"><RoomControls {roomId} /></div>{/key}
 
