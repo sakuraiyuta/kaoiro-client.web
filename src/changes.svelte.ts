@@ -28,7 +28,7 @@ export interface OwnReset {
   mode: string;
   /** After "accepted" comes "ended" as soon as a run that may be this one ended. */
   state: "sending" | "accepted" | "refused" | "ended";
-  /** Why it was refused, or why that run failed; null if that run succeeded. */
+  /** Why it was refused. */
   reason: string | null;
 }
 
@@ -39,6 +39,11 @@ export class Changes {
   notes = $state.raw<readonly Note[]>([]);
   /** The last own reset of each agent. */
   readonly resets = new SvelteMap<string, OwnReset>();
+  /**
+   * How the last run of each agent that ended while this person was connected ended,
+   * whoever asked for it. A new connection knows no earlier runs.
+   */
+  readonly lastEnds = new SvelteMap<string, { id: string; failure: string | null }>();
   /** Runs that cannot be the own reset: they began before it was asked for or were over. */
   #earlier = new Map<string, ReadonlySet<string>>();
   #change: Change;
@@ -85,19 +90,24 @@ export class Changes {
    * One that may be it and ended is enough not to call the result lost.
    */
   observe(): void {
-    const live = this.#link().phase === "live";
+    const { phase, lobby } = this.#link();
+    const live = phase === "live";
+    for (const [agentId, runs] of lobby?.resetRuns ?? []) {
+      const last = runs.findLast(({ end }) => end !== null);
+      if (last?.end == null || this.lastEnds.get(agentId)?.id === last.id) continue;
+      this.lastEnds.set(agentId, { id: last.id, failure: last.end.failure });
+    }
     for (const [agentId, own] of [...this.resets]) {
       if (own.state !== "accepted") continue;
-      const run = this.#runs(agentId).find(
+      const ended = this.#runs(agentId).some(
         ({ id, origin, mode, end }) =>
           !this.#earlier.get(agentId)?.has(id) &&
           origin === "operator" &&
           mode === own.mode &&
           end !== null,
       );
-      if (run?.end != null) {
-        this.resets.set(agentId, { ...own, state: "ended", reason: run.end.failure });
-      } else if (!live) {
+      if (ended) this.resets.set(agentId, { ...own, state: "ended" });
+      else if (!live) {
         this.resets.delete(agentId);
         this.add({ kind: "reset", agentId });
       }
@@ -121,6 +131,7 @@ export class Changes {
     this.#ended = true;
     this.notes = [];
     this.resets.clear();
+    this.lastEnds.clear();
   }
 
   #isPending(agentId: string): boolean {

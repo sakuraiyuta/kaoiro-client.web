@@ -203,6 +203,8 @@ describe("transcripts", () => {
       reset("completed", "r1"),
     );
     expect(two?.map(({ end }) => end?.failure)).toEqual(["timeout", null]);
+    const unseen = runs(reset("failed", "r1"), reset("completed", "r2"));
+    expect(unseen?.map(({ id }) => id)).toEqual(["r1", "r2"]);
     // The server runs one at a time, so the start of the next one ends one without an end.
     expect(runs(started, reset("started", "r2"))?.map(({ id }) => id)).toEqual(["r2"]);
     expect(run([started, ["agent_deleted", { agent_id: "a" }]]).resetRuns.has("a")).toBe(false);

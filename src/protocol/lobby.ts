@@ -314,7 +314,12 @@ function withRunEnd(state: LobbyState, payload: Json, failure: string | null): L
   return withRun(state, payload, (runs, run) =>
     runs.some(({ id }) => id === run.id)
       ? runs.map((other) => (other.id === run.id ? { ...other, end: { failure } } : other))
-      : [{ ...run, end: { failure } }, ...runs],
+      : // Its start was not seen. It ended before the one that runs now began.
+        [
+          ...runs.filter(({ end }) => end !== null),
+          { ...run, end: { failure } },
+          ...runs.filter(({ end }) => end === null),
+        ],
   );
 }
 

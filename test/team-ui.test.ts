@@ -845,11 +845,31 @@ describe("the settings of an agent", () => {
     expect(screen.getByText(en.settings.effortReset)).toBeTruthy();
   });
 
-  it("does not report a session that someone else started as the answer here", async () => {
+  it.each([
+    ["was asked for here", true],
+    ["was not asked for here", false],
+  ])("keeps the end that was seen last over new connections when one %s", async (_, asked) => {
     const fake = open("#/agent/a", settingsEvents());
+    if (asked) {
+      await fireEvent.click(button(en.settings.newSession));
+      await fireEvent.click(button(en.settings.start, dialog()));
+      await settle();
+    }
+    const failed = en.settings.lastResetFailed(en.reasons.timeout!);
     fake.push(reset("started", "r1"), reset("completed", "r1"));
     await tick();
-    expect(screen.queryByText(en.settings.lastResetDone)).toBeNull();
+    expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
+    fake.push(reset("started", "x1"), reset("failed", "x1", { reason: "timeout" }));
+    await tick();
+    for (let connection = 0; connection < 2; connection += 1) {
+      expect(screen.getByText(failed)).toBeTruthy();
+      expect(screen.queryByText(en.settings.lastResetDone)).toBeNull();
+      fake.reconnected(settingsEvents());
+      await tick();
+    }
+    fake.push(reset("completed", "x2"));
+    await tick();
+    expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
   });
 
   it("shows in the panel only the notes of that agent", async () => {
@@ -877,10 +897,11 @@ describe("the settings of an agent", () => {
     fake.reconnected(settingsEvents());
     await tick();
     expect(screen.getAllByText(en.settings.resultLost("A"))).toHaveLength(2);
-    // Someone else's reset is not the answer.
+    // What ends later is told, but does not answer what was lost.
     fake.push(reset("started", "x1"), reset("completed", "x1"));
     await tick();
-    expect(screen.queryByText(en.settings.lastResetDone)).toBeNull();
+    expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
+    expect(screen.getAllByText(en.settings.resultLost("A"))).toHaveLength(2);
     // The note above the page stays when the conversation is closed.
     fake.router = { ...fake.router, place: { desk: null, agent: null } };
     await tick();

@@ -147,6 +147,9 @@ describe("a session reset that was asked for here", () => {
     expect(changes.notes).toEqual([]);
     changes.forgetReset("a");
     expect(own()).toBeUndefined();
+    expect(changes.lastEnds.get("a")).toEqual({ id: "r1", failure: "timeout" });
+    changes.end();
+    expect(changes.lastEnds.size).toBe(0);
   });
 
   it("is sent once while it runs, and is not forgotten before its end", async () => {

@@ -91,10 +91,7 @@
   const resetting = $derived(isResetting(lobby, agentId));
   const own = $derived(app.changes?.resets.get(agentId));
   const lastRun = $derived(lobby.resetRuns.get(agentId)?.at(-1));
-  /** A new connection knows no earlier runs; the end that was seen here is kept. */
-  const lastEnd = $derived(
-    lastRun?.end ?? (own?.state === "ended" ? { failure: own.reason } : null),
-  );
+  const lastEnd = $derived(app.changes?.lastEnds.get(agentId));
 
   /** What the person is asked about: this session on this connection. */
   interface Confirming {
@@ -146,10 +143,12 @@
       <p>{t.resetting}</p>
     {:else if own?.state === "accepted"}
       <p>{t.accepted}</p>
-    {:else if lastEnd?.failure != null}
-      <p>{t.lastResetFailed(i18n.reason(lastEnd.failure))}</p>
-    {:else if own?.state === "ended"}
-      <p>{t.lastResetDone}</p>
+    {:else if lastEnd !== undefined}
+      <p>
+        {lastEnd.failure === null
+          ? t.lastResetDone
+          : t.lastResetFailed(i18n.reason(lastEnd.failure))}
+      </p>
     {/if}
     {#if typeof pendingModel === "string"}<p>{t.pending(pendingModel)}</p>{/if}
     {#if typeof pendingEffort === "string"}<p>{t.pending(pendingEffort)}</p>{/if}
