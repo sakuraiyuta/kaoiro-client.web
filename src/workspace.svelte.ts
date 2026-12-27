@@ -1,7 +1,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { PersonaImages } from "./personas.svelte";
-import type { Outcome } from "./protocol/connection";
-import type { Json, LobbyState } from "./protocol/types";
+import type { ConnectionView, Outcome } from "./protocol/connection";
+import type { Json } from "./protocol/types";
 import { cardKey, currentCard, type AnswerDraft, type Card } from "./ui/waiting";
 
 export type SendState =
@@ -27,13 +27,27 @@ export class Workspace {
   /** Errors the person has looked at. */
   readonly seenErrors = new SvelteSet<string>();
   #request: Request;
-  #lobby: () => LobbyState | null;
+  #link: () => Pick<ConnectionView, "phase" | "lobby">;
   #ended = false;
 
-  constructor(images: PersonaImages, request: Request, lobby: () => LobbyState | null) {
+  constructor(
+    images: PersonaImages,
+    request: Request,
+    link: () => Pick<ConnectionView, "phase" | "lobby">,
+  ) {
     this.images = images;
     this.#request = request;
-    this.#lobby = lobby;
+    this.#link = link;
+  }
+
+  get #live(): boolean {
+    return this.#link().phase === "live";
+  }
+
+  /** Whether sending now would send something: live, with a text, and none on its way. */
+  canSend(agentId: string): boolean {
+    const text = this.drafts.get(agentId)?.trim() ?? "";
+    return this.#live && text !== "" && this.sends.get(agentId)?.kind !== "sending";
   }
 
   /**
@@ -41,8 +55,8 @@ export class Workspace {
    * is never sent again by itself.
    */
   async send(agentId: string): Promise<void> {
-    const text = this.drafts.get(agentId)?.trim() ?? "";
-    if (text === "" || this.sends.get(agentId)?.kind === "sending") return;
+    if (!this.canSend(agentId)) return;
+    const text = this.drafts.get(agentId)!.trim();
     this.sends.set(agentId, { kind: "sending" });
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
     if (this.#ended) return;
@@ -84,7 +98,7 @@ export class Workspace {
     const key = cardKey(card);
     const kind = this.replies.get(key)?.kind;
     if (kind === "sending" || kind === "passed_on") return;
-    if (currentCard(this.#lobby(), card) === null) return;
+    if (!this.#live || currentCard(this.#link().lobby, card) === null) return;
     this.replies.set(key, { kind: "sending" });
     const { agentId, requestId } = card;
     const outcome = await this.#request(event, {

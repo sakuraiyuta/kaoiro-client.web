@@ -143,10 +143,12 @@ describe("sending an answer", () => {
   const create = (
     state: () => LobbyState | null,
     outcome: Outcome = { kind: "done", reply: {} },
+    live = true,
   ) => {
     const request = vi.fn(() => Promise.resolve(outcome));
     const images = { release: () => {} } as unknown as PersonaImages;
-    return { request, workspace: new Workspace(images, request, state) };
+    const link = () => ({ phase: live ? ("live" as const) : ("waiting" as const), lobby: state() });
+    return { request, workspace: new Workspace(images, request, link) };
   };
   const reply = (workspace: Workspace) => [...workspace.replies.values()];
 
@@ -177,6 +179,12 @@ describe("sending an answer", () => {
       expect(request).not.toHaveBeenCalled();
       expect(reply(workspace)).toEqual([]);
     }
+  });
+
+  it("sends nothing without a connection", async () => {
+    const { request, workspace } = create(() => open, { kind: "done", reply: {} }, false);
+    await workspace.decide(card, true);
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("sends an answer once, but lets the person try again after a refusal", async () => {

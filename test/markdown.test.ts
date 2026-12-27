@@ -34,6 +34,10 @@ describe("text of agents", () => {
     "[x](ftp://files.test/a)",
     "[x](//evil.test)",
     "[x](https://)",
+    "[x](https:report)",
+    "[x](https:/report)",
+    "[x](https:///report)",
+    "[x](mailto:nobody)",
     "[x](<java\nscript:alert(1)>)",
   ])("makes no link of %s", (text) => {
     expect(dom(text).querySelector("a")).toBeNull();

@@ -3,7 +3,7 @@
   import type { LobbyState } from "../protocol/types";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
-  import { teamsOf } from "./desks";
+  import { isPresent, teamsOf } from "./desks";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
@@ -18,7 +18,7 @@
   const teams = $derived(teamsOf(lobby));
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
   const leadId = $derived(app.leads.of(roomId));
-  const lead = $derived(team?.present.find((agent) => agent.agentId === leadId));
+  const lead = $derived(team?.seats.find((agent) => agent.agentId === leadId));
   const waiting = $derived(
     app.operator
       ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()).filter(
@@ -26,7 +26,7 @@
         )
       : [],
   );
-  const others = $derived(team?.present.filter((agent) => agent !== lead) ?? []);
+  const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
 </script>
 
 <nav><a href={placeLink({})}>← {t.desks.back}</a></nav>
@@ -37,7 +37,9 @@
   <div class="far">
     {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
-    {#if team.present.length === 0}<p>{t.desks.nobody}</p>{/if}
+    {#if team.seats.length === 0}<p>
+        {teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody}
+      </p>{/if}
   </div>
   {#if team.absent.length > 0}<p class="matsub">{t.desks.absent(team.absent.length)}</p>{/if}
 
@@ -50,18 +52,21 @@
         <p class="sub">{t.desk.ownWords}</p>
         <div class="words"><StatusText {lobby} agentId={lead.agentId} /></div>
       {/if}
-      <label for={id}>{t.desk.chooseLead}</label>
-      <select
-        {id}
-        value={lead?.agentId ?? ""}
-        onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
-      >
-        <option value="">{t.desk.noLead}</option>
-        {#each team.present as agent (agent.agentId)}
-          <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
-        {/each}
-      </select>
-      <p class="sub">{t.desk.leadNote}</p>
+      {#if app.operator}
+        <label for={id}>{t.desk.chooseLead}</label>
+        <select
+          {id}
+          value={lead?.agentId ?? ""}
+          onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
+        >
+          <option value="">{t.desk.noLead}</option>
+          {#each team.seats as agent (agent.agentId)}
+            <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
+          {/each}
+        </select>
+        <p class="sub">{t.desk.leadNote}</p>
+      {/if}
+      {#if lead === undefined}<p>{app.operator ? t.desk.addressee : t.desk.noLead}</p>{/if}
     </section>
 
     {#if others.length > 0}
@@ -80,7 +85,13 @@
   </div>
 
   {#if app.operator && lead !== undefined}
-    <div class="talk paper"><Composer agentId={lead.agentId} name={lead.displayName} /></div>
+    <div class="talk paper">
+      {#if isPresent(lead)}
+        <Composer agentId={lead.agentId} name={lead.displayName} />
+      {:else}
+        <p>{t.desk.leadAway(lead.displayName)}</p>
+      {/if}
+    </div>
   {/if}
 {/if}
 

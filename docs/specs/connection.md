@@ -43,8 +43,9 @@ with `client_id` `kaoiro-client-ng`.
 
 Every approval makes a login with an identifier of its own. A refresh keeps it.
 
-- **An answer counts only for the login it was asked for.** A poll, refresh, ticket or
-  image that arrives after a logout or for an earlier token changes nothing. A 401
+- **An answer counts only for the login it was asked for.** A poll, refresh or ticket
+  that arrives after a logout or for an earlier token changes nothing. An image belongs
+  to the login and not to one token; it is dropped after a logout. A 401
   counts only if the request used the current token of this page and the answer names
   `invalid_token`; any other 401 is a failure like others. **It logs out this page
   only**, because another tab may hold a newer token of the same login.

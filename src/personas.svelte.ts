@@ -1,6 +1,9 @@
 import { SvelteMap } from "svelte/reactivity";
 import { isRecord } from "./protocol/parse";
 
+type Get = (path: string, init: RequestInit) => Promise<Response | null>;
+type Slot = { url: string } | "loading" | "failed";
+
 /**
  * The images of the personas for one login. They need the token, so they are fetched
  * and shown as blobs; `release` frees them when the login ends.
@@ -8,30 +11,24 @@ import { isRecord } from "./protocol/parse";
 export class PersonaImages {
   /** Address of an image on the server by sprite set and state. */
   #addresses = $state.raw<ReadonlyMap<string, ReadonlyMap<string, string>>>(new Map());
-  /** Null while it loads and after a failure. */
-  #blobs = new SvelteMap<string, string | null>();
-  /** Tried again after the next `refresh`. */
-  #failed = new Set<string>();
-  #server: string;
-  #token: () => string | null;
-  #fetch: typeof fetch;
+  #slots = new SvelteMap<string, Slot>();
+  #get: Get;
   #abort = new AbortController();
+  #newest = 0;
 
-  constructor(
-    server: string,
-    token: () => string | null,
-    fetchFn: typeof fetch = (...args) => fetch(...args),
-  ) {
-    this.#server = server;
-    this.#token = token;
-    this.#fetch = fetchFn;
+  /** `get` reads a path of the kaoiro server with the current token. */
+  constructor(get: Get) {
+    this.#get = get;
   }
 
-  /** Reads which images exist. Called for every new connection. */
+  /** Reads which images exist, and allows failed ones another try. Called for every connection. */
   async refresh(): Promise<void> {
-    const response = await this.#get("/api/personas");
+    const turn = (this.#newest += 1);
+    const { signal } = this.#abort;
+    const response = await this.#get("/api/personas", { signal });
     const manifest: unknown = await response?.json().catch(() => null);
-    if (this.#abort.signal.aborted || !isRecord(manifest) || !isRecord(manifest.personas)) return;
+    if (signal.aborted || turn !== this.#newest) return;
+    if (!isRecord(manifest) || !isRecord(manifest.personas)) return;
     const addresses = new Map<string, ReadonlyMap<string, string>>();
     for (const [set, persona] of Object.entries(manifest.personas)) {
       if (!isRecord(persona) || !isRecord(persona.states)) continue;
@@ -44,58 +41,62 @@ export class PersonaImages {
       }
       addresses.set(set, states);
     }
-    for (const address of this.#failed) this.#blobs.delete(address);
-    this.#failed.clear();
+    for (const [address, slot] of this.#slots) if (slot === "failed") this.#slots.delete(address);
     this.#addresses = addresses;
   }
 
-  /** The image as a blob address, or null while it loads or if there is none. */
+  /** The image of the state, else the one of `idle`, else null. */
   url(spriteSet: string, state: string): string | null {
-    const states = this.#addresses.get(spriteSet);
-    const address = states?.get(state) ?? states?.get("idle");
-    return address === undefined ? null : (this.#blobs.get(address) ?? null);
+    for (const address of this.#choices(spriteSet, state)) {
+      const slot = this.#slots.get(address);
+      if (typeof slot === "object") return slot.url;
+    }
+    return null;
   }
 
-  /** Loads the image unless that was done or is under way. */
+  /** Loads the image of the state, or the one of `idle` if that does not exist or failed. */
   load(spriteSet: string, state: string): void {
-    const states = this.#addresses.get(spriteSet);
-    const address = states?.get(state) ?? states?.get("idle");
-    if (address === undefined || this.#blobs.has(address)) return;
-    this.#blobs.set(address, null);
-    void this.#blob(address).then((blob) => {
+    const wanted = this.#choices(spriteSet, state).find(
+      (address) => this.#slots.get(address) !== "failed",
+    );
+    if (wanted === undefined || this.#slots.has(wanted)) return;
+    this.#slots.set(wanted, "loading");
+    void this.#blob(wanted).then((blob) => {
       if (this.#abort.signal.aborted) return;
-      if (blob === null) this.#failed.add(address);
-      else this.#blobs.set(address, URL.createObjectURL(blob));
+      this.#slots.set(wanted, blob === null ? "failed" : { url: URL.createObjectURL(blob) });
     });
+  }
+
+  /** The browser could not draw this image. */
+  broken(url: string): void {
+    for (const [address, slot] of this.#slots) {
+      if (typeof slot !== "object" || slot.url !== url) continue;
+      URL.revokeObjectURL(url);
+      this.#slots.set(address, "failed");
+    }
   }
 
   release(): void {
     this.#abort.abort();
-    for (const url of this.#blobs.values()) if (url !== null) URL.revokeObjectURL(url);
-    this.#blobs.clear();
+    for (const slot of this.#slots.values()) {
+      if (typeof slot === "object") URL.revokeObjectURL(slot.url);
+    }
+    this.#slots.clear();
     this.#addresses = new Map();
+  }
+
+  #choices(spriteSet: string, state: string): string[] {
+    const states = this.#addresses.get(spriteSet);
+    return [states?.get(state), states?.get("idle")].filter((address) => address !== undefined);
   }
 
   async #blob(address: string): Promise<Blob | null> {
     // The marker keeps the copy in the browser's cache apart from the dashboard's.
     const path = `${address}${address.includes("?") ? "&" : "?"}client=1`;
-    const response = (await this.#get(path)) ?? (await this.#get(path, "reload"));
+    const { signal } = this.#abort;
+    const response =
+      (await this.#get(path, { signal })) ?? (await this.#get(path, { signal, cache: "reload" }));
     const blob = await response?.blob().catch(() => null);
     return blob?.type.startsWith("image/") ? blob : null;
-  }
-
-  async #get(path: string, cache: RequestCache = "default"): Promise<Response | null> {
-    const token = this.#token();
-    if (token === null || this.#abort.signal.aborted) return null;
-    try {
-      const response = await this.#fetch(this.#server + path, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache,
-        signal: this.#abort.signal,
-      });
-      return response.ok ? response : null;
-    } catch {
-      return null;
-    }
   }
 }

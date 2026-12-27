@@ -15,6 +15,7 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(teamsOf(lobby));
+  const nobody = $derived(teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody);
   const waiting = $derived(
     app.operator ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()) : [],
   );
@@ -32,14 +33,14 @@
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
 
-  function leadOf({ room, present }: Team) {
+  function leadOf({ room, seats }: Team) {
     const lead = app.leads.of(room.id);
-    return present.find((agent) => agent.agentId === lead);
+    return seats.find((agent) => agent.agentId === lead);
   }
 </script>
 
 {#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
-{#if lobby.agentsIncomplete || lobby.rooms?.incomplete}<p>{t.rooms.incomplete}</p>{/if}
+{#if teams.incomplete}<p>{t.rooms.incomplete}</p>{/if}
 
 <WaitingList {lobby} items={waiting} room={roomName} />
 
@@ -52,7 +53,7 @@
     {const lead = $derived(leadOf(team))}
     <li class="paper">
       <div class="heads">
-        {#each team.present.slice(0, 5) as agent (agent.agentId)}
+        {#each team.seats.slice(0, 5) as agent (agent.agentId)}
           <Face persona={agent.persona} state={agent.state} height={88} />
         {/each}
       </div>
@@ -65,11 +66,11 @@
             <strong>{t.waiting.count(team.waits.stopped, team.waits.all)}</strong>
           </p>
         {/if}
-        {#if team.present.length === 0}
-          <p class="sub">{t.desks.nobody}</p>
+        {#if team.seats.length === 0}
+          <p class="sub">{nobody}</p>
         {:else}
           <p class="sub">
-            {team.present
+            {team.seats
               .map((agent) => `${agent.displayName}: ${t.states[agent.state] ?? agent.state}`)
               .join(" · ")}
           </p>
@@ -89,7 +90,7 @@
     {#if note !== null}<p class="matsub">{note}</p>{/if}
     <div class="row">
       {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
-        <p>{t.desks.nobody}</p>
+        <p>{nobody}</p>
       {/each}
     </div>
   </section>
@@ -99,7 +100,7 @@
   {@render seats(
     teams.lobby.room.name ?? t.desks.waitingRoom,
     t.desks.waitingNote,
-    teams.lobby.present,
+    teams.lobby.seats,
   )}
 {/if}
 {#if teams.unplaced.length > 0}

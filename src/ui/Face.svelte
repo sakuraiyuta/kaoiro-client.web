@@ -14,7 +14,7 @@
 
 <span class={["face", state === "disconnected" && "away"]} style:height="{height}px">
   {#if url !== null}
-    <img src={url} alt="" />
+    <img src={url} alt="" onerror={() => images?.broken(url)} />
   {:else}
     <span class="initial" aria-hidden="true">{[...(persona?.name ?? "?")][0] ?? "?"}</span>
   {/if}

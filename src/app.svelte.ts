@@ -100,11 +100,11 @@ export class App {
     this.workspace?.end();
     this.workspace = null;
     if (id === null) return;
-    const images = new PersonaImages(SERVER, () => this.#session.token);
+    const images = new PersonaImages((path, init) => this.#session.get(path, init));
     this.workspace = new Workspace(
       images,
       (event, payload) => this.request(event, payload),
-      () => this.link.lobby,
+      () => this.link,
     );
     this.#connection.start();
   }
