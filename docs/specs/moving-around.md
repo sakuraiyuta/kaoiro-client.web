@@ -1,6 +1,6 @@
 ---
 title: Moving around
-description: How dialogs close, how desks and agents are ordered, and how to go from one desk to the next.
+description: How dialogs close, how desks and agents are ordered, where a conversation opens, and how to go from one desk to the next.
 status: draft
 last_updated: 2026-12-27
 related_adrs: [5]
@@ -9,25 +9,36 @@ related_specs: [desk, first-release]
 
 # Moving around
 
-Wishes of the operator after the first use on 2026-12-27. Nothing here sends
-anything to the server.
+Wishes of the operator after the first use on 2026-12-27. No new message to the server
+and no change of the server.
+
+This replaces two sentences: in the [first release](first-release.md), that a room is
+renamed at the end of its desk, and in [desk](desk.md), that seats keep their order and
+do not move while the operator is looking. The second stays true for the order by name.
 
 ## Closing by a click outside
 
-A click or tap beside a dialog closes it if nothing is lost by that. It does the same as
-the close button.
+A click beside a dialog closes it if nothing is lost by that.
 
-| Dialog | Click outside |
+| Dialog | Click outside closes it |
 |--------|---------------|
-| Conversation with an agent | Closes. The unsent text is kept, as with the close button |
-| Question, tool permission | Closes. It answers nothing, the draft is kept, and the list still shows the request |
-| Name of a room, title and goal of a matter | Closes while the text is as it was at the start. After a change it stays |
-| Confirmation of a move, a deletion, a session reset, closing a matter | Stays |
-| Any of them while its request is under way | Stays |
+| Conversation with an agent | Yes; the unsent text is kept. Not while an interrupt that was asked for in it has no outcome yet |
+| Question, tool permission | Only while the connection is live, the agent waits for this very request, and no answer was sent, or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays |
+| Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
+| Confirmation of a move, a deletion, a session reset, closing a matter | Never |
 
-The press and the release both have to be outside, so selecting text beyond the edge
-does not close anything. A click that belongs to a dialog on top never closes the one
-below it. Escape works as before.
+- "Outside" is the darkened area around the dialog on top. Dialogs below and the page
+  take no clicks at that time.
+- Press and release of the main button, or one tap, both outside. A press that began
+  inside, for example to select text, and a drag or a cancelled touch close nothing.
+- The click does only this. Nothing under it is activated.
+- It sends nothing to the server and answers nothing.
+- The close and cancel buttons and Escape work as before.
+- Up to 560 pixels of width the conversation fills the window. There is no outside, and
+  the close button is the way.
+
+After any dialog the focus goes back to what opened it, or to the heading of the page if
+that is gone.
 
 ## Order of desks and agents
 
@@ -38,20 +49,26 @@ same for every desk, and changes nothing for others.
 |--------|-------|--------|
 | What waits first | Default. Stopped work, then other open items, then as the server lists them | — |
 | Name | By name | Default |
-| Latest answer | The newest answer of any of its agents first | The newest answer first |
+| Latest answer | The newest answer of any agent of the room first | The newest answer first |
 
-- An answer is the end of a turn: the newest `result` that the agent itself has in its
-  transcript, also one that failed. Steps within a turn change nothing, so working agents
-  do not swap places all the time.
-- Those without a known answer come last, by name. That includes an agent whose last
-  answer was cleared, or lies before the part of the transcript that the server sent.
+- An answer is the end of a turn: the newest `result` of the agent itself among the
+  entries of its transcript that the client holds, also one that failed and one that is
+  not shown as a row. Steps within a turn change nothing, so working agents do not swap
+  places all the time.
+- Those without a known answer come last. That includes an agent whose answers were
+  cleared, or lie before the part of the transcript that the server sent.
+- Equal ones are ordered by name, equal names by id. This order is total, so that every
+  part of the page shows the same one.
+- The agents of a room are all that are known to belong to it, also those the server
+  knows only by name. These keep their own list and are ordered in the same way there.
 - The lead stays first at its desk. The waiting list at the top keeps its own order:
   what is stopped has to be seen in any case.
-- "Latest answer" is offered only to those who receive transcripts.
+- "Latest answer" is offered once the history has arrived. Until then, and for those who
+  receive no transcripts, a stored choice is kept but the default applies.
 - The order of the agents applies to the seats of a desk, of the waiting room and of
   agents without a known room, to the tiles, and to the list of what the others say.
   Lists to choose an agent from stay ordered by name.
-- An item that has the keyboard focus keeps it when its place changes.
+- A new answer changes the order at once. An item that has the keyboard focus keeps it.
 - A stored value that is not known counts as the default.
 
 The order in which rooms were created and agents were started is not offered. The server
@@ -59,37 +76,57 @@ does not tell it ([kaoiro issue 2048](https://github.com/sakuraiyuta/kaoiro/issu
 
 ## From desk to desk
 
-- A desk shows links to the one before and the one after it, with their names, in the
-  order of the list of desks. The first has none before it, the last none after it.
+- A desk shows links to the one before and the one after it, in the order of the list of
+  desks, with the names that the list shows; rooms that share a name also show their id.
+  The first has none before it, the last none after it.
 - A swipe to the left opens the next desk, a swipe to the right the one before. The
   links do the same for mouse and keyboard.
-- The new desk replaces the old one in the history, so that "back" leads to where the
-  person was before the first desk. It starts at the top of the page.
+- The new desk takes the place of the old one in the history. Home, desk, open and close
+  a conversation, next desk, "back" leads to Home. To make that true, closing a
+  conversation that was opened from the desk goes back in the history. A conversation
+  opened by its address is replaced by its desk.
+- The new desk starts at the top of the page with the focus on its name.
 - The waiting room has no desk and is not part of the row.
 
-A swipe counts only if all of this is true. Otherwise the browser does what it always does.
+A swipe counts only if all of this is true. Otherwise nothing happens but what the
+browser does.
 
-- One finger, from start to end, for at most 0.8 seconds.
+- One finger from start to end, for at most 0.8 seconds. A second finger or a touch that
+  the browser cancels ends it.
 - At least 64 pixels sideways, and at least twice as far as up or down.
 - It starts more than 24 pixels from the left and right edges of the window, which
   belong to the "back" gesture of some systems.
-- It does not start in something that scrolls sideways itself, such as the row of seats
-  or a code block that is wider than its place, nor in a text field.
-- No dialog is open and no text is selected.
+- It does not start on a link, a button, a field or anything else that can be operated,
+  nor in something that can scroll sideways, such as the row of seats or a wide code
+  block, also when that is at its end.
+- No dialog is open, no text is selected, and the page is not zoomed in.
+- The neighbour is the one from the start of the touch. If its desk is gone at the end,
+  nothing happens.
 
-On touch screens the browser's own "back" by pulling the page sideways is off.
+Scrolling, zooming and the gestures of the system stay as they are. On touch screens the
+page asks the browser not to go back when it is pulled sideways; browsers without that
+setting do as they like.
 
 ## Where a conversation opens
 
-A conversation opens at its end, with the newest entry in view. It stays at the end while
-entries arrive, while late content such as a formatted text changes its height, and while
-the window changes its size. That ends when the person scrolls up, asks for earlier
-entries or opens the details of a tool, and begins again when they scroll back to the end.
+A conversation opens at its end, with the newest shown entry in view, whether or not the
+history had arrived. It stays at the end while entries arrive and while the content or
+the window changes its size.
+
+- That stops when the person scrolls up, asks for earlier entries, or opens the details
+  of a tool, also if the end is still in view then. What they look at stays in place,
+  whatever arrives.
+- It starts again when the person scrolls to the end, or with the button "To the newest",
+  which is there as long as the end is not followed. A movement that the browser or the
+  page makes does not start it.
+- None of this moves the focus.
 
 ## Name of a desk
 
-The button to rename a desk is next to its name. Deleting stays at the end of the page.
+The button to rename a desk is next to its name, for the same people and under the same
+conditions as before. It is not shown twice. Deleting stays at the end of the page.
 
 ## Time left for a login code
 
-The page never shows more minutes than the server gave.
+The minutes are counted from the moment the code arrives and rounded up, so a code for
+ten minutes starts with ten and not with eleven.
