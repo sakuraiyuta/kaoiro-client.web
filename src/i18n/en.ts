@@ -49,6 +49,7 @@ export const en = {
   desks: {
     more: (count: number, named: boolean, cut: boolean) =>
       `${named ? "and " : ""}${cut ? "at least " : ""}${count} ${named ? "more" : count === 1 ? "agent" : "agents"}`,
+    atLeast: (count: number) => `at least ${count} ${count === 1 ? "agent" : "agents"}`,
     hidden: (count: number) => `${count} more`,
     beside: "Desks before and after",
     title: "Desks",

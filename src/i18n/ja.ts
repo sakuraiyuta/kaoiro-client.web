@@ -49,6 +49,7 @@ export const ja: Messages = {
   },
   desks: {
     more: (count, named, cut) => `${named ? "ほか " : ""}${cut ? "少なくとも " : ""}${count} 人`,
+    atLeast: (count) => `少なくとも ${count} 人`,
     hidden: (count) => `ほか ${count} 人`,
     beside: "前後の机",
     title: "机",

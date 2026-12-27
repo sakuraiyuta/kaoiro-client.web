@@ -129,8 +129,17 @@ button {
   color: var(--act-ink);
   font-weight: 700;
 }
+/* Links in a text belong to its lines, and that of a tile is the whole tile. */
 @media (pointer: coarse) {
-  .link {
+  .link,
+  :where(a:not(.md *, h2 *), summary, label:has([type="checkbox"], [type="radio"])) {
     min-height: 40px;
+  }
+  :where(a:not(.md *, h2 *), label:has([type="checkbox"], [type="radio"])) {
+    display: inline-flex;
+    align-items: center;
+  }
+  :where(summary) {
+    align-content: center;
   }
 }

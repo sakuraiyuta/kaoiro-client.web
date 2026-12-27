@@ -106,6 +106,23 @@ describe("the members of a desk", () => {
     open("#/", { events: [["snapshot", cut], ...others] });
     expect(screen.getByText(/and at least 2 more/)).toBeTruthy();
   });
+
+  it("are at least so many also when everybody known is named", () => {
+    const agents = { a: wire("a", { state: "error" }), b: wire("b", { state: "thinking" }) };
+    const rooms = { rooms: [{ id: "r1", name: "Team" }], memberships: { a: "r1", b: "r1" } };
+    const named = `A: ${en.states.error} · B: ${en.states.thinking}`;
+    for (const cut of [true, false]) {
+      const snapshot = { agents, snapshot_incomplete: cut };
+      open("#/", {
+        events: [
+          ["snapshot", snapshot],
+          ["rooms_snapshot", rooms],
+        ],
+      });
+      expect(screen.getByText(cut ? `${named} · at least 2 agents` : named)).toBeTruthy();
+      cleanup();
+    }
+  });
 });
 
 describe("the menu", () => {

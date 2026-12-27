@@ -36,7 +36,14 @@ settings, a bigger font and a keyboard on the screen take the height they need. 
 then keeps at least 120 pixels, and the conversation as a whole scrolls if that does not
 fit, so that every control can be reached.
 
-Targets for a finger stay at least 40 pixels high. The page itself never scrolls sideways.
+With a keyboard on the screen this holds if the page gets smaller for it. The page asks the
+browser for that (`interactive-widget=resizes-content`); Chrome on Android since version 108
+and Safari since 27.3 are examples that follow it. If the page does not get smaller, the 120
+pixels are not promised. A real phone is checked before the client is published: the height
+of the log with the keyboard open, and that the field, the send button and the close button
+can be reached.
+
+Targets for a finger stay at least 40 pixels high, except links within a text. The page itself never scrolls sideways.
 The row of seats does, and content that needs its form does so in itself, such as code and
 the output of a tool.
 
@@ -95,8 +102,9 @@ This is for every width, in the conversation and on the desk.
   belong to the desk is counted once, by the state that the seat shows. Up to three are
   named with their state, those the operator is needed for first, then errors, then those
   who work. The others are a number: "and 5 more". Opening the desk shows everybody.
-- If a list from the server was cut, the line says "at least". Somebody whose state is not
-  known is not called "not connected".
+- If a list from the server was cut, the line says "at least", with the number of all
+  known members if none is left to count. Somebody whose state is not known is not called
+  "not connected".
 
 ## Words
 
