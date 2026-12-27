@@ -27,7 +27,8 @@ export interface Teams {
 export function teamsOf(lobby: LobbyState): Teams {
   const { rooms, agents, directory } = lobby;
   const seats = [...agents.values()].sort(byName);
-  const incomplete = lobby.agentsIncomplete || rooms?.incomplete === true;
+  const cut = lobby.agentsIncomplete || lobby.directoryIncomplete;
+  const incomplete = cut || rooms?.incomplete === true;
   if (rooms === null) return { desks: [], lobby: null, unplaced: seats, incomplete };
   const named = [...(directory?.keys() ?? [])].filter((id) => !agents.has(id));
   const teams = rooms.rooms.map((room): Team => {

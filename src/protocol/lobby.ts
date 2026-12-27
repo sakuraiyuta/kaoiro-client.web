@@ -64,7 +64,33 @@ export function applyEvent(state: LobbyState, event: string, payload: unknown): 
   const reducer = Object.hasOwn(REDUCERS, event) ? REDUCERS[event] : undefined;
   if (reducer === undefined) return state;
   const next = isRecord(payload) ? reducer(state, payload) : null;
-  return next ?? { ...state, dropped: state.dropped + 1 };
+  return next === null ? { ...state, dropped: state.dropped + 1 } : withoutDeleted(next);
+}
+
+const BY_AGENT = [
+  "agents",
+  "directory",
+  "statusLines",
+  "markers",
+  "transcripts",
+  "clearWatermarks",
+  "resetRuns",
+  "reports",
+] as const;
+
+/**
+ * A deletion is the last word about an agent: an id is never given again, so whatever names it
+ * afterwards was on its way before.
+ */
+function withoutDeleted(state: LobbyState): LobbyState {
+  let next = state;
+  for (const id of state.deleted) {
+    for (const name of BY_AGENT) {
+      const rows: ReadonlyMap<string, unknown> | null = next[name];
+      if (rows?.has(id)) next = { ...next, [name]: without(rows, id) };
+    }
+  }
+  return next;
 }
 
 const REDUCERS: Record<string, Reducer> = {
@@ -180,18 +206,7 @@ const REDUCERS: Record<string, Reducer> = {
   agent_deleted(state, payload) {
     const agentId = payload.agent_id;
     if (typeof agentId !== "string") return null;
-    return {
-      ...state,
-      agents: without(state.agents, agentId),
-      directory: state.directory && without(state.directory, agentId),
-      statusLines: state.statusLines && without(state.statusLines, agentId),
-      markers: state.markers && without(state.markers, agentId),
-      transcripts: without(state.transcripts, agentId),
-      clearWatermarks: without(state.clearWatermarks, agentId),
-      resetRuns: without(state.resetRuns, agentId),
-      reports: without(state.reports, agentId),
-      deleted: new Set(state.deleted).add(agentId),
-    };
+    return { ...state, deleted: new Set(state.deleted).add(agentId) };
   },
 
   hosts(state, payload) {

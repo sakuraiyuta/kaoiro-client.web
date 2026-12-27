@@ -235,23 +235,35 @@ describe("transcripts", () => {
     expect(run([reset("completed", undefined)]).dropped).toBe(1);
   });
 
-  it("removes everything of a deleted agent", () => {
-    const state = talk([
+  it("removes everything of a deleted agent, also what comes later", () => {
+    const all: [string, unknown][] = [
       ["snapshot", { agents: { a: wire("a") } }],
       ["directory", { entries: { a: { persona: { id: "mio", name: "Mio" } } } }],
+      ["history", { agents: { a: [log("a", 1)] }, clear_watermarks: { a: at(0) } }],
       ["envelope", log("a", 1)],
+      ["envelope", wire("a")],
       ["status_line", { agent_id: "a", seq: 1, head: "x", updated_at: at(1) }],
       ["action_marker_changed", { agent_id: "a", markers: [], requests: [] }],
-      ["agent_deleted", { agent_id: "a" }],
-    ]);
-    for (const map of [
-      state.agents,
-      state.directory,
-      state.transcripts,
-      state.statusLines,
-      state.markers,
-    ]) {
-      expect(map?.size).toBe(0);
+      ["session_reset_started", { agent_id: "a", mode: "new", request_id: "r" }],
+      ["spawn_result", { agent_id: "a", ok: true }],
+    ];
+    const maps = [
+      "agents",
+      "directory",
+      "transcripts",
+      "clearWatermarks",
+      "statusLines",
+      "markers",
+      "resetRuns",
+      "reports",
+    ] as const;
+    const before = talk(all);
+    const after = talk([...all, ["agent_deleted", { agent_id: "a" }]]);
+    const late = talk([["agent_deleted", { agent_id: "a" }], ...all]);
+    for (const name of maps) {
+      expect([name, before[name]?.size]).toEqual([name, 1]);
+      expect([name, after[name]?.size]).toEqual([name, 0]);
+      expect([name, late[name]?.size]).toEqual([name, 0]);
     }
   });
 

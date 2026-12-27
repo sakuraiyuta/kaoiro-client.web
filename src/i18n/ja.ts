@@ -216,6 +216,7 @@ export const ja: Messages = {
     hostsUnknown: "ホストの一覧がまだ届いていません。",
     noHosts: "接続しているホストが無いため、起動できません。",
     hostsCut: "ホストの一覧が途中で切れています。ほかにもあるかもしれません。",
+    hostUnsure: "このホストが接続しているか分かりません。分かるまでは送れません。",
     noEngine: "このホストには、ここから起動できるものがありません。",
     permission: "してよいこと",
     permissionNote:

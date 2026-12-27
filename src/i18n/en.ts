@@ -219,6 +219,7 @@ export const en = {
     hostsUnknown: "The list of hosts has not arrived.",
     noHosts: "No host is connected, so no agent can be started.",
     hostsCut: "The list of hosts is incomplete. There may be more.",
+    hostUnsure: "It is not known whether this host is connected. Nothing can be sent until it is.",
     noEngine: "This host has nothing that can be started from here.",
     permission: "What it may do",
     permissionNote:

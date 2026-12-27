@@ -55,6 +55,9 @@
   const host = $derived(draft.host === null ? undefined : hosts?.hosts.get(draft.host));
   const engine = $derived(host?.engines.find((other) => other.id === draft.engine));
   const axes = $derived(engine === undefined ? null : axesOf(engine));
+  /** What was chosen is shown also while the host is not known to be there. */
+  const axisOf = (name: "sandbox" | "approval"): Axis =>
+    axes?.[name] ?? { kind: draft[name] === null ? "unknown" : "chosen" };
   const settled = $derived(
     holes.gone.length === 0 && holes.open.length === 0 && Object.keys(lost).length === 0,
   );
@@ -185,10 +188,11 @@
   {/if}
   {#if hosts?.incomplete}<p role="status">{t.hostsCut}</p>{/if}
   <form onsubmit={submit}>
-    {#if asksHost && (hosts?.hosts.size ?? 0) > 0}
+    {#if asksHost && ((hosts?.hosts.size ?? 0) > 0 || draft.host !== null)}
       {@render field("host", t.host)}
     {/if}
-    {#if host !== undefined}
+    {#if draft.host !== null}
+      {#if host === undefined}<p class="wide sub" role="status">{t.hostUnsure}</p>{/if}
       {#if persona !== null}
         <span></span><Face {persona} state="idle" height={72} />
       {/if}
@@ -196,16 +200,20 @@
       <label for="{id}-name">{t.name}</label>
       <input id="{id}-name" readonly={sending} placeholder={t.nameHint} bind:value={draft.name} />
       {@render field("directory", t.directory)}
-      {#if host.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
+      {#if host?.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
       {@render field("engine", t.engine)}
-      {#if engine !== undefined}
-        {#if options.model.length > 1 || "model" in lost}{@render field("model", t.model)}{/if}
-        {#if options.effort.length > 1 || "effort" in lost}{@render field("effort", t.effort)}{/if}
+      {#if draft.engine !== null}
+        {#if options.model.length > 1 || "model" in lost || draft.model}
+          {@render field("model", t.model)}
+        {/if}
+        {#if options.effort.length > 1 || "effort" in lost || draft.effort}
+          {@render field("effort", t.effort)}
+        {/if}
         <h3 class="wide">{t.permission}</h3>
-        {#if engine.id === CLAUDE}
+        {#if draft.engine === CLAUDE}
           {@render field("mode", t.mode)}
-        {:else if axes !== null}
-          {@render axis("sandbox", t.sandbox, axes.sandbox)}
+        {:else}
+          {@render axis("sandbox", t.sandbox, axisOf("sandbox"))}
           {#if draft.sandbox === "workspace-write"}
             <span></span>
             <label class="check">
@@ -213,11 +221,11 @@
               {t.network}
             </label>
           {/if}
-          {@render axis("approval", t.approval, axes.approval)}
+          {@render axis("approval", t.approval, axisOf("approval"))}
         {/if}
         {#if draft.mode === "bypassPermissions" || draft.sandbox === "danger-full-access"}
           <p class="wide warn"><strong>{t.warnOpen}</strong></p>
-        {:else if engine.id !== CLAUDE && axes?.sandbox.kind !== "chosen"}
+        {:else if draft.engine !== CLAUDE && axisOf("sandbox").kind !== "chosen"}
           <p class="wide warn"><strong>{t.warnUnknown}</strong></p>
         {/if}
         <p class="wide sub">{t.permissionNote}</p>
