@@ -129,3 +129,8 @@ button {
   color: var(--act-ink);
   font-weight: 700;
 }
+@media (pointer: coarse) {
+  .link {
+    min-height: 40px;
+  }
+}
