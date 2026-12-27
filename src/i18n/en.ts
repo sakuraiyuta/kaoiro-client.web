@@ -57,6 +57,7 @@ export const en = {
     waitingRoom: "Waiting room",
     waitingNote: "Agents without a team",
     nobody: "Nobody is here.",
+    nobodyYet: "It is not known yet who is here.",
     nobodyKnown: "Nobody is known to be here. The list of the server is incomplete.",
     absent: (count: number) => `${count} not connected`,
     stateUnknown: (count: number) => `${count} whose state is not known`,

@@ -267,6 +267,16 @@ describe("transcripts", () => {
     }
   });
 
+  it("leaves what a deleted agent said in the conversation of the other one", () => {
+    const state = talk([
+      ["envelope", message("a", "b", 1)],
+      ["agent_deleted", { agent_id: "a" }],
+      ["envelope", message("a", "b", 2)],
+    ]);
+    expect(state.transcripts.get("b")).toHaveLength(2);
+    expect([state.transcripts.has("a"), state.agents.has("a")]).toEqual([false, false]);
+  });
+
   it("keeps the newest entries", () => {
     const rows = Array.from({ length: MAX_TRANSCRIPT + 5 }, (_, i) => log("a", 1, { seq: i + 1 }));
     const state = talk([

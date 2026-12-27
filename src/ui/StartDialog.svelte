@@ -188,7 +188,7 @@
   {/if}
   {#if hosts?.incomplete}<p role="status">{t.hostsCut}</p>{/if}
   <form onsubmit={submit}>
-    {#if asksHost && ((hosts?.hosts.size ?? 0) > 0 || draft.host !== null)}
+    {#if draft.host === null ? (hosts?.hosts.size ?? 0) > 0 : asksHost || host === undefined}
       {@render field("host", t.host)}
     {/if}
     {#if draft.host !== null}
@@ -203,10 +203,10 @@
       {#if host?.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
       {@render field("engine", t.engine)}
       {#if draft.engine !== null}
-        {#if options.model.length > 1 || "model" in lost || draft.model}
+        {#if options.model.length > 1 || "model" in lost || host === undefined}
           {@render field("model", t.model)}
         {/if}
-        {#if options.effort.length > 1 || "effort" in lost || draft.effort}
+        {#if options.effort.length > 1 || "effort" in lost || host === undefined}
           {@render field("effort", t.effort)}
         {/if}
         <h3 class="wide">{t.permission}</h3>
