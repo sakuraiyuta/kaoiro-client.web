@@ -34,8 +34,9 @@ This section is the one rule for what may be attached. The button, the chooser, 
 pasting, "Send", "Put back" and the check before dispatch all use it and add nothing to it.
 
 An agent says what it takes in `supports_attachments` and `attachment_types` of
-`ext.session_capabilities`. An envelope that names them says it anew, also while the agent
-has no session id yet. What was said holds for the envelopes after it until one of these:
+`ext.session_capabilities`. A report of its state (a state change, a rejection, or a
+request for a permission or an answer) that names them says it anew, also while the agent
+has no session id yet; a transcript line does not. What was said holds until one of these:
 
 - the latest state of the agent does not name them, unless it is a rejection, or a request
   for a permission or an answer, with a session id;
