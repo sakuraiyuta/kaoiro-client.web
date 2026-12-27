@@ -1,0 +1,588 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { App } from "../src/app.svelte";
+import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
+import { Orders } from "../src/orders.svelte";
+import type { Outcome } from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import Login from "../src/ui/Login.svelte";
+import { lastAnswer, listingOf } from "../src/ui/order";
+import Root from "../src/ui/Root.svelte";
+import { watchSwipes, type Neighbours } from "../src/ui/swipe";
+import { at, log, message, permission, question, result, wire } from "./envelope";
+import { FakeApp, state, type Events } from "./fake-app.svelte";
+
+beforeEach(() => {
+  i18n.locale = "en";
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+  vi.stubGlobal("scrollTo", vi.fn());
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const ROOMS: [string, unknown] = [
+  "rooms_snapshot",
+  {
+    rooms: [
+      { id: "lobby", name: null },
+      { id: "r1", name: "Zebra" },
+      { id: "r2", name: "Ant" },
+      { id: "r3", name: "Mole" },
+    ],
+    memberships: { a: "r1", b: "r1", c: "r2", d: "r3", gone: "r2", w: "lobby" },
+  },
+];
+const snapshot = (...agents: Json[]): [string, unknown] => [
+  "snapshot",
+  { agents: Object.fromEntries(agents.map((agent) => [agent.agent_id, agent])) },
+];
+const past = (agents: Record<string, Json[]>): [string, unknown] => ["history", { agents }];
+const ALL = snapshot(...["a", "b", "c", "d", "w"].map((id) => wire(id)));
+const DIRECTORY: [string, unknown] = [
+  "directory",
+  {
+    entries: {
+      gone: { persona: { id: "mio", name: "Mio", sprite_set: "mio" }, display_name: "Gone" },
+    },
+  },
+];
+
+function open(hash: string, events: Events, answer?: (event: string) => Promise<Outcome>) {
+  const request = vi.fn<(event: string, payload: Json) => Promise<Outcome>>(
+    answer ?? (async () => ({ kind: "done", reply: { member_count: 1, closing_count: 0 } })),
+  );
+  const fake = new FakeApp(hash, events, { action_marker: "v1", matters: "v1" }, request);
+  render(Root, { app: fake.app });
+  return fake;
+}
+
+describe("the order of desks and agents", () => {
+  const listing = (events: Events, choice: Json = {}, operator = true) => {
+    localStorage.setItem("kaoiro-client-ng.orders", JSON.stringify(choice));
+    const fake = new FakeApp("", events, {});
+    fake.operator = operator;
+    const { desks, answers } = listingOf(fake.app, fake.link.lobby!);
+    return {
+      answers,
+      desks: desks.map(({ room }) => room.id),
+      seats: desks.find(({ room }) => room.id === "r1")!.seats.map(({ agentId }) => agentId),
+      absent: desks.flatMap(({ absent }) => absent),
+    };
+  };
+  const answered = past({
+    a: [result("a", 1, false)],
+    b: [result("b", 3, false), log("b", 9)],
+    d: [result("d", 2, false)],
+    gone: [result("gone", 5, false)],
+  });
+
+  it("puts what waits first by default, and agents by name", () => {
+    const { desks, seats } = listing([snapshot(wire("b"), wire("a"), permission("d", "p")), ROOMS]);
+    expect(desks).toEqual(["r3", "r1", "r2"]);
+    expect(seats).toEqual(["a", "b"]);
+  });
+
+  it("orders by name", () => {
+    expect(listing([ALL, ROOMS], { desks: "name" }).desks).toEqual(["r2", "r3", "r1"]);
+  });
+
+  it("orders by the latest answer, also of an agent known only by name", () => {
+    const { desks, seats } = listing([ALL, ROOMS, DIRECTORY, answered], {
+      desks: "answer",
+      agents: "answer",
+    });
+    expect(desks).toEqual(["r2", "r1", "r3"]);
+    expect(seats).toEqual(["b", "a"]);
+  });
+
+  it("puts those without an answer last, by name and then by id", () => {
+    const twins = snapshot(
+      wire("a", { display_name: "Same" }),
+      wire("b", { display_name: "Same" }),
+      wire("e", { display_name: "First" }),
+      wire("f", { display_name: "Zoe" }),
+    );
+    const rooms: [string, unknown] = [
+      "rooms_snapshot",
+      { rooms: [{ id: "r1", name: "T" }], memberships: { a: "r1", b: "r1", e: "r1", f: "r1" } },
+    ];
+    const { seats } = listing([twins, rooms, past({ f: [result("f", 1, false)] })], {
+      agents: "answer",
+    });
+    expect(seats).toEqual(["f", "e", "a", "b"]);
+  });
+
+  it("orders equal times by name", () => {
+    const same = past({ a: [result("a", 1, false)], b: [result("b", 1, false)] });
+    expect(listing([ALL, ROOMS, same], { agents: "answer" }).seats).toEqual(["a", "b"]);
+  });
+
+  it("takes only the end of an own turn for an answer, also a failed one", () => {
+    const lobby = state([
+      past({
+        a: [result("a", 2, true), log("a", 5), message("b", "a", 7)],
+        b: [log("b", 5)],
+        c: [result("d", 4, false)],
+      }),
+    ]);
+    expect(lastAnswer(lobby, "a")).toBe(at(2));
+    expect(lastAnswer(lobby, "b")).toBeNull();
+    expect(lastAnswer(lobby, "c")).toBeNull();
+    expect(lastAnswer(lobby, "nobody")).toBeNull();
+  });
+
+  it("falls back to the default without transcripts, and keeps the choice", () => {
+    const choice = { desks: "answer", agents: "answer" };
+    for (const [events, operator] of [
+      [[ALL, ROOMS], true],
+      [[ALL, ROOMS, answered], false],
+    ] as const) {
+      const { desks, seats, answers } = listing(events, choice, operator);
+      expect(answers).toBe(false);
+      expect(desks).toEqual(["r1", "r2", "r3"]);
+      expect(seats).toEqual(["a", "b"]);
+      expect(new Orders(localStorage).desks).toBe("answer");
+    }
+  });
+
+  it("takes a stored value that is not known for the default", () => {
+    for (const stored of ["{", "[]", '{"desks":"created","agents":7}']) {
+      localStorage.setItem("kaoiro-client-ng.orders", stored);
+      const orders = new Orders(localStorage);
+      expect([orders.desks, orders.agents]).toEqual(["waiting", "name"]);
+    }
+  });
+
+  it("is chosen on the page, changes at once and is kept", async () => {
+    const fake = open("#/", [ALL, ROOMS, answered]);
+    const tiles = () =>
+      screen.getAllByRole("heading", { level: 2 }).flatMap((heading) => {
+        const link = heading.querySelector("a");
+        return link === null ? [] : [link.textContent];
+      });
+    await fireEvent.change(screen.getByLabelText(en.orders.desks), { target: { value: "answer" } });
+    expect(tiles()).toEqual(["Zebra", "Mole", "Ant"]);
+    fake.push(["envelope", result("c", 20, false)]);
+    await tick();
+    expect(tiles()).toEqual(["Ant", "Zebra", "Mole"]);
+    expect(new Orders(localStorage).desks).toBe("answer");
+  });
+
+  it("does not offer the latest answer before the history is there", () => {
+    open("#/", [ALL, ROOMS]);
+    expect(screen.queryByRole("option", { name: en.orders.answer })).toBeNull();
+  });
+
+  it("keeps the list to choose a lead by name", () => {
+    localStorage.setItem("kaoiro-client-ng.orders", '{"agents":"answer"}');
+    open("#/desk/r1", [ALL, ROOMS, answered]);
+    const options = within(screen.getByLabelText(en.desk.chooseLead)).getAllByRole("option");
+    expect(options.slice(1).map((option) => (option as HTMLOptionElement).value)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+});
+
+/** In jsdom every element lies at 0, 0 without a size, so any other point is beside it. */
+const BESIDE = { clientX: 30, clientY: 30 };
+
+function pointer(target: Element, type: string, more: object = {}): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...BESIDE, ...more });
+  Object.defineProperty(event, "isPrimary", { value: true });
+  target.dispatchEvent(event);
+}
+
+async function clickBeside(dialog: Element, more: object = {}): Promise<void> {
+  pointer(dialog, "pointerdown", more);
+  pointer(dialog, "click", more);
+  await tick();
+}
+
+const dialogs = () => screen.queryAllByRole<HTMLDialogElement>("dialog");
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+describe("a click beside a dialog", () => {
+  it("closes a conversation and keeps the text", async () => {
+    const { router, workspace } = open("#/desk/r1/agent/a", [ALL, ROOMS]);
+    workspace.write("a", "unsent");
+    await clickBeside(dialogs()[0]!);
+    expect(router.closeAgent).toHaveBeenCalledOnce();
+    expect(workspace.drafts.get("a")).toBe("unsent");
+  });
+
+  it("does nothing while a stop has no outcome", async () => {
+    let answer!: (outcome: Outcome) => void;
+    const working = snapshot(wire("a", { state: "thinking" }));
+    const { router } = open(
+      "#/agent/a",
+      [working, ROOMS],
+      () => new Promise((done) => (answer = done)),
+    );
+    await press(en.agent.stop);
+    await clickBeside(dialogs()[0]!);
+    expect(router.closeAgent).not.toHaveBeenCalled();
+    answer({ kind: "unconfirmed" });
+    await screen.findByText(en.agent.stopped.unconfirmed);
+    await clickBeside(dialogs()[0]!);
+    expect(router.closeAgent).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["from inside", { clientX: 0, clientY: 0 }, {}, "pointerdown"],
+    ["that ends inside", {}, { clientX: 0, clientY: 0 }, "pointerdown"],
+    ["of another button", { button: 2 }, {}, "pointerdown"],
+    ["that never began", {}, {}, "nothing"],
+  ])("does nothing for a press %s", async (_, down, up, type) => {
+    const { router } = open("#/agent/a", [ALL, ROOMS]);
+    const [dialog] = dialogs();
+    if (type !== "nothing") pointer(dialog!, type, down);
+    pointer(dialog!, "click", up);
+    expect(router.closeAgent).not.toHaveBeenCalled();
+  });
+
+  it("does nothing after a drag or a cancelled touch", async () => {
+    const { router } = open("#/agent/a", [ALL, ROOMS]);
+    const [dialog] = dialogs();
+    for (const [type, more] of [
+      ["pointermove", { clientX: 30, clientY: 60 }],
+      ["pointercancel", {}],
+    ] as const) {
+      pointer(dialog!, "pointerdown");
+      pointer(dialog!, type, more);
+      pointer(dialog!, "click");
+    }
+    expect(router.closeAgent).not.toHaveBeenCalled();
+    pointer(dialog!, "pointerdown");
+    pointer(dialog!, "pointermove", { clientX: 33, clientY: 33 });
+    pointer(dialog!, "click");
+    expect(router.closeAgent).toHaveBeenCalledOnce();
+  });
+
+  it("closes a form only while it is as it was", async () => {
+    open("#/desk/r1", [ALL, ROOMS]);
+    await press(en.roomActions.rename);
+    const field = screen.getByRole("textbox", { name: en.roomActions.nameLabel });
+    await fireEvent.input(field, { target: { value: "Zebras" } });
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(1);
+    await fireEvent.input(field, { target: { value: "Zebra" } });
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(0);
+  });
+
+  it("never closes a confirmation, nor the dialog below it", async () => {
+    const { router } = open("#/desk/r1/agent/a", [
+      snapshot(
+        wire("a", {
+          ext: {
+            session_capabilities: {
+              supports_session_reset: true,
+              session_reset_modes: ["new", "clear"],
+            },
+          },
+        }),
+      ),
+      ROOMS,
+    ]);
+    await press(en.settings.newSession);
+    expect(dialogs()).toHaveLength(2);
+    await clickBeside(dialogs()[1]!);
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(2);
+    expect(router.closeAgent).not.toHaveBeenCalled();
+    // The one on top closes between the press and the release.
+    pointer(dialogs()[1]!, "pointerdown");
+    await press(en.matters.cancel);
+    expect(dialogs()).toHaveLength(1);
+    pointer(dialogs()[0]!, "click");
+    expect(router.closeAgent).not.toHaveBeenCalled();
+  });
+
+  describe("on a request", () => {
+    const WAITS = snapshot(question("a", "q1"), permission("b", "p1"));
+    const begin = async (answer?: () => Promise<Outcome>) => {
+      const fake = open("#/", [WAITS, ROOMS], answer);
+      await press(en.waiting.look);
+      return fake;
+    };
+    const isOpen = async () => {
+      await clickBeside(dialogs()[0]!);
+      return dialogs().length === 1;
+    };
+
+    it("closes it while the agent waits, and answers nothing", async () => {
+      const { request } = await begin();
+      expect(await isOpen()).toBe(false);
+      expect(request).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: en.waiting.look })).toBeTruthy();
+    });
+
+    it("keeps it when the request is over, changed or the connection is lost", async () => {
+      const fake = await begin();
+      const { link } = fake;
+      fake.push(["envelope", wire("b")]);
+      expect(await isOpen()).toBe(true);
+      fake.link = link;
+      fake.push(["envelope", permission("b", "p1", { input: { command: "rm" } })]);
+      expect(await isOpen()).toBe(true);
+      fake.link = { ...link, phase: "waiting" };
+      expect(await isOpen()).toBe(true);
+      fake.link = link;
+      expect(await isOpen()).toBe(false);
+    });
+
+    it("is judged at the release", async () => {
+      const fake = await begin();
+      pointer(dialogs()[0]!, "pointerdown");
+      fake.push(["envelope", wire("b")]);
+      await tick();
+      pointer(dialogs()[0]!, "click");
+      await tick();
+      expect(dialogs()).toHaveLength(1);
+    });
+
+    it.each([
+      ["passed on", { kind: "done", reply: {} }, true],
+      ["perhaps passed on", { kind: "unconfirmed" }, true],
+      ["refused", { kind: "refused", reason: "forbidden" }, false],
+    ] as const)("knows an answer that was %s", async (_, outcome, stays) => {
+      await begin(async () => outcome as Outcome);
+      await press(en.cards.deny);
+      await tick();
+      expect(await isOpen()).toBe(stays);
+    });
+  });
+});
+
+describe("the focus", () => {
+  it("goes back to what opened a dialog", async () => {
+    open("#/desk/r1", [ALL, ROOMS]);
+    const button = screen.getByRole("button", { name: en.roomActions.rename });
+    button.focus();
+    await fireEvent.click(button);
+    screen.getByRole("textbox", { name: en.roomActions.nameLabel }).focus();
+    await press(en.matters.cancel);
+    await vi.waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
+  it("goes to the heading of the page if what had it is gone", async () => {
+    const fake = open("#/desk/r1", [ALL, ROOMS]);
+    screen.getByRole("link", { name: en.agent.openTalk("B") }).focus();
+    fake.push(["agent_deleted", { agent_id: "b" }]);
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Zebra" })),
+    );
+  });
+
+  it("goes to the heading of the dialog that is still open", async () => {
+    const fake = open("#/desk/r1/agent/a", [
+      ALL,
+      ROOMS,
+      past({ a: [log("a", 1)], b: [log("b", 1)] }),
+    ]);
+    const [move] = screen.getAllByRole("combobox").slice(-1);
+    move!.focus();
+    fake.push(["rooms_snapshot", { rooms: [], memberships: {} }]);
+    await tick();
+    if (move!.isConnected) move!.remove();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(within(dialogs()[0]!).getByRole("heading", { level: 2 })),
+    );
+  });
+
+  it("goes to the log if it was in the log", async () => {
+    const tools = (second: number, kind: string) =>
+      log("a", second, { payload: { kind, tool_name: "Bash", tool_use_id: "t", input: {} } });
+    const fake = open("#/agent/a", [ALL, ROOMS, past({ a: [tools(1, "tool_use")] })]);
+    await fireEvent.click(screen.getByLabelText(en.talk.tools));
+    screen.getByText(en.talk.tool("Bash")).focus();
+    const { activeElement } = document;
+    if (activeElement === document.body) {
+      // jsdom does not focus a summary by itself.
+      const summary = screen.getByText(en.talk.tool("Bash"));
+      summary.tabIndex = 0;
+      summary.focus();
+    }
+    fake.push(["history_reset", { agent_id: "a" }]);
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("log")));
+  });
+
+  it("stays where it is while that is there", async () => {
+    const fake = open("#/desk/r1", [ALL, ROOMS, past({})]);
+    await fireEvent.change(screen.getByLabelText(en.orders.agents), {
+      target: { value: "answer" },
+    });
+    const seat = screen.getByRole("link", { name: en.agent.openTalk("B") });
+    seat.focus();
+    fake.push(["envelope", result("b", 9, false)]);
+    await tick();
+    fake.push(["envelope", result("a", 10, false)]);
+    await tick();
+    expect(document.activeElement).toBe(seat);
+  });
+});
+
+describe("from desk to desk", () => {
+  it("links to the neighbours in the order of the list", () => {
+    localStorage.setItem("kaoiro-client-ng.orders", '{"desks":"name"}');
+    open("#/desk/r3", [ALL, ROOMS]);
+    const beside = within(screen.getByRole("group", { name: en.desks.beside }));
+    expect(beside.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "#/desk/r2",
+      "#/desk/r1",
+    ]);
+    cleanup();
+    open("#/desk/r2", [ALL, ROOMS]);
+    expect(
+      within(screen.getByRole("group", { name: en.desks.beside })).getAllByRole("link"),
+    ).toHaveLength(1);
+  });
+
+  it("replaces the desk, unless the person asks for a new window", async () => {
+    const { router } = open("#/desk/r1", [ALL, ROOMS]);
+    const link = screen.getByRole("link", { name: "Ant ›" });
+    await fireEvent.click(link, { ctrlKey: true });
+    expect(router.replace).not.toHaveBeenCalled();
+    await fireEvent.click(link);
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith({ desk: "r2" });
+  });
+
+  it("offers to rename a desk once, next to its name", () => {
+    open("#/desk/r1", [ALL, ROOMS]);
+    const button = screen.getByRole("button", { name: en.roomActions.rename });
+    const seat = screen.getByRole("link", { name: en.agent.openTalk("A") });
+    expect(button.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const remove = screen.getByRole("button", { name: en.roomActions.remove });
+    expect(remove.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  describe("by a swipe", () => {
+    let abort: AbortController;
+    let to: Neighbours;
+    const go = vi.fn<(desk: string) => void>();
+    beforeEach(() => {
+      document.body.innerHTML = `<main><p id="plain">text</p><a id="link" href="#">x</a>
+        <div id="wide" style="overflow-x: auto"><b id="inner">x</b></div></main>`;
+      abort = new AbortController();
+      to = { before: "left", after: "right" };
+      go.mockReset();
+      watchSwipes(() => to, go, abort.signal);
+    });
+    afterEach(() => {
+      abort.abort();
+      document.body.innerHTML = "";
+    });
+
+    const touch = (type: string, ms: number, points: [number, number][], id = "plain") => {
+      const event = new Event(type, { bubbles: true });
+      const list = points.map(([clientX, clientY]) => ({ clientX, clientY }));
+      const ended = type === "touchend";
+      Object.defineProperties(event, {
+        timeStamp: { value: ms },
+        touches: { value: ended ? [] : list },
+        changedTouches: { value: list },
+      });
+      document.getElementById(id)!.dispatchEvent(event);
+    };
+    const swipe = (from: number, end: number, { dy = 0, ms = 200, id = "plain" } = {}) => {
+      touch("touchstart", 1_000, [[from, 300]], id);
+      touch("touchend", 1_000 + ms, [[end, 300 + dy]], id);
+    };
+
+    it("goes to the neighbour", () => {
+      swipe(400, 336);
+      swipe(400, 464);
+      expect(go.mock.calls).toEqual([["right"], ["left"]]);
+    });
+
+    it.each([
+      ["short", () => swipe(400, 337)],
+      ["steep", () => swipe(400, 300, { dy: 51 })],
+      ["slow", () => swipe(400, 300, { ms: 801 })],
+      ["from the left edge", () => swipe(24, 200)],
+      ["from the right edge", () => swipe(innerWidth - 24, 300)],
+      ["on a link", () => swipe(400, 300, { id: "link" })],
+    ])("ignores one that is %s", (_, act) => {
+      act();
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it("accepts one that is just long, flat and fast enough", () => {
+      swipe(400, 300, { dy: 50, ms: 800 });
+      swipe(25, 200);
+      swipe(innerWidth - 25, 300);
+      expect(go).toHaveBeenCalledTimes(3);
+    });
+
+    it("ignores one on something that scrolls sideways", () => {
+      const wide = document.getElementById("wide")!;
+      swipe(400, 300, { id: "inner" });
+      expect(go).toHaveBeenCalledOnce();
+      Object.defineProperty(wide, "scrollWidth", { value: 900 });
+      swipe(400, 300, { id: "inner" });
+      expect(go).toHaveBeenCalledOnce();
+    });
+
+    it("ignores two fingers and a cancelled touch", () => {
+      touch("touchstart", 0, [[400, 300]]);
+      touch("touchstart", 10, [
+        [400, 300],
+        [200, 300],
+      ]);
+      touch("touchend", 100, [[300, 300]]);
+      touch("touchstart", 200, [[400, 300]]);
+      touch("touchcancel", 210, [[380, 300]]);
+      touch("touchend", 300, [[300, 300]]);
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it("ignores one with a dialog, a selection or a zoomed page", () => {
+      const dialog = document.createElement("dialog");
+      dialog.open = true;
+      document.body.append(dialog);
+      swipe(400, 300);
+      dialog.remove();
+      getSelection()!.selectAllChildren(document.getElementById("plain")!);
+      swipe(400, 300);
+      getSelection()!.removeAllRanges();
+      vi.stubGlobal("visualViewport", { scale: 1.5 });
+      swipe(400, 300);
+      expect(go).not.toHaveBeenCalled();
+      vi.stubGlobal("visualViewport", { scale: 1 });
+      swipe(400, 300);
+      expect(go).toHaveBeenCalledOnce();
+    });
+
+    it("goes to the neighbour from the start of the touch, or nowhere", () => {
+      touch("touchstart", 0, [[400, 300]]);
+      to = { before: null, after: "other" };
+      touch("touchend", 100, [[300, 300]]);
+      expect(go).toHaveBeenCalledExactlyOnceWith("right");
+      swipe(400, 500);
+      expect(go).toHaveBeenCalledOnce();
+    });
+  });
+});
+
+it("counts the minutes of a login code from its arrival", async () => {
+  vi.useFakeTimers({ now: 1_000_000 });
+  const app = {} as App;
+  const { rerender } = render(Login, { app, view: { kind: "requesting" } });
+  vi.setSystemTime(1_004_900);
+  const expiresAt = 1_004_900 + 600_000;
+  await rerender({ view: { kind: "waiting", userCode: "A", link: "https://x.test", expiresAt } });
+  expect(screen.getByText(en.login.left(10))).toBeTruthy();
+});

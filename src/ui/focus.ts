@@ -49,15 +49,23 @@ export function watchFocus(signal: AbortSignal): void {
   document.addEventListener(
     "focusout",
     ({ target }) => {
-      // Browsers also tell this while they remove the element. Only a person who
-      // leaves it lets go of it.
-      queueMicrotask(() => {
-        if (held?.element === target && held.element.isConnected && free()) held = null;
+      // Browsers also tell this while the page removes or moves the element, which the
+      // observer sees first. Only a person who leaves it lets go of it.
+      setTimeout(() => {
+        if (held?.element === target && free()) held = null;
       });
     },
     { signal },
   );
-  const observer = new MutationObserver(settle);
+  const observer = new MutationObserver((records) => {
+    const element = held?.element;
+    const moved =
+      element?.isConnected === true &&
+      free() &&
+      records.some(({ removedNodes }) => [...removedNodes].some((node) => node.contains(element)));
+    if (moved) focusOn(element);
+    else settle();
+  });
   observer.observe(document.body, { childList: true, subtree: true });
   signal.addEventListener("abort", () => observer.disconnect());
 }

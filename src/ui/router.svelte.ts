@@ -39,7 +39,7 @@ export class Router {
   place = $state.raw<Place>(parsePlace(location.hash));
 
   start(signal: AbortSignal): void {
-    if (history.state === null) history.replaceState({}, "");
+    if (history.state == null) history.replaceState({}, "");
     addEventListener("hashchange", () => this.#moved(), { signal });
   }
 
@@ -48,7 +48,7 @@ export class Router {
     this.place = parsePlace(location.hash);
     // An entry that has a state was visited before. A new one remembers whether the page
     // that a conversation was opened from is right before it.
-    if (history.state !== null) return;
+    if (history.state != null) return;
     const opened = agent === null && this.place.agent !== null && this.place.desk === desk;
     history.replaceState(opened ? { opened } : {}, "");
   }
