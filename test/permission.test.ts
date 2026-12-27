@@ -350,7 +350,7 @@ describe("the section", () => {
       await tick();
       expect(text()).toContain(t.setting(wanted, said));
       expect(text()).toContain(`${t.inForce(force)} `);
-      expect(text()).toContain(t.canBeBehind);
+      expect(text()).toContain(`${t.canBeBehind} ${t.canAsk}`);
       expect(text()).not.toContain(l.sandboxes["danger-full-access"]! + " ·");
     }
   });
@@ -372,6 +372,7 @@ describe("the section", () => {
     fake.push(row({ session_capabilities: {} }));
     await tick();
     expect(text()).toContain(t.nothing);
+    expect(text()).not.toContain(t.canAsk);
     expect(text()).toContain(t.fixed(l.sandbox));
     expect(section().queryByRole("button", { hidden: true })).toBeNull();
   });

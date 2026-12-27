@@ -343,7 +343,8 @@ export const ja: Messages = {
     modeNotTold: "頼んだモードをエージェントが受け入れたかどうかは、知らされません。",
     setting: (values, state) => `最後に知らされた設定: ${values} – ${state}`,
     inForce: (values) => `最後に知らされた、効いている許可: ${values}`,
-    canBeBehind: "最後の知らせです。今と違うことがあります。下で、変更を頼めます。",
+    canBeBehind: "最後の知らせです。今と違うことがあります。",
+    canAsk: "下で、変更を頼めます。",
     notKnown: "分かりません",
     states: {
       pending: "次の仕事を待っています",
@@ -364,7 +365,7 @@ export const ja: Messages = {
     onlyIfAllowed: "起動のときに許されていなければ、エージェントは受け入れません。",
     waitsForAbilities: "今は、何を変えられるかをエージェントが知らせていないので、まだ送れません。",
     nothing: "ここで変えられるものはありません。",
-    change: "できることを変える",
+    change: "してよいことを変える",
     sending: "送信中です。",
     accepted: "サーバーが受け付けました。",
     uncertain: (name) =>

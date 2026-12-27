@@ -74,8 +74,8 @@ The newest state of the agent, under the words "last reported". A state without 
 
 - The two can differ: what waits stands beside what the work under way uses.
 - `rolled_back_to` is not shown.
-- The page adds one sentence: "This is the last report. It can be behind. Below you can ask for
-  a change." It does not say who asked for the setting, whether it is the newest request, or
+- The page adds: "This is the last report. It can be behind.", and where there is a field "Below
+  you can ask for a change." It does not say who asked for the setting, whether it is the newest request, or
   what comes after a failure.
 
 ## What is said about a mode

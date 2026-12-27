@@ -348,7 +348,8 @@ export const en = {
     modeNotTold: "Nothing tells whether the agent took a mode that was asked for.",
     setting: (values: string, state: string) => `Setting last reported: ${values} – ${state}`,
     inForce: (values: string) => `In force, last reported: ${values}`,
-    canBeBehind: "This is the last report. It can be behind. Below you can ask for a change.",
+    canBeBehind: "This is the last report. It can be behind.",
+    canAsk: "Below you can ask for a change.",
     notKnown: "not known",
     states: {
       pending: "waits for its next work",

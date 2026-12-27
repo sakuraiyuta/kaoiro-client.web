@@ -130,7 +130,10 @@
       <p>{t.setting(wordsOf(report.setting.requested), stateOf(report.setting))}</p>
     {/if}
     <p>{t.inForce(inForce === null ? t.notKnown : wordsOf(inForce))}</p>
-    <p class="sub">{t.canBeBehind}</p>
+    <p class="sub">
+      {t.canBeBehind}
+      {#if shown.length > 0}{t.canAsk}{/if}
+    </p>
   {/if}
 
   {#each shown as field (field)}
