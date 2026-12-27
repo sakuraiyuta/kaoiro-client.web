@@ -142,10 +142,19 @@ describe("choosing", () => {
     expect(r.files.add("a", [new File(["x"], "a.md")])).toEqual([]);
   });
 
-  it("takes nothing from an agent that has not said", () => {
+  it("keeps what is chosen while the agent has not said, and waits", () => {
     const r = rig({});
-    expect(r.files.add("a", [image()])).toHaveLength(1);
-    expect(r.tray()).toEqual([]);
+    expect(r.files.add("a", [image()])).toEqual([]);
+    expect(r.tray()).toEqual(["p.png"]);
+    expect(r.workspace.canSend("a")).toBe(false);
+    r.push(report(caps()));
+    expect(r.workspace.canSend("a")).toBe(true);
+  });
+
+  it("does not add a file of a kind that no agent gets, whatever it has said", () => {
+    const r = rig({});
+    const zip = new File(["x"], "a.zip", { type: "application/zip" });
+    expect(r.files.add("a", [zip])).toEqual([{ name: "a.zip", unfit: "kind" }]);
   });
 
   it("lets a file be removed", () => {
@@ -277,8 +286,8 @@ describe("a send that works", () => {
 });
 
 /** Holds `attach_close`, so that what ends the send happens before the dispatch. */
-async function underWay(first?: Json) {
-  const r = ready(first);
+async function underWay(first?: Json, session?: string | null) {
+  const r = ready(session === undefined ? first : { ...first, session_id: session });
   r.held.add("attach_close");
   const sending = r.workspace.send("a");
   const close = await r.asked("attach_close");
@@ -375,6 +384,34 @@ describe("before the dispatch, the instruction is not sent", () => {
     expect(r.sent()).toEqual(notSent("session"));
     kept(r);
   });
+
+  /** A refusal of another upload, as a report of the state of the agent. */
+  const unrelated = (session: string | null) =>
+    [
+      "envelope",
+      wire("a", {
+        type: "attach_rejected",
+        session_id: session,
+        payload: { upload_id: "other", reason: "timeout" },
+        ext: {},
+      }),
+    ] as const;
+
+  it.each([
+    ["the same session", "s1", "s1", true, null],
+    ["no session id, to a declaration without one", null, null, false, "kind"],
+    ["no session id, to a declaration of a session", "s1", null, false, "session"],
+    ["another session", "s1", "s2", false, "session"],
+  ] as const)(
+    "a refusal of another upload in %s: the instruction goes, or not, by what it says of the state",
+    async (_, declared, refusal, goes, code) => {
+      const r = await underWay(caps({ supports_attachments: true }), declared);
+      r.push(unrelated(refusal));
+      await r.finish();
+      expect(r.of("instruction")).toHaveLength(goes ? 1 : 0);
+      if (code !== null) expect(r.sent()).toEqual(notSent(code));
+    },
+  );
 
   it("when the history is cleared for another session", async () => {
     const r = await underWay();
@@ -699,12 +736,14 @@ describe("after the dispatch", () => {
     expect(r.notes()[0]!.text).toBe("  look\n");
   });
 
-  it("makes no note of blanks alone", async () => {
-    const r = await changed((r) => {
-      for (const { key } of r.files.trays.get("a")!) r.files.remove("a", key);
-    }, "  ");
-    expect(r.workspace.drafts.has("a")).toBe(false);
-    expect(r.notes()).toEqual([]);
+  it("leaves blanks, which were not sent, and keeps them out of the note", async () => {
+    const r = await changed(() => {}, "  \n");
+    expect(r.of("instruction")[0]!.payload.text).toBe("");
+    expect(r.workspace.drafts.get("a")).toBe("  \n");
+    expect(held(r)).toEqual([{ text: "", files: ["a.png", "b.png"] }]);
+    r.files.putBack([...r.files.notes.keys()][0]!);
+    expect(r.tray()).toEqual(["a.png", "b.png"]);
+    expect(r.workspace.drafts.get("a")).toBe("  \n");
   });
 
   it("does not put a text over a field that holds blanks", async () => {

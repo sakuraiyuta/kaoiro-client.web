@@ -343,6 +343,27 @@ describe("when the agent or the link goes away", () => {
     return tick().then(() => expect(screen.queryByRole("textbox")).toBeNull());
   });
 
+  it("offers nothing for an agent that was deleted", async () => {
+    const r = open();
+    await r.choose(image());
+    await r.send();
+    await vi.waitFor(() => expect(r.say()).toContain(en.attach.passedOn(1)));
+    const [, payload] = instructions(r)[0] as unknown as [string, Json];
+    r.app.push([
+      "envelope",
+      wire("a", {
+        type: "instruction_rejected",
+        payload: { attachment_ids: payload.attachment_ids, reason: "timeout" },
+      }),
+    ]);
+    r.app.push(["agent_deleted", { agent_id: "a" }]);
+    await tick();
+    const note = screen.getByRole("region", { name: en.attach.note });
+    expect(within(note).queryByRole("button", { name: en.attach.putBack })).toBeNull();
+    expect(within(note).getByRole("button", { name: en.attach.close })).toBeTruthy();
+    expect(r.button().disabled).toBe(true);
+  });
+
   it("keeps a note of refused files", async () => {
     const r = open();
     await r.choose(image());

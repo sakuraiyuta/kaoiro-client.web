@@ -133,7 +133,10 @@ export class Attachments {
     });
   }
 
-  /** Adds what fits, and says what did not. Nothing changes while files are sent. */
+  /**
+   * Adds what fits, and says what did not. Nothing changes while files are sent. While it
+   * is not known what the agent takes, the choice is kept and "Send" waits.
+   */
   add(agentId: string, files: readonly File[]): { name: string; unfit: Unfit }[] {
     if (this.#pending.has(agentId)) return [];
     const takes = this.takes(agentId);
@@ -143,7 +146,7 @@ export class Attachments {
       const type = typeOf(file);
       const kind = kindOf(type);
       let unfit: Unfit | null = null;
-      if (kind === null || takes?.has(kind) !== true) unfit = "kind";
+      if (kind === null || (takes !== null && !takes.has(kind))) unfit = "kind";
       else if (file.size === 0) unfit = "empty";
       else if (file.size > MAX_FILE_BYTES) unfit = "size";
       else if (tray.length >= MAX_FILES) unfit = "count";
@@ -398,11 +401,11 @@ export class Attachments {
         agentId,
         tray.filter(({ key }) => !dispatched.has(key)),
       );
-      // Any edit since "Send" counts, also one of blanks only.
-      const same = (this.#drafts.get(agentId) ?? "") === send.draft;
+      // What was not sent stays, so blanks alone do. Any edit since "Send" counts.
+      const same = send.text !== "" && (this.#drafts.get(agentId) ?? "") === send.draft;
       if (same) this.#drafts.delete(agentId);
       const removed = tray.filter(({ key }) => dispatched.has(key));
-      send.cleared = { files: removed, text: same && send.text !== "" ? send.draft : "" };
+      send.cleared = { files: removed, text: same ? send.draft : "" };
       this.#show(send, { kind: "passed_on", files });
     } else if (outcome.kind === "refused") {
       this.#sent.delete(agentId);

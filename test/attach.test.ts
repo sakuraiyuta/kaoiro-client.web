@@ -153,6 +153,21 @@ describe("what an agent takes", () => {
     expect(taken(...steps)).toBeNull();
   });
 
+  const deleted: Step = ["agent_deleted", { agent_id: "a" }];
+
+  it.each([
+    ["a report of its state", [deleted, changed(all)]],
+    ["a line", [deleted, line("s1")]],
+    ["a replay and a reset", [deleted, replay, reset("s2"), changed(all)]],
+  ] satisfies [string, Step[]][])("brings nothing back of a deleted agent by %s", (_, steps) => {
+    const lobby = state([snapshot(all), ...steps]);
+    expect([lobby.takes.has("a"), lobby.sessions.has("a"), lobby.replays.has("a")]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it.each([
     ["a line of the same session", [snapshot(all), line("s1")]],
     ["a line that names no session", [snapshot(all), line(null)]],
