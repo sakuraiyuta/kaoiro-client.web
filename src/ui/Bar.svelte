@@ -20,6 +20,7 @@
       : [],
   );
   const stopped = $derived(waiting.filter(isStopped).length);
+  const notices = $derived(app.notifier.state);
   const expiring = $derived(
     app.session.kind === "logged_in" && app.session.expiresAt - now < EXPIRY_WARNING_MS,
   );
@@ -55,7 +56,30 @@
   onfocusin={open ? leaving : undefined}
 />
 
+<svelte:head>
+  <title>{waiting.length > 0 ? `(${waiting.length}) ${t.appName}` : t.appName}</title>
+</svelte:head>
+
 {#snippet account()}
+  {#if app.session.kind === "logged_in" && app.operator}
+    <div class="notices">
+      <button
+        class="btn"
+        role="switch"
+        aria-checked={notices === "on"}
+        aria-describedby="{id}-notices"
+        disabled={notices === "unavailable"}
+        onclick={() => app.notifier.press()}
+      >
+        {t.notices.label}<span aria-hidden="true">
+          : {notices === "on" ? t.notices.on : t.notices.off}
+        </span>
+      </button>
+      <span id="{id}-notices" role="status">
+        {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
+      </span>
+    </div>
+  {/if}
   <label>
     <span class="hidden">{t.language}</span>
     <select
@@ -146,6 +170,13 @@
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
+  }
+  .notices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    align-items: center;
+    font-size: 13px;
   }
   .user {
     color: var(--mat-sub);

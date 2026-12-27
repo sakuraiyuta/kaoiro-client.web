@@ -42,4 +42,7 @@ on every response:
 | `Strict-Transport-Security` | `max-age=31536000` |
 
 Files under `assets/` have their hash in the name and can be cached for a year.
-`index.html` must be checked on every visit (`Cache-Control: no-cache`).
+`index.html` and `notifications.js`, the service worker for the
+[notifications](../specs/notifications.md), must be checked on every visit
+(`Cache-Control: no-cache`). The second one has to be at the root of the origin and
+served as JavaScript.

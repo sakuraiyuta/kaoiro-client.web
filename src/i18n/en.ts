@@ -32,6 +32,25 @@ export const en = {
     expiring: "The login ends soon. You will have to approve it again.",
   },
   menu: "Menu",
+  notices: {
+    label: "Notifications",
+    on: "on",
+    off: "off",
+    states: {
+      preparing: "Being set up…",
+      failed: "They could not be set up. Press to try again.",
+      blocked: "The settings of the browser block them for this site.",
+      unavailable: "Not available in this browser",
+    },
+    title: (name: string, what: string) => `${name}: ${what}`,
+    body: (count: number) => `${count} waiting for you`,
+    kinds: {
+      question: "question",
+      permission: "permission",
+      mark: "asks for you",
+      error: "ended with an error",
+    } as Record<string, string>,
+  },
   account: { logOut: "Log out", logOutBrowser: "Log out in all tabs of this browser" },
   rooms: {
     lobby: "Lobby",

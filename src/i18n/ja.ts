@@ -33,6 +33,25 @@ export const ja: Messages = {
     expiring: "ログインの期限が近づいています。もうすぐ再承認が必要です。",
   },
   menu: "メニュー",
+  notices: {
+    label: "通知",
+    on: "オン",
+    off: "オフ",
+    states: {
+      preparing: "準備中です…",
+      failed: "準備できませんでした。もう一度押すと、やり直します。",
+      blocked: "ブラウザの設定で、このサイトの通知が止められています。",
+      unavailable: "このブラウザでは使えません",
+    },
+    title: (name, what) => `${name}: ${what}`,
+    body: (count) => `あなたを待っている物: ${count} 件`,
+    kinds: {
+      question: "質問",
+      permission: "許可の依頼",
+      mark: "見てほしいことがあります",
+      error: "エラーで終わりました",
+    },
+  },
   account: { logOut: "ログアウト", logOutBrowser: "このブラウザの全タブでログアウト" },
   rooms: {
     lobby: "ロビー",

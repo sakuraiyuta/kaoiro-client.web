@@ -1,0 +1,56 @@
+import { i18n } from "../i18n/index.svelte";
+import { compare } from "../protocol/lobby";
+import type { Envelope, LobbyState } from "../protocol/types";
+import { nameOf } from "./desks";
+import { agentOf, lastResult, requestKey, waitingKey, type Waiting } from "./waiting";
+
+/** A notification of the browser. The same `tag` stands for the same entry in every tab. */
+export interface Notice {
+  tag: string;
+  title: string;
+  body: string;
+}
+
+/** What one login has seen of the list of those waiting. See docs/specs/notifications.md. */
+export class News {
+  /** Null before the first look, at which nothing is new. */
+  #seen: Set<string> | null = null;
+  /** The latest result seen of each agent, with or without an error. */
+  #results = new Map<string, Envelope>();
+
+  /** The entries that are seen for the first time. The state has to be complete. */
+  look(lobby: LobbyState, waiting: readonly Waiting[]): Waiting[] {
+    const ended = new Set<string>();
+    for (const [agentId, entries] of lobby.transcripts) {
+      const last = lastResult(entries);
+      const before = this.#results.get(agentId);
+      if (last === undefined || (before !== undefined && compare(last, before) <= 0)) continue;
+      this.#results.set(agentId, last);
+      ended.add(agentId);
+    }
+    const seen = this.#seen;
+    const isNew = (item: Waiting) => {
+      if (item.kind === "error") return ended.has(item.agentId);
+      return (item.kind === "card" || item.kind === "mark") && seen?.has(tagOf(item)) === false;
+    };
+    const fresh = seen === null ? [] : waiting.filter(isNew);
+    this.#seen = new Set([...(seen ?? []), ...waiting.map(tagOf)]);
+    return fresh;
+  }
+}
+
+/** Identifies an entry, whatever it says by now. */
+function tagOf(item: Waiting): string {
+  return item.kind === "card" ? requestKey(item.card) : waitingKey(item);
+}
+
+/** What is told of an entry: no text of it, since it can appear on a lock screen. */
+export function noticeOf(lobby: LobbyState, item: Waiting, count: number): Notice {
+  const t = i18n.t.notices;
+  const kind = item.kind === "card" ? item.card.kind : item.kind;
+  return {
+    tag: tagOf(item),
+    title: t.title(nameOf(lobby, agentOf(item)), t.kinds[kind]!),
+    body: t.body(count),
+  };
+}

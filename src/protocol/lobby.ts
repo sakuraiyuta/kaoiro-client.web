@@ -414,7 +414,8 @@ export function entryKey(entry: Envelope): string {
   ]);
 }
 
-function compare(a: Envelope, b: Envelope): number {
+/** The order of the entries of a conversation. */
+export function compare(a: Envelope, b: Envelope): number {
   if (a.ts !== b.ts) return a.ts < b.ts ? -1 : 1;
   return a.seq - b.seq;
 }

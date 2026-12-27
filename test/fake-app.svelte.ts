@@ -3,6 +3,7 @@ import type { App } from "../src/app.svelte";
 import { Changes } from "../src/changes.svelte";
 import { Launches } from "../src/launches.svelte";
 import { Leads } from "../src/leads.svelte";
+import { Notifier } from "../src/notifier.svelte";
 import { Orders } from "../src/orders.svelte";
 import type { PersonaImages } from "../src/personas.svelte";
 import type { ConnectionView, Outcome } from "../src/protocol/connection";
@@ -49,6 +50,7 @@ export class FakeApp {
   router = $state(routerAt(""));
   readonly leads = new Leads(localStorage);
   readonly orders = new Orders(localStorage);
+  readonly notifier = new Notifier(localStorage);
   readonly request;
   /** Stands for the new connection after a change whose outcome is not known. */
   readonly reconnect = vi.fn();

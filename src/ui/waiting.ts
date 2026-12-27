@@ -53,7 +53,7 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
     }
   }
   for (const [agentId, entries] of lobby.transcripts) {
-    const last = entries.findLast((entry) => entry.type === "result");
+    const last = lastResult(entries);
     if (last?.payload.is_error !== true || seenErrors.has(entryKey(last))) continue;
     const { error_summary: summary, error_detail: detail } = last.payload;
     const text = [summary, detail].find((part) => typeof part === "string" && part !== "");
@@ -66,6 +66,10 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
     });
   }
   return [...stopped, ...other];
+}
+
+export function lastResult(entries: readonly Envelope[]): Envelope | undefined {
+  return entries.findLast((entry) => entry.type === "result");
 }
 
 export function agentOf(waiting: Waiting): string {
