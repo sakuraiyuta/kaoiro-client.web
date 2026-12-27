@@ -71,7 +71,7 @@ export function namedTakes(envelope: Envelope): Takes | undefined {
 }
 
 /** Envelopes that say nothing about the agent itself. */
-export const REPORTS = new Set([
+const REPORTS = new Set([
   "attach_rejected",
   "instruction_rejected",
   "permission_request",
@@ -85,11 +85,11 @@ export const REPORTS = new Set([
 export function takesOf(lobby: LobbyState | null, agentId: string): Takes | null {
   const agent = lobby?.agents.get(agentId);
   if (lobby === null || agent === undefined) return null;
+  // What the latest report says belongs to an earlier session, if another was seen.
+  if (lobby.sessions.get(agentId) !== agent.sessionId) return null;
   const named = namedTakes(agent);
   if (named !== undefined) return named;
-  if (!REPORTS.has(agent.type)) return null;
-  const held = lobby.takes.get(agentId);
-  return held !== undefined && held.sessionId === agent.sessionId ? held.takes : null;
+  return REPORTS.has(agent.type) ? (lobby.takes.get(agentId)?.takes ?? null) : null;
 }
 
 /** The data of one `attach_chunk` frame: `<u32 length><id><u32 index><bytes>`. */

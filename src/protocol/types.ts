@@ -104,8 +104,15 @@ export interface LobbyState {
   historyIncomplete: boolean;
   clearWatermarks: ReadonlyMap<string, string>;
   /**
+   * The session each agent was last seen in, by its reports, its transcript lines and
+   * the events that name it; null if it had none. Replayed lines are not counted.
+   */
+  sessions: ReadonlyMap<string, string | null>;
+  /** The replays of history that are running: the id of each, by agent. */
+  replays: ReadonlyMap<string, unknown>;
+  /**
    * What an agent said it takes, from the last envelope of this connection that named
-   * it, with a session id. See `takesOf`.
+   * it, with a session id. Another session ends it. See `takesOf`.
    */
   takes: ReadonlyMap<string, { sessionId: string; takes: ReadonlySet<Kind> }>;
   /** Session resets by agent, the oldest first. Only one runs at a time. */

@@ -100,6 +100,54 @@ describe("what an agent takes", () => {
     expect(taken(...steps)).toBeNull();
   });
 
+  const line = (session: string | null) => envelope({ type: "log", session_id: session });
+  const cleared = (session: string): Step => [
+    "history_cleared",
+    { agent_id: "a", session_id: session },
+  ];
+  const reset = (to: string | null): Step => [
+    "session_reset_completed",
+    { agent_id: "a", request_id: "r", mode: "new", to_session_id: to },
+  ];
+
+  it.each([
+    [
+      "a refusal of another session and then one of the first",
+      [snapshot(all), report({ session_id: "s2" }), report()],
+    ],
+    ["a line of another session while the report is the old one", [snapshot(all), line("s2")]],
+    [
+      "a line of another session, then a refusal of the first",
+      [snapshot(all), line("s2"), report()],
+    ],
+    ["the history cleared for another session", [snapshot(all), cleared("s2")]],
+    ["a reset that gave no session id yet", [snapshot(all), reset(null), report()]],
+    ["a reset into another session", [snapshot(all), reset("s2")]],
+  ] satisfies [string, Step[]][])("does not bring back an earlier one after %s", (_, steps) => {
+    expect(taken(...steps)).toBeNull();
+  });
+
+  it.each([
+    ["a line of the same session", [snapshot(all), line("s1")]],
+    ["a line that names no session", [snapshot(all), line(null)]],
+    [
+      "the replay of another session",
+      [
+        snapshot(all),
+        ["history_reset", { agent_id: "a", replay_id: "p" }],
+        line("s0"),
+        ["history_replay_complete", { agent_id: "a", replay_id: "p" }],
+      ],
+    ],
+  ] satisfies [string, Step[]][])("keeps it through %s", (_, steps) => {
+    expect(taken(...steps)).toEqual(ALL);
+  });
+
+  it("takes what the report of the new session says", () => {
+    const next = { ...all, session_id: "s2" };
+    expect(taken(snapshot(all), line("s2"), changed(next))).toEqual(ALL);
+  });
+
   it("follows a later report that takes less", () => {
     const fewer = caps({ supports_attachments: true, attachment_types: ["text"] });
     expect(taken(snapshot(all), changed(fewer), report())).toEqual(["text"]);

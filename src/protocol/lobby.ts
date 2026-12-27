@@ -47,6 +47,8 @@ export function emptyLobby(): LobbyState {
     historyReceived: false,
     historyIncomplete: false,
     clearWatermarks: new Map(),
+    sessions: new Map(),
+    replays: new Map(),
     takes: new Map(),
     resetRuns: new Map(),
     dropped: 0,
@@ -68,9 +70,8 @@ const REDUCERS: Record<string, Reducer> = {
     if (!isRecord(payload.agents)) return null;
     const { rows, dropped } = parseMap(payload.agents, parseEnvelope);
     return {
-      ...state,
+      ...[...rows.values()].reduce(reported, state),
       agents: rows,
-      takes: [...rows.values()].reduce(remember, state.takes),
       agentsIncomplete: payload.snapshot_incomplete === true,
       dropped: state.dropped + dropped,
     };
@@ -81,11 +82,11 @@ const REDUCERS: Record<string, Reducer> = {
     if (envelope === null) return null;
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
-      next = {
-        ...next,
-        agents: new Map(next.agents).set(envelope.agentId, envelope),
-        takes: remember(next.takes, envelope),
-      };
+      next = reported(next, envelope);
+      next = { ...next, agents: new Map(next.agents).set(envelope.agentId, envelope) };
+    } else if (envelope.sessionId !== null && !next.replays.has(envelope.agentId)) {
+      // A line without a session id says nothing; a replayed one is from the past.
+      next = seen(next, envelope.agentId, envelope.sessionId);
     }
     if (TRANSCRIPT_TYPES.has(envelope.type)) {
       for (const pane of panesOf(envelope)) {
@@ -127,16 +128,32 @@ const REDUCERS: Record<string, Reducer> = {
     return addToPane(state, payload.pane_agent_id, envelope);
   },
 
-  /** The wrapper sends the whole transcript again after this. */
+  /**
+   * The wrapper sends the whole transcript again after this, as live envelopes until
+   * the replay with this id is complete.
+   */
   history_reset(state, payload) {
-    if (typeof payload.agent_id !== "string") return null;
-    return withPane(state, payload.agent_id, () => []);
+    const { agent_id: agentId, replay_id: replayId } = payload;
+    if (typeof agentId !== "string") return null;
+    const next =
+      typeof replayId === "string"
+        ? { ...state, replays: new Map(state.replays).set(agentId, replayId) }
+        : state;
+    return withPane(next, agentId, () => []);
+  },
+
+  history_replay_complete(state, payload) {
+    const { agent_id: agentId, replay_id: replayId } = payload;
+    if (typeof agentId !== "string") return null;
+    // Only the completion of the latest replay ends it.
+    if (state.replays.get(agentId) !== replayId) return state;
+    return { ...state, replays: without(state.replays, agentId) };
   },
 
   history_cleared(state, payload) {
     const { agent_id: agentId, session_id: sessionId, clear_watermark: watermark } = payload;
     if (typeof agentId !== "string" || typeof sessionId !== "string") return null;
-    const next = withWatermark(state, agentId, watermark);
+    const next = withWatermark(seen(state, agentId, sessionId), agentId, watermark);
     return withPane(next, agentId, (rows) =>
       rows.filter((row) => row.sessionId === sessionId && !hidden(next, agentId, row)),
     );
@@ -157,9 +174,12 @@ const REDUCERS: Record<string, Reducer> = {
   },
 
   session_reset_completed(state, payload) {
-    const agentId = payload.agent_id;
-    const next = withRunEnd(state, payload, null);
-    if (next === null || typeof agentId !== "string" || payload.mode !== "clear") return next;
+    const { agent_id: agentId, to_session_id: to } = payload;
+    let next = withRunEnd(state, payload, null);
+    if (next === null || typeof agentId !== "string") return next;
+    // A new session, whose id may not be known yet.
+    if (typeof to === "string" || to === null) next = seen(next, agentId, to);
+    if (payload.mode !== "clear") return next;
     // Only the divider of this very reset remains. It arrives before this event.
     return withPane(withWatermark(next, agentId, payload.clear_watermark), agentId, (rows) =>
       rows.filter(
@@ -182,6 +202,8 @@ const REDUCERS: Record<string, Reducer> = {
       markers: state.markers && without(state.markers, agentId),
       transcripts: without(state.transcripts, agentId),
       clearWatermarks: without(state.clearWatermarks, agentId),
+      sessions: without(state.sessions, agentId),
+      replays: without(state.replays, agentId),
       takes: without(state.takes, agentId),
       resetRuns: without(state.resetRuns, agentId),
     };
@@ -258,6 +280,26 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, markers: new Map(state.markers).set(payload.agent_id, row) };
   },
 };
+
+/** Another session than the one of the saved capability ends it. */
+function seen(state: LobbyState, agentId: string, sessionId: string | null): LobbyState {
+  if (state.sessions.get(agentId) === sessionId) return state;
+  const held = state.takes.get(agentId);
+  return {
+    ...state,
+    sessions: new Map(state.sessions).set(agentId, sessionId),
+    takes:
+      held !== undefined && held.sessionId !== sessionId
+        ? without(state.takes, agentId)
+        : state.takes,
+  };
+}
+
+/** Takes a report of the state of an agent into what is known about its session. */
+function reported(state: LobbyState, envelope: Envelope): LobbyState {
+  const next = seen(state, envelope.agentId, envelope.sessionId);
+  return { ...next, takes: remember(next.takes, envelope) };
+}
 
 /**
  * Keeps what an agent said it takes, for the envelopes that say nothing about it. A
