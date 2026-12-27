@@ -100,6 +100,7 @@ export class Attachments {
   #open: () => Channel | null;
   #drafts: SvelteMap<string, string>;
   #sends: SvelteMap<string, SendState>;
+  #gone: ReadonlySet<string>;
   #keys = 0;
 
   constructor(
@@ -107,11 +108,13 @@ export class Attachments {
     open: () => Channel | null,
     drafts: SvelteMap<string, string>,
     sends: SvelteMap<string, SendState>,
+    gone: ReadonlySet<string>,
   ) {
     this.#link = link;
     this.#open = open;
     this.#drafts = drafts;
     this.#sends = sends;
+    this.#gone = gone;
   }
 
   takes(agentId: string): Takes | null {
@@ -138,7 +141,7 @@ export class Attachments {
    * is not known what the agent takes, the choice is kept and "Send" waits.
    */
   add(agentId: string, files: readonly File[]): { name: string; unfit: Unfit }[] {
-    if (this.#pending.has(agentId)) return [];
+    if (this.#gone.has(agentId) || this.#pending.has(agentId)) return [];
     const takes = this.takes(agentId);
     const tray = [...(this.trays.get(agentId) ?? [])];
     const left: { name: string; unfit: Unfit }[] = [];
@@ -243,6 +246,15 @@ export class Attachments {
 
   close(key: number): void {
     this.notes.delete(key);
+  }
+
+  /** The agent was deleted. A send that is not dispatched stops, without a word. */
+  forget(agentId: string): void {
+    clearTimeout(this.#pending.get(agentId)?.deadline);
+    for (const held of [this.#pending, this.#sent, this.trays]) held.delete(agentId);
+    for (const [key, note] of this.notes) {
+      if (note.agentId === agentId) this.notes.delete(key);
+    }
   }
 
   /** The role was taken back: like the other notes of that role, these end. */

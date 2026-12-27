@@ -135,6 +135,7 @@ export const ja: Messages = {
     notTaken: "このエージェントはファイルを受け付けません。",
     notSaid: "ファイルを受け付けるかを、エージェントがまだ知らせていません。",
     remove: (name) => `${name} を外す`,
+    held: (name) => `${name} に添付したファイルは会話にあります`,
     size: (bytes) =>
       bytes < 1024
         ? `${bytes} B`

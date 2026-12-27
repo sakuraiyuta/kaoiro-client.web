@@ -14,6 +14,7 @@ import {
   type Card,
   type Waiting,
 } from "./ui/waiting";
+import { mayBeConnected } from "./ui/desks";
 
 /** `files` is the number of files of the message, if it had some. */
 export type SendState =
@@ -45,6 +46,8 @@ export class Workspace {
   readonly images: PersonaImages;
   /** The files of the next messages. */
   readonly attachments: Attachments;
+  /** Agents that are known to be deleted. An id is never given again. */
+  readonly gone = new Set<string>();
   /** Unsent messages by agent. */
   readonly drafts = new SvelteMap<string, string>();
   /** How the last message to an agent went. */
@@ -80,7 +83,7 @@ export class Workspace {
     open: () => Channel | null = () => null,
   ) {
     this.images = images;
-    this.attachments = new Attachments(link, open, this.drafts, this.sends);
+    this.attachments = new Attachments(link, open, this.drafts, this.sends, this.gone);
     this.#request = request;
     this.#link = link;
     this.#change = change;
@@ -92,7 +95,7 @@ export class Workspace {
 
   /**
    * Whether sending now would send something: live, with a text or files that the agent
-   * takes, none on its way, and an agent that is connected and not being reset.
+   * takes, none on its way, and an agent that may be connected and is not being reset.
    */
   canSend(agentId: string): boolean {
     const text = this.drafts.get(agentId)?.trim() ?? "";
@@ -101,7 +104,7 @@ export class Workspace {
     const busy = kind === "sending" || kind === "uploading";
     const lobby = this.#link().lobby;
     const something = files === undefined ? text !== "" : this.attachments.allowed(agentId, files);
-    const away = lobby?.agents.get(agentId)?.state === "disconnected";
+    const away = lobby !== null && !mayBeConnected(lobby, agentId);
     return this.#live && !away && something && !busy && !isResetting(lobby, agentId);
   }
 
@@ -115,7 +118,7 @@ export class Workspace {
     const text = this.drafts.get(agentId)!.trim();
     this.sends.set(agentId, { kind: "sending" });
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
-    if (this.#ended) return;
+    if (this.#ended || this.gone.has(agentId)) return;
     this.sends.set(agentId, stateOf(outcome));
     // What the person typed meanwhile is a new message.
     if (outcome.kind === "done" && this.drafts.get(agentId)?.trim() === text) {
@@ -124,6 +127,7 @@ export class Workspace {
   }
 
   write(agentId: string, text: string): void {
+    if (this.gone.has(agentId)) return;
     if (text === "") this.drafts.delete(agentId);
     else this.drafts.set(agentId, text);
     const kind = this.sends.get(agentId)?.kind;
@@ -134,7 +138,16 @@ export class Workspace {
 
   /** Looks at the state after each change of it. */
   observe(): void {
+    for (const agentId of this.#link().lobby?.deleted ?? []) this.#forget(agentId);
     this.attachments.observe();
+  }
+
+  /** Everything of the input of a deleted agent ends. */
+  #forget(agentId: string): void {
+    this.gone.add(agentId);
+    this.attachments.forget(agentId);
+    this.drafts.delete(agentId);
+    this.sends.delete(agentId);
   }
 
   /** Answers a question; null declines to answer. */

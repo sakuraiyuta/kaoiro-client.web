@@ -135,6 +135,7 @@ export const en = {
     notTaken: "This agent does not take files.",
     notSaid: "The agent has not said yet whether it takes files.",
     remove: (name: string) => `Remove ${name}`,
+    held: (name: string) => `Files for ${name} are in its conversation`,
     size: (bytes: number) =>
       bytes < 1024
         ? `${bytes} B`

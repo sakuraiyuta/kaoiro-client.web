@@ -6,19 +6,17 @@
   import { isResetting } from "../protocol/lobby";
   import AttachedFiles from "./AttachedFiles.svelte";
   import { useApp } from "./context";
+  import { mayBeConnected } from "./desks";
+  import { carriesFiles, keepPage } from "./drop";
   import { finger } from "./screen";
-  import { whyWords } from "./why";
+  import SendLine from "./SendLine.svelte";
 
-  /**
-   * `headed` if the name of the agent is above this in any case. `away` while the agent
-   * is not connected: then this only shows what became of its files.
-   */
+  /** `headed` if the name of the agent is above this in any case. */
   let {
     agentId,
     name,
     headed = false,
-    away = false,
-  }: { agentId: string; name: string; headed?: boolean; away?: boolean } = $props();
+  }: { agentId: string; name: string; headed?: boolean } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.composer);
@@ -76,7 +74,9 @@
   }
 
   function chosen(): void {
-    add(choosingFor, chooser.files ?? []);
+    const lobby = app.link.lobby;
+    // The choice is lost for an agent that is not connected by now.
+    if (lobby !== null && mayBeConnected(lobby, choosingFor)) add(choosingFor, chooser.files ?? []);
     // The same file can be chosen again after it was removed.
     chooser.value = "";
   }
@@ -84,7 +84,7 @@
   /** Files in the clipboard are attached; nothing is pasted as text then. */
   function onpaste(event: ClipboardEvent): void {
     const data = event.clipboardData;
-    if (data === null || away) return;
+    if (data === null) return;
     const found = data.files.length
       ? [...data.files]
       : [...data.items].flatMap((item) => (item.kind === "file" ? (item.getAsFile() ?? []) : []));
@@ -93,17 +93,10 @@
     add(agentId, found);
   }
 
-  const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") === true;
-
-  // A file that is dropped beside the input would replace this page.
-  function ondragover(event: DragEvent): void {
-    if (carriesFiles(event)) event.preventDefault();
-  }
-
   function ondrop(event: DragEvent): void {
-    if (!carriesFiles(event)) return;
-    event.preventDefault();
-    if (!away && form.contains(event.target as Node)) add(agentId, event.dataTransfer!.files);
+    keepPage(event);
+    if (carriesFiles(event) && form.contains(event.target as Node))
+      add(agentId, event.dataTransfer!.files);
   }
 
   function remove(key: number, at: number): void {
@@ -121,19 +114,15 @@
   }
 </script>
 
-<svelte:window {ondragover} {ondrop} />
+<svelte:window ondragover={keepPage} {ondrop} />
 
 <form onsubmit={submit} bind:this={form}>
   <label for={id} class={{ hidden: headed }}>{t.label(name)}</label>
   <div class="files">
     <AttachedFiles
       {agentId}
-      whyId="{id}-why"
-      {left}
-      {away}
-      locked={uploading}
-      onremove={remove}
       onnote={note}
+      input={{ whyId: `${id}-why`, left, locked: uploading, onremove: remove }}
     />
   </div>
   <button
@@ -142,8 +131,8 @@
     bind:this={attach}
     aria-label={files.button}
     title={files.button}
-    aria-describedby={offered || away ? undefined : `${id}-why`}
-    disabled={!offered || uploading || away}
+    aria-describedby={offered ? undefined : `${id}-why`}
+    disabled={!offered || uploading}
     onclick={choose}
   >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -163,7 +152,7 @@
     bind:this={field}
     rows="3"
     placeholder={finger.current ? t.label(name) : t.inside(name)}
-    aria-describedby={offered || away ? undefined : `${id}-why`}
+    aria-describedby={offered ? undefined : `${id}-why`}
     value={draft}
     oninput={(event) => workspace?.write(agentId, event.currentTarget.value)}
     {onpaste}
@@ -184,20 +173,8 @@
         {t.offline}
       {:else if resetting && !atStake(sent)}
         {i18n.t.settings.resetting}
-      {:else if sent?.kind === "uploading"}
-        {files.sending(sent.file, sent.of)}
-      {:else if sent?.kind === "not_sent"}
-        <strong>{files.notSent(whyWords(sent.why))}</strong>
-      {:else if sent?.kind === "not_taken"}
-        <strong>{files.refused(whyWords(sent.why))}</strong>
-      {:else if sent?.kind === "refused"}
-        <strong>{t.refused(i18n.reason(sent.reason))}</strong>
-      {:else if sent?.kind === "unconfirmed"}
-        <strong>{t.unconfirmed}</strong>
-      {:else if sent?.kind === "passed_on" && sent.files !== undefined}
-        {files.passedOn(sent.files)}
       {:else if sent !== undefined}
-        {t[sent.kind]}
+        <SendLine {sent} />
       {/if}
     </p>
     {#if sent?.kind === "uploading"}

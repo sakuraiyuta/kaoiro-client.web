@@ -8,9 +8,10 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import { contextUse, isPresent, isWorking, nameOf, personaOf } from "./desks";
+  import { contextUse, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
+  import HeldFiles from "./HeldFiles.svelte";
   import RenameAgent from "./RenameAgent.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow } from "./screen";
@@ -29,7 +30,8 @@
   const context = $derived(agent === undefined ? null : contextUse(agent));
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
-  const present = $derived(isPresent(agent) || (unlisted && persona !== null));
+  const present = $derived(mayBeConnected(lobby, agentId));
+  let closer = $state<HTMLButtonElement>();
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
 
@@ -97,7 +99,9 @@
         {/if}
         {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
       </div>
-      <form method="dialog"><button class="btn">{t.agent.close}</button></form>
+      <form method="dialog">
+        <button class="btn" bind:this={closer}>{t.agent.close}</button>
+      </form>
     </header>
     {#if app.operator}
       <Transcript {lobby} {agentId}>
@@ -115,7 +119,9 @@
             {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
           </div>
         {/if}
-        {#if !present}
+        {#if present}
+          <Composer {agentId} {name} headed />
+        {:else}
           <p>{i18n.reason("agent_unavailable")}</p>
           {#if persona !== null}
             <div class="back">
@@ -123,9 +129,9 @@
               <DeleteAgent {lobby} {agentId} named />
             </div>
           {/if}
-        {/if}
-        {#if present || app.workspace?.attachments.holds(agentId)}
-          <Composer {agentId} {name} headed away={!present} />
+          {#if app.workspace?.attachments.holds(agentId)}
+            <HeldFiles {agentId} onlast={() => closer?.focus()} />
+          {/if}
         {/if}
       </div>
     {/if}

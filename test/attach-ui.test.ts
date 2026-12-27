@@ -239,6 +239,53 @@ const sendButton = () =>
   screen.getByRole("button", { name: en.composer.send }) as HTMLButtonElement;
 const instructions = (r: ReturnType<typeof setUp>) =>
   r.request.mock.calls.filter(([event]) => event === "instruction");
+/** The list of the directory, with a persona for each. */
+const directory = (...ids: string[]) =>
+  [
+    "directory",
+    {
+      entries: Object.fromEntries(
+        ids.map((id) => [
+          id,
+          { persona: { id: "mio", name: "Mio" }, display_name: id.toUpperCase() },
+        ]),
+      ),
+    },
+  ] as const;
+const team = [
+  "rooms_snapshot",
+  { rooms: [{ id: "r1", name: "Team" }], memberships: { a: "r1", b: "r1" } },
+] as const;
+/** A new connection whose lists name `a` in the directory only. */
+const namedOnly = (r: ReturnType<typeof setUp>, more: Json = {}) =>
+  r.app.reconnected([
+    ["snapshot", { agents: { b: wire("b", TAKES) }, ...more }],
+    directory("a", "b"),
+    team,
+    ["history", { agents: {} }],
+  ]);
+const noInput = () => {
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: en.attach.button })).toBeNull();
+  expect(screen.queryByRole("button", { name: en.composer.send })).toBeNull();
+};
+/** Sends the files of the tray and has the agent refuse them: a note is left. */
+async function refusedSend(r: ReturnType<typeof setUp>, name: string) {
+  await r.choose(image(name));
+  const before = instructions(r).length;
+  await r.send();
+  await vi.waitFor(() => expect(instructions(r)).toHaveLength(before + 1));
+  await tick();
+  const [, payload] = instructions(r).at(-1) as unknown as [string, Json];
+  r.app.push([
+    "envelope",
+    wire("a", {
+      type: "instruction_rejected",
+      payload: { attachment_ids: payload.attachment_ids, reason: "timeout" },
+    }),
+  ]);
+  await tick();
+}
 
 describe("at a desk", () => {
   it("keeps a chosen file with the lead it was chosen for", async () => {
@@ -262,6 +309,55 @@ describe("at a desk", () => {
     expect(screen.queryByText("p.png")).toBeNull();
     await pick("a");
     expect(screen.getByText("p.png")).toBeTruthy();
+  });
+
+  it("loses a choice for a former lead that disconnects meanwhile", async () => {
+    const r = atDesk();
+    await fireEvent.click(r.button());
+    await pick("b");
+    r.app.push(gone("a"));
+    await tick();
+    await fireEvent.change(r.input(), { target: { files: [image()] } });
+    expect(r.app.workspace.attachments.trays.size).toBe(0);
+  });
+
+  it.each([
+    ["is disconnected", (r: ReturnType<typeof setUp>) => r.app.push(gone("a"))],
+    ["is only named by the directory", (r: ReturnType<typeof setUp>) => namedOnly(r)],
+  ])("links to the conversation of a lead that %s and holds files", async (_, leave) => {
+    const r = atDesk();
+    const link = () => screen.queryByRole("link", { name: en.attach.held("A") });
+    await r.choose(image());
+    expect(link()).toBeNull();
+    leave(r);
+    await tick();
+    expect(link()!.getAttribute("href")).toBe("#/desk/r1/agent/a");
+    noInput();
+    expect(screen.queryByText("p.png")).toBeNull();
+    // Nothing of files any more: no link.
+    r.app.workspace.attachments.trays.delete("a");
+    await tick();
+    expect(link()).toBeNull();
+  });
+
+  it("has no link to a lead that was deleted, also on a new connection", async () => {
+    const r = atDesk();
+    await r.choose(image());
+    r.app.push(gone("a"), ["agent_deleted", { agent_id: "a" }]);
+    await tick();
+    const link = () => screen.queryByRole("link", { name: en.attach.held("A") });
+    expect(link()).toBeNull();
+    r.app.reconnected([["snapshot", { agents: {} }], team, ["history", { agents: {} }]]);
+    await tick();
+    expect(screen.queryByRole("link", { name: en.attach.held("a") })).toBeNull();
+  });
+
+  it("has no link to a lead that is away with nothing of files", async () => {
+    const r = atDesk();
+    r.app.push(gone("a"));
+    await tick();
+    expect(screen.queryByRole("link", { name: en.attach.held("A") })).toBeNull();
+    noInput();
   });
 
   it("drops the choice if the input goes away while the chooser is open", async () => {
@@ -301,46 +397,103 @@ describe("when the agent or the link goes away", () => {
   }
   const away = (name: string) => en.attach.notSent(en.attach.here[name]!);
 
-  it.each([
-    ["in the conversation", () => open(), en.reasons.agent_unavailable!],
-    ["at the desk", atDesk, en.desk.leadAway("A")],
-  ])("keeps the line and the list %s", async (_, at, sentence) => {
-    const r = at();
+  it("shows the line and the list to be read in the conversation", async () => {
+    const r = open();
     await underWay(r, "attach_close");
     r.app.push(gone("a"));
     r.answers.attach_close!(done);
     await tick();
-    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(screen.getByText(en.reasons.agent_unavailable!)).toBeTruthy();
     expect(r.say()).toContain(away("disconnected"));
     expect(screen.getByText("p.png")).toBeTruthy();
-    expect(r.button().disabled).toBe(true);
-    expect(sendButton().disabled).toBe(true);
+    noInput();
+    expect(screen.queryByRole("button", { name: en.attach.remove("p.png") })).toBeNull();
     expect(screen.queryByText(en.attach.notSaid)).toBeNull();
     expect(instructions(r)).toHaveLength(0);
-    // Nothing more can be attached meanwhile.
-    expect(await fireEvent.paste(r.field(), { clipboardData: { files: [image("x.png")] } })).toBe(
-      true,
-    );
-    await fireEvent.drop(r.field(), drag([image("y.png")]));
-    expect(screen.queryByText("x.png")).toBeNull();
+    // A dropped file would replace the page, with all it holds.
+    expect(await fireEvent.dragOver(document.body, drag([]))).toBe(false);
+    expect(await fireEvent.drop(document.body, drag([image("y.png")]))).toBe(false);
+    expect(await fireEvent.drop(document.body, { dataTransfer: { types: [] } })).toBe(true);
     expect(screen.queryByText("y.png")).toBeNull();
-    expect(screen.queryByText(en.attach.unfit.kind("y.png"))).toBeNull();
-  });
-
-  it("offers no Attach while away, also if the last report still names what is taken", async () => {
-    const r = open();
-    await r.choose(image());
-    r.app.push(["envelope", wire("a", { state: "disconnected", ...TAKES })]);
+    // Back again, all of it is in the input.
+    r.app.push(["envelope", wire("a", TAKES)]);
     await tick();
-    expect(r.button().disabled).toBe(true);
-    await fireEvent.drop(r.field(), drag([image("y.png")]));
-    expect(screen.queryByText("y.png")).toBeNull();
+    expect(remove("p.png")).toBeTruthy();
   });
 
-  it("shows no input for an agent that is away with nothing of files", () => {
+  it.each([
+    ["is reported as disconnected", (r: ReturnType<typeof setUp>) => r.app.push(gone("a"))],
+    ["is only named by the directory", (r: ReturnType<typeof setUp>) => namedOnly(r)],
+  ])("has no input for an agent that %s", async (_, leave) => {
+    const r = open();
+    await refusedSend(r, "p.png");
+    await r.choose(image("next.png"));
+    await fireEvent.input(r.field(), { target: { value: "hi" } });
+    await fireEvent.click(r.button());
+    const chooser = r.input();
+    leave(r);
+    await tick();
+    noInput();
+    await fireEvent.change(chooser, { target: { files: [image("late.png")] } });
+    expect(screen.queryByText("late.png")).toBeNull();
+    const note = screen.getByRole("region", { name: en.attach.note });
+    expect(within(note).queryByRole("button", { name: en.attach.putBack })).toBeNull();
+    expect(screen.getByText("next.png")).toBeTruthy();
+    expect(instructions(r)).toHaveLength(1);
+    expect(r.app.workspace.drafts.get("a")).toBe("hi");
+    expect(r.app.workspace.canSend("a")).toBe(false);
+  });
+
+  it("shows nothing of files for an agent that is away with none", async () => {
     const r = open();
     r.app.push(gone("a"));
-    return tick().then(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await tick();
+    noInput();
+    expect(await fireEvent.drop(document.body, drag([image()]))).toBe(true);
+  });
+
+  it("keeps the input for an agent that a cut list leaves out", async () => {
+    const r = open();
+    await r.choose(image());
+    namedOnly(r, { snapshot_incomplete: true });
+    await tick();
+    // What it takes is unknown without a report of its state: files wait.
+    expect(sendButton().disabled).toBe(true);
+    await fireEvent.click(remove("p.png"));
+    await fireEvent.input(r.field(), { target: { value: "hi" } });
+    await r.send();
+    expect(instructions(r)).toEqual([["instruction", { agent_id: "a", text: "hi" }]]);
+  });
+
+  it("moves the focus from a closed note to the next one, then to the close button", async () => {
+    const r = open();
+    await refusedSend(r, "p.png");
+    await refusedSend(r, "q.png");
+    r.app.push(gone("a"));
+    await tick();
+    const closers = () => [...document.querySelectorAll<HTMLButtonElement>("[data-close]")];
+    const [first, second] = closers();
+    first!.focus();
+    await fireEvent.click(first!);
+    expect(document.activeElement).toBe(second);
+    await fireEvent.click(second!);
+    expect(closers()).toHaveLength(0);
+    const closer = screen.getByRole("dialog").querySelector("header form button");
+    expect(document.activeElement).toBe(closer);
+  });
+
+  it("moves the focus to the close button when nothing is left to read", async () => {
+    const r = open();
+    await refusedSend(r, "p.png");
+    // Writing ends the line, so that the note is all there is.
+    await fireEvent.input(r.field(), { target: { value: "again" } });
+    r.app.push(gone("a"));
+    await tick();
+    const note = screen.getByRole("region", { name: en.attach.note });
+    const closer = screen.getByRole("dialog").querySelector("header form button");
+    await fireEvent.click(within(note).getByRole("button", { name: en.attach.close }));
+    expect(screen.queryByRole("region", { name: en.attach.note })).toBeNull();
+    expect(document.activeElement).toBe(closer);
   });
 
   it("takes everything of the files away with a deleted agent", async () => {
@@ -363,26 +516,6 @@ describe("when the agent or the link goes away", () => {
     expect(screen.queryByText("next.png")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(instructions(r)).toHaveLength(1);
-  });
-
-  it("keeps a note of refused files", async () => {
-    const r = open();
-    await r.choose(image());
-    await r.send();
-    await vi.waitFor(() => expect(r.say()).toContain(en.attach.passedOn(1)));
-    const [, payload] = instructions(r)[0] as unknown as [string, Json];
-    r.app.push([
-      "envelope",
-      wire("a", {
-        type: "instruction_rejected",
-        payload: { attachment_ids: payload.attachment_ids, reason: "timeout" },
-      }),
-    ]);
-    // Writing again ends the line under the input, not the note.
-    await fireEvent.input(r.field(), { target: { value: "again" } });
-    r.app.push(gone("a"));
-    await tick();
-    expect(screen.getByRole("region", { name: en.attach.note })).toBeTruthy();
   });
 
   it.each([

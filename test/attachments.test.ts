@@ -244,7 +244,8 @@ describe("a send that works", () => {
     r.held.add("attach_open");
     void r.workspace.send("a");
     await r.asked("attach_open");
-    await r.workspace.send("a");
+    // Not awaited: a second upload would never end here.
+    void r.workspace.send("a");
     expect(r.of("attach_open")).toHaveLength(1);
   });
 
@@ -933,4 +934,114 @@ it("sends nothing to an agent that is not connected, also not text alone", () =>
   expect(r.workspace.canSend("a")).toBe(true);
   r.push(report({ state: "disconnected" }));
   expect(r.workspace.canSend("a")).toBe(false);
+});
+
+const deleted = (id: string) => ["agent_deleted", { agent_id: id }] as const;
+/** A new connection, which lists nobody and tells of no deletion. */
+const emptied = () => state([["snapshot", { agents: {} }]]);
+
+describe("a deleted agent", () => {
+  /** What the workspace holds for an input, over all agents. */
+  const held = (r: ReturnType<typeof rig>) => [
+    r.files.trays.size,
+    r.files.notes.size,
+    r.workspace.drafts.size,
+    r.workspace.sends.size,
+  ];
+
+  it("leaves nothing of its input, and takes nothing more", async () => {
+    const r = ready();
+    await r.workspace.send("a");
+    r.push(refused("instruction_rejected", { attachment_ids: r.ids(), reason: "timeout" }));
+    r.workspace.write("a", "draft");
+    r.files.add("a", [image("next.png")]);
+    r.push(deleted("a"));
+    expect(held(r)).toEqual([0, 0, 0, 0]);
+    expect(r.files.add("a", [image()])).toEqual([]);
+    r.workspace.write("a", "again");
+    expect(held(r)).toEqual([0, 0, 0, 0]);
+    r.link({ lobby: emptied() });
+    r.files.add("a", [image()]);
+    r.workspace.write("a", "again");
+    expect(held(r)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("leaves what the input of another agent holds", async () => {
+    const r = ready();
+    await r.workspace.send("a");
+    r.push(refused("instruction_rejected", { attachment_ids: r.ids(), reason: "timeout" }));
+    r.workspace.write("a", "draft");
+    r.push(deleted("b"));
+    expect(held(r)).toEqual([0, 1, 1, 0]);
+  });
+
+  it("gets no instruction for a send that is not dispatched, also not later", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const r = ready();
+    r.socket.room = false;
+    const sending = r.workspace.send("a");
+    await vi.advanceTimersByTimeAsync(100);
+    r.push(deleted("a"));
+    r.socket.room = true;
+    await vi.advanceTimersByTimeAsync(UPLOAD_LIMIT_MS);
+    await sending;
+    expect(r.frames).toHaveLength(0);
+    expect(r.of("instruction")).toHaveLength(0);
+    expect(held(r)).toEqual([0, 0, 0, 0]);
+  });
+
+  it.each([
+    ["ok", done],
+    ["a refusal", { kind: "refused", reason: "forbidden" } as Outcome],
+    ["no answer", { kind: "unconfirmed" } as Outcome],
+  ])("shows nothing more of a dispatched message with files after %s", async (_, outcome) => {
+    const r = ready();
+    r.held.add("instruction");
+    const sending = r.workspace.send("a");
+    const asked = await r.asked("instruction");
+    const ids = r.ids();
+    r.push(deleted("a"));
+    asked.answer(outcome);
+    await sending;
+    r.push(refused("instruction_rejected", { attachment_ids: ids, reason: "timeout" }));
+    expect(held(r)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("gets no line for a text message that returns on a new connection", async () => {
+    const r = rig();
+    r.held.add("instruction");
+    r.workspace.write("a", "hi");
+    const sending = r.workspace.send("a");
+    const asked = await r.asked("instruction");
+    r.push(deleted("a"));
+    r.link({ lobby: emptied() });
+    asked.answer({ kind: "unconfirmed" });
+    await sending;
+    expect(held(r)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("an agent that only the directory names", () => {
+  const named = (more: Json, persona: Json | null = { id: "mio", name: "Mio" }) =>
+    state([
+      ["snapshot", { agents: {}, ...more }],
+      ["directory", { entries: persona === null ? {} : { a: { persona, display_name: "A" } } }],
+    ]);
+
+  it.each([
+    ["a complete list leaves it out", named({}), false],
+    ["a cut list leaves it out", named({ snapshot_incomplete: true }), true],
+    [
+      "a cut list leaves it out without a persona",
+      named({ snapshot_incomplete: true }, null),
+      false,
+    ],
+  ])("may be sent text only while it may be connected: %s", async (_, lobby, may) => {
+    const r = rig();
+    r.workspace.write("a", "hi");
+    r.link({ lobby });
+    expect(r.workspace.canSend("a")).toBe(may);
+    await r.workspace.send("a");
+    expect(r.of("instruction")).toHaveLength(may ? 1 : 0);
+  });
 });

@@ -6,7 +6,7 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
-  import { byName, emptiness, isPresent, roomLabel } from "./desks";
+  import { byName, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import { focusOn } from "./focus";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
@@ -30,6 +30,14 @@
   const leadId = $derived(app.leads.of(roomId));
   const lead = $derived(team?.seats.find((agent) => agent.agentId === leadId));
   const leadHere = $derived(isPresent(lead));
+  /** The chosen lead whose input holds files that this desk has no input for. */
+  const heldBy = $derived(
+    leadId !== null &&
+      !isPresent(lobby.agents.get(leadId)) &&
+      app.workspace?.attachments.holds(leadId) === true
+      ? leadId
+      : null,
+  );
   const waiting = $derived(
     teams.waiting.filter((item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId),
   );
@@ -168,11 +176,19 @@
     {/if}
   </div>
 
-  {#if app.operator && lead !== undefined}
+  {#if app.operator && (lead !== undefined || heldBy !== null)}
     <div class="talk paper">
-      {#if !leadHere}<p>{t.desk.leadAway(lead.displayName)}</p>{/if}
-      {#if leadHere || app.workspace?.attachments.holds(lead.agentId)}
-        <Composer agentId={lead.agentId} name={lead.displayName} away={!leadHere} />
+      {#if lead !== undefined}
+        {#if leadHere}
+          <Composer agentId={lead.agentId} name={lead.displayName} />
+        {:else}
+          <p>{t.desk.leadAway(lead.displayName)}</p>
+        {/if}
+      {/if}
+      {#if heldBy !== null}
+        <a href={placeLink({ desk: roomId, agent: heldBy })}>
+          {t.attach.held(nameOf(lobby, heldBy))}
+        </a>
       {/if}
     </div>
   {/if}

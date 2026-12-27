@@ -72,6 +72,16 @@ export function isPresent(agent: Envelope | undefined): boolean {
   return agent !== undefined && agent.state !== "disconnected";
 }
 
+/**
+ * Whether the agent may be connected: it has a state that is not "disconnected", or none
+ * only because the list was cut off. An input for it is there, and takes files, only then.
+ */
+export function mayBeConnected(lobby: LobbyState, agentId: string): boolean {
+  const agent = lobby.agents.get(agentId);
+  if (agent !== undefined) return isPresent(agent);
+  return lobby.agentsIncomplete && personaOf(lobby, agentId) !== null;
+}
+
 export function byName(a: Envelope, b: Envelope): number {
   return a.displayName.localeCompare(b.displayName) || (a.agentId < b.agentId ? -1 : 1);
 }

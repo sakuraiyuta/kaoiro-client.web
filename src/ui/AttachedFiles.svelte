@@ -8,23 +8,21 @@
   /** What is chosen for the next message, and what was not taken. */
   let {
     agentId,
-    whyId,
-    left,
-    away,
-    locked,
-    onremove,
     onnote,
+    input,
   }: {
     agentId: string;
-    /** The id of the line that says why nothing can be attached. */
-    whyId: string;
-    /** The files that were not added, the last time. */
-    left: readonly { name: string; unfit: Unfit }[];
-    /** While the agent is away, what it takes does not matter. */
-    away: boolean;
-    locked: boolean;
-    onremove: (key: number, at: number) => void;
-    onnote: (act: () => void, button: HTMLElement) => void;
+    /** Puts a note back or closes it; `at` is its place among the notes. */
+    onnote: (act: () => void, button: HTMLElement, at: number) => void;
+    /** Given by an input. Without it the list and the notes can only be read. */
+    input?: {
+      /** The id of the line that says why nothing can be attached. */
+      whyId: string;
+      /** The files that were not added, the last time. */
+      left: readonly { name: string; unfit: Unfit }[];
+      locked: boolean;
+      onremove: (key: number, at: number) => void;
+    };
   } = $props();
 
   const app = useApp();
@@ -44,14 +42,16 @@
   }
 </script>
 
-{#if !away && (takes === null || takes.size === 0)}
-  <p class="why" id={whyId}>{takes === null ? t.notSaid : t.notTaken}</p>
+{#if input !== undefined}
+  {#if takes === null || takes.size === 0}
+    <p class="why" id={input.whyId}>{takes === null ? t.notSaid : t.notTaken}</p>
+  {/if}
+  <div class="left" role="status">
+    {#each input.left as { name, unfit }, index (index)}
+      <p>{t.unfit[unfit](name)}</p>
+    {/each}
+  </div>
 {/if}
-<div class="left" role="status">
-  {#each left as { name, unfit }, index (index)}
-    <p>{t.unfit[unfit](name)}</p>
-  {/each}
-</div>
 {#if files.length > 0}
   <ul class="tray">
     {#each files as picked, index (picked.key)}
@@ -59,21 +59,23 @@
         {#if kindOf(picked.type) === "image"}<img alt="" {@attach thumbnail(picked.file)} />{/if}
         <span class="name">{picked.file.name}</span>
         <span class="size">{t.size(picked.file.size)}</span>
-        <button
-          type="button"
-          class="btn"
-          data-remove
-          disabled={locked}
-          aria-label={t.remove(picked.file.name)}
-          onclick={() => onremove(picked.key, index)}
-        >
-          ×
-        </button>
+        {#if input !== undefined}
+          <button
+            type="button"
+            class="btn"
+            data-remove
+            disabled={input.locked}
+            aria-label={t.remove(picked.file.name)}
+            onclick={() => input.onremove(picked.key, index)}
+          >
+            ×
+          </button>
+        {/if}
       </li>
     {/each}
   </ul>
 {/if}
-{#each notes as [key, note] (key)}
+{#each notes as [key, note], index (key)}
   <section class="note" aria-label={t.note}>
     <p><strong>{t.note}.</strong> {whyWords(note.why)}</p>
     {#if note.text !== ""}<p class="said">{note.text}</p>{/if}
@@ -81,18 +83,22 @@
       <p class="names">{note.files.map(({ file }) => file.name).join(", ")}</p>
     {/if}
     <div>
+      {#if input !== undefined}
+        <button
+          type="button"
+          class="btn"
+          disabled={input.locked}
+          onclick={({ currentTarget }) =>
+            onnote(() => attachments?.putBack(key), currentTarget, index)}
+        >
+          {t.putBack}
+        </button>
+      {/if}
       <button
         type="button"
         class="btn"
-        disabled={locked}
-        onclick={(event) => onnote(() => attachments?.putBack(key), event.currentTarget)}
-      >
-        {t.putBack}
-      </button>
-      <button
-        type="button"
-        class="btn"
-        onclick={(event) => onnote(() => attachments?.close(key), event.currentTarget)}
+        data-close
+        onclick={({ currentTarget }) => onnote(() => attachments?.close(key), currentTarget, index)}
       >
         {t.close}
       </button>
