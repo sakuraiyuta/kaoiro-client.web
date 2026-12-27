@@ -444,6 +444,18 @@ describe("when the agent or the link goes away", () => {
     expect(r.app.workspace.canSend("a")).toBe(false);
   });
 
+  it("does not show a line about files that were passed on to be read", async () => {
+    const r = open();
+    await r.choose(image());
+    await r.send();
+    await vi.waitFor(() => expect(r.say()).toContain(en.attach.passedOn(1)));
+    await r.choose(image("next.png"));
+    r.app.push(gone("a"));
+    await tick();
+    expect(screen.getByText("next.png")).toBeTruthy();
+    expect(r.say()).not.toContain(en.attach.passedOn(1));
+  });
+
   it("shows nothing of files for an agent that is away with none", async () => {
     const r = open();
     r.app.push(gone("a"));
