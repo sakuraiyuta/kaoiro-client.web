@@ -30,6 +30,8 @@ describe("text of agents", () => {
     "[x](vbscript:1)",
     "[x](/desk/r1)",
     "[x](#/desk/r1)",
+    "[x](tel:123)",
+    "[x](ftp://files.test/a)",
     "[x](//evil.test)",
     "[x](https://)",
     "[x](<java\nscript:alert(1)>)",
