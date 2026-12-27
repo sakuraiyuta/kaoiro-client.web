@@ -7,8 +7,11 @@
   import PreviewConfirm from "./PreviewConfirm.svelte";
   import TitleForm from "./TitleForm.svelte";
 
-  /** Rename and delete for one room; without one, creating a room. */
-  let { roomId = null }: { roomId?: string | null } = $props();
+  /** Creating a room, or one of the actions on a room. */
+  let {
+    roomId = null,
+    action,
+  }: { roomId?: string | null; action: "create" | "rename" | "remove" } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.roomActions);
@@ -46,11 +49,10 @@
 
 {#if app.operator && offered}
   <div class="actions">
-    <button class="btn" disabled={!live} onclick={() => (naming = { room })}>
-      {roomId === null ? t.create : t.rename}
-    </button>
-    {#if room !== null}
+    {#if action === "remove"}
       <button class="btn" disabled={!live} onclick={() => (deleting = room)}>{t.remove}</button>
+    {:else}
+      <button class="btn" disabled={!live} onclick={() => (naming = { room })}>{t[action]}</button>
     {/if}
   </div>
 {/if}

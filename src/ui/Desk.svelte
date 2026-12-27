@@ -1,16 +1,20 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
-  import type { LobbyState } from "../protocol/types";
+  import type { LobbyState, Room } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
-  import { isPresent, teamsOf } from "./desks";
+  import { byName, isPresent, roomLabel } from "./desks";
+  import { focusOn } from "./focus";
   import MatterSheet from "./MatterSheet.svelte";
+  import { listingOf } from "./order";
+  import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
-  import { agentOf, waitingOf } from "./waiting";
+  import { watchSwipes } from "./swipe";
+  import { agentOf } from "./waiting";
   import WaitingList from "./WaitingList.svelte";
 
   let { lobby, roomId }: { lobby: LobbyState; roomId: string } = $props();
@@ -18,25 +22,79 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const id = $props.id();
-  const teams = $derived(teamsOf(lobby));
+  const teams = $derived(listingOf(app, lobby));
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
   const leadId = $derived(app.leads.of(roomId));
   const lead = $derived(team?.seats.find((agent) => agent.agentId === leadId));
   const waiting = $derived(
-    app.operator
-      ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()).filter(
-          (item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId,
-        )
-      : [],
+    teams.waiting.filter((item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId),
   );
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
+  const choices = $derived(team?.seats.toSorted(byName) ?? []);
+  const at = $derived(teams.desks.findIndex(({ room }) => room.id === roomId));
+  const before = $derived(at > 0 ? teams.desks[at - 1]!.room : null);
+  const after = $derived(at >= 0 ? (teams.desks[at + 1]?.room ?? null) : null);
+  const label = (room: Room) => roomLabel(room, t.desks.waitingRoom, lobby.rooms?.rooms);
+
+  /** The heading of a desk that was reached from another one. */
+  let heading = $state<HTMLElement>();
+  let arriving = false;
+
+  function goTo(desk: string): void {
+    if (!teams.desks.some(({ room }) => room.id === desk)) return;
+    arriving = true;
+    app.router.replace({ desk });
+  }
+
+  function follow(event: MouseEvent, desk: string): void {
+    // The browser opens it elsewhere if the person asks for that.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goTo(desk);
+  }
+
+  $effect(() => {
+    void roomId;
+    if (!arriving || heading === undefined) return;
+    arriving = false;
+    scrollTo(0, 0);
+    focusOn(heading);
+  });
+  $effect(() => {
+    const abort = new AbortController();
+    const beside = () => ({ before: before?.id ?? null, after: after?.id ?? null });
+    watchSwipes(beside, goTo, abort.signal);
+    return () => abort.abort();
+  });
 </script>
 
-<nav><a href={placeLink({})}>← {t.desks.back}</a></nav>
+<nav>
+  <a href={placeLink({})}>← {t.desks.back}</a>
+  {#if before !== null || after !== null}
+    <span class="beside" role="group" aria-label={t.desks.beside}>
+      {#if before !== null}
+        {const { id } = $derived(before)}
+        <a href={placeLink({ desk: id })} onclick={(event) => follow(event, id)}>
+          ‹ {label(before)}
+        </a>
+      {/if}
+      {#if after !== null}
+        {const { id } = $derived(after)}
+        <a href={placeLink({ desk: id })} onclick={(event) => follow(event, id)}>
+          {label(after)} ›
+        </a>
+      {/if}
+    </span>
+  {/if}
+</nav>
 {#if team === undefined}
   <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
 {:else}
-  <h1>{team.room.name ?? team.room.id}</h1>
+  <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
+{/if}
+{#key roomId}<RoomControls {roomId} action="rename" />{/key}
+{#if team !== undefined}
+  <OrderChoice of="agents" answers={teams.answers} />
   <div class="far">
     {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
@@ -66,7 +124,7 @@
           onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
         >
           <option value="">{t.desk.noLead}</option>
-          {#each team.seats as agent (agent.agentId)}
+          {#each choices as agent (agent.agentId)}
             <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
           {/each}
         </select>
@@ -100,11 +158,20 @@
     </div>
   {/if}
 {/if}
-{#key roomId}<div class="room"><RoomControls {roomId} /></div>{/key}
+{#key roomId}<div class="room"><RoomControls {roomId} action="remove" /></div>{/key}
 
 <style>
+  nav,
+  .beside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    justify-content: space-between;
+  }
   nav a {
+    padding: 6px 0;
     color: var(--mat-ink);
+    overflow-wrap: anywhere;
   }
   h1 {
     margin: 4px 0 10px;

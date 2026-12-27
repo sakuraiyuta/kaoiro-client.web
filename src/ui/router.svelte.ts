@@ -39,7 +39,18 @@ export class Router {
   place = $state.raw<Place>(parsePlace(location.hash));
 
   start(signal: AbortSignal): void {
-    addEventListener("hashchange", () => (this.place = parsePlace(location.hash)), { signal });
+    if (history.state === null) history.replaceState({}, "");
+    addEventListener("hashchange", () => this.#moved(), { signal });
+  }
+
+  #moved(): void {
+    const { desk, agent } = this.place;
+    this.place = parsePlace(location.hash);
+    // An entry that has a state was visited before. A new one remembers whether the page
+    // that a conversation was opened from is right before it.
+    if (history.state !== null) return;
+    const opened = agent === null && this.place.agent !== null && this.place.desk === desk;
+    history.replaceState(opened ? { opened } : {}, "");
   }
 
   /** The address of a change of place that leaves the rest as it is. */
@@ -47,7 +58,14 @@ export class Router {
     return placeLink({ ...this.place, ...change });
   }
 
-  go(place: Partial<Place>): void {
-    location.hash = placeLink(place);
+  /** Goes somewhere without a new entry in the history. */
+  replace(place: Partial<Place>): void {
+    location.replace(placeLink(place));
+  }
+
+  /** Back to where the conversation was opened, or to its desk. */
+  closeAgent(): void {
+    if (history.state?.opened === true) history.back();
+    else this.replace({ desk: this.place.desk });
   }
 }

@@ -39,7 +39,15 @@ export const ja: Messages = {
     unknownRoom: "ルーム不明",
     incomplete: "サーバーからの一覧が途中で切れています。一部のエージェントが出ていません。",
   },
+  orders: {
+    desks: "机の並び",
+    agents: "人の並び",
+    waiting: "待っている順",
+    name: "名前順",
+    answer: "応答が最近の順",
+  },
   desks: {
+    beside: "前後の机",
     title: "机",
     none: "チームがまだありません。ルームを作り、エージェントを移してください。",
     waitingRoom: "控え室",
@@ -84,6 +92,7 @@ export const ja: Messages = {
     noImage: "画像なし",
   },
   talk: {
+    newest: "最新へ",
     earlier: (count) => `前の分を表示 (${count} 件)`,
     empty: "会話はまだありません。",
     notReceived: "会話がまだ届いていません。",

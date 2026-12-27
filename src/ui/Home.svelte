@@ -3,36 +3,24 @@
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import { useApp } from "./context";
-  import { teamsOf, type Team } from "./desks";
+  import type { Team } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import { listingOf } from "./order";
+  import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StatusText from "./StatusText.svelte";
-  import { agentOf, isStopped, waitingOf } from "./waiting";
   import WaitingList from "./WaitingList.svelte";
 
   let { lobby }: { lobby: LobbyState } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t);
-  const teams = $derived(teamsOf(lobby));
+  const teams = $derived(listingOf(app, lobby));
   const nobody = $derived(teams.incomplete ? t.desks.nobodyKnown : t.desks.nobody);
-  const waiting = $derived(
-    app.operator ? waitingOf(lobby, app.workspace?.seenErrors ?? new Set()) : [],
-  );
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
-  /** How much waits at a desk; stopped work counts first. */
-  const waitingAt = (roomId: string) => {
-    const here = waiting.filter((item) => roomOf(agentOf(item)) === roomId);
-    return { stopped: here.filter(isStopped).length, all: here.length };
-  };
-  const desks = $derived(
-    teams.desks
-      .map((team) => ({ ...team, waits: waitingAt(team.room.id) }))
-      .sort((a, b) => b.waits.stopped - a.waits.stopped || b.waits.all - a.waits.all),
-  );
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
 
@@ -45,15 +33,21 @@
 {#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
 {#if teams.incomplete}<p>{t.rooms.incomplete}</p>{/if}
 
-<WaitingList {lobby} items={waiting} room={roomName} />
+<WaitingList {lobby} items={teams.waiting} room={roomName} />
 
 {#if lobby.rooms !== null}
   <h1>{t.desks.title}</h1>
 {/if}
-<RoomControls />
+<div class="above">
+  <RoomControls action="create" />
+  {#if lobby.rooms !== null}
+    <OrderChoice of="desks" answers={teams.answers} />
+    <OrderChoice of="agents" answers={teams.answers} />
+  {/if}
+</div>
 {#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
 <ul class="tiles">
-  {#each desks as team (team.room.id)}
+  {#each teams.desks as team (team.room.id)}
     {const lead = $derived(leadOf(team))}
     <li class="paper">
       <div class="heads">
@@ -117,6 +111,13 @@
   h1 {
     margin-bottom: 14px;
     font-size: 22px;
+  }
+  .above {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    align-items: center;
+    margin-bottom: 10px;
   }
   .tiles {
     display: grid;
