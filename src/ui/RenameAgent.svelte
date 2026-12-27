@@ -2,7 +2,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
-  import { listedName, nameOf, personaOf } from "./desks";
+  import { nameOf, personaOf } from "./desks";
   import { trimmed } from "./limits";
   import TitleForm from "./TitleForm.svelte";
 
@@ -22,10 +22,6 @@
     others.delete(agentId);
     return [...others].some((id) => nameOf(lobby, id) === wanted) ? t.twin : null;
   }
-
-  /** Somebody else may have changed the name since the form was opened. */
-  const send = (tried: string) =>
-    tried === listedName(lobby, agentId) ? null : (app.changes?.rename(agentId, tried) ?? null);
 </script>
 
 {#if app.operator && personaOf(lobby, agentId) !== null}
@@ -48,7 +44,7 @@
     name={from}
     blocked={waits}
     {remark}
-    {send}
+    send={(tried) => app.changes?.rename(agentId, tried) ?? null}
     onclose={() => (naming = null)}
   />
 {/if}
