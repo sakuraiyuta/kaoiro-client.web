@@ -142,6 +142,8 @@ export interface LobbyState {
   hosts: Hosts | null;
   /** The last report of a host for each agent, whoever asked for the start. */
   reports: ReadonlyMap<string, HostReport>;
+  /** The agents that were deleted on this connection. An id is never given again. */
+  deleted: ReadonlySet<string>;
   /** Events and rows that were dropped because they were malformed. */
   dropped: number;
 }

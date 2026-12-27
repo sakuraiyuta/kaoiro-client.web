@@ -118,6 +118,12 @@ always close it.
   moment. While only the second is missing the note stays, says that it was connected, and says
   where it is: by the list of the server, or, while the agent is not in it, where the reply
   put it.
+- **A refusal is the outcome of the request.** Its note stays until the person closes it, also if
+  the agent is connected later, since somebody else brought it back then.
+- **A deletion is the last word.** Once the server says that the agent was deleted, its note says
+  that, and after a refusal why it was refused, and nothing else any more: no report, no place
+  and no offer, whatever arrives before or after it. It stays until the person closes it. A
+  stop ends its note then, because the agent is not connected.
 - **Stopping the process of an agent that is not connected is the exception.** That the agent is
   still not connected says nothing, neither now nor in a later connection. This note ends only
   when the agent is connected again or the person closes it.
@@ -132,7 +138,7 @@ always close it.
 
   | Offer | Only if all of this is so now |
   |-------|-------------------------------|
-  | Start again with the same fields, and the link to delete the entry | It is a start, the host reported a failure on this connection, and the agent was not connected since |
+  | Start again with the same fields, and the link to delete the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
   | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, and no request about it waits or is without a reply |
 - A minute after the reply without a change, the note adds that nothing was heard and that it
   may still come, or, if the host said that it started the agent, that it is still not

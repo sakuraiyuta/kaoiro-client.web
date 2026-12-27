@@ -1,7 +1,7 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
-  import { connected } from "../launches.svelte";
+  import { connected, isListed } from "../launches.svelte";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
   import Dialog from "./Dialog.svelte";
@@ -17,7 +17,7 @@
   const host = $derived(hostOf(agentId));
   const isConnected = $derived(connected(lobby, agentId));
   // One that was deleted is not connected either, but there is nothing left to end.
-  const exists = $derived(lobby.agents.has(agentId) || lobby.directory?.has(agentId) === true);
+  const exists = $derived(isListed(lobby, agentId));
   const offered = $derived(
     exists && lobby.hosts?.hosts.has(host) === true && isConnected === (action === "stop"),
   );

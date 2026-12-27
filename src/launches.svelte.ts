@@ -1,6 +1,6 @@
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { HostReport, Json, LobbyState } from "./protocol/types";
-import { isPresent, LOBBY } from "./ui/desks";
+import { isPresent, LOBBY, nameOf } from "./ui/desks";
 import { directories, requestOf, type Draft } from "./ui/launch";
 
 /** `end` stops the process of an agent that is not connected. */
@@ -12,6 +12,8 @@ export interface LaunchNote {
   action: LaunchAction;
   /** Null for a start whose reply did not come. It is not matched to an agent by name. */
   agentId: string | null;
+  /** Its name when it was asked for, in case it is deleted. */
+  name: string | null;
   /** What a start was asked with. */
   draft: Draft | null;
   /** The desk that the reply named, or null if it named none. */
@@ -24,6 +26,8 @@ export interface LaunchNote {
   old: boolean;
   /** The new agent is connected, but not known to be where it was wanted. */
   arrived: boolean;
+  /** The agent was deleted. That is the last word about it, whatever else arrives. */
+  gone: boolean;
   /** The connection was lost before the end was seen. */
   lost: boolean;
   /** Nothing changed for a minute after the reply. */
@@ -106,7 +110,8 @@ export class Launches {
         this.#lose(note);
         continue;
       }
-      this.#record(note, lobby.reports.get(note.agentId));
+      if (note.gone || lobby.deleted.has(note.agentId)) this.#remove(note);
+      else this.#record(note, lobby.reports.get(note.agentId));
       this.#advance(note, connected(lobby, note.agentId), lobby);
     }
   }
@@ -114,6 +119,10 @@ export class Launches {
   #lose(note: LaunchNote): void {
     const lost = note.lost || !(note.arrived || note.reply === "refused");
     if (lost !== note.lost || !note.old) this.#update(note.key, { lost, old: true });
+  }
+
+  #remove(note: LaunchNote): void {
+    if (!note.gone) this.#update(note.key, { gone: true });
   }
 
   #record(note: LaunchNote, report: HostReport | undefined): void {
@@ -146,12 +155,13 @@ export class Launches {
 
   #add(note: Pick<LaunchNote, "action" | "agentId" | "draft" | "room" | "reply">): number {
     const key = ++this.#keys;
-    const before =
-      note.agentId === null ? undefined : this.#link().lobby?.reports.get(note.agentId);
+    const { lobby } = this.#link();
+    const before = note.agentId === null ? undefined : lobby?.reports.get(note.agentId);
+    const name = note.agentId === null || lobby === null ? null : nameOf(lobby, note.agentId);
     // The id of a new agent is new, so a report about it that came before the reply counts.
     if (note.action !== "start") this.#before.set(key, before);
-    const none = { old: false, arrived: false, lost: false, quiet: false };
-    const known = { reason: null, report: null, ...none };
+    const none = { old: false, arrived: false, gone: false, lost: false, quiet: false };
+    const known = { name, reason: null, report: null, ...none };
     this.notes = [...this.notes, { key, ...note, ...known }];
     if (note.reply === "passed_on") this.#wait(key);
     return key;
@@ -177,6 +187,10 @@ export function connected(lobby: LobbyState, agentId: string): boolean | null {
   if (agent === undefined && lobby.agentsIncomplete) return null;
   return isPresent(agent);
 }
+
+/** Whether an agent is on the server, as far as its lists tell. */
+export const isListed = (lobby: LobbyState, agentId: string) =>
+  lobby.agents.has(agentId) || lobby.directory?.has(agentId) === true;
 
 /** Whether what was asked for is the case, whoever caused it. */
 function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): boolean {

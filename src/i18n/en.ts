@@ -283,6 +283,7 @@ export const en = {
     sending: "Asking the server…",
     passedOn: "The host was asked. Nothing is known yet.",
     arrived: "It was started and connected.",
+    deleted: "The agent was deleted.",
     endPassedOn:
       "The host was asked. Whether the process ended cannot be seen here. Try to restore the agent after some seconds.",
     unconfirmedStart: (room: string) =>

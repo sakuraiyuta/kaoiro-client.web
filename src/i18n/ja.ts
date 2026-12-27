@@ -279,6 +279,7 @@ export const ja: Messages = {
     sending: "サーバーに頼んでいます…",
     passedOn: "ホストに頼みました。結果はまだ分かりません。",
     arrived: "起動して、つながりました。",
+    deleted: "このエージェントは削除されました。",
     endPassedOn:
       "ホストに頼みました。止まったかどうかは、ここでは分かりません。数秒おいてから、復元を試してください。",
     unconfirmedStart: (room) =>
