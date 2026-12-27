@@ -38,10 +38,12 @@ of seats.
 - **Settings and filter.** One row: the settings, closed, and the two filters with short
   names. Opened, the settings take the whole width below.
 - **Writing.** The field and the send button share a row. The field has one line and
-  grows with the text up to five; where the browser cannot do that it has two. Its label
-  is still read out, and shown as a hint inside the empty field.
-- The line for the outcome takes no room while there is nothing to say. The hint about
-  Ctrl + Enter is not shown on devices whose main pointer is a finger, at any width.
+  grows with the text up to five; where the browser cannot do that it has two.
+- **Hint inside the field**, at every width: the empty field says whom the message goes
+  to, and how to send it with the keyboard. The second part is left out on devices whose
+  main pointer is a finger. On a narrow window the label above the field is not shown any
+  more; it is still read out.
+- The line for the outcome takes no room while there is nothing to say.
 - The button to stop the work has a row of its own, only while the agent works or the
   outcome of a stop is shown.
 
