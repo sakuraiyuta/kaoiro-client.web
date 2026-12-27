@@ -28,14 +28,34 @@ keeping files after the page is closed, and using an upload a second time.
 
 No byte of a file leaves the device before "Send".
 
-## What the client offers to attach
+## What an agent takes
 
-| The agent says in `ext.session_capabilities` | The client offers |
-|----------------------------------------------|-------------------|
-| `supports_attachments: true`, no `attachment_types` | Images, text, PDF, Office |
-| `supports_attachments: true` and `attachment_types` | Only the `image` and `text` it lists |
-| `supports_attachments: false`, or an empty list | Nothing: "this agent does not take files" |
-| No `supports_attachments` | Nothing: "the agent has not said yet" |
+This section is the one rule for what may be attached. The button, the chooser, dropping,
+pasting, "Send", "Put back" and the check before dispatch all use it and add nothing to it.
+
+The client reads `supports_attachments` and `attachment_types` of
+`ext.session_capabilities` in this order:
+
+1. The latest envelope of the agent names them: they count, also while the agent has no
+   session id yet.
+2. The latest envelope is a rejection, or a request for a permission or an answer, which
+   name nothing: the values named last count, only if they were named on this connection in
+   the same session, with a session id that is not empty.
+3. Otherwise they are unknown.
+
+A `state_change` without them ends that: they are unknown until an envelope names them
+again. The client does not merge `ext` from earlier envelopes; what it holds is the
+server's decision.
+
+| They say | The client offers |
+|----------|-------------------|
+| `true`, no `attachment_types` | Images, text, PDF, Office |
+| `true` and `attachment_types` | Only the `image` and `text` it lists |
+| `false`, or an empty list | Nothing: "this agent does not take files" |
+| Unknown | Nothing: "the agent has not said yet" |
+
+The next report of the agent's state ends "unknown"; a message without files makes it
+report.
 
 These are the kinds this client can send. An agent may take fewer of them, for example
 only PNG images; it then refuses, and the reason is shown. The client does not go by the
@@ -65,7 +85,8 @@ the end; some engines also refuse files that are too large together.
 - The list shows name, size and, for an image, a small picture. It belongs to the agent
   like the text of a draft: it survives a lost connection and a change of the agent, and
   ends with the page or the login.
-- "Send" is off while the list holds a file that the agent does not take now.
+- "Send" is off while the list holds a file that [the rule](#what-an-agent-takes) does not
+  allow.
 
 ## Sending
 
@@ -80,7 +101,7 @@ one boundary:
 |-|-----------------|----------------|
 | "Cancel" | Offered | Not offered. Nothing calls the message back, also not a reload or logout |
 | Outcome | "Instruction not sent" and why. Pieces may have reached the agent's computer, which drops them later | As for any instruction: passed on, refused, or no answer ([connection](connection.md#requests)) |
-| Time limit | 4½ minutes from the first `attach_open` | None |
+| Time limit | 4½ minutes from the first `attach_open` | No upload deadline; the wait for the answer is the one of every instruction |
 
 Before dispatch:
 
@@ -91,17 +112,20 @@ Before dispatch:
   is at most 256 KiB. Only the client's small requests, the heartbeat among them, come on
   top. If the server stops reading, it either reads again before the heartbeat gives up,
   or the connection ends and no instruction is sent.
-- Right before dispatch the client checks again: the same connection, the same session id
-  of the agent (none counts as a value), the agent still connected,
-  `supports_attachments` still true, no session reset under way. A change means
-  "Instruction not sent". The server does not check this together with the relay, so a
-  change in between is still possible.
+- A send ends at once, and says "Instruction not sent", when the client observes one of
+  these, also if the former state is back before the next answer: the connection is lost or
+  replaced; a session reset of the agent starts; its session id changes (none counts as a
+  value); the agent disconnects; or [the rule](#what-an-agent-takes) no longer allows one of
+  the files, for example when the agent withdraws a kind.
+- Right before dispatch the same conditions are checked once more. The server does not check
+  them together with the relay, and the client promises nothing about a change that it has
+  not observed.
 - The server routes the pieces by socket, so an upload is never continued on another
   connection.
 - "Cancel" is local. It stops reading and sending and does not interrupt the agent. The
   agent's computer drops an upload at its first sweep after five minutes (it sweeps once a
   minute), and counts it against its limit of uploads until then. The server keeps the
-  route of the upload until the connection ends.
+  route of an upload that is still open until the connection ends.
 - "Stop" of the agent, pressed in this client, also ends a send that is not dispatched.
 
 Every send again is made by the person, with new ids. A send ends when it ends before
@@ -116,35 +140,24 @@ field still holds it. `ok` means relayed, not taken.
 The agent's computer says later that it did not take them: `attach_rejected` for a file,
 `instruction_rejected` for the message. A rejection belongs to a send only if it comes from
 that agent and names it: the `upload_id` is one of the send's, or `attachment_ids` are
-exactly the send's. Any other (no ids, other ids, an ended send) shows in the conversation
-as before and changes nothing.
+exactly the send's. Any other (no ids, other ids, an ended send) changes nothing in the
+input or in a send: an `instruction_rejected` still shows in the conversation, an
+`attach_rejected` is not shown.
 
 - A rejection that belongs to a send outweighs the `ok`, whether it comes before or after
   it, and the reason of a file wins over that of the message.
 - Before dispatch it ends the send: "Instruction not sent".
 - After dispatch the line says "Not taken" and why. What is still in the input stays there.
   What "passed on" had cleared stays in a note with the reason, the text to copy, and
-  "Put back", which adds the files to the list (those that fit and are taken now) and puts
-  the text into an empty field. It sends nothing. The note stays until everything is back,
-  the person closes it, or the login ends.
+  "Put back", which adds the files to the list (those that fit and that
+  [the rule](#what-an-agent-takes) allows) and puts the text into an empty field. It sends
+  nothing. The note stays until everything is back, the person closes it, or the login
+  ends.
 
 Some engines write the words into the conversation before they look at the files, so the
 words can show there although the message was not taken. The line about the refusal
 follows and gives the reason in words. A message of files without text is shown as "Files
 without text".
-
-## Knowing what an agent takes
-
-A rejection, and a request for a permission or an answer, is a state envelope without
-`session_capabilities`. The client does not merge `ext` from earlier envelopes into it: what
-`ext` holds is the server's decision. For attaching alone, the client remembers
-`supports_attachments` and `attachment_types` from the last envelope that named them, on the
-same connection and while the session id of the agent is the same and not empty. A
-`state_change` without them ends the memory.
-
-Without that evidence (a new connection whose latest envelope is a rejection, or an agent
-without a session id yet) "Attach" is off and says that the agent has not said yet. The next
-state report turns it on; a message without files makes the agent report.
 
 ## Failures
 
@@ -155,7 +168,7 @@ are, except at logout and when the page goes.
 |-----------------|----------------------|------------|
 | "Cancel" or "Stop" here | Instruction not sent: cancelled or stopped | Yes |
 | The connection is lost or replaced, also on return to a page hidden for a minute | Instruction not sent: the connection was lost | Yes |
-| The agent disconnects, or its session changes or is reset | Instruction not sent, saying which | When it is back |
+| The agent disconnects, its session changes or is reset, or it no longer takes one of the files | Instruction not sent, saying which | When that is over |
 | `attach_open` or `attach_close` is refused | Instruction not sent, with the reason | When the cause is gone |
 | No answer to one of them | Instruction not sent: the server did not answer during the upload | Yes |
 | A rejection of this send | Instruction not sent, with its reason | After the cause |
@@ -228,14 +241,19 @@ Checks, each with a case that fails without the rule:
    the ids, an ended send, also the sweep's refusal of the uploads of a send that the server
    refused: nothing changes. An edit during the upload stays after the `ok`;
    "Put back" with a new draft and a full list.
-3. "Attach", the chooser, drop, paste and the check before dispatch for each row of
-   [what the client offers](#what-the-client-offers-to-attach); through a rejection and a
-   request, after a `state_change` without the fields, another session id and a new
-   connection. A card of a request shows only what the `ext` of the latest envelope holds.
+3. [The rule](#what-an-agent-takes): each row of its table through the button, the chooser,
+   drop, paste and the check before dispatch. A report without a session id allows files,
+   and a rejection after it leaves them unknown; with a session id they stay through a
+   rejection and a request, and not through a `state_change` without the fields, another
+   session or a new connection. During an upload: kinds narrowed while the flag stays true,
+   a reset that starts and fails before the next answer, and a capability withdrawn and
+   given back each end the send. A card of a request shows only what the `ext` of the
+   latest envelope holds.
 4. A queue that stays full gets no further piece; the bound counts header and bytes; a
    short last piece; an empty file. In Chromium, against a stand-in server that stops
-   reading: the queue stays within 256 KiB plus the small requests; if the server reads
-   again before the heartbeat gives up the send completes, else no `instruction` is sent.
+   reading while a 1 MiB file is sent and nothing else is done: the queue stays within 256
+   KiB plus the heartbeats; if the server reads again before the heartbeat gives up the send
+   completes, else no `instruction` is sent.
 5. Choosing, pasting, dropping and removing with the keyboard, at desktop size and 360
    pixels.
 6. Against a real kaoiro server with a stand-in agent computer, with the code of the
