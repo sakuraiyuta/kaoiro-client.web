@@ -3,8 +3,10 @@ import {
   list,
   parseDirectoryEntry,
   parseEnvelope,
+  parseHost,
   parseMarkers,
   parseMatter,
+  parseReport,
   parseRoom,
   parseStatusLine,
 } from "./parse";
@@ -47,6 +49,8 @@ export function emptyLobby(): LobbyState {
     historyIncomplete: false,
     clearWatermarks: new Map(),
     resetRuns: new Map(),
+    hosts: null,
+    reports: new Map(),
     dropped: 0,
   };
 }
@@ -176,7 +180,31 @@ const REDUCERS: Record<string, Reducer> = {
       transcripts: without(state.transcripts, agentId),
       clearWatermarks: without(state.clearWatermarks, agentId),
       resetRuns: without(state.resetRuns, agentId),
+      reports: without(state.reports, agentId),
     };
+  },
+
+  hosts(state, payload) {
+    if (!isRecord(payload.hosts)) return null;
+    // The row of a host does not have to repeat its own key.
+    const named = Object.fromEntries(
+      Object.entries(payload.hosts).map(([id, row]) => [
+        id,
+        isRecord(row) ? { ...row, host_id: id } : row,
+      ]),
+    );
+    const { rows, dropped } = parseMap(named, parseHost);
+    return {
+      ...state,
+      hosts: { hosts: rows, incomplete: payload.hosts_incomplete === true },
+      dropped: state.dropped + dropped,
+    };
+  },
+
+  spawn_result(state, payload) {
+    const report = parseReport(payload);
+    if (report === null || typeof payload.agent_id !== "string") return null;
+    return { ...state, reports: new Map(state.reports).set(payload.agent_id, report) };
   },
 
   directory(state, payload) {

@@ -9,6 +9,7 @@
   import { contextUse, isPresent, isWorking, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
+  import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow } from "./screen";
   import Transcript from "./Transcript.svelte";
   import { waitingOf } from "./waiting";
@@ -94,6 +95,7 @@
         <Composer {agentId} {name} headed />
       {:else}
         <p>{i18n.reason("agent_unavailable")}</p>
+        {#if persona !== null}<div class="back"><RestoreAgent {lobby} {agentId} full /></div>{/if}
       {/if}
     </div>
   {/if}
@@ -146,6 +148,7 @@
     padding: 12px 20px 16px;
     border-top: 1px solid var(--line);
   }
+  .back,
   .stop {
     display: flex;
     flex-wrap: wrap;

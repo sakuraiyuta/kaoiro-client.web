@@ -8,6 +8,7 @@
   import Desk from "./Desk.svelte";
   import { watchFocus } from "./focus";
   import Home from "./Home.svelte";
+  import LaunchNotes from "./LaunchNotes.svelte";
   import Login from "./Login.svelte";
   import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
@@ -37,7 +38,7 @@
   {#if app.session.kind !== "logged_in"}
     <Login {app} view={app.session} />
   {:else if lobby !== null}
-    {#if app.operator}<Notes />{/if}
+    {#if app.operator}<Notes /><LaunchNotes />{/if}
     {#if workspace !== null && app.operator}<MarkNotes {lobby} {workspace} />{/if}
     {#if place.desk === null}<Home {lobby} />{:else}<Desk {lobby} roomId={place.desk} />{/if}
     {#if place.agent !== null}

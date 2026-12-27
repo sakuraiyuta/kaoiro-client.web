@@ -3,6 +3,7 @@ import { LOGGED_OUT, Session, type SessionView } from "./auth/session";
 import { LoginStore } from "./auth/store";
 import { Changes } from "./changes.svelte";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
+import { Launches } from "./launches.svelte";
 import { Leads } from "./leads.svelte";
 import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
@@ -30,6 +31,7 @@ export class App {
   /** Everything that belongs to one login and ends with it. */
   workspace = $state.raw<Workspace | null>(null);
   changes = $state.raw<Changes | null>(null);
+  launches = $state.raw<Launches | null>(null);
   /** Counts the connections that went live; answers count for one only. */
   generation = $state(0);
 
@@ -63,7 +65,7 @@ export class App {
       this.#session.cancel();
       this.#connection.stop();
       this.workspace?.end();
-      this.changes?.end();
+      this.#endChanges();
     };
   }
 
@@ -106,8 +108,7 @@ export class App {
     this.#connection.stop();
     this.workspace?.end();
     this.workspace = null;
-    this.changes?.end();
-    this.changes = null;
+    this.#endChanges();
     if (id === null) return;
     const images = new PersonaImages((path, init) => this.#session.get(path, init));
     this.workspace = new Workspace(
@@ -128,6 +129,7 @@ export class App {
     this.link = view;
     if (revoked && this.changes !== null) this.#renewChanges();
     this.changes?.observe();
+    this.launches?.observe();
     if (becameLive) {
       this.generation += 1;
       void this.workspace?.images.refresh();
@@ -135,11 +137,17 @@ export class App {
   }
 
   #renewChanges(): void {
+    this.#endChanges();
+    const change = (event: string, payload: Json) => this.change(event, payload);
+    this.changes = new Changes(change, () => this.link);
+    this.launches = new Launches(change, () => this.link);
+  }
+
+  #endChanges(): void {
     this.changes?.end();
-    this.changes = new Changes(
-      (event, payload) => this.change(event, payload),
-      () => this.link,
-    );
+    this.changes = null;
+    this.launches?.end();
+    this.launches = null;
   }
 
   #onStorage(event: StorageEvent): void {

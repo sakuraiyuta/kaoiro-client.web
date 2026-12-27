@@ -2,7 +2,11 @@ import type {
   AgentMarkers,
   DirectoryEntry,
   Envelope,
+  Host,
+  HostReport,
   Json,
+  LaunchEngine,
+  LaunchModel,
   Marker,
   Matter,
   OperatorRequest,
@@ -115,6 +119,52 @@ export function parseDirectoryEntry(value: unknown): DirectoryEntry | null {
     persona,
     displayName: filled(value.display_name) ? value.display_name : persona.name,
   };
+}
+
+/** The engines that kaoiro brings. Any other one has to say itself what it can do. */
+const BUNDLED = new Set(["claude-code", "codex", "antigravity", "grok", "muse"]);
+
+export function parseHost(value: unknown): Host | null {
+  if (!isRecord(value) || !filled(value.host_id)) return null;
+  const rows = list(value.engines).filter(isRecord);
+  const ids = new Set(list(value.capabilities).filter(filled));
+  return {
+    id: value.host_id,
+    personas: list(value.personas).flatMap((row) => parsePersona(row) ?? []),
+    directories: [...new Set(list(value.cwd_allowlist).filter(filled))],
+    engines: [...ids].flatMap((id) => parseEngine(id, rows) ?? []),
+  };
+}
+
+function parseEngine(id: string, all: readonly Json[]): LaunchEngine | null {
+  const rows = all.filter((row) => row.id === id);
+  const row = rows[0];
+  const bundled = BUNDLED.has(id);
+  const operations = isRecord(row?.operations) ? row.operations : {};
+  const startable = rows.length === 1 && operations.version === 1 && operations.spawn === true;
+  if (!bundled && !startable) return null;
+  const axes = bundled && isRecord(row?.launch_permission_axes) ? row.launch_permission_axes : {};
+  const axis = (value: unknown) => (typeof value === "boolean" ? value : null);
+  return {
+    id,
+    models: list(row?.models).flatMap((model) => parseLaunchModel(model) ?? []),
+    sandbox: axis(axes.sandbox),
+    approval: axis(axes.approval),
+  };
+}
+
+function parseLaunchModel(value: unknown): LaunchModel | null {
+  if (!isRecord(value) || !filled(value.value)) return null;
+  return {
+    value: value.value,
+    name: filled(value.display_name) ? value.display_name : value.value,
+    efforts: [...new Set(list(value.effort_levels).filter(filled))],
+  };
+}
+
+export function parseReport(value: Json): HostReport | null {
+  if (typeof value.ok !== "boolean") return null;
+  return { ok: value.ok, reason: filled(value.reason) ? value.reason : null };
 }
 
 export function list(value: unknown): readonly unknown[] {

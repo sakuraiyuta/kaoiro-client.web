@@ -2,6 +2,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
+  import RestoreAgent from "./RestoreAgent.svelte";
   import { placeLink } from "./router.svelte";
 
   /** Agents known only by name, so that they can still be opened and moved. */
@@ -11,19 +12,26 @@
 </script>
 
 {#if ids.length > 0}
-  <p>
+  <div class="absent">
     {lobby.agentsIncomplete ? t.stateUnknown(ids.length) : t.absent(ids.length)}:
     {#each ids as id (id)}
-      <a href={placeLink({ desk, agent: id })}>{nameOf(lobby, id)}</a>
+      <span>
+        <a href={placeLink({ desk, agent: id })}>{nameOf(lobby, id)}</a>
+        <RestoreAgent {lobby} agentId={id} />
+      </span>
     {/each}
-  </p>
+  </div>
 {/if}
 
 <style>
-  p {
+  .absent,
+  span {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 12px;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .absent {
     margin-top: 6px;
     color: var(--mat-sub);
     font-size: 13.5px;

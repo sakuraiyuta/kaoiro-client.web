@@ -1,0 +1,648 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
+import type { Outcome } from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import {
+  axesOf,
+  directories,
+  engineValues,
+  firstDraft,
+  hostOf,
+  leavesNothing,
+  missing,
+  optionsOf,
+  permissionOf,
+  requestOf,
+  type Draft,
+} from "../src/ui/launch";
+import Root from "../src/ui/Root.svelte";
+import { wire } from "./envelope";
+import { FakeApp, state, type Events } from "./fake-app.svelte";
+
+const t = en.launch;
+beforeEach(() => {
+  i18n.locale = "en";
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const persona = (id: string, name: string) => ({ id, name, sprite_set: id });
+const model = (value: string, ...efforts: string[]) => ({
+  value,
+  display_name: value.toUpperCase(),
+  effort_levels: efforts,
+});
+const PC: Json = {
+  host_id: "pc",
+  personas: [persona("ao", "Ao"), persona("fuji", "Fuji")],
+  cwd_allowlist: ["/work/a", "/work/b"],
+  capabilities: ["claude-code", "codex", "grok", "muse", "mine", "other"],
+  engines: [
+    { id: "claude-code", models: [model("opus", "low", "high"), model("haiku")] },
+    { id: "codex", models: [], launch_permission_axes: { sandbox: true, approval: false } },
+    { id: "grok", models: [], launch_permission_axes: { sandbox: false, approval: false } },
+    { id: "mine", models: [model("m")], operations: { version: 1, spawn: true } },
+    { id: "other", models: [], operations: { version: 2, spawn: true } },
+  ],
+};
+const hosts = (list: Json[] = [PC], more: Json = {}): [string, unknown] => [
+  "hosts",
+  { hosts: Object.fromEntries(list.map((host) => [host.host_id as string, host])), ...more },
+];
+const agents = (rows: Record<string, Json> = {}): [string, unknown] => [
+  "snapshot",
+  {
+    agents: { "pc.a": wire("pc.a"), "pc.off": wire("pc.off", { state: "disconnected" }), ...rows },
+  },
+];
+const rooms = (memberships: Json = {}): [string, unknown] => [
+  "rooms_snapshot",
+  {
+    rooms: [
+      { id: "lobby", name: null },
+      { id: "r1", name: "Team" },
+      { id: "r2", name: "Other" },
+    ],
+    memberships: { "pc.a": "r1", "pc.off": "r1", "far.b": "r1", ...memberships },
+  },
+];
+const EVENTS: Events = [
+  agents({ "far.b": wire("far.b", { state: "disconnected" }) }),
+  rooms(),
+  hosts(),
+];
+
+const parsed = (...events: Events) => state(events).hosts!;
+const pc = () => parsed(hosts()).hosts.get("pc")!;
+const engine = (id: string) => pc().engines.find((one) => one.id === id)!;
+const draft = (change: Partial<Draft> = {}): Draft => ({
+  ...firstDraft(parsed(hosts()), "r1", () => null),
+  persona: "ao",
+  directory: "/work/a",
+  ...engineValues(engine("claude-code")),
+  ...change,
+});
+
+function open(hash = "#/desk/r1", events = EVENTS, operator = true) {
+  const fake = new FakeApp(hash, events, {});
+  fake.operator = operator;
+  const app = Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() });
+  render(Root, { app: app.app });
+  return app;
+}
+const button = (name: string | RegExp, root: HTMLElement = document.body) =>
+  within(root).getByRole<HTMLButtonElement>("button", { name });
+const dialog = () => screen.getAllByRole("dialog").at(-1)!;
+const field = (label: string) => within(dialog()).getByLabelText<HTMLSelectElement>(label);
+const choose = (label: string, value: string) =>
+  fireEvent.change(field(label), { target: { value } });
+const sent = (fake: FakeApp, event: string) =>
+  fake.request.mock.calls.filter(([name]) => name === event).map(([, payload]) => payload);
+const replies = (fake: FakeApp, outcomes: Record<string, Outcome>) =>
+  fake.request.mockImplementation(async (event) => outcomes[event] ?? { kind: "done", reply: {} });
+const started = (room: string | null = "r1", id = "pc.new"): Outcome => ({
+  kind: "done",
+  reply: { agent_id: id, ...(room === null ? {} : { room_id: room }) },
+});
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+async function fill(name = "claude-code") {
+  await fireEvent.click(button(t.open));
+  await choose(t.persona, "ao");
+  await choose(t.directory, "/work/a");
+  await choose(t.engine, name);
+}
+const go = async () => {
+  await fireEvent.click(button(t.go, dialog()));
+  await settle();
+};
+
+describe("the hosts", () => {
+  it("offer what kaoiro brings, and others only if they say that they can be started", () => {
+    expect(pc().engines.map(({ id }) => id)).toEqual([
+      "claude-code",
+      "codex",
+      "grok",
+      "muse",
+      "mine",
+    ]);
+    expect(engine("codex")).toMatchObject({ sandbox: true, approval: false });
+    expect(engine("muse")).toMatchObject({ sandbox: null, approval: null, models: [] });
+    const twice = { ...PC, engines: [...(PC.engines as Json[]), (PC.engines as Json[])[3]!] };
+    const lies = { id: "mine", models: [], launch_permission_axes: { sandbox: true } };
+    const operations = { version: 1, spawn: true };
+    expect(
+      parsed(hosts([twice]))
+        .hosts.get("pc")!
+        .engines.map(({ id }) => id),
+    ).not.toContain("mine");
+    const own = parsed(hosts([{ ...PC, engines: [{ ...lies, operations }] }])).hosts.get("pc")!;
+    expect(own.engines.find(({ id }) => id === "mine")).toMatchObject({ sandbox: null });
+  });
+
+  it("replace the list before, and drop what is malformed", () => {
+    const lobby = state([hosts(), hosts([{ host_id: "x" }], { hosts_incomplete: true })]);
+    expect([...lobby.hosts!.hosts.keys()]).toEqual(["x"]);
+    expect(lobby.hosts!.incomplete).toBe(true);
+    expect(state([["hosts", { hosts: { x: 1 } }]])).toMatchObject({ dropped: 1 });
+    expect(state([["hosts", {}]])).toMatchObject({ dropped: 1, hosts: null });
+  });
+});
+
+describe("a draft", () => {
+  it("starts with what has no alternative and with the directory of the last time", () => {
+    const first = (list: Json[], last: string | null = null, more = {}) =>
+      firstDraft(parsed(hosts(list, more)), "r1", () => last);
+    expect(first([PC])).toMatchObject({ host: "pc", persona: null, directory: null, engine: null });
+    expect(first([PC], "/work/b").directory).toBe("/work/b");
+    expect(first([PC], "/gone").directory).toBeNull();
+    expect(first([PC, { ...PC, host_id: "x" }]).host).toBeNull();
+    expect(first([PC], null, { hosts_incomplete: true }).host).toBeNull();
+    const one = { ...PC, capabilities: ["codex"], cwd_allowlist: ["/one"] };
+    expect(first([one])).toMatchObject({
+      directory: "/one",
+      engine: "codex",
+      sandbox: "workspace-write",
+      network: false,
+    });
+  });
+
+  it("names what is gone and what is still to be chosen", () => {
+    const check = (change: Partial<Draft>) => {
+      const of = draft(change);
+      return missing(of, optionsOf(of, parsed(hosts()), ["lobby", "r1"]));
+    };
+    expect(check({})).toEqual({ gone: [], open: [] });
+    expect(check({ persona: null, model: "opus", effort: "high" })).toEqual({
+      gone: [],
+      open: ["persona"],
+    });
+    expect(check({ model: "haiku", effort: "high" }).gone).toEqual(["effort"]);
+    expect(check({ room: "r9" }).gone).toEqual(["room"]);
+    expect(check({ engine: "codex", mode: null }).open).toEqual(["sandbox"]);
+    expect(check({ mode: null }).open).toEqual(["mode"]);
+  });
+
+  it("becomes a request with everything that was shown and nothing else", () => {
+    expect(requestOf(draft())).toEqual({
+      host_id: "pc",
+      persona: "ao",
+      cwd: "/work/a",
+      engine: "claude-code",
+      permission_mode: "default",
+      room_id: "r1",
+    });
+    const codex = {
+      ...engineValues(engine("codex")),
+      name: " Ao 2 ",
+      prompt: " Go ",
+      room: "lobby",
+    };
+    expect(requestOf(draft(codex))).toEqual({
+      host_id: "pc",
+      persona: "ao",
+      cwd: "/work/a",
+      engine: "codex",
+      name: "Ao 2",
+      sandbox: "workspace-write",
+      network_access: false,
+      initial_prompt: "Go",
+    });
+    const wide = requestOf(draft({ ...codex, sandbox: "read-only", network: true }));
+    expect(wide).not.toHaveProperty("network_access");
+    expect(requestOf(draft({ model: "opus", effort: "high" }))).toMatchObject({
+      model: "opus",
+      effort: "high",
+    });
+    expect(requestOf(draft({ ...engineValues(engine("muse")) }))).not.toHaveProperty("sandbox");
+  });
+
+  it("tells a choice, a fixed value and an unknown one apart", () => {
+    expect(axesOf(engine("codex"))).toEqual({
+      sandbox: { kind: "chosen" },
+      approval: { kind: "fixed", value: "never" },
+    });
+    // Where the sandbox is fixed as well, the documented values do not apply.
+    expect(axesOf({ ...engine("codex"), sandbox: false }).approval).toEqual({
+      kind: "fixed",
+      value: null,
+    });
+    expect(axesOf(engine("muse")).sandbox).toEqual({ kind: "unknown" });
+    expect(axesOf({ ...engine("grok"), sandbox: true }).approval).toEqual({
+      kind: "fixed",
+      value: "on-request",
+    });
+  });
+});
+
+describe("small rules", () => {
+  it("knows which refusals leave nothing on the server", () => {
+    expect(["forbidden", "invalid value: sandbox", "unknown_host"].every(leavesNothing)).toBe(true);
+    for (const reason of ["unknown_room", "policy_unknown", "room_change_unconfirmed", "new_one"]) {
+      expect(leavesNothing(reason)).toBe(false);
+    }
+  });
+
+  it("reads the host of an agent and its permission", () => {
+    expect([hostOf("a.b.c"), hostOf("c")]).toEqual(["a.b", "c"]);
+    const lobby = state([
+      agents({
+        x: wire("x", { ext: { permission_mode: "plan", permission: { sandbox: "read-only" } } }),
+        y: wire("y", { ext: { permission: { sandbox: "read-only", approval: "never" } } }),
+      }),
+    ]);
+    expect(permissionOf(lobby.agents.get("x")!)).toEqual(["plan"]);
+    expect(permissionOf(lobby.agents.get("y")!)).toEqual(["read-only", "never"]);
+    expect(permissionOf(lobby.agents.get("pc.a")!)).toBeNull();
+  });
+});
+
+describe("the dialog", () => {
+  it("starts an agent at the desk where it was opened", async () => {
+    const fake = open();
+    replies(fake, { spawn: started() });
+    await fireEvent.click(button(t.open));
+    expect(button(t.go, dialog()).disabled).toBe(true);
+    expect(within(dialog()).queryByLabelText(t.host)).toBeNull();
+    await choose(t.persona, "ao");
+    await choose(t.directory, "/work/a");
+    expect(button(t.go, dialog()).disabled).toBe(true);
+    await choose(t.engine, "claude-code");
+    expect(field(t.mode).value).toBe("default");
+    expect(field(t.room).value).toBe("r1");
+    await choose(t.model, "opus");
+    await choose(t.effort, "high");
+    await go();
+    expect(sent(fake, "spawn")).toEqual([
+      {
+        host_id: "pc",
+        persona: "ao",
+        cwd: "/work/a",
+        engine: "claude-code",
+        model: "opus",
+        effort: "high",
+        permission_mode: "default",
+        room_id: "r1",
+      },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText(t.notes.start("Ao"))).toBeTruthy();
+    expect(screen.getByText(t.passedOn)).toBeTruthy();
+    expect(directories.read("pc")).toBe("/work/a");
+    fake.push(["envelope", wire("pc.new")]);
+    await tick();
+    expect(screen.queryByText(t.notes.start("Ao"))).toBeNull();
+  });
+
+  it("empties a choice that a new list takes away, and asks for it again", async () => {
+    const fake = open();
+    await fill();
+    await choose(t.model, "opus");
+    await choose(t.effort, "high");
+    expect(button(t.go, dialog()).disabled).toBe(false);
+    const engines = [{ id: "claude-code", models: [model("haiku")] }];
+    const less = { ...PC, personas: [persona("fuji", "Fuji")], engines };
+    fake.push(hosts([less]));
+    await tick();
+    expect(field(t.persona).value).toBe("");
+    expect(within(dialog()).getByText(t.gone("opus"))).toBeTruthy();
+    expect(button(t.go, dialog()).disabled).toBe(true);
+    // It does not come back by itself either.
+    fake.push(hosts());
+    await tick();
+    expect(field(t.model).value).toBe("");
+    expect(button(t.go, dialog()).disabled).toBe(true);
+    await choose(t.persona, "fuji");
+    await choose(t.model, "");
+    expect(within(dialog()).queryByText(t.gone("opus"))).toBeNull();
+    expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
+  it("does not choose a permission that can be chosen from now on", async () => {
+    const fake = open();
+    await fill("grok");
+    expect(button(t.go, dialog()).disabled).toBe(false);
+    const engines = [{ id: "grok", models: [], launch_permission_axes: { sandbox: true } }];
+    fake.push(hosts([{ ...PC, engines }]));
+    await tick();
+    expect(field(t.sandbox).value).toBe("");
+    expect(within(dialog()).getByText(t.changed)).toBeTruthy();
+    expect(button(t.go, dialog()).disabled).toBe(true);
+    await choose(t.sandbox, "read-only");
+    expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
+  it("shows what a choice of the permission means", async () => {
+    open();
+    await fill();
+    const shown = (text: string) => within(dialog()).queryByText(text) !== null;
+    expect([shown(t.warnOpen), shown(t.warnUnknown)]).toEqual([false, false]);
+    await choose(t.mode, "bypassPermissions");
+    expect(shown(t.warnOpen)).toBe(true);
+    await choose(t.engine, "codex");
+    expect([shown(t.warnOpen), shown(t.warnUnknown)]).toEqual([false, false]);
+    expect(shown(t.fixed(t.approvals.never!))).toBe(true);
+    expect(within(dialog()).getByLabelText(t.network)).toBeTruthy();
+    await choose(t.sandbox, "danger-full-access");
+    expect(shown(t.warnOpen)).toBe(true);
+    expect(within(dialog()).queryByLabelText(t.network)).toBeNull();
+    await choose(t.engine, "grok");
+    expect([shown(t.warnUnknown), shown(t.unknown)]).toEqual([true, false]);
+    expect(within(dialog()).getAllByText(t.fixedUnknown)).toHaveLength(2);
+    await choose(t.engine, "muse");
+    expect(shown(t.warnUnknown)).toBe(true);
+    expect(within(dialog()).getAllByText(t.unknown)).toHaveLength(2);
+  });
+
+  it("stays after a refusal, and says when an entry may be left", async () => {
+    const fake = open();
+    await fill();
+    replies(fake, { spawn: { kind: "refused", reason: "cwd_not_allowed" } });
+    await go();
+    const reason = en.reasons.cwd_not_allowed!;
+    expect(within(dialog()).getByText(t.refused(reason))).toBeTruthy();
+    expect(within(dialog()).queryByText(t.leftover)).toBeNull();
+    expect(field(t.persona).value).toBe("ao");
+    replies(fake, { spawn: { kind: "refused", reason: "policy_unknown" } });
+    await go();
+    expect(within(dialog()).getByText(t.leftover)).toBeTruthy();
+    expect(screen.queryByText(t.notes.start("Ao"))).toBeNull();
+  });
+
+  it("says that the hosts are not known, missing or cut", async () => {
+    const say = async (events: Events) => {
+      open("#/desk/r1", [agents(), rooms(), ...events]);
+      await fireEvent.click(button(t.open));
+      const said = [t.hostsUnknown, t.noHosts, t.hostsCut].map(
+        (text) => within(dialog()).queryByText(text) !== null,
+      );
+      expect(button(t.go, dialog()).disabled).toBe(true);
+      cleanup();
+      return said;
+    };
+    expect(await say([])).toEqual([true, false, false]);
+    expect(await say([hosts([])])).toEqual([false, true, false]);
+    expect(await say([hosts([], { hosts_incomplete: true })])).toEqual([false, false, true]);
+  });
+
+  it("opens in the waiting room for the waiting room", async () => {
+    const fake = open("#/");
+    replies(fake, { spawn: started("lobby") });
+    await fill();
+    expect(field(t.room).value).toBe("lobby");
+    await go();
+    expect(sent(fake, "spawn")[0]).not.toHaveProperty("room_id");
+    expect(screen.queryByText(t.placeUnknown)).toBeNull();
+  });
+});
+
+describe("the note of a start", () => {
+  it("offers the same choices again after a failure of the host", async () => {
+    const fake = open();
+    replies(fake, { spawn: started() });
+    await fill();
+    fireEvent.input(field(t.name), { target: { value: "Ao 2" } });
+    await go();
+    fake.push(["spawn_result", { agent_id: "pc.new", ok: false, reason: "cwd_not_found" }]);
+    await tick();
+    expect(screen.getByText(new RegExp(t.reports.cwd_not_found!))).toBeTruthy();
+    expect(screen.getByText(t.entryStays)).toBeTruthy();
+    await fireEvent.click(button(t.again));
+    expect(field(t.name).value).toBe("Ao 2");
+    expect(field(t.directory).value).toBe("/work/a");
+    expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
+  it("counts a report and a state that came before the reply", async () => {
+    const fake = open();
+    let answer = (_: Outcome) => {};
+    fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await fill();
+    await fireEvent.click(button(t.go, dialog()));
+    fake.push(["spawn_result", { agent_id: "pc.new", ok: false, reason: "error" }]);
+    answer(started());
+    await settle();
+    expect(screen.getByText(new RegExp(t.reports.error!))).toBeTruthy();
+    fake.push(["envelope", wire("pc.new")]);
+    await tick();
+    expect(screen.queryByText(t.notes.start("Ao"))).toBeNull();
+  });
+
+  it("says where the server put it, or that it did not say", async () => {
+    const at = async (room: string | null, more: Events) => {
+      const fake = open();
+      replies(fake, { spawn: started(room) });
+      await fill();
+      await go();
+      fake.push(...more);
+      await tick();
+      const text = document.body.textContent;
+      cleanup();
+      return text;
+    };
+    expect(await at("r2", [rooms({ "pc.new": "r2" })])).toContain(t.placed("Other"));
+    expect(await at(null, [])).toContain(t.placeUnknown);
+    const right = await at("r1", [rooms({ "pc.new": "r1" })]);
+    expect(right).not.toContain(t.placeUnknown);
+    expect(right).not.toContain(t.placed("Team"));
+  });
+
+  it("matches a start without an answer to no agent", async () => {
+    const fake = open();
+    replies(fake, { spawn: { kind: "unconfirmed" } });
+    await fill();
+    await go();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fake.reconnected([agents({ "pc.x": wire("pc.x", { display_name: "Ao" }) }), rooms(), hosts()]);
+    await tick();
+    expect(screen.getByText(t.unconfirmedStart("Team"))).toBeTruthy();
+    expect(sent(fake, "spawn")).toHaveLength(1);
+    await fireEvent.click(button(en.roomActions.dismiss));
+    expect(screen.queryByText(t.unconfirmedStart("Team"))).toBeNull();
+  });
+
+  it("says after a minute that nothing was heard, and that the connection was lost", async () => {
+    const fake = open();
+    replies(fake, { spawn: started() });
+    await fill();
+    vi.useFakeTimers();
+    await fireEvent.click(button(t.go, dialog()));
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(screen.queryByText(t.quiet)).toBeNull();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(screen.getByText(t.quiet)).toBeTruthy();
+    expect(screen.queryByText(t.lost)).toBeNull();
+    fake.reconnected([agents(), rooms(), hosts()]);
+    await tick();
+    expect(screen.getByText(t.lost)).toBeTruthy();
+    fake.nextLogin();
+    await tick();
+    expect(screen.queryByText(t.notes.start("Ao"))).toBeNull();
+  });
+});
+
+describe("ending an agent", () => {
+  const panel = "#/desk/r1/agent/pc.a";
+  it("asks first, sends once and ends when the agent is gone", async () => {
+    const fake = open(panel);
+    await fireEvent.click(button(t.stop));
+    expect(within(dialog()).getByText(t.stopKeeps)).toBeTruthy();
+    expect(sent(fake, "stop")).toEqual([]);
+    await fireEvent.click(button(t.stop, dialog()));
+    await settle();
+    expect(sent(fake, "stop")).toEqual([{ host_id: "pc", agent_id: "pc.a" }]);
+    expect(screen.getAllByText(t.notes.stop("PC.A")).length).toBeGreaterThan(0);
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await tick();
+    expect(screen.queryByText(t.notes.stop("PC.A"))).toBeNull();
+  });
+
+  it("sends nothing if the agent changed while it asked", async () => {
+    const fake = open(panel);
+    await fireEvent.click(button(t.stop));
+    fake.push(rooms({ "pc.a": "r2" }));
+    await tick();
+    expect(screen.queryByText(t.stopKeeps)).toBeNull();
+    expect(screen.getByText(t.over)).toBeTruthy();
+    expect(sent(fake, "stop")).toEqual([]);
+  });
+
+  it("is offered only while the agent and its host are connected", async () => {
+    open("#/desk/r1/agent/pc.off");
+    expect(screen.queryByRole("button", { name: t.stop })).toBeNull();
+    cleanup();
+    const fake = open(panel);
+    expect(button(t.stop)).toBeTruthy();
+    fake.push(hosts([]));
+    await tick();
+    expect(screen.queryByRole("button", { name: t.stop })).toBeNull();
+  });
+
+  it("allows no second request before the answer, nor after a lost one", async () => {
+    const fake = open(panel);
+    replies(fake, { stop: { kind: "unconfirmed" } });
+    await fireEvent.click(button(t.stop));
+    await fireEvent.click(button(t.stop, dialog()));
+    await settle();
+    expect(button(t.stop).disabled).toBe(true);
+    await fireEvent.click(screen.getAllByRole("button", { name: en.roomActions.dismiss })[0]!);
+    expect(button(t.stop).disabled).toBe(false);
+  });
+});
+
+describe("restoring an agent", () => {
+  const named = t.restoreNamed("PC.OFF");
+  it("is offered on the desk and in the conversation while the host is there", async () => {
+    const fake = open("#/desk/r1/agent/pc.off");
+    expect(screen.getByText(t.restoreHint)).toBeTruthy();
+    expect(screen.getByText(`FAR.B: ${t.noHost}`)).toBeTruthy();
+    await fireEvent.click(button(t.restore));
+    await settle();
+    expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.off" }]);
+    fake.push(["envelope", wire("pc.off", { state: "idle" })]);
+    await tick();
+    expect(screen.queryByText(t.notes.restore("PC.OFF"))).toBeNull();
+    fake.push(
+      ["envelope", wire("pc.off", { state: "disconnected" })],
+      hosts([], { hosts_incomplete: true }),
+    );
+    await tick();
+    expect(screen.getByText(`FAR.B: ${t.hostUnknown}`)).toBeTruthy();
+  });
+
+  it("is not offered for an agent that a cut list may have left out", () => {
+    const entries = { "pc.gone": { persona: persona("g", "G"), display_name: "Gone" } };
+    const events = (cut: boolean): Events => [
+      ["snapshot", { agents: { "pc.a": wire("pc.a") }, snapshot_incomplete: cut }],
+      rooms({ "pc.gone": "r1" }),
+      ["directory", { entries }],
+      hosts(),
+    ];
+    open("#/desk/r1", events(true));
+    expect(screen.queryByRole("button", { name: t.restoreNamed("Gone") })).toBeNull();
+    cleanup();
+    open("#/desk/r1", events(false));
+    expect(button(t.restoreNamed("Gone"))).toBeTruthy();
+  });
+
+  it("offers to end the process only if the host says that there is one", async () => {
+    const fake = open();
+    const report = (reason: string): [string, unknown] => [
+      "spawn_result",
+      { agent_id: "pc.off", ok: false, reason },
+    ];
+    // Told before the request, so it says nothing about it.
+    fake.push(report("already_running"));
+    await fireEvent.click(button(named));
+    await settle();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+    fake.push(report("session_not_found"));
+    await tick();
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+    fake.push(report("already_running"));
+    await tick();
+    await fireEvent.click(button(t.end));
+    expect(within(dialog()).getByText(t.endNote)).toBeTruthy();
+    await fireEvent.click(button(t.end, dialog()));
+    await settle();
+    expect(sent(fake, "stop")).toEqual([{ host_id: "pc", agent_id: "pc.off" }]);
+    expect(screen.queryByText(t.notes.restore("PC.OFF"))).toBeNull();
+    // Still not connected says nothing, neither now nor on a later connection.
+    fake.push(["envelope", wire("pc.off", { state: "disconnected" })]);
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(screen.getByText(t.endPassedOn)).toBeTruthy();
+    expect(button(named).disabled).toBe(false);
+    fake.push(["envelope", wire("pc.off", { state: "idle" })]);
+    await tick();
+    expect(screen.queryByText(t.endPassedOn)).toBeNull();
+  });
+
+  it("says why it was refused", async () => {
+    const fake = open();
+    replies(fake, { restore: { kind: "refused", reason: "no_session" } });
+    await fireEvent.click(button(named));
+    await settle();
+    expect(screen.getByText(t.notSent(en.reasons.no_session!))).toBeTruthy();
+    expect(button(named).disabled).toBe(false);
+  });
+});
+
+describe("a viewer", () => {
+  it("sees none of it", () => {
+    for (const hash of ["#/", "#/desk/r1", "#/desk/r1/agent/pc.off", "#/desk/r1/agent/pc.a"]) {
+      open(hash, EVENTS, false);
+      for (const name of [t.open, t.stop, t.restore, /^Restore/]) {
+        expect(screen.queryByRole("button", { name })).toBeNull();
+      }
+      expect(document.body.textContent).not.toContain(t.noHost);
+      expect(document.body.textContent).not.toContain(t.reportsNone);
+      cleanup();
+    }
+  });
+});
+
+describe("the facts of an agent", () => {
+  it("tell the permission that it reports while it is connected", async () => {
+    const fake = open("#/desk/r1/agent/pc.a");
+    expect(screen.getByText(t.reportsNone)).toBeTruthy();
+    fake.push(["envelope", wire("pc.a", { ext: { permission_mode: "plan" } })]);
+    await tick();
+    expect(screen.getByText(`${t.permission}: ${t.modes.plan}`)).toBeTruthy();
+    fake.push([
+      "envelope",
+      wire("pc.a", { state: "disconnected", ext: { permission_mode: "plan" } }),
+    ]);
+    await tick();
+    expect(screen.queryByText(`${t.permission}: ${t.modes.plan}`)).toBeNull();
+  });
+});

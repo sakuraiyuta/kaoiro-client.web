@@ -73,6 +73,40 @@ export interface DirectoryEntry {
   displayName: string;
 }
 
+export interface LaunchModel {
+  value: string;
+  name: string;
+  efforts: readonly string[];
+}
+
+/** An engine that a host can start. */
+export interface LaunchEngine {
+  id: string;
+  models: readonly LaunchModel[];
+  /** Whether the operator chooses it at the start. Null if the host says nothing. */
+  sandbox: boolean | null;
+  approval: boolean | null;
+}
+
+/** A computer that is connected and can start agents. */
+export interface Host {
+  id: string;
+  personas: readonly Persona[];
+  directories: readonly string[];
+  engines: readonly LaunchEngine[];
+}
+
+export interface Hosts {
+  hosts: ReadonlyMap<string, Host>;
+  incomplete: boolean;
+}
+
+/** What a host reported about starting an agent. */
+export interface HostReport {
+  ok: boolean;
+  reason: string | null;
+}
+
 /** One session reset of an agent that was announced on this connection. */
 export interface ResetRun {
   id: string;
@@ -102,6 +136,10 @@ export interface LobbyState {
   clearWatermarks: ReadonlyMap<string, string>;
   /** Session resets by agent, the oldest first. Only one runs at a time. */
   resetRuns: ReadonlyMap<string, readonly ResetRun[]>;
+  /** The hosts that are connected, or null before the list arrived. */
+  hosts: Hosts | null;
+  /** The last report of a host for each agent, whoever asked for the start. */
+  reports: ReadonlyMap<string, HostReport>;
   /** Events and rows that were dropped because they were malformed. */
   dropped: number;
 }

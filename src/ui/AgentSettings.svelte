@@ -8,6 +8,8 @@
   import AgentFacts from "./AgentFacts.svelte";
   import Dialog from "./Dialog.svelte";
   import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
+  import EndAgent from "./EndAgent.svelte";
+  import LaunchNotes from "./LaunchNotes.svelte";
   import Notes from "./Notes.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
   import { narrow } from "./screen";
@@ -140,6 +142,7 @@
 
 <div class="settings">
   <Notes {agentId} />
+  <LaunchNotes {agentId} />
   <div role="status">
     {#if resetting}
       <p>{t.resetting}</p>
@@ -264,6 +267,7 @@
             <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
+        <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
       </div>
     </details>
   {/if}

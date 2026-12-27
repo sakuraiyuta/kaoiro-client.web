@@ -2,8 +2,9 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
+  import AwayAgents from "./AwayAgents.svelte";
   import { useApp } from "./context";
-  import type { Team } from "./desks";
+  import { LOBBY, type Team } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import { membersOf } from "./members";
@@ -13,6 +14,7 @@
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import Seat from "./Seat.svelte";
+  import StartAgent from "./StartAgent.svelte";
   import StatusText from "./StatusText.svelte";
   import WaitingList from "./WaitingList.svelte";
 
@@ -116,7 +118,9 @@
     t.desks.waitingNote,
     teams.lobby.seats,
   )}
+  <AwayAgents {lobby} seats={teams.lobby.seats} />
   <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
+  <div class="start"><StartAgent room={LOBBY} /></div>
 {/if}
 {#if teams.unplaced.length > 0}
   {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}
@@ -214,6 +218,9 @@
   }
   section {
     margin-top: 32px;
+  }
+  .start {
+    margin-top: 10px;
   }
   section h2 {
     font-size: 18px;
