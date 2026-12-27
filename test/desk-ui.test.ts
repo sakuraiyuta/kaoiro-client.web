@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { App } from "../src/app.svelte";
 import { LOGGED_OUT } from "../src/auth/session";
@@ -12,6 +13,7 @@ import Root from "../src/ui/Root.svelte";
 import { parsePlace } from "../src/ui/router.svelte";
 import { Workspace } from "../src/workspace.svelte";
 import { at, log, message, wire } from "./envelope";
+import { FakeApp } from "./fake-app.svelte";
 
 const request = vi.fn<(event: string, payload: object) => Promise<Outcome>>();
 
@@ -57,7 +59,7 @@ function open(
   const leads = new Leads(localStorage);
   if (lead !== null) leads.choose("r1", lead);
   const router = { place: parsePlace(hash), go: vi.fn() };
-  const app = {
+  const app: App = new FakeApp({
     session: {
       kind: "logged_in",
       id: "1",
@@ -77,7 +79,7 @@ function open(
     operator,
     workspace: new Workspace(images, request, () => phase === "live"),
     request,
-  } as unknown as App;
+  }) as unknown as App;
   render(Root, { app });
   return { app, router };
 }
@@ -280,6 +282,20 @@ describe("the conversation with an agent", () => {
     request.mockResolvedValue({ kind: "unconfirmed" });
     await fireEvent.click(screen.getByRole("button", { name: en.agent.stop }));
     expect(await screen.findByText(en.agent.stopped.unconfirmed)).toBeTruthy();
+  });
+
+  it("keeps the outcome of a stop when the agent is idle before the answer comes", async () => {
+    let answer = (_: Outcome) => {};
+    request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const { app } = open("#/agent/b");
+    await fireEvent.click(screen.getByRole("button", { name: en.agent.stop }));
+    const lobby = applyEvent(app.link.lobby!, "envelope", wire("b"));
+    app.link = { ...app.link, phase: "waiting", lobby };
+    await tick();
+    expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
+    answer({ kind: "unconfirmed" });
+    expect(await screen.findByText(en.agent.stopped.unconfirmed)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
   });
 
   it("gives a viewer nothing to change", () => {

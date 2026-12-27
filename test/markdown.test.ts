@@ -38,6 +38,9 @@ describe("text of agents", () => {
     "[x](https:/report)",
     "[x](https:///report)",
     "[x](mailto:nobody)",
+    "[x](mailto:user@)",
+    "[x](mailto:@example.org)",
+    "[x](mailto:?subject=a@b)",
     "[x](<java\nscript:alert(1)>)",
   ])("makes no link of %s", (text) => {
     expect(dom(text).querySelector("a")).toBeNull();
@@ -50,6 +53,12 @@ describe("text of agents", () => {
     expect(link.href).toBe("https://example.org/a?b=1");
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");
+  });
+
+  it("opens a complete mail address", () => {
+    for (const href of ["mailto:a.b@example.org", "mailto:a@example.org?subject=x"]) {
+      expect(dom(`[x](${href})`).querySelector("a")?.getAttribute("href")).toBe(href);
+    }
   });
 
   it("keeps no id, class or other attribute", () => {
