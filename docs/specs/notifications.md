@@ -65,8 +65,9 @@ was chosen before.
 - While the service worker is being set up the switch says so and is not on yet. If that fails,
   or it is not active after 10 seconds, the switch is off and says that it could not be set up.
   The next press tries again.
-- The choice is kept in the browser and counts for all its tabs and logins. A page that opens
-  with the choice "on" sets the service worker up again in the same way.
+- The choice is kept in the browser for all its tabs and logins; another open page follows it
+  when it learns of it. A page that opens with the choice "on" sets the service worker up
+  again in the same way.
 - A viewer has no list and no switch.
 
 ## What is new
@@ -85,11 +86,12 @@ look of a login tells nothing: the person has just opened the page.
 | A mark | One with the same agent and id |
 | An error | This result of the agent or a later one as the last of its transcript, with or without an error. Later is what the conversation has below it: by time, then by number |
 
-- What was seen is kept for the whole login, also while there is no connection. So an entry
-  that came up meanwhile is told after the connection is back, and one that was out of sight
-  for a while is not told again.
+- What was seen is kept for the whole login, also while there is no connection, and counts for
+  the looks after the next connection as for any other. So an entry that was out of sight for a
+  while is not new again. One that came and went without a connection was never seen, and is not
+  told.
 - It does not matter whether the switch was on or somebody was looking. What was new while the
-  person looked at the page is not told later.
+  person looked at the page is not told later, also right after a new connection.
 - **A permission that has to be given again and a request that cannot be shown here are not
   told.** They have no id, so a new one looks like the one before. They count in the bar and in
   the title.
@@ -100,7 +102,8 @@ If the switch is on, as far as this page knows, and the page does not have the f
 the service worker to tell its new entries. The service worker does nothing then if it finds
 another page of the client that has the focus.
 
-- The service worker closes the notifications that are there before it shows another one.
+- Before it asks the browser to show one, the service worker closes those that are there with
+  another `tag`. One with the same `tag` it leaves, for the browser to replace.
 - **Title**: the name of the agent and one of these: question, permission, asks for you, ended
   with an error. If several are new at once, it is the first in the order of the list, which
   starts with the agents that cannot go on.
@@ -129,22 +132,22 @@ that tell the same entry ask the browser for one notification.
 Pages on Android cannot show a notification without one, so it is the only way, on every
 system. It is a file of its own at the root of the client. It shows and closes notifications,
 answers their click, and looks before it shows one whether a page of the client has the focus.
-**It does one thing after another, in the order in which it was asked.** So when a page asks
-to close, what this page asked to show before is there already, or will not be shown.
+**It does one thing after another, in the order in which the requests reach it**, and begins
+the next one when the browser has answered the one before.
 
-It never handles a request of the page, keeps nothing, holds no token and asks no server. A new
-version does not wait until the pages of the old one are closed; when it takes over is up to the
-browser. It looks at every open page of the client for the focus, also at one that was there
-before it.
+It never handles a request of the page, keeps nothing, holds no token and asks no server. A
+new version asks the browser not to wait until the pages of the old one are closed; when it
+takes over is up to the browser. It looks at every open page of the client for the focus, also
+at one that was there before it.
 
 ## Limits
 
 - The page has to be open. A browser can pause a page in the background; phones do that
   after a while. Then nothing is told until the page runs again. If the browser drops the page
   and loads it anew, that is a first look.
-- If a page goes away or is paused before it asks to close its notification, that stays until
-  the person or a page of the client that gets the focus closes it. So after the switch was
-  turned off, a page that has not learned of it can still show one, and that one stays.
+- If a page goes away or is paused before it asks to close its notification, that can stay. So
+  after the switch was turned off, a page that has not learned of it can still ask for one, and
+  that one can stay.
 - What a cut list or a cut transcript left out, and an old error of a transcript that is being
   sent again while the page does not know a later result, can be told as new.
 - Two tabs can tell the same thing twice, for example if the second one hears of it after the
@@ -190,10 +193,11 @@ was a page that a phone has paused.
   a lost role.
 - Tests of the errors: a conversation that is open without the focus, and the focus after it.
 - Tests of the title and of the switch: each row of its table, a service worker that cannot be
-  registered, one that does not become active, the press after that, the choice of another tab before and after this page learns of it,
-  a viewer, the permission of the browser taken back.
-- Tests of the telling: focus of this page, one entry that was new while somebody looked, several
-  new ones, one after the other, the words without any text of the entry, each way of closing.
+  registered, one that does not become active, the press after that, the choice of another tab
+  before and after this page learns of it, a viewer, the permission of the browser taken back.
+- Tests of the telling: focus of this page, one entry that was new while somebody looked,
+  several new ones, one after the other, an entry that is told again under the `tag` of the
+  notification that is there, the words without any text of the entry, each way of closing.
 - Tests of the service worker file itself with a stand-in for its surroundings: showing with and
   without a page that has the focus, closing while the showing before it is still on its way,
   closing only what the page asked for and closing all, a page that asks to show after another
