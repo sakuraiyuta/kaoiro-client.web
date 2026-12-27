@@ -14,6 +14,14 @@ import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 /** The newest entries kept for each agent. The server keeps 200. */
 export const MAX_TRANSCRIPT = 1_000;
 
+/** Reports that name nothing of the agent itself, so they end nothing of its own session. */
+const SPARSE_TYPES = new Set([
+  "attach_rejected",
+  "instruction_rejected",
+  "permission_request",
+  "question_request",
+]);
+
 /** Types that hold the latest state of an agent. */
 const STATE_TYPES = new Set([
   "state_change",
@@ -177,8 +185,12 @@ const REDUCERS: Record<string, Reducer> = {
     const { agent_id: agentId, to_session_id: to } = payload;
     let next = withRunEnd(state, payload, null);
     if (next === null || typeof agentId !== "string") return next;
-    // A new session, whose id may not be known yet.
-    if (typeof to === "string" || to === null) next = seen(next, agentId, to);
+    // The new wrapper is not heard yet: what came before belongs to the old one.
+    next = {
+      ...seen(next, agentId, typeof to === "string" ? to : null),
+      takes: without(next.takes, agentId),
+      replays: without(next.replays, agentId),
+    };
     if (payload.mode !== "clear") return next;
     // Only the divider of this very reset remains. It arrives before this event.
     return withPane(withWatermark(next, agentId, payload.clear_watermark), agentId, (rows) =>
@@ -281,38 +293,31 @@ const REDUCERS: Record<string, Reducer> = {
   },
 };
 
-/** Another session than the one of the saved capability ends it. */
+/** Another session than the one last seen ends what the agent said it takes. */
 function seen(state: LobbyState, agentId: string, sessionId: string | null): LobbyState {
   if (state.sessions.get(agentId) === sessionId) return state;
-  const held = state.takes.get(agentId);
   return {
     ...state,
     sessions: new Map(state.sessions).set(agentId, sessionId),
-    takes:
-      held !== undefined && held.sessionId !== sessionId
-        ? without(state.takes, agentId)
-        : state.takes,
+    takes: without(state.takes, agentId),
   };
 }
 
-/** Takes a report of the state of an agent into what is known about its session. */
-function reported(state: LobbyState, envelope: Envelope): LobbyState {
-  const next = seen(state, envelope.agentId, envelope.sessionId);
-  return { ...next, takes: remember(next.takes, envelope) };
-}
-
 /**
- * Keeps what an agent said it takes, for the envelopes that say nothing about it. A
- * report of its state without it, or one without a session id, ends that.
+ * Takes a report of the state of an agent into what is known of it. It can say what the
+ * agent takes; if it does not and is of no sparse kind, or has no session id, that ends.
  */
-function remember(takes: LobbyState["takes"], envelope: Envelope): LobbyState["takes"] {
-  const named = namedTakes(envelope);
-  const { agentId, sessionId } = envelope;
-  if (named === undefined && envelope.type !== "state_change") return takes;
-  if (named !== undefined && sessionId !== null) {
-    return new Map(takes).set(agentId, { sessionId, takes: named });
+function reported(state: LobbyState, envelope: Envelope): LobbyState {
+  const { agentId, sessionId, type } = envelope;
+  let next = seen(state, agentId, sessionId);
+  // A replay that the agent did not finish before it went away cannot end any more.
+  if (envelope.state === "disconnected") {
+    next = { ...next, replays: without(next.replays, agentId) };
   }
-  return takes.has(agentId) ? without(takes, agentId) : takes;
+  const named = namedTakes(envelope);
+  if (named !== undefined) return { ...next, takes: new Map(next.takes).set(agentId, named) };
+  if (SPARSE_TYPES.has(type) && sessionId !== null) return next;
+  return { ...next, takes: without(next.takes, agentId) };
 }
 
 /** A message between agents belongs to both of them. */

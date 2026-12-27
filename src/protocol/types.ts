@@ -111,10 +111,10 @@ export interface LobbyState {
   /** The replays of history that are running: the id of each, by agent. */
   replays: ReadonlyMap<string, unknown>;
   /**
-   * What an agent said it takes, from the last envelope of this connection that named
-   * it, with a session id. Another session ends it. See `takesOf`.
+   * What an agent takes, as long as what it said still holds. Once ended, only a new
+   * word of the agent starts it again. See "What an agent takes" in the spec.
    */
-  takes: ReadonlyMap<string, { sessionId: string; takes: ReadonlySet<Kind> }>;
+  takes: ReadonlyMap<string, ReadonlySet<Kind>>;
   /** Session resets by agent, the oldest first. Only one runs at a time. */
   resetRuns: ReadonlyMap<string, readonly ResetRun[]>;
   /** Events and rows that were dropped because they were malformed. */

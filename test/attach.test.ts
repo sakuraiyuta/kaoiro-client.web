@@ -127,6 +127,32 @@ describe("what an agent takes", () => {
     expect(taken(...steps)).toBeNull();
   });
 
+  const replay: Step = ["history_reset", { agent_id: "a", replay_id: "p" }];
+  const gone = changed({ state: "disconnected" });
+
+  it.each([
+    [
+      "a line of another session and then one of the first",
+      [snapshot(all), line("s2"), line("s1")],
+    ],
+    ["the history cleared back and forth", [snapshot(all), cleared("s2"), cleared("s1")]],
+    ["another session and a request of the first", [snapshot(all), line("s2"), request()]],
+    [
+      "a reset of an agent that had no session id",
+      [snapshot({ ...all, session_id: null }), reset(null)],
+    ],
+    [
+      "a line after a replay that the agent left unfinished",
+      [snapshot(all), replay, gone, changed(all), line("s2")],
+    ],
+    [
+      "a line after a reset that ended an unfinished replay",
+      [snapshot(all), replay, reset(null), changed(all), line("s2")],
+    ],
+  ] satisfies [string, Step[]][])("stays ended after %s", (_, steps) => {
+    expect(taken(...steps)).toBeNull();
+  });
+
   it.each([
     ["a line of the same session", [snapshot(all), line("s1")]],
     ["a line that names no session", [snapshot(all), line(null)]],

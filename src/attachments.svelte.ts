@@ -55,6 +55,8 @@ interface Send {
   channel: Channel;
   ids: readonly string[];
   files: readonly Picked[];
+  /** The draft as it was, and the words of it that are sent. */
+  draft: string;
   text: string;
   /** What was observed when "Send" was pressed. */
   sessionId: string | null;
@@ -172,13 +174,15 @@ export class Attachments {
     const channel = this.#open();
     const lobby = this.#link().lobby;
     const files = this.trays.get(agentId) ?? [];
+    const draft = this.#drafts.get(agentId) ?? "";
     if (channel === null) return;
     const send: Send = {
       agentId,
       channel,
       files,
       ids: files.map(() => crypto.randomUUID()),
-      text: this.#drafts.get(agentId)?.trim() ?? "",
+      draft,
+      text: draft.trim(),
       sessionId: lobby?.sessions.get(agentId) ?? null,
       resets: new Set(lobby?.resetRuns.get(agentId)?.map(({ id }) => id)),
       until: Date.now() + UPLOAD_LIMIT_MS,
@@ -226,7 +230,7 @@ export class Attachments {
     }
     this.#put(agentId, tray);
     let { text } = note;
-    if (text !== "" && !this.#drafts.get(agentId)?.trim()) {
+    if (text !== "" && !this.#drafts.has(agentId)) {
       this.#drafts.set(agentId, text);
       text = "";
     }
@@ -394,10 +398,11 @@ export class Attachments {
         agentId,
         tray.filter(({ key }) => !dispatched.has(key)),
       );
-      const same = this.#drafts.get(agentId)?.trim() === send.text;
+      // Any edit since "Send" counts, also one of blanks only.
+      const same = (this.#drafts.get(agentId) ?? "") === send.draft;
       if (same) this.#drafts.delete(agentId);
       const removed = tray.filter(({ key }) => dispatched.has(key));
-      send.cleared = { files: removed, text: same ? send.text : "" };
+      send.cleared = { files: removed, text: same && send.text !== "" ? send.draft : "" };
       this.#show(send, { kind: "passed_on", files });
     } else if (outcome.kind === "refused") {
       this.#sent.delete(agentId);

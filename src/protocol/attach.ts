@@ -70,26 +70,12 @@ export function namedTakes(envelope: Envelope): Takes | undefined {
   return new Set((["image", "text"] as const).filter((kind) => kinds.includes(kind)));
 }
 
-/** Envelopes that say nothing about the agent itself. */
-const REPORTS = new Set([
-  "attach_rejected",
-  "instruction_rejected",
-  "permission_request",
-  "question_request",
-]);
-
 /**
  * The one rule for what may be attached: null while it is not known. See "What an
  * agent takes".
  */
 export function takesOf(lobby: LobbyState | null, agentId: string): Takes | null {
-  const agent = lobby?.agents.get(agentId);
-  if (lobby === null || agent === undefined) return null;
-  // What the latest report says belongs to an earlier session, if another was seen.
-  if (lobby.sessions.get(agentId) !== agent.sessionId) return null;
-  const named = namedTakes(agent);
-  if (named !== undefined) return named;
-  return REPORTS.has(agent.type) ? (lobby.takes.get(agentId)?.takes ?? null) : null;
+  return lobby?.takes.get(agentId) ?? null;
 }
 
 /** The data of one `attach_chunk` frame: `<u32 length><id><u32 index><bytes>`. */

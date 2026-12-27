@@ -264,6 +264,18 @@ describe("at a desk", () => {
     expect(screen.getByText("p.png")).toBeTruthy();
   });
 
+  it("drops the choice if the input goes away while the chooser is open", async () => {
+    const r = atDesk();
+    await fireEvent.click(r.button());
+    const chooser = r.input();
+    await pick("");
+    await fireEvent.change(chooser, { target: { files: [image()] } });
+    await pick("b");
+    expect(screen.queryByText("p.png")).toBeNull();
+    await pick("a");
+    expect(screen.queryByText("p.png")).toBeNull();
+  });
+
   it("sends once, to the lead it was sent to, when the lead changes meanwhile", async () => {
     const r = atDesk();
     await r.choose(image());

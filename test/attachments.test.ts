@@ -363,6 +363,19 @@ describe("before the dispatch, the instruction is not sent", () => {
     },
   );
 
+  it("when a line of another session arrives after an unfinished replay", async () => {
+    const r = ready();
+    r.push(replay("p1"), report({ state: "disconnected", ext: {} }), report(caps()));
+    r.held.add("attach_close");
+    const sending = r.workspace.send("a");
+    const close = await r.asked("attach_close");
+    r.push(line("log", "s2"));
+    close.answer(done);
+    await sending;
+    expect(r.sent()).toEqual(notSent("session"));
+    kept(r);
+  });
+
   it("when the history is cleared for another session", async () => {
     const r = await underWay();
     r.push(["history_cleared", { agent_id: "a", session_id: "s2" }]);
@@ -662,6 +675,35 @@ describe("after the dispatch", () => {
     });
     expect(r.sent()?.kind).toBe("not_taken");
     expect(r.notes()).toEqual([]);
+  });
+
+  it("leaves an edit of blanks only in the field, and keeps the words out of the note", async () => {
+    const r = await changed((r) => r.workspace.write("a", "    look"));
+    expect(r.of("instruction")[0]!.payload.text).toBe("look");
+    expect(r.workspace.drafts.get("a")).toBe("    look");
+    expect(held(r)).toEqual([{ text: "", files: ["a.png", "b.png"] }]);
+  });
+
+  it("keeps in the note the draft as it was taken out, blanks and all", async () => {
+    const r = ready();
+    r.workspace.write("a", "  look\n");
+    r.held.add("instruction");
+    const sending = r.workspace.send("a");
+    const instruction = await r.asked("instruction");
+    instruction.answer(done);
+    await sending;
+    expect(instruction.payload.text).toBe("look");
+    expect(r.workspace.drafts.has("a")).toBe(false);
+    r.push(refused("instruction_rejected", { attachment_ids: r.ids(), reason: "timeout" }));
+    expect(r.notes()[0]!.text).toBe("  look\n");
+  });
+
+  it("does not put a text over a field that holds blanks", async () => {
+    const r = await changed(() => {});
+    r.workspace.write("a", "  ");
+    r.files.putBack([...r.files.notes.keys()][0]!);
+    expect(r.workspace.drafts.get("a")).toBe("  ");
+    expect(r.notes()).toMatchObject([{ text: "look" }]);
   });
 
   it("prefers the reason of a file to that of the message", async () => {

@@ -33,26 +33,32 @@ No byte of a file leaves the device before "Send".
 This section is the one rule for what may be attached. The button, the chooser, dropping,
 pasting, "Send", "Put back" and the check before dispatch all use it and add nothing to it.
 
-The client reads `supports_attachments` and `attachment_types` of
-`ext.session_capabilities` in this order:
+An agent says what it takes in `supports_attachments` and `attachment_types` of
+`ext.session_capabilities`. An envelope that names them says it anew, also while the agent
+has no session id yet. What was said holds for the envelopes after it until one of these:
 
-1. The latest envelope of the agent names them: they count, also while the agent has no
-   session id yet.
-2. The latest envelope is a rejection, or a request for a permission or an answer, which
-   name nothing: the values named last count, only if they were named on this connection in
-   the same session, with a session id that is not empty.
-3. Otherwise they are unknown.
+- the latest state of the agent does not name them, unless it is a rejection, or a request
+  for a permission or an answer, with a session id;
+- the agent is seen in another session;
+- a session reset of the agent completes;
+- the agent is deleted, or the connection is a new one.
 
-A `state_change` without them ends that: they are unknown until an envelope names them
-again. The client does not merge `ext` from earlier envelopes; what it holds is the
+Then it is unknown until an envelope names them again. What has ended never comes back by
+itself: not by a rejection or a request, not by a line, and not because the former session
+is seen again. The client does not merge `ext` from earlier envelopes; what it holds is the
 server's decision.
 
-The client also keeps the **session** that each agent was last seen in: by the reports of
-its state, by its live transcript lines, by a cleared history and by a completed session
-reset. A line without a session id says nothing, and neither do the lines of a history
-replay, which arrive between `history_reset` and `history_replay_complete`. Once the agent
-is seen in another session, what it said before counts no longer, not even what its latest
-report says, until a report of the new session.
+**Seen sessions.** The session an agent was last seen in is that of the last report of its
+state, live transcript line, cleared history or completed reset. A line without a session
+id says nothing.
+
+**Replays.** The lines of a history replay say nothing either. A replay begins with
+`history_reset` and ends with the `history_replay_complete` of the same id, or, since it
+cannot be finished then, when the agent is seen to disconnect or a session reset completes.
+The client cannot always tell a replayed line, and promises nothing then: a page that joins
+in the middle of a replay takes its lines as live, and after a replay that was cut off
+without the agent being shown as disconnected, lines go on saying nothing (the reports of
+the state still count).
 
 | They say | The client offers |
 |----------|-------------------|
@@ -148,14 +154,18 @@ The input for the lead of a desk is the same as that of a conversation. What it 
 belongs to an agent, not to the desk:
 
 - A chosen file stays with the agent it was chosen for, also if the lead changes: it does
-  not appear in the input of the new lead and is not sent to that agent. The chooser of the
-  system gives its files to the agent it was opened for.
+  not appear in the input of the new lead and is not sent to that agent.
+- The chooser of the system gives its files to the agent it was opened for, as long as that
+  input is on the page. If the input goes away while the chooser is open, for example
+  because the lead is cleared or moved to another desk, the selection is lost and has to be
+  made again.
 - A send goes once, to the agent it was made for, also if the lead changes meanwhile.
 
 ## What becomes of a dispatched message
 
 On "passed on" the sent files that are still in the list leave it, and the text leaves the
-field only if the field still holds it. `ok` means relayed, not taken.
+field only if the field holds exactly what it held at "Send", blanks included. The message
+carries the words without the blanks around them. `ok` means relayed, not taken.
 
 The agent's computer says later that it did not take them: `attach_rejected` for a file,
 `instruction_rejected` for the message. A rejection belongs to a send only if it comes from
@@ -170,10 +180,11 @@ input or in a send: an `instruction_rejected` still shows in the conversation, a
 - After dispatch the line says "Not taken" and why. What is still in the input stays there.
   What "passed on" had taken out of it, and nothing else, stays in a note with the reason,
   the text to copy, and "Put back", which adds the files to the list (those that fit and
-  that [the rule](#what-an-agent-takes) allows) and puts the text into an empty field. It
-  sends nothing. There is no note if the person had taken all of it out before. The note
-  stays until everything is back, the person closes it, the login ends, or a role or ability
-  that the server had granted is taken away (the draft and the list stay).
+  that [the rule](#what-an-agent-takes) allows) and puts the text into a field that holds
+  nothing. It sends nothing. There is no note if the person had taken all of it out
+  before. The note stays until everything is back, the person closes it, the login ends,
+  or a role or ability that the server had granted is taken away (the draft and the list
+  stay).
 
 Some engines write the words into the conversation before they look at the files, so the
 words can show there although the message was not taken. The line about the refusal
@@ -260,25 +271,26 @@ of the protocol, concurrency and premises about other software. About 1,300 adde
 Checks, each with a case that fails without the rule:
 
 1. With a fake transport: each row of "Before dispatch" ends without an `instruction`,
-   also a session replaced while the socket stays open, or first shown by a live line; lines
-   of a history replay do not end it; the time limit also when the timer has not run; after
-   dispatch, cancelling, the time limit, a "Stop" and a lost connection keep the outcome,
-   also with the frame still queued; nothing is repeated.
-2. A rejection of this send before and after the `ok`; no ids, other ids, a part or more of
-   the ids, an ended send, also the sweep's refusal of the uploads of a send that the server
-   refused: nothing changes. An edit during the upload stays after the `ok`;
-   "Put back" with a new draft and a full list; files removed and text changed while the
-   answer to `instruction` is out, so that the note holds only what was taken out; a role
-   taken back.
-3. [The rule](#what-an-agent-takes): each row of its table through the button, the chooser,
-   drop, paste and the check before dispatch. A report without a session id allows files,
-   and a rejection after it leaves them unknown; with a session id they stay through a
-   rejection and a request, and not through a `state_change` without the fields, another
-   session or a new connection; a report or a line of another session, and then one of the
-   first, brings nothing back. During an upload: kinds narrowed while the flag stays true,
-   a reset that starts and fails before the next answer, and a capability withdrawn and
-   given back each end the send. A card of a request shows only what the `ext` of the
-   latest envelope holds.
+   also a session replaced while the socket stays open, or first shown by a live line;
+   lines of a history replay do not end it, and lines after a replay that cannot be
+   completed do; the time limit also when the timer has not run; after dispatch,
+   cancelling, the time limit, a "Stop" and a lost connection keep the outcome, also with
+   the frame still queued; nothing is repeated.
+2. A rejection of this send before and after the `ok`; no ids, other ids, a part or more
+   of the ids, an ended send, also the sweep's refusal of the uploads of a send that the
+   server refused: nothing changes. An edit during the upload stays after the `ok`; an
+   edit of blanks only; "Put back" with a new draft, a field of blanks and a full list;
+   files removed and text changed while the answer to `instruction` is out, so that the
+   note holds only what was taken out; a role taken back.
+3. [The rule](#what-an-agent-takes): each row of its table through the button, the
+   chooser, drop, paste and the check before dispatch. A report without a session id
+   allows files, and a rejection after it leaves them unknown; with a session id they stay
+   through a rejection and a request, and not through a `state_change` without the fields,
+   another session or a new connection; a report, a line or a cleared history of another
+   session, and then one of the first, brings nothing back. During an upload: kinds
+   narrowed while the flag stays true, a reset that starts and fails before the next
+   answer, and a capability withdrawn and given back each end the send. A card of a
+   request shows only what the `ext` of the latest envelope holds.
 4. A queue that stays full gets no further piece; the bound counts header and bytes; a
    short last piece; an empty file. In Chromium, against a stand-in server that stops
    reading while a file larger than the buffers of the operating system (32 MiB) is sent and
@@ -289,7 +301,8 @@ Checks, each with a case that fails without the rule:
    pixels.
 6. Against a real kaoiro server with a stand-in agent computer, with the code of the
    client: what arrives has the SHA-256 of the file.
-7. At a desk: a change of the lead before and during a send, and with the chooser open.
+7. At a desk: a change of the lead before and during a send, and with the chooser open,
+   also when the input goes away.
 8. With the agent or the link gone: the line, the list and the note stay, in the
    conversation and at the desk.
 
