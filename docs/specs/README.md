@@ -9,3 +9,4 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [connection](connection.md) | draft | Login, connection, state and requests |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
+| [attachments](attachments.md) | draft | Sending images and files to an agent, and what happens when that fails |

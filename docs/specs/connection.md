@@ -127,6 +127,9 @@ stateDiagram-v2
   and fields are ignored.
 - The latest state of an agent is its last state envelope, in the order received.
   Replies, logs, messages, tasks and results of requests never replace it.
+- A rejection of files (`attach_rejected`, `instruction_rejected`) is a state envelope
+  that says nothing about the agent. It keeps the `ext` of the envelope it replaces, if
+  that was of the same session ([attachments](attachments.md)).
 - *Unknown is not empty.* Rooms, matters, marks and status lines arrive on their own
   and may never come. Each is "not received" until it does, "not offered" when the
   join reply lacks its capability, and marked when the server cut it. A missing
