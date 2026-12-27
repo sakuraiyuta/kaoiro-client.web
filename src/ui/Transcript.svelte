@@ -9,6 +9,7 @@
   let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
 
   const STEP = 60;
+  const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
   const t = $derived(i18n.t.talk);
   let messages = $state(false);
   let tools = $state(false);
@@ -34,6 +35,8 @@
   // What the last look at the log found, to tell a movement of the person from others.
   let top = 0;
   let size = "";
+  /** The person is scrolling; the browser tells when that movement ends. */
+  let hand = false;
   /** The entries as they are on the screen, one for each `[data-row]`. */
   let drawn: readonly Item[] = [];
 
@@ -77,7 +80,7 @@
     if (!sameSize) return;
     const left = scrollHeight - scrollTop - clientHeight;
     if (scrollTop < before && left > 1) pause();
-    else if (scrollTop > before && left < 8 && !following) follow();
+    else if (scrollTop > before && left < 8 && !following && hand) follow();
   }
 
   const nodes = () => log.querySelectorAll<HTMLElement>("[data-row]");
@@ -122,8 +125,20 @@
   <label><input type="checkbox" bind:checked={messages} />{t.messages}</label>
   <label><input type="checkbox" bind:checked={tools} />{t.tools}</label>
 </div>
-<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region has to be reachable) -->
-<div class="log" role="log" tabindex="0" aria-label={nameOf(lobby, agentId)} onscroll={scrolled}>
+<!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+  class="log"
+  role="log"
+  tabindex="0"
+  aria-label={nameOf(lobby, agentId)}
+  onscroll={scrolled}
+  onwheel={() => (hand = true)}
+  ontouchmove={() => (hand = true)}
+  onkeydown={({ key }) => SCROLL_KEYS.has(key) && (hand = true)}
+  onpointerdown={({ offsetX }) => offsetX >= log.clientWidth && (hand = true)}
+  onscrollend={() => (hand = false)}
+>
   <div {@attach watchSize}>
     {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
         {t.incomplete}
