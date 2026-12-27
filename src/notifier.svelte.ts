@@ -48,7 +48,11 @@ export class Notifier {
     window.addEventListener("focus", onfocus, { signal });
     // Not every browser tells when the person changes the permission in its settings.
     void navigator.permissions?.query({ name: "notifications" }).then(
-      (status) => status.addEventListener("change", again, { signal }),
+      (status) => {
+        status.addEventListener("change", again, { signal });
+        // It could change before this was heard.
+        if (!signal.aborted) again();
+      },
       () => {},
     );
     this.#read();
@@ -89,16 +93,19 @@ export class Notifier {
   }
 
   async press(): Promise<void> {
+    this.#look();
     if (this.state === "on") {
       this.#choose(false);
       this.#close(true);
       return;
     }
     if (this.state !== "off" && this.state !== "failed") return;
+    const attempt = (this.#attempt += 1);
     // Only this asks the person.
-    if (Notification.permission === "default") await Notification.requestPermission();
+    if (this.#permission === "default") await Notification.requestPermission();
     this.#look();
-    if (this.#permission === "granted" && (await this.#setUp())) this.#choose(true);
+    if (attempt !== this.#attempt || this.#permission !== "granted") return;
+    if (await this.#setUp()) this.#choose(true);
   }
 
   tell(notice: Notice): void {

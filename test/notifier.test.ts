@@ -223,6 +223,42 @@ describe("the switch", () => {
     expect([notifier.state, localStorage.getItem(KEY)]).toEqual(["off", "off"]);
   });
 
+  it("lets it end also while the browser still asks the person", async () => {
+    its.Notification.permission = "default";
+    let answer = () => {};
+    its.Notification.requestPermission.mockImplementation(
+      () => new Promise((resolve) => (answer = () => resolve(its.Notification.permission))),
+    );
+    const notifier = await start();
+    const pressed = notifier.press();
+    elsewhere(notifier, "off");
+    its.Notification.permission = "granted";
+    answer();
+    await pressed;
+    expect([notifier.state, localStorage.getItem(KEY)]).toEqual(["off", "off"]);
+    expect(its.register).not.toHaveBeenCalled();
+  });
+
+  it("looks again once it hears of changes, and at each press", async () => {
+    localStorage.setItem(KEY, "on");
+    let give: (status: EventTarget) => void = () => {};
+    vi.mocked(navigator.permissions.query).mockImplementation(
+      () => new Promise((resolve) => (give = resolve as typeof give)),
+    );
+    const notifier = await start();
+    expect(notifier.state).toBe("on");
+    its.Notification.permission = "denied";
+    expect(notifier.state).toBe("on");
+    give(its.status);
+    await flush();
+    expect(notifier.state).toBe("blocked");
+    // Where nothing tells of it, a press does not turn off what is blocked.
+    its.change("granted");
+    its.Notification.permission = "denied";
+    await notifier.press();
+    expect([notifier.state, localStorage.getItem(KEY)]).toEqual(["blocked", "on"]);
+  });
+
   it("follows the permission at once where the browser tells of it", async () => {
     const notifier = await on();
     its.change("denied");
@@ -274,6 +310,80 @@ describe("the switch", () => {
     await notifier.press();
     expect(notifier.state).toBe("on");
   });
+});
+
+/**
+ * Whatever comes in whatever order. Each of them can come while the browser still has to answer
+ * something else.
+ */
+describe("every order of what can happen", () => {
+  const STEPS = ["press", "answer", "worker", "no worker", "off", "on", "block", "allow"] as const;
+  const LENGTH = 4;
+
+  async function run(steps: readonly (typeof STEPS)[number][], first: NotificationPermission) {
+    localStorage.clear();
+    its.Notification.permission = first;
+    let answer = () => {};
+    let give: ((registration: object | null) => void)[] = [];
+    its.Notification.requestPermission.mockImplementation(
+      () => new Promise((resolve) => (answer = () => resolve(its.Notification.permission))),
+    );
+    its.register.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          give.push((one) => (one === null ? reject(new TypeError("404")) : resolve(one)));
+        }),
+    );
+    const own = new AbortController();
+    const notifier = new Notifier(localStorage);
+    notifier.start(own.signal);
+    const settle = async () => {
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    };
+    await settle();
+    /** Another tab turned it off, and nobody turned it on since. */
+    let isOver = false;
+    for (const step of steps) {
+      if (step === "press") {
+        void notifier.press();
+        isOver = false;
+      } else if (step === "answer") {
+        if (its.Notification.permission === "default") its.Notification.permission = "granted";
+        answer();
+      } else if (step === "worker" || step === "no worker") {
+        for (const one of give) one(step === "worker" ? its.registration : null);
+        give = [];
+      } else if (step === "off" || step === "on") {
+        elsewhere(notifier, step);
+        isOver = step === "off";
+      } else its.change(step === "block" ? "denied" : "granted");
+      await settle();
+      const now = [notifier.state, its.Notification.permission, localStorage.getItem(KEY)];
+      const told = `${first}: ${steps.join(", ")} at ${step}: ${now.join(" ")}`;
+      const isRight = now[0] !== "on" || (now[1] === "granted" && now[2] === "on");
+      const stays = !isOver || (now[0] !== "on" && now[0] !== "preparing" && now[2] === "off");
+      const isSaid = (now[1] === "denied") === (now[0] === "blocked");
+      if (!isRight || !stays || !isSaid) return told;
+    }
+    own.abort();
+    return null;
+  }
+
+  it("is on only with the permission and the choice, and stays off for another tab", async () => {
+    let orders: (typeof STEPS)[number][][] = [[]];
+    for (let i = 0; i < LENGTH; i += 1) {
+      orders = orders.flatMap((order) => STEPS.map((step) => [...order, step]));
+    }
+    const wrong: string[] = [];
+    for (const first of ["default", "granted"] as const) {
+      for (const order of orders) {
+        const told = await run(order, first);
+        if (told !== null) wrong.push(told);
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+    expect(orders).toHaveLength(STEPS.length ** LENGTH);
+  }, 60_000);
 });
 
 describe("what is asked of the service worker", () => {
