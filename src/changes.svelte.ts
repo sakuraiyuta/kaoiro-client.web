@@ -16,11 +16,10 @@ export type Note =
   | { kind: "deleted"; agentId: string; name: string }
   | { kind: "moved"; agentId: string | null; closed: number; members: number };
 
-/** An agent whose deletion the person is asked about. */
+/** An agent whose deletion the person is asked about, by the name that is shown for it. */
 export interface Doomed {
   agentId: string;
-  /** The name that is shown for it, or null if only its id is known. */
-  name: string | null;
+  name: string;
   /** The connection on which the server named it before any list did; see `deletable`. */
   toldOn: number | null;
 }
@@ -126,8 +125,7 @@ export class Changes {
   /** The agent is another one than the person was asked about. Nothing was sent. */
   dropDeletion(): void {
     if (this.doomed === null) return;
-    const { agentId } = this.doomed;
-    const name = this.doomed.name ?? agentId;
+    const { agentId, name } = this.doomed;
     this.doomed = null;
     if (this.#isGone(agentId)) this.deleted(agentId, name);
     else this.add({ kind: "deletion", agentId, name, reason: "changed" });
@@ -146,7 +144,6 @@ export class Changes {
     this.#deleting.add(agentId);
     const outcome = await this.#change("delete_agent", { agent_id: agentId });
     this.#deleting.delete(agentId);
-    if (this.#ended) return;
     // Whoever deleted it: that is the last word, also if the own reply says something else.
     if (outcome.kind === "done" || this.#isGone(agentId)) return this.deleted(agentId, name);
     const reason = outcome.kind === "refused" ? outcome.reason : null;
@@ -163,7 +160,7 @@ export class Changes {
   }
 
   #isGone(agentId: string): boolean {
-    return this.#gone.has(agentId) || this.#link().lobby?.deleted.has(agentId) === true;
+    return this.#gone.has(agentId);
   }
 
   /** Nothing is said about a change of an agent that is gone. */

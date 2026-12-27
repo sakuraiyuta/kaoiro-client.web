@@ -5,7 +5,7 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
-  import { deletable, isChanged, learned } from "./target";
+  import { deletable, isChanged, learned, type Target } from "./target";
 
   /**
    * Asks before an agent is deleted. It belongs to the page and not to a list, which has
@@ -18,11 +18,10 @@
   const FACTS = ["exists", "isConnected", "room", "name"] as const;
   const app = useApp();
   const t = $derived(i18n.t.change);
-  const { agentId, toldOn } = $derived(doomed);
-  const name = $derived(doomed.name ?? agentId);
+  const { agentId, name, toldOn } = $derived(doomed);
   const now = $derived(deletable(lobby, agentId, toldOn === app.generation));
   /** What the person was asked about, by the name that is shown here. */
-  let asked = $state.raw(untrack(() => ({ ...now, name: doomed.name ?? now.name })));
+  let asked = $state.raw<Target>(untrack(() => ({ ...now, name })));
   const isOver = $derived(isChanged(asked, now, FACTS));
   const ready = $derived(
     !isOver && now.exists === true && now.isConnected === false && changes.canDelete(agentId),
