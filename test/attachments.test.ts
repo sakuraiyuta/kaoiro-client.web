@@ -631,8 +631,9 @@ describe("after the dispatch", () => {
   });
 
   /** The person changes the input while the answer to the message is still out. */
-  async function changed(change: (r: ReturnType<typeof rig>) => void) {
+  async function changed(change: (r: ReturnType<typeof rig>) => void, draft = "look") {
     const r = ready(caps(), image("a.png"), image("b.png"));
+    r.workspace.write("a", draft);
     r.held.add("instruction");
     const sending = r.workspace.send("a");
     const instruction = await r.asked("instruction");
@@ -696,6 +697,14 @@ describe("after the dispatch", () => {
     expect(r.workspace.drafts.has("a")).toBe(false);
     r.push(refused("instruction_rejected", { attachment_ids: r.ids(), reason: "timeout" }));
     expect(r.notes()[0]!.text).toBe("  look\n");
+  });
+
+  it("makes no note of blanks alone", async () => {
+    const r = await changed((r) => {
+      for (const { key } of r.files.trays.get("a")!) r.files.remove("a", key);
+    }, "  ");
+    expect(r.workspace.drafts.has("a")).toBe(false);
+    expect(r.notes()).toEqual([]);
   });
 
   it("does not put a text over a field that holds blanks", async () => {
