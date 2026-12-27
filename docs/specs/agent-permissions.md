@@ -27,11 +27,10 @@ the page does not know.
 
 ## Not included
 
-- An agent that is not connected. The server can keep a mode for the next launch of some of
-  them; restoring first is one press more and shows what is true.
+- An agent that is not connected.
 - Applying the same permission again for an agent that is blocked. The mark for it does not say
   which values these are. The list of those waiting keeps its link to the bundled dashboard.
-  Whether an agent is still blocked is told by that mark, not by anything here.
+  Nothing here says whether an agent is blocked.
 - Several agents at once.
 
 ## What can be changed
@@ -83,9 +82,8 @@ The newest state of the agent, under the words "last reported". A state without 
 
 - The mode that the agent reported last, and after "Apply" which one was asked for.
 - **Nothing tells whether the agent took it**
-  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). A changed mode is
-  in the next report of its state, which may come with its next work or for another reason. The
-  page says that next to the two.
+  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The page says that
+  next to the two.
 
 ## What is said about the own request
 
