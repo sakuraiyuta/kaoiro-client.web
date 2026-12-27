@@ -39,8 +39,8 @@ question only if its wrapper offers the dialog. An envelope that does not name
 `session_capabilities` says nothing about the dialog; then the `question` row that the
 server derives counts as the offer. Otherwise the rows of the marks and the
 `permission_request` and `question_request` envelopes are hints and make no card. A
-draft and an answer belong to one agent and one request; the client checks again when
-it sends. After `ok` the card says "passed on" and stays until the state of the agent
+draft and an answer belong to one agent and one request with the content that was shown;
+the client checks again when it sends. After `ok` the card says "passed on" and stays until the state of the agent
 no longer has the request. A request that replaces another one starts without a draft,
 and the old draft is shown for copying. When a request disappears, the note says "no
 longer waiting", with what is known of the own answer: none, refused, passed on, or
@@ -53,9 +53,12 @@ A tool permission can be allowed only if the card shows the whole input. If it i
 missing or cut, the person can deny it, or allow it in the bundled dashboard. Codex
 takes no words with a decision, so its cards have no field for them.
 
-**Clearing a mark.** It is asked for once. A refusal and an unknown outcome stay as a
+**Clearing a mark.** One request at a time. A refusal and an unknown outcome stay as a
 note with the text of the mark, also when the mark is gone, until the person closes it.
-The note says whether the server lists the mark now, not why.
+Before that the mark cannot be cleared again. After it the person can try again: the
+server gives no mark an old id, so a second request can clear nothing else. The note
+says whether the server lists the mark now, not why, and says nothing while the whole
+list or the row of the agent has not arrived.
 
 **Permission recovery.** The row says that the agent cannot go on until its
 permission settings are applied again, and links to the bundled dashboard, where this

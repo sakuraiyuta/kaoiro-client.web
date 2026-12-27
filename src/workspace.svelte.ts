@@ -43,7 +43,7 @@ export class Workspace {
   readonly replies = new SvelteMap<string, SendState>();
   /** Errors the person has looked at. */
   readonly seenErrors = new SvelteSet<string>();
-  /** Marks whose removal was asked for. The id of a mark is never used again. */
+  /** Marks whose removal is on its way or was accepted. No mark gets an old id again. */
   readonly clearing = new SvelteSet<string>();
   /** Told to the person until they close it, also when the mark is gone. */
   readonly markNotes = new SvelteMap<string, MarkNote>();
@@ -134,12 +134,17 @@ export class Workspace {
     if (!this.#ended) this.replies.set(key, stateOf(outcome));
   }
 
-  /** Asks once to clear a mark. Only the server takes it off the list. */
+  /** Not while a removal is on its way, and not before the person closed the note on one. */
+  canClear(mark: Mark): boolean {
+    const key = waitingKey(mark);
+    return this.#live && !this.clearing.has(key) && !this.markNotes.has(key);
+  }
+
+  /** Asks to clear a mark. Only the server takes it off the list. */
   async clearMark(mark: Mark): Promise<void> {
     const key = waitingKey(mark);
-    if (!this.#live || this.clearing.has(key)) return;
+    if (!this.canClear(mark)) return;
     this.clearing.add(key);
-    this.markNotes.delete(key);
     const { agentId, id } = mark;
     const outcome = await this.#request("clear_action_marker", { agent_id: agentId, id });
     if (this.#ended || outcome.kind === "done") return;

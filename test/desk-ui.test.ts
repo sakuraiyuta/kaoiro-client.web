@@ -5,7 +5,7 @@ import { LOGGED_OUT } from "../src/auth/session";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome, Phase } from "../src/protocol/connection";
-import { applyEvent } from "../src/protocol/lobby";
+import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import Root from "../src/ui/Root.svelte";
 import { parsePlace } from "../src/ui/router.svelte";
 import { FakeApp } from "./fake-app.svelte";
@@ -96,7 +96,7 @@ describe("a desk", () => {
   });
 
   it("shows a cut status line as text, and all of it when asked", async () => {
-    open("#/desk/r1", { lead: "a" });
+    const { app } = open("#/desk/r1", { lead: "a" });
     expect(screen.getByText("cut [link](https://exam…")).toBeTruthy();
     request.mockResolvedValue({
       kind: "done",
@@ -109,6 +109,19 @@ describe("a desk", () => {
     expect((await screen.findByRole("link", { name: "link" })).getAttribute("href")).toBe(
       "https://example.org",
     );
+    const next = { seq: 8, head: "newer", truncated: true, updated_at: at(2) };
+    const lobby = applyEvent(app.link.lobby!, "status_line", { agent_id: "b", ...next });
+    app.link = { ...app.link, lobby };
+    expect(await screen.findByText("newer…")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "link" })).toBeNull();
+  });
+
+  it("does not take the line of another agent for the whole list", () => {
+    const line = { agent_id: "a", seq: 1, head: "mine", truncated: false, updated_at: at(1) };
+    open("#/desk/r1", { events: [EVENTS[0]!, EVENTS[1]!, ["status_line", line]] });
+    expect(screen.getByText("mine")).toBeTruthy();
+    expect(screen.getByText(en.desk.lineUnknown)).toBeTruthy();
+    expect(screen.queryByText(en.desk.noLine)).toBeNull();
   });
 
   it("shows a downloaded text only for the agent and the version it belongs to", async () => {
@@ -518,6 +531,50 @@ describe("what waits for the person", () => {
     expect(screen.queryByText(en.waiting.notListed)).toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.dismiss }));
     expect(screen.queryByText(en.waiting.clearUnconfirmed)).toBeNull();
+  });
+
+  it("does not take the marks of another agent for the whole list", async () => {
+    request.mockResolvedValue({ kind: "unconfirmed" });
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.clear }));
+    const row = { markers: [], requests: [] };
+    const fresh = [events[0]!, ["action_marker_changed", { agent_id: "a", ...row }]] as const;
+    const lobby = fresh.reduce(
+      (state, [name, body]) => applyEvent(state, name, body),
+      emptyLobby(),
+    );
+    app.link = { ...app.link, lobby };
+    await tick();
+    expect(screen.getByText(en.waiting.clearUnconfirmed)).toBeTruthy();
+    expect(screen.queryByText(en.waiting.notListed)).toBeNull();
+    push(app, ["action_marker_changed", { agent_id: "w", ...row }]);
+    expect(await screen.findByText(en.waiting.notListed)).toBeTruthy();
+    app.link = { ...app.link, lobby };
+    push(app, ["action_marker_snapshot", { agents: {}, requests: {} }]);
+    expect(await screen.findByText(en.waiting.notListed)).toBeTruthy();
+  });
+
+  it("starts without the old choice when a request comes back with other content", async () => {
+    const { app } = open("#/", { events });
+    await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
+    await fireEvent.click(screen.getByLabelText(/First/));
+    const options = [{ label: "Different" }, { label: "Second" }];
+    const changed = { questions: [{ question: "Which one?", header: "Choice", options }] };
+    push(app, ["envelope", question("a", "q1", changed)]);
+    expect(await screen.findByText(en.cards.unknown)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(/First/).checked).toBe(true);
+    await fireEvent(screen.getByRole("dialog"), new Event("close"));
+    await fireEvent.click(await screen.findByRole("button", { name: en.waiting.answer }));
+    expect(screen.getByLabelText<HTMLInputElement>(/Different/).checked).toBe(false);
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: en.cards.answer });
+    expect(send.disabled).toBe(true);
+    await fireEvent.click(screen.getByLabelText(/Second/));
+    await fireEvent.click(send);
+    expect(request).toHaveBeenCalledExactlyOnceWith("question_response", {
+      agent_id: "a",
+      request_id: "q1",
+      answers: { "Which one?": "Second" },
+    });
   });
 
   it("offers a mark for clearing only once", async () => {

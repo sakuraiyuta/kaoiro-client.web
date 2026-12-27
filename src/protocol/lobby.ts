@@ -39,8 +39,9 @@ export function emptyLobby(): LobbyState {
     rooms: null,
     matters: { kind: "unknown" },
     statusLines: null,
-    statusLinesIncomplete: false,
+    statusLinesIncomplete: true,
     markers: null,
+    markersIncomplete: true,
     transcripts: new Map(),
     historyReceived: false,
     historyIncomplete: false,
@@ -240,6 +241,7 @@ const REDUCERS: Record<string, Reducer> = {
       markers: new Map(
         [...ids].map((id) => [id, parseMarkers(own(agents, id), own(requests, id))]),
       ),
+      markersIncomplete: false,
     };
   },
 

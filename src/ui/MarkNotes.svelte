@@ -13,8 +13,9 @@
 
   /** What the server lists now, or null while that is not known. It does not say why. */
   function listed(agentId: string, id: string): boolean | null {
-    if (app.link.phase !== "live" || lobby.markers === null) return null;
-    return lobby.markers.get(agentId)?.markers.some((mark) => mark.id === id) === true;
+    const row = lobby.markers?.get(agentId);
+    if (app.link.phase !== "live" || (row === undefined && lobby.markersIncomplete)) return null;
+    return row?.markers.some((mark) => mark.id === id) === true;
   }
 </script>
 
