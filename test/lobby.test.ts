@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEvent, emptyLobby, MAX_TRANSCRIPT, isResetting } from "../src/protocol/lobby";
-import type { LobbyState } from "../src/protocol/types";
+import type { Json, LobbyState } from "../src/protocol/types";
 import { at, log, message, wire } from "./envelope";
 
 const run = (events: [string, unknown][], from: LobbyState = emptyLobby()) =>
@@ -19,6 +19,11 @@ it("keeps the given name of an agent that went away", () => {
   const { display_name: _, ...nameless } = wire("a", { state: "disconnected" });
   const name = (...events: [string, unknown][]) => run(events).agents.get("a")?.displayName;
   expect(name(["directory", entries("Ada")], ["envelope", nameless])).toBe("Ada");
+  // The directory comes with the connection and after a renaming only.
+  const live = wire("a", { display_name: "Eve" });
+  expect(name(["envelope", live], ["envelope", nameless])).toBe("Eve");
+  expect(name(["envelope", live], ["envelope", wire("a", { display_name: "Eva" })])).toBe("Eva");
+  expect(name(["envelope", nameless])).toBe((nameless.persona as Json).name);
   expect(name(["snapshot", { agents: { a: nameless } }], ["directory", entries("Ada")])).toBe(
     "Ada",
   );

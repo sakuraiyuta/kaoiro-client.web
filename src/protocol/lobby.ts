@@ -82,9 +82,13 @@ const REDUCERS: Record<string, Reducer> = {
     if (envelope === null) return null;
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
+      // What the server says about an agent that went away has no name of its own.
+      const before = state.agents.get(envelope.agentId);
+      const nameless = !payload.display_name && before !== undefined;
+      const kept = nameless ? { ...envelope, displayName: before.displayName } : envelope;
       next = {
         ...next,
-        agents: named(new Map(next.agents).set(envelope.agentId, envelope), next.directory),
+        agents: named(new Map(next.agents).set(envelope.agentId, kept), next.directory),
       };
     }
     if (TRANSCRIPT_TYPES.has(envelope.type)) {
@@ -283,10 +287,7 @@ const REDUCERS: Record<string, Reducer> = {
   },
 };
 
-/**
- * The agents by the names in the directory. What the server says about an agent that went
- * away has no name of its own.
- */
+/** The agents by the names in the directory, which has those given before this connection. */
 function named(
   agents: ReadonlyMap<string, Envelope>,
   directory: LobbyState["directory"],

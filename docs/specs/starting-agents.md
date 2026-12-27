@@ -184,7 +184,9 @@ The button starts a new one.
 - If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
   the confirmation closes with a word about it. Nothing is offered for one that was deleted.
 - An agent that is not connected keeps the name it was given. What the server says about it has
-  no name then; the directory does.
+  no name then. It is known from the directory, or from when the agent was connected.
+- The server sends the directory with a new connection and after a renaming. An agent that was
+  started and never connected is therefore listed at its desk from the next connection on.
 - If the host disappears, buttons that need it go, notes stay.
 
 ## In the state of the connection
