@@ -38,7 +38,15 @@ export const en = {
     unknownRoom: "Room not known",
     incomplete: "Not everything fitted into the server's message. Some agents are missing.",
   },
+  orders: {
+    desks: "Order of the desks",
+    agents: "Order of the agents",
+    waiting: "What waits first",
+    name: "Name",
+    answer: "Latest answer",
+  },
   desks: {
+    beside: "Desks before and after",
     title: "Desks",
     none: "There is no team yet. Create a room and move agents into it.",
     waitingRoom: "Waiting room",
@@ -83,6 +91,7 @@ export const en = {
     noImage: "No image",
   },
   talk: {
+    newest: "To the newest",
     earlier: (count: number) => `Show earlier entries (${count})`,
     empty: "No conversation yet.",
     notReceived: "The conversation has not arrived.",

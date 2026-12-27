@@ -61,7 +61,7 @@ export function isPresent(agent: Envelope | undefined): boolean {
   return agent !== undefined && agent.state !== "disconnected";
 }
 
-function byName(a: Envelope, b: Envelope): number {
+export function byName(a: Envelope, b: Envelope): number {
   return a.displayName.localeCompare(b.displayName) || (a.agentId < b.agentId ? -1 : 1);
 }
 

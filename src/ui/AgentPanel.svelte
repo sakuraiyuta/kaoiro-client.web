@@ -7,6 +7,7 @@
   import { useApp } from "./context";
   import { contextUse, isPresent, isWorking, modelOf, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
+  import { modal } from "./focus";
   import Transcript from "./Transcript.svelte";
   import { waitingOf } from "./waiting";
 
@@ -23,9 +24,12 @@
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
   let stopped = $state<Outcome["kind"] | null>(null);
+  let stopping = $state(false);
 
   async function stop(): Promise<void> {
+    stopping = true;
     stopped = (await app.request("interrupt", { agent_id: agentId })).kind;
+    stopping = false;
   }
 
   // Opening the conversation is how a person looks at an error.
@@ -36,13 +40,9 @@
       }
     }
   });
-
-  function open(dialog: HTMLDialogElement) {
-    dialog.showModal();
-  }
 </script>
 
-<dialog class="paper" aria-labelledby={id} {@attach open} {onclose}>
+<dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
   <header>
     <Face {persona} state={agent?.state ?? (unlisted ? "unknown" : "disconnected")} height={104} />
     <div>

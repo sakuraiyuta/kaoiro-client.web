@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
   import Markdown from "./Markdown.svelte";
-  import { itemReader, visible } from "./transcript";
+  import { itemReader, visible, type Item } from "./transcript";
 
   let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
 
@@ -12,56 +12,109 @@
   const t = $derived(i18n.t.talk);
   let messages = $state(false);
   let tools = $state(false);
-  /** The first entry shown, by its key; null at the end, where the newest ones are. */
-  let first = $state<string | null>(null);
+  /** The first entry shown while the end is not followed. */
+  let first = $state.raw<Item | null>(null);
   const read = $derived(itemReader(agentId));
-  const items = $derived(visible(read(lobby.transcripts.get(agentId) ?? []), { messages, tools }));
-  const start = $derived(first === null ? -STEP : items.findIndex(({ key }) => key === first));
-  const rows = $derived(items.slice(start < 0 ? -STEP : start));
+  // The list stays the same object until this agent gets an entry.
+  const entries = $derived(lobby.transcripts.get(agentId));
+  const items = $derived(visible(read(entries ?? []), { messages, tools }));
+  const rows = $derived(items.slice(startOf(items, first)));
   const peer = (id: string) => (id === "server" ? t.server : nameOf(lobby, id));
 
+  function startOf(all: readonly Item[], from: Item | null): number {
+    if (from === null) return -STEP;
+    const same = all.findIndex(({ key }) => key === from.key);
+    const at = same >= 0 ? same : all.findIndex(({ ts }) => ts >= from.ts);
+    return at >= 0 ? at : -STEP;
+  }
+
   let log: HTMLElement;
-  /** Whether the end stays in view: true until the person looks at something else. */
-  let following = true;
+  /** Whether the end stays in view: until the person looks at something else. */
+  let following = $state(true);
+  // What the last look at the log found, to tell a movement of the person from others.
   let top = 0;
   let size = "";
-  const sizeOf = () => `${log.scrollHeight} ${log.clientHeight}`;
+  /** The entries as they are on the screen, one for each `[data-row]`. */
+  let drawn: readonly Item[] = [];
 
-  function follow(on: boolean): void {
-    following = on;
-    // What the person reads stays where it is, however many entries arrive.
-    first = on ? null : (rows[0]?.key ?? null);
-    // The browser keeps the entries in place when others above them come or go. At the
-    // end that would look like the person scrolling up.
-    log.style.overflowAnchor = on ? "none" : "";
+  function look(): void {
+    top = log.scrollTop;
+    size = `${log.scrollHeight} ${log.clientHeight}`;
+  }
+
+  function toEnd(): void {
+    log.scrollTop = log.scrollHeight;
+    look();
+  }
+
+  function pause(): void {
+    if (!following) return;
+    first = rows[0] ?? null;
+    following = false;
+  }
+
+  function follow(): void {
+    first = null;
+    following = true;
+    void tick().then(toEnd);
   }
 
   /** The dialog around this is not shown yet when it is made, and content grows later. */
-  function keepEnd(content: HTMLElement) {
+  function watchSize(content: HTMLElement) {
     log = content.parentElement!;
-    const observer = new ResizeObserver(() => {
-      size = sizeOf();
-      if (following) log.scrollTop = log.scrollHeight;
-    });
+    const observer = new ResizeObserver(() => (untrack(() => following) ? toEnd() : look()));
     observer.observe(log);
     observer.observe(content);
-    log.style.overflowAnchor = "none";
     return () => observer.disconnect();
   }
 
   function scrolled(): void {
-    if (log.scrollHeight - log.scrollTop - log.clientHeight < 40) follow(true);
-    // With a new size it was the browser that moved the view, and the observer is next.
-    else if (log.scrollTop < top && size === sizeOf()) follow(false);
-    top = log.scrollTop;
+    const { scrollTop, scrollHeight, clientHeight } = log;
+    const before = top;
+    const sameSize = size === `${scrollHeight} ${clientHeight}`;
+    look();
+    // With a new size it was not the person who moved the view, and the observer is next.
+    if (!sameSize) return;
+    const left = scrollHeight - scrollTop - clientHeight;
+    if (scrollTop < before && left > 1) pause();
+    else if (scrollTop > before && left < 8 && !following) follow();
   }
 
-  async function showEarlier(): Promise<void> {
-    const fromEnd = log.scrollHeight - log.scrollTop;
-    follow(false);
-    first = items[Math.max(0, items.length - rows.length - STEP)]?.key ?? null;
-    await tick();
-    log.scrollTop = log.scrollHeight - fromEnd;
+  const nodes = () => log.querySelectorAll<HTMLElement>("[data-row]");
+
+  // Keeps what the person reads in its place while entries come and go.
+  $effect.pre(() => {
+    void rows;
+    if (untrack(() => following)) return;
+    const edge = log.getBoundingClientRect().top;
+    const old = drawn;
+    const shown = [...nodes()];
+    const at = shown.findIndex((node) => node.getBoundingClientRect().bottom > edge);
+    if (at < 0) return;
+    const offset = shown[at]!.getBoundingClientRect().top - edge;
+    void tick().then(() => {
+      const now = new Map(drawn.map(({ key }, index) => [key, index]));
+      const kept = old.slice(at).find(({ key }) => now.has(key));
+      if (kept === undefined) {
+        // What comes after it was not on the screen yet, or nothing is left.
+        const later = drawn.findIndex(({ ts }) => ts >= old[at]!.ts);
+        if (drawn.length === 0) return follow();
+        if (later < 0) return toEnd();
+        log.scrollTop += nodes()[later]!.getBoundingClientRect().top - edge;
+      } else {
+        const place = nodes()[now.get(kept.key)!]!.getBoundingClientRect().top - edge;
+        log.scrollTop += place - (kept === old[at] ? offset : 0);
+      }
+      look();
+    });
+  });
+  $effect(() => {
+    drawn = rows;
+  });
+
+  function showEarlier(): void {
+    pause();
+    first = items[Math.max(0, items.length - rows.length - STEP)] ?? null;
   }
 </script>
 
@@ -71,7 +124,7 @@
 </div>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region has to be reachable) -->
 <div class="log" role="log" tabindex="0" aria-label={nameOf(lobby, agentId)} onscroll={scrolled}>
-  <div {@attach keepEnd}>
+  <div {@attach watchSize}>
     {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
         {t.incomplete}
       </p>{/if}
@@ -88,34 +141,34 @@
           <li class="line">{day}</li>
         {/if}
         {#if item.kind === "divider"}
-          <li class="line">{item.cleared ? t.clearedSession : t.newSession}</li>
+          <li data-row class="line">{item.cleared ? t.clearedSession : t.newSession}</li>
         {:else if item.kind === "system"}
-          <li class="note">{item.text}</li>
+          <li data-row class="note">{item.text}</li>
         {:else if item.kind === "tool"}
-          <li class="tool">
+          <li data-row class="tool">
             <details>
-              <summary onclick={() => follow(false)}>{t.tool(item.name)}</summary>
+              <summary onclick={pause}>{t.tool(item.name)}</summary>
               {#if item.input !== null}<pre>{item.input}</pre>{/if}
               {#if item.output !== null}<pre>{item.output}</pre>{/if}
               {#if item.cut}<p class="note">{t.cut}</p>{/if}
             </details>
           </li>
         {:else if item.kind === "error"}
-          <li class="bubble failed">
+          <li data-row class="bubble failed">
             <b>{t.error}{item.code === null ? "" : ` (${item.code})`}</b>
             {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else if item.kind === "rejected"}
-          <li class="bubble failed"><b>{t.rejected(item.reason)}</b></li>
+          <li data-row class="bubble failed"><b>{t.rejected(item.reason)}</b></li>
         {:else if item.kind === "message"}
-          <li class="bubble peer">
+          <li data-row class="bubble peer">
             <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
             <Markdown text={item.error ?? item.text} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else}
-          <li class={["bubble", item.kind === "operator" && "me"]}>
+          <li data-row class={["bubble", item.kind === "operator" && "me"]}>
             {#if item.kind === "operator"}<small>{t.you}</small>{/if}
             <Markdown text={item.text} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
@@ -123,6 +176,9 @@
         {/if}
       {/each}
     </ol>
+    {#if !following}
+      <p class="newest"><button class="btn" onclick={follow}>{t.newest}</button></p>
+    {/if}
   </div>
 </div>
 
@@ -146,6 +202,13 @@
     min-height: 0;
     padding: 14px 20px;
     overflow-y: auto;
+    overflow-anchor: none;
+  }
+  .newest {
+    position: sticky;
+    bottom: 0;
+    margin-top: 10px;
+    text-align: center;
   }
   ol {
     display: flex;
