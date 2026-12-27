@@ -36,9 +36,12 @@ settings, a bigger font and a keyboard on the screen take the height they need. 
 then keeps at least 120 pixels, and the conversation as a whole scrolls if that does not
 fit, so that every control can be reached.
 
-For a keyboard on the screen this needs a page that gets smaller with it. The page asks for
-that (`interactive-widget=resizes-content`); Chrome on Android does it since version 108.
-Browsers that do not, such as Safari, keep the size and move the view over the page.
+With a keyboard on the screen this holds in a browser that makes the page smaller for it. The
+page asks for that (`interactive-widget=resizes-content`), which Chrome on Android has
+followed since version 108 and Safari since 27.3. Any other browser keeps the size of the
+page and moves the view over it; there the 120 pixels are not promised. A real phone is
+checked before the client is published: the height of the log with the keyboard open, and
+that the field, the send button and the close button can be reached.
 
 Targets for a finger stay at least 40 pixels high, except links within a text. The page itself never scrolls sideways.
 The row of seats does, and content that needs its form does so in itself, such as code and
