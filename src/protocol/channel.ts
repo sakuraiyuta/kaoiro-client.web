@@ -1,4 +1,5 @@
 import type { OpenTransport, PushReply } from "./connection";
+import { isRecord } from "./parse";
 import type { Json } from "./types";
 
 const TOPIC = "agents:lobby";
@@ -57,9 +58,9 @@ export function channelTransport(url: string, version: string): OpenTransport {
       const [joinRef, ref, topic, event, payload] = frame;
       if (event === "phx_reply") {
         const { status, response } = payload as { status?: unknown; response?: unknown };
-        if (status !== "ok" && status !== "error") return;
+        if ((status !== "ok" && status !== "error") || !isRecord(response)) return;
         if (topic === "phoenix") {
-          if (ref === heartbeat && status === "ok") heartbeat = null;
+          if (joinRef === null && ref === heartbeat && status === "ok") heartbeat = null;
         } else if (topic !== TOPIC || joinRef !== JOIN_REF || ref === null) {
           return;
         } else if (ref !== JOIN_REF) {

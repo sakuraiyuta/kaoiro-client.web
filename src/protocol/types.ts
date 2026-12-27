@@ -85,8 +85,6 @@ export interface LobbyState {
   markers: ReadonlyMap<string, AgentMarkers> | null;
   transcripts: ReadonlyMap<string, readonly Envelope[]>;
   historyReceived: boolean;
-  /** Rows of a replay that came before the history. The server had selected them. */
-  replayedEarly: ReadonlySet<Envelope>;
   historyIncomplete: boolean;
   clearWatermarks: ReadonlyMap<string, string>;
   /** Agents whose session is being reset. */

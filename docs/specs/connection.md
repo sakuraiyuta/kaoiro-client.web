@@ -143,15 +143,15 @@ There is one transcript for each agent, as in the server's `history`.
 - A live message between agents goes to the sender and the receiver. A row of
   `history` or of `history_replay_envelope` goes to the agent it names, and to nobody
   else.
-- Rows that arrived live before `history` are merged with it. An entry is
-  identified and ordered as the bundled dashboard does it.
+- `history` is the start of all transcripts. The server sends it before any other event
+  about them, and it contains everything until then. Such events are ignored before
+  it. An entry is identified and ordered as the bundled dashboard does it.
 - `history_reset` empties the transcript of one agent; the replay fills it again.
   `history_cleared` keeps the entries of the named session, without the messages
   between agents up to the watermark. A session reset with mode `clear` leaves its
-  own divider and no other. `agent_deleted` removes everything of the agent. All of them apply to
-  rows that arrived before `history` too.
+  own divider and no other. `agent_deleted` removes everything of the agent.
 - The watermark of an agent hides **live** messages between agents only, up to and
-  including its time, also those that arrived before `history` brought the watermark. Rows of `history` and of a replay were already selected by the
+  including its time. Rows of `history` and of a replay were already selected by the
   server and are shown whatever their time. Other entries are never compared with it.
 - A cut history says that older entries are missing.
 - The newest 1,000 entries of each agent are kept.

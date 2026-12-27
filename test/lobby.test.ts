@@ -50,35 +50,50 @@ describe("state of agents", () => {
 });
 
 describe("transcripts", () => {
+  /** After an empty history, as every connection starts. */
+  const started = run([["history", { agents: {} }]]);
+  const talk = (events: [string, unknown][]) => run(events, started);
+
   it("shows a live message to both agents and a restored one only to the named agent", () => {
     const state = run([
-      ["envelope", message("a", "b", 1)],
-      ["history_replay_envelope", { pane_agent_id: "b", envelope: message("a", "b", 2) }],
-      ["history", { agents: { a: [message("a", "b", 3)] } }],
+      ["history", { agents: { a: [message("a", "b", 1)] } }],
+      ["envelope", message("a", "b", 2)],
+      ["history_replay_envelope", { pane_agent_id: "b", envelope: message("a", "b", 3) }],
     ]);
-    expect(pane(state, "a")).toEqual(["inter_agent_message@01", "inter_agent_message@03"]);
-    expect(pane(state, "b")).toEqual(["inter_agent_message@01", "inter_agent_message@02"]);
+    expect(pane(state, "a")).toEqual(["inter_agent_message@01", "inter_agent_message@02"]);
+    expect(pane(state, "b")).toEqual(["inter_agent_message@02", "inter_agent_message@03"]);
+  });
+
+  it("starts with the history and ignores what comes before it", () => {
+    const early: [string, unknown][] = [
+      ["envelope", log("a", 1)],
+      ["envelope", message("a", "b", 2)],
+      ["history_replay_envelope", { pane_agent_id: "b", envelope: message("a", "b", 3) }],
+    ];
+    expect(run(early).transcripts.size).toBe(0);
+    const state = run([...early, ["history", { agents: { a: [log("a", 4)] } }]]);
+    expect(pane(state, "a")).toEqual(["log@04"]);
+    expect(pane(state, "b")).toEqual([]);
   });
 
   it("gives a notice of the server to its receiver only", () => {
-    const state = run([["envelope", message("server", "b", 1)]]);
+    const state = talk([["envelope", message("server", "b", 1)]]);
     expect([...state.transcripts.keys()]).toEqual(["b"]);
   });
 
-  it("merges history with rows that arrived before it, once and in order", () => {
+  it("keeps the order of time and shows an entry once", () => {
     const state = run([
+      ["history", { agents: { a: [log("a", 5), log("a", 1)] }, history_incomplete: true }],
+      ["envelope", log("a", 3)],
       ["envelope", log("a", 5)],
       ["envelope", log("a", 7)],
-      ["history", { agents: { a: [log("a", 1), log("a", 5)] }, history_incomplete: true }],
-      ["envelope", log("a", 3)],
-      ["envelope", log("a", 3)],
     ]);
     expect(pane(state, "a")).toEqual(["log@01", "log@03", "log@05", "log@07"]);
     expect(state.historyIncomplete).toBe(true);
   });
 
   it("keeps two rows with the same time that differ in sequence, session or type", () => {
-    const state = run([
+    const state = talk([
       ["envelope", log("a", 1, { seq: 2 })],
       ["envelope", log("a", 1, { seq: 1 })],
       ["envelope", log("a", 1, { seq: 1, session_id: "s2" })],
@@ -92,7 +107,7 @@ describe("transcripts", () => {
       message("server", "b", 1, {
         payload: { to: "b", conversation_id: conversation, kind: "inform", body: "" },
       });
-    const state = run([
+    const state = talk([
       ["envelope", notice("c1")],
       ["envelope", notice("c2")],
       ["envelope", notice("c2")],
@@ -101,7 +116,7 @@ describe("transcripts", () => {
   });
 
   it("empties one agent on a reset and fills it again", () => {
-    const state = run([
+    const state = talk([
       ["envelope", message("a", "b", 1)],
       ["history_reset", { agent_id: "a", preserve_inter_agent: false }],
       ["envelope", log("a", 2)],
@@ -111,7 +126,7 @@ describe("transcripts", () => {
   });
 
   it("keeps the current session after the watermark when the history is cleared", () => {
-    const state = run([
+    const state = talk([
       ["envelope", log("a", 1, { session_id: "old" })],
       ["envelope", message("a", "b", 2)],
       ["envelope", log("a", 3)],
@@ -126,48 +141,17 @@ describe("transcripts", () => {
 
   it("shows rows of the history and of a replay whatever their time", () => {
     const state = run([
-      ["envelope", log("a", 1)],
       ["history", { agents: { a: [message("b", "a", 2)] }, clear_watermarks: { a: at(5), b: 7 } }],
       ["history_replay_envelope", { pane_agent_id: "a", envelope: message("b", "a", 3) }],
       ["envelope", message("b", "a", 5)],
       ["envelope", log("a", 4)],
     ]);
     expect(pane(state, "a")).toEqual([
-      "log@01",
       "inter_agent_message@02",
       "inter_agent_message@03",
       "log@04",
     ]);
     expect(pane(state, "b")).toEqual(["inter_agent_message@05"]);
-  });
-
-  it("applies the watermarks of the history to live rows that came before it", () => {
-    const state = run([
-      ["envelope", message("b", "a", 2)],
-      ["envelope", message("b", "a", 6)],
-      ["history", { agents: { a: [message("b", "a", 1)] }, clear_watermarks: { a: at(5) } }],
-    ]);
-    expect(pane(state, "a")).toEqual(["inter_agent_message@01", "inter_agent_message@06"]);
-    expect(pane(state, "b")).toEqual(["inter_agent_message@02", "inter_agent_message@06"]);
-  });
-
-  it("keeps rows of a replay that came before the history and its watermark", () => {
-    const state = run([
-      ["envelope", message("b", "a", 1)],
-      ["history_replay_envelope", { pane_agent_id: "a", envelope: message("b", "a", 2) }],
-      ["history", { agents: {}, clear_watermarks: { a: at(5) } }],
-    ]);
-    expect(pane(state, "a")).toEqual(["inter_agent_message@02"]);
-    expect(state.replayedEarly.size).toBe(0);
-  });
-
-  it("does not bring back a row that was cleared before the history arrived", () => {
-    const state = run([
-      ["envelope", message("b", "a", 1)],
-      ["history_cleared", { agent_id: "a", session_id: "s1", clear_watermark: at(2) }],
-      ["history", { agents: { a: [log("a", 3)] } }],
-    ]);
-    expect(pane(state, "a")).toEqual(["log@03"]);
   });
 
   it("leaves the divider after a session reset that clears, and everything after one that does not", () => {
@@ -176,25 +160,25 @@ describe("transcripts", () => {
       ["session_reset_started", { agent_id: "a", mode: "clear" }],
       ["envelope", divider(2, "r2", "clear")],
     ];
-    expect(run(rows).resets.has("a")).toBe(true);
+    expect(talk(rows).resets.has("a")).toBe(true);
     const done = (mode: string, request: string): [string, unknown] => [
       "session_reset_completed",
       { agent_id: "a", mode, request_id: request },
     ];
-    const cleared = run([...rows, done("clear", "r2")]);
+    const cleared = talk([...rows, done("clear", "r2")]);
     expect(pane(cleared, "a")).toEqual(["session_boundary@02"]);
     expect(cleared.resets.size).toBe(0);
-    expect(pane(run([...rows, done("clear", "r3")]), "a")).toEqual([]);
-    const older = run([["envelope", divider(1, "r2", "new")], ...rows, done("clear", "r2")]);
+    expect(pane(talk([...rows, done("clear", "r3")]), "a")).toEqual([]);
+    const older = talk([["envelope", divider(1, "r2", "new")], ...rows, done("clear", "r2")]);
     expect(pane(older, "a")).toEqual(["session_boundary@02"]);
-    const fresh = run([...rows, done("new", "r2")]);
+    const fresh = talk([...rows, done("new", "r2")]);
     expect(pane(fresh, "a")).toEqual(["log@01", "session_boundary@02"]);
-    const failed = run([...rows, ["session_reset_failed", { agent_id: "a", reason: "x" }]]);
+    const failed = talk([...rows, ["session_reset_failed", { agent_id: "a", reason: "x" }]]);
     expect(failed.resets.size).toBe(0);
   });
 
   it("removes everything of a deleted agent", () => {
-    const state = run([
+    const state = talk([
       ["snapshot", { agents: { a: wire("a") } }],
       ["directory", { entries: { a: { persona: { id: "mio", name: "Mio" } } } }],
       ["envelope", log("a", 1)],
@@ -215,7 +199,7 @@ describe("transcripts", () => {
 
   it("keeps the newest entries", () => {
     const rows = Array.from({ length: MAX_TRANSCRIPT + 5 }, (_, i) => log("a", 1, { seq: i + 1 }));
-    const state = run([
+    const state = talk([
       ["history", { agents: { a: rows } }],
       ["envelope", log("a", 2)],
     ]);

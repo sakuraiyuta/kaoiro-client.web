@@ -102,6 +102,8 @@ it("takes only a complete reply of its own channel", async () => {
     socket.receive("1", id, TOPIC, "phx_reply", { response: {} });
     socket.receive("1", id, TOPIC, "phx_reply", { status: "maybe", response: {} });
     socket.receive(null, id, "phoenix", "phx_reply", ok);
+    socket.receive("1", id, TOPIC, "phx_reply", { status: "ok" });
+    socket.receive("1", id, TOPIC, "phx_reply", { status: "ok", response: "x" });
   }
   expect(handlers.joined).not.toHaveBeenCalled();
   expect(handlers.ended).not.toHaveBeenCalled();
@@ -136,6 +138,8 @@ it("ends when a heartbeat stays without an answer", async () => {
   const [, ref] = socket.sent.at(-1)!;
   socket.receive("1", ref, TOPIC, "phx_reply", { status: "ok", response: {} });
   socket.receive(null, ref, "phoenix", "phx_reply", { status: "error", response: {} });
+  socket.receive("1", ref, "phoenix", "phx_reply", { status: "ok", response: {} });
+  socket.receive(null, ref, "phoenix", "phx_reply", { status: "ok" });
   await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
   expect(handlers.ended).toHaveBeenCalledOnce();
   expect(socket.readyState).toBe(3);
