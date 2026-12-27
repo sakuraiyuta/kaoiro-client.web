@@ -239,6 +239,7 @@ export const en = {
       "danger-full-access": "No limit",
     } as Record<string, string>,
     network: "May use the network",
+    networkField: "Network",
     networkOn: "Uses the network",
     networkOff: "No network",
     networkUnknown: "Does not report whether it may use the network",

@@ -1,0 +1,208 @@
+<script lang="ts">
+  import { i18n } from "../i18n/index.svelte";
+  import type { LaunchChoice } from "./choice.svelte";
+  import Face from "./Face.svelte";
+  import { CLAUDE, type Axis, type Choice } from "./launch";
+
+  /** The fields of a start: of one agent, or of one row of a copied team. */
+  let { choice, disabled }: { choice: LaunchChoice; disabled: boolean } = $props();
+
+  const t = $derived(i18n.t.launch);
+  const id = $props.id();
+  const { draft, lost, hosts, host, engine, axes, options } = $derived(choice);
+  /** Hidden only while there was never anything to choose. */
+  const asksHost = $derived(
+    choice.first.host === null ||
+      "host" in lost ||
+      hosts?.incomplete ||
+      (hosts?.hosts.size ?? 0) > 1,
+  );
+  const persona = $derived(host?.personas.find((one) => one.id === draft.persona) ?? null);
+</script>
+
+{#snippet field(name: Choice, title: string)}
+  <label for="{id}-{name}">{title}</label>
+  <div>
+    <select
+      id="{id}-{name}"
+      {disabled}
+      value={draft[name]}
+      aria-describedby={name in lost ? `${id}-${name}-lost` : undefined}
+      onchange={(event) => choice.choose(name, event.currentTarget.value)}
+    >
+      <option value={null} disabled>{t.choose}</option>
+      {#each options[name] as value (value)}
+        <option {value}>{choice.nameOf(name, value)}</option>
+      {/each}
+    </select>
+    {#if name in lost}
+      <p class="lost" id="{id}-{name}-lost" role="alert">
+        {lost[name] == null ? t.changed : t.gone(choice.nameOf(name, lost[name]))}
+      </p>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet axis(name: "sandbox" | "approval", title: string, of: Axis)}
+  {#if of.kind === "chosen"}
+    {@render field(name, title)}
+  {:else}
+    <span class="label">{title}</span>
+    <div>
+      <p>
+        {#if of.kind === "unknown"}{t.unknown}{:else if of.value === null}{t.fixedUnknown}{:else}
+          {t.fixed(choice.nameOf(name, of.value))}
+        {/if}
+      </p>
+      {#if name in lost}
+        <p class="lost" role="alert">
+          {t.taken(lost[name] == null ? null : choice.nameOf(name, lost[name]))}
+        </p>
+        <button type="button" class="btn" {disabled} onclick={() => choice.settle([name])}>
+          {t.accept}
+        </button>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
+<div class="fields">
+  {#if asksHost && (hosts?.hosts.size ?? 0) > 0}
+    {@render field("host", t.host)}
+  {/if}
+  {#if host !== undefined}
+    {#if persona !== null}
+      <span></span><Face {persona} state="idle" height={72} />
+    {/if}
+    {@render field("persona", t.persona)}
+    <label for="{id}-name">{t.name}</label>
+    <input
+      id="{id}-name"
+      readonly={disabled}
+      placeholder={t.nameHint}
+      bind:value={choice.draft.name}
+    />
+    {@render field("directory", t.directory)}
+    {#if host.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
+    {@render field("engine", t.engine)}
+    {#if engine !== undefined}
+      {#if options.model.length > 1 || "model" in lost}{@render field("model", t.model)}{/if}
+      {#if options.effort.length > 1 || "effort" in lost}{@render field("effort", t.effort)}{/if}
+      <h3 class="wide">{t.permission}</h3>
+      {#if engine.id === CLAUDE}
+        {@render field("mode", t.mode)}
+      {:else if axes !== null}
+        {@render axis("sandbox", t.sandbox, axes.sandbox)}
+        {#if draft.sandbox === "workspace-write"}
+          {#if choice.isCopy}
+            <label for="{id}-network">{t.networkField}</label>
+            <!-- Not chosen yet is a state of its own here. -->
+            <select
+              id="{id}-network"
+              {disabled}
+              value={draft.network}
+              onchange={(event) => (choice.draft.network = event.currentTarget.value === "true")}
+            >
+              <option value={null} disabled>{t.choose}</option>
+              <option value={true}>{t.networkOn}</option>
+              <option value={false}>{t.networkOff}</option>
+            </select>
+          {:else}
+            <span></span>
+            <label class="check">
+              <input type="checkbox" {disabled} bind:checked={choice.draft.network} />
+              {t.network}
+            </label>
+          {/if}
+        {/if}
+        {@render axis("approval", t.approval, axes.approval)}
+      {/if}
+      {#if choice.warning !== null}
+        <p class="wide warn">
+          <strong>{choice.warning === "open" ? t.warnOpen : t.warnUnknown}</strong>
+        </p>
+      {/if}
+      <p class="wide sub">{t.permissionNote}</p>
+      {#if !choice.isCopy}
+        <label for="{id}-prompt">{t.prompt}</label>
+        <textarea
+          id="{id}-prompt"
+          rows="3"
+          readonly={disabled}
+          placeholder={t.promptHint}
+          bind:value={choice.draft.prompt}></textarea>
+      {/if}
+    {/if}
+  {/if}
+  {#if !choice.isCopy}{@render field("room", t.room)}{/if}
+</div>
+
+<style>
+  .fields {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: center;
+    font-size: 14px;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  label,
+  .label,
+  h3 {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  h3 {
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+    font-weight: 400;
+  }
+  select,
+  textarea,
+  input:not([type]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px 10px;
+    border: 1px solid var(--sub);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+  textarea {
+    resize: vertical;
+  }
+  .lost,
+  .warn {
+    color: var(--red);
+  }
+  .lost {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .sub {
+    color: var(--sub);
+    font-size: 13px;
+  }
+  @media (max-width: 640px) {
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .fields > :global(:is(label, .label)) {
+      margin-top: 6px;
+    }
+    .fields > span:empty {
+      display: none;
+    }
+  }
+</style>

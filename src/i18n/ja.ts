@@ -236,6 +236,7 @@ export const ja: Messages = {
       "danger-full-access": "制限なし",
     },
     network: "ネットワークを使ってよい",
+    networkField: "ネットワーク",
     networkOn: "ネットワークを使える",
     networkOff: "ネットワークは使えない",
     networkUnknown: "ネットワークを使えるかは知らせがない",

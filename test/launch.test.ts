@@ -184,10 +184,11 @@ describe("a draft", () => {
       const of = draft(change);
       return missing(of, optionsOf(of, parsed(hosts()), ["lobby", "r1"]));
     };
-    expect(check({})).toEqual({ gone: [], open: [] });
+    expect(check({})).toEqual({ gone: [], open: [], network: false });
     expect(check({ persona: null, model: "opus", effort: "high" })).toEqual({
       gone: [],
       open: ["persona"],
+      network: false,
     });
     expect(check({ model: "haiku", effort: "high" }).gone).toEqual(["effort"]);
     expect(check({ room: "r9" }).gone).toEqual(["room"]);
