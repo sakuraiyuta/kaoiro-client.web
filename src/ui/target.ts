@@ -33,10 +33,6 @@ const FACTS = ["exists", "isConnected", "host", "room"] as const;
 export const isChanged = (asked: Target, now: Target) =>
   FACTS.some((fact) => now[fact] !== null && asked[fact] !== null && now[fact] !== asked[fact]);
 
-/** Whether all that the person was asked about is known to be so. */
-export const isConfirmed = (asked: Target, now: Target) =>
-  FACTS.every((fact) => now[fact] === asked[fact]);
-
 /** What was asked about, with what became known since. */
 export const learned = (asked: Target, now: Target): Target => ({
   exists: asked.exists ?? now.exists,

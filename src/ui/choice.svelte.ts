@@ -10,6 +10,7 @@ import {
   missing,
   optionsOf,
   withdrawn,
+  type Axis,
   type Choice,
   type Draft,
 } from "./launch";
@@ -77,11 +78,16 @@ export class LaunchChoice {
   readonly untouched = $derived.by(() => JSON.stringify(this.draft) === JSON.stringify(this.first));
   /** What is to be said in words next to the permission. */
   readonly warning = $derived.by((): "open" | "unknown" | null => {
-    if (this.engine === undefined) return null;
-    const { mode, sandbox } = this.draft;
+    const { engine, mode, sandbox } = this.draft;
+    if (engine === null) return null;
     if (mode === "bypassPermissions" || sandbox === "danger-full-access") return "open";
-    return this.engine.id !== CLAUDE && this.axes?.sandbox.kind !== "chosen" ? "unknown" : null;
+    return engine === CLAUDE || this.axisOf("sandbox").kind === "chosen" ? null : "unknown";
   });
+
+  /** What was chosen is shown also while the host is not known to be there. */
+  axisOf(name: "sandbox" | "approval"): Axis {
+    return this.axes?.[name] ?? { kind: this.draft[name] === null ? "unknown" : "chosen" };
+  }
 
   /** Takes in new lists. Nothing takes the place of a choice that is gone. */
   observe(): void {

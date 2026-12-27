@@ -6,7 +6,7 @@
   import { nameOf } from "./desks";
   import Dialog from "./Dialog.svelte";
   import { hostOf } from "./launch";
-  import { isChanged, isConfirmed, learned, targetOf, type Target } from "./target";
+  import { isChanged, learned, targetOf, type Target } from "./target";
 
   /** Ends an agent that is connected, or the process of one that is not, after asking. */
   let { lobby, agentId, action }: { lobby: LobbyState; agentId: string; action: "stop" | "end" } =
@@ -17,7 +17,8 @@
   const name = $derived(nameOf(lobby, agentId));
   const host = $derived(hostOf(agentId));
   const now = $derived(targetOf(lobby, agentId));
-  // One that was deleted is not connected either, but there is nothing left to end.
+  // One that was deleted is not connected either, but there is nothing left to end. At which
+  // desk it is does not matter for the request, so that need not be known.
   const offered = $derived(
     now.exists === true && now.host === true && now.isConnected === (action === "stop"),
   );
@@ -25,7 +26,7 @@
   /** What the person was asked about. */
   let asked = $state.raw<Target | null>(null);
   let over = $state(false);
-  const ready = $derived(asked !== null && isConfirmed(asked, now) && offered);
+  const ready = $derived(asked !== null && !isChanged(asked, now) && offered);
   $effect(() => {
     const found = now;
     untrack(() => {

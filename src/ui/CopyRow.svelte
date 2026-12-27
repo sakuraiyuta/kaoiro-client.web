@@ -63,15 +63,14 @@
     return null;
   }
   const permission = $derived.by(() => {
-    const { engine, axes } = choice;
-    if (engine === undefined || axes === null) return "—";
+    if (draft.engine === null) return "—";
     const network = draft.network === null ? null : draft.network ? w.networkOn : w.networkOff;
     const word = (field: "mode" | "sandbox" | "approval") => {
       const value = draft[field];
       return value === null ? null : choice.nameOf(field, value);
     };
     const join = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(" · ");
-    const isMode = engine.id === CLAUDE;
+    const isMode = draft.engine === CLAUDE;
     const asked = isMode
       ? join([word("mode")])
       : join([
@@ -83,7 +82,7 @@
     const chosen = asked === "" ? null : from === null ? asked : `${asked} (${from})`;
     const fixed = isMode
       ? []
-      : [fixedWords("sandbox", axes.sandbox), fixedWords("approval", axes.approval)];
+      : (["sandbox", "approval"] as const).map((name) => fixedWords(name, choice.axisOf(name)));
     return join([chosen, ...fixed]) || "—";
   });
   function directory(chosen: string): string {

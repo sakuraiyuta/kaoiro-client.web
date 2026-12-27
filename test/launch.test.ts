@@ -19,7 +19,7 @@ import {
   type Draft,
 } from "../src/ui/launch";
 import Root from "../src/ui/Root.svelte";
-import { isChanged, isConfirmed, learned, targetOf, type Target } from "../src/ui/target";
+import { isChanged, learned, targetOf, type Target } from "../src/ui/target";
 import { wire } from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
 
@@ -49,7 +49,11 @@ const PC: Json = {
   capabilities: ["claude-code", "codex", "grok", "muse", "mine", "other"],
   engines: [
     { id: "claude-code", models: [model("opus", "low", "high"), model("haiku")] },
-    { id: "codex", models: [], launch_permission_axes: { sandbox: true, approval: false } },
+    {
+      id: "codex",
+      models: [model("sol", "low", "high")],
+      launch_permission_axes: { sandbox: true, approval: false },
+    },
     { id: "grok", models: [], launch_permission_axes: { sandbox: false, approval: false } },
     { id: "mine", models: [model("m")], operations: { version: 1, spawn: true } },
     { id: "other", models: [], operations: { version: 2, spawn: true } },
@@ -356,8 +360,13 @@ describe("the dialog", () => {
       [offers!, cutRooms, desks!],
     ];
     const fake = open();
-    await fill();
-    await choose(t.model, "opus");
+    await fill("codex");
+    await choose(t.model, "sol");
+    await choose(t.effort, "high");
+    await fireEvent.click(field(t.network));
+    const names = [t.persona, t.directory, t.engine, t.model, t.effort, t.sandbox, t.room];
+    const shown = () => names.map((label) => field(label).value);
+    const all = ["ao", "/work/a", "codex", "sol", "high", "workspace-write", "r1"];
     for (const order of orders) {
       fake.reconnected([seats!]);
       await tick();
@@ -365,20 +374,35 @@ describe("the dialog", () => {
         expect(dialog().textContent).not.toContain("not offered any more");
         expect(button(t.go, dialog()).disabled).toBe(true);
         // Whatever is not known now stays in sight.
-        expect(field(t.room).value).toBe("r1");
+        expect(shown()).toEqual(all);
+        expect(within(dialog()).getByLabelText<HTMLInputElement>(t.network).checked).toBe(true);
         fake.push(list);
         await tick();
       }
       expect(dialog().textContent).not.toContain("not offered any more");
-      const values = [t.persona, t.directory, t.engine, t.model, t.room].map(
-        (label) => field(label).value,
-      );
-      expect(values).toEqual(["ao", "/work/a", "claude-code", "opus", "r1"]);
+      expect(shown()).toEqual(all);
       expect(button(t.go, dialog()).disabled).toBe(false);
     }
     fake.push(hosts([another], cut));
     await tick();
     expect(field(t.host).value).toBe("pc");
+    expect(within(dialog()).getByText(t.hostUnsure)).toBeTruthy();
+    cleanup();
+    // The mode of Claude Code and its warning as well, and what nobody could choose.
+    const other = open();
+    await fill();
+    await choose(t.mode, "bypassPermissions");
+    other.push(hosts([another], cut));
+    await tick();
+    expect(field(t.mode).value).toBe("bypassPermissions");
+    expect(within(dialog()).getByText(t.warnOpen)).toBeTruthy();
+    other.push(hosts());
+    await tick();
+    await choose(t.engine, "grok");
+    other.push(hosts([another], cut));
+    await tick();
+    expect(within(dialog()).getAllByText(t.unknown)).toHaveLength(2);
+    expect(within(dialog()).getByText(t.warnUnknown)).toBeTruthy();
   });
 
   it("empties them as soon as a list tells that they are gone", async () => {
@@ -782,7 +806,10 @@ describe("ending an agent", () => {
       for (const list of order) {
         await tick();
         expect(screen.queryByText(t.over)).toBeNull();
-        expect(confirm().disabled).toBe(true);
+        // The desk is not needed for it.
+        const { agents, hosts } = fake.link.lobby!;
+        const known = agents.has("pc.a") && hosts?.hosts.has("pc") === true;
+        expect(confirm().disabled).toBe(!known);
         fake.push(list);
       }
       await tick();
@@ -971,6 +998,26 @@ describe("the order in which the reply, the report and the states arrive", () =>
       await tick();
       expect(screen.getByText(t.deleted)).toBeTruthy();
       cleanup();
+    }
+  });
+
+  it("offers nothing more for one that was deleted, whatever comes late", async () => {
+    const names: [string, unknown] = [
+      "directory",
+      { entries: { "pc.a": { display_name: "A", persona: persona("ao", "Ao") } } },
+    ];
+    for (const state of ["idle", "disconnected"]) {
+      for (const hash of ["#/desk/r1", "#/desk/r1/agent/pc.a"]) {
+        const fake = open(hash);
+        fake.push(["agent_deleted", { agent_id: "pc.a" }]);
+        fake.push(["envelope", wire("pc.a", { state })], names);
+        await tick();
+        expect(screen.queryByRole("button", { name: t.stop })).toBeNull();
+        expect(screen.queryByRole("button", { name: t.restoreNamed("PC.A") })).toBeNull();
+        expect(screen.queryByRole("button", { name: t.restoreNamed("A") })).toBeNull();
+        expect(screen.queryByRole("link", { name: /pc\.a/i })).toBeNull();
+        cleanup();
+      }
     }
   });
 
@@ -1300,13 +1347,11 @@ describe("what the lists tell about an agent", () => {
     const facts = { exists: true, isConnected: true, host: true, room: "r1" };
     const others = { exists: false, isConnected: false, host: false, room: "r2" };
     expect(isChanged(facts, facts)).toBe(false);
-    expect(isConfirmed(facts, facts)).toBe(true);
     for (const name of ["exists", "isConnected", "host", "room"] as const) {
       const unknown: Target = { ...facts, [name]: null };
       const other: Target = { ...facts, [name]: others[name] };
       expect(isChanged(facts, unknown)).toBe(false);
       expect(isChanged(unknown, facts)).toBe(false);
-      expect(isConfirmed(facts, unknown)).toBe(false);
       expect(isChanged(facts, other)).toBe(true);
       // What was not known at first counts from when it is.
       expect(isChanged(learned(unknown, facts), other)).toBe(true);

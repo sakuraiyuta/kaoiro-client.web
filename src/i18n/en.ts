@@ -219,6 +219,7 @@ export const en = {
     hostsUnknown: "The list of hosts has not arrived.",
     noHosts: "No host is connected, so no agent can be started.",
     hostsCut: "The list of hosts is incomplete. There may be more.",
+    hostUnsure: "It is not known whether this host is connected. Nothing can be sent until it is.",
     noEngine: "This host has nothing that can be started from here.",
     permission: "What it may do",
     permissionNote:
@@ -361,7 +362,7 @@ export const en = {
       connection: "Not asked for: the connection was lost.",
       role: "Not asked for: you may not do this any more.",
       desk: "Not asked for: the desk is gone.",
-      choice: "Not asked for: something has to be chosen again.",
+      choice: "Not asked for: something of it is not offered now, or not known to be.",
       before: "Not asked for: there was no answer about another agent.",
     },
     ask: (name: string) => `Start the one like ${name}`,

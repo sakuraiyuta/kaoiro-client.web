@@ -713,6 +713,36 @@ describe("the dialog", () => {
     ]);
   });
 
+  it("shows all of a row while its host is not known to be there, and says so", async () => {
+    const fake = open();
+    await begin();
+    const [ada, bea] = [rowOf("ada").textContent, rowOf("bea").textContent];
+    fake.push(["hosts", { hosts: {}, hosts_incomplete: true }]);
+    await tick();
+    expect(rowOf("bea").textContent).toContain(w.hostUnknown);
+    for (const [name, before] of [
+      ["ada", ada],
+      ["bea", bea],
+    ] as const) {
+      const now = rowOf(name).textContent!;
+      expect(now).not.toContain(t.missing("").trim());
+      for (const word of [
+        "pc",
+        "/work/a (saved directory)",
+        before!.includes("codex") ? "codex" : "high",
+      ]) {
+        expect(now).toContain(word);
+      }
+    }
+    expect(rowOf("ada").textContent).toContain(`${w.modes.plan} (${t.permission.reported})`);
+    expect(rowOf("bea").textContent).toContain(`${w.networkOff} (${t.permission.asked})`);
+    expect(button(t.go, dialog()).disabled).toBe(true);
+    fake.push(hosts());
+    await tick();
+    expect([rowOf("ada").textContent, rowOf("bea").textContent]).toEqual([ada, bea]);
+    expect(button(t.go, dialog()).disabled).toBe(false);
+  });
+
   it("leaves out those that are not connected, or not known to be", async () => {
     const off = agent("off", {}, { state: "disconnected" });
     const more = { memberships: { "pc.ada": "r1", "pc.off": "r1", "pc.far": "r1" } };

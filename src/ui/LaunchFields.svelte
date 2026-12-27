@@ -9,7 +9,7 @@
 
   const t = $derived(i18n.t.launch);
   const id = $props.id();
-  const { draft, lost, hosts, host, engine, axes, options } = $derived(choice);
+  const { draft, lost, hosts, host, options } = $derived(choice);
   /** Hidden only while there was never anything to choose. */
   const asksHost = $derived(
     choice.first.host === null ||
@@ -72,10 +72,11 @@
 {/snippet}
 
 <div class="fields">
-  {#if asksHost && (hosts?.hosts.size ?? 0) > 0}
+  {#if asksHost && ((hosts?.hosts.size ?? 0) > 0 || draft.host !== null)}
     {@render field("host", t.host)}
   {/if}
-  {#if host !== undefined}
+  {#if draft.host !== null}
+    {#if host === undefined}<p class="wide sub" role="status">{t.hostUnsure}</p>{/if}
     {#if persona !== null}
       <span></span><Face {persona} state="idle" height={72} />
     {/if}
@@ -88,16 +89,20 @@
       bind:value={choice.draft.name}
     />
     {@render field("directory", t.directory)}
-    {#if host.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
+    {#if host?.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
     {@render field("engine", t.engine)}
-    {#if engine !== undefined}
-      {#if options.model.length > 1 || "model" in lost}{@render field("model", t.model)}{/if}
-      {#if options.effort.length > 1 || "effort" in lost}{@render field("effort", t.effort)}{/if}
+    {#if draft.engine !== null}
+      {#if options.model.length > 1 || "model" in lost || draft.model}
+        {@render field("model", t.model)}
+      {/if}
+      {#if options.effort.length > 1 || "effort" in lost || draft.effort}
+        {@render field("effort", t.effort)}
+      {/if}
       <h3 class="wide">{t.permission}</h3>
-      {#if engine.id === CLAUDE}
+      {#if draft.engine === CLAUDE}
         {@render field("mode", t.mode)}
-      {:else if axes !== null}
-        {@render axis("sandbox", t.sandbox, axes.sandbox)}
+      {:else}
+        {@render axis("sandbox", t.sandbox, choice.axisOf("sandbox"))}
         {#if draft.sandbox === "workspace-write"}
           {#if choice.isCopy}
             <label for="{id}-network">{t.networkField}</label>
@@ -120,7 +125,7 @@
             </label>
           {/if}
         {/if}
-        {@render axis("approval", t.approval, axes.approval)}
+        {@render axis("approval", t.approval, choice.axisOf("approval"))}
       {/if}
       {#if choice.warning !== null}
         <p class="wide warn">
