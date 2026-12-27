@@ -72,7 +72,7 @@ and an open call is lost with the process of the agent. An operator may answer h
 - While a counter-question is open, a second one is refused. The operator can still decide
   meanwhile; a revision that comes later is refused.
 - There is no way to close a question without telling the agent. An operator who does not want
-  to decide says so with a comment, which is an answer and reaches an agent that waits.
+  to decide says so with a comment, which is an answer and is handed over like any other.
 - A revision after asking back shows the counter-question as the server stored it, with the
   agent's reply. The agent sends only the reply, and is refused without one.
 
@@ -103,9 +103,9 @@ each input has one of these:
   revisions, the operator's word and its delivery. What was kept is still kept and is handed
   over later.
 - The operator sees an input that is handed over and not confirmed as "it is not known whether
-  it arrived". Nothing is lost by that: **an agent can read its own questions** with state,
-  revision, counter-question and answer at any time. The operator can tell it to do so in the
-  conversation.
+  it arrived". An agent that ended its turn may then not have been woken. The answer is not
+  lost: **an agent can read its own questions** with state, revision, counter-question and
+  answer at any time, and the operator can tell it to do so in the conversation.
 - A client gets all questions after every join. So neither side has to repeat a request to
   find out whether it worked.
 
@@ -178,7 +178,7 @@ Until the second step a question that is unclear is answered with a comment.
 | Handing over a counter-question has begun, then the operator answers | Both go on; the record says for each what became of it |
 | The agent is deleted while a question is asked back | Closed; the record stays readable |
 | The server restarts while an answer is kept | The agent gets it once |
-| The server restarts while an answer is being handed over | "Not known whether it arrived"; nothing is sent again; the agent finds the answer when it reads its questions |
+| The server restarts while an answer is being handed over | "Not known whether it arrived"; nothing is sent again, also if the restart came before the engine got anything; the agent finds the answer when it reads its questions |
 | The agent starts a new session, then the answer comes | The new session gets it and can understand it |
 | The agent moves to another room while an answer is kept | It gets it there |
 | The agent is deleted and one with the same name is started | The new one gets nothing |
