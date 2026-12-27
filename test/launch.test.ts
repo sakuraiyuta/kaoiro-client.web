@@ -791,6 +791,21 @@ describe("ending an agent", () => {
     expect(sent(fake, "stop")).toHaveLength(1);
   });
 
+  it("counts what was not known when it was asked from when it is", async () => {
+    const [seats, desks, offers] = EVENTS;
+    const fake = open("#/desk/r1/agent/pc.a", [seats!, desks!, offers!]);
+    fake.reconnected([seats!, offers!]);
+    await tick();
+    await fireEvent.click(button(t.stop));
+    fake.push(desks!);
+    await tick();
+    expect(button(t.stop, dialog()).disabled).toBe(false);
+    fake.push(rooms({ "pc.a": "r2" }));
+    await tick();
+    expect(screen.queryByText(t.stopKeeps)).toBeNull();
+    expect(screen.getByText(t.over)).toBeTruthy();
+  });
+
   it("closes the question as soon as a list tells of a change", async () => {
     const [seats, desks, offers] = EVENTS;
     const names: [string, unknown] = ["directory", { entries: {} }];
