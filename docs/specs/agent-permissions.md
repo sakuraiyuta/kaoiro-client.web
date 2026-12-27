@@ -17,8 +17,10 @@ The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f544
 and [permission state](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/permission-state.md).
 Only operators see any of this.
 
-**The page shows what the server and the agent say, and concludes nothing from it.** It keeps no
+**The page shows the last message about the agent, and concludes nothing from it.** It keeps no
 history of its own, does not match a report to a request, and never says that a request worked.
+**What it sends depends on nothing that it shows**: a request has every value that the person
+chose, and nothing is filled in from what the server or the agent said.
 
 ## Not included
 
@@ -41,15 +43,18 @@ An agent has either a mode or the axes, by what it says itself.
 
 - A value above the limit is in the list, cannot be chosen, and says that the host does not
   allow it. The network can be switched off whatever its limit is.
-- **Grok does not take the middle level without the network.** For it the network cannot be
-  switched off there, with the reason. Choosing the middle level switches the network on, in
-  sight, and both are sent. If the limit does not allow the network, the middle level cannot be
-  chosen. Any other pair that an agent does not take is told by its report, as `failed`.
+- **Grok does not take the middle level without the network.** For it that cannot be chosen
+  together, with the reason. Any other pair that an agent does not take is told by its report,
+  as `failed`.
 - What has no field is named with its value and that it is fixed, or that it is not known. An
   agent without any field says that its permission cannot be changed here.
-- At first the fields show what is for its next work (see below), or for a mode what was
-  reported last, or that it is not known. "Apply" sends only what the person changed, and what
-  the rule for Grok adds. The server puts that together with the rest.
+- **All fields are empty at first**, also for an agent that reports something. What it reported is
+  next to them, and is not a choice.
+- "Apply" is possible when every field that is there is chosen: the sandbox, the network if it is
+  the middle level, and the approval if it has a field. All of them are sent, so it does not
+  matter with what the server would have put a part of them together. For the other two levels
+  the network follows from the level. At the middle level without a field for the network, the
+  page says that it is not known whether the network can be used.
 - `bypassPermissions` and `danger-full-access` carry the same warning in words as in the dialog
   of a [start](starting-agents.md#permission). Next to `bypassPermissions` it also says that the
   agent does not take it if its start did not allow it.
@@ -59,19 +64,22 @@ An agent has either a mode or the axes, by what it says itself.
 
 ## What is said about the axes
 
-All of it is from the newest state of the agent that arrived, as it is. If the next state says
-something else, or less, so does the page: after `applied` it may well be `pending` again with
-the same values, for example when the agent began anew.
+The last message about the agent that has a `permission_control`, under the words "last reported":
 
-| Line | From `permission_control` | Says |
-|------|---------------------------|------|
-| Last request | `requested`, `status`, `reason` | The values that the server accepted last, whoever asked for them, and how far that is: not used yet (`pending`), being applied (`applying`), applied (`applied`), refused or not as asked, with the reason (`failed`), not confirmed, with the reason (`unknown`) |
-| For its next work | `rolled_back_to` if it is there, else `requested` | Its values, only if they are others than in the first line: the server fell back to them |
-| What applies now | `effective`, with its own values | These values, as the agent reports them. Without it: not known. Never `last_effective` or `rolled_back_to` |
+| Line | From | Says |
+|------|------|------|
+| Request | `requested`, `status`, `reason` | The values of a request, whoever made it, and how far it is: waits for the next work (`pending`), is being applied (`applying`), was applied (`applied`), refused or not as asked, with the reason (`failed`), not confirmed, with the reason (`unknown`) |
+| In force | `effective`, with its own values | These values. Without it: not known. Never `last_effective`; `rolled_back_to` is not shown |
 
-- The first and the last line can differ: what waits stands beside what the work under way uses.
-- Without `permission_control` there is only "what applies now", from `permission` as it is
-  shown today.
+- The two can differ: what waits stands beside what the work under way uses.
+- **It is what was said last, and may be behind.** If two people ask at nearly the same time, the
+  server can show the earlier request after the later one until the agent reports again. After a
+  refusal the next work uses the values of a request before it, and no message names them for
+  sure. For both the page has one sentence: "This is the last report. To be sure, apply what you
+  want."
+- After `applied` it may be `applying` or `pending` again with the same values: for its next
+  work, or because the agent began anew.
+- Without `permission_control` there is only "in force", from `permission` as it is shown today.
 
 ## What is said about a mode
 
@@ -116,11 +124,12 @@ On a server and a runner made for this, at the commit above, with a stand-in for
   - each row of the tables above;
   - a request that waits beside a permission in force; `applied`, then `applying` and `applied`
     again with one revision; `applied`, then `pending` with the same one after the agent began
-    anew while the page stayed connected; a refusal with a fallback;
+    anew while the page stayed connected; a refusal with and without a fallback; a lower revision
+    after a higher one;
+  - that nothing of these fills a field or changes what is sent, also while the person chooses;
   - a state before and after the reply, and a request by somebody else between them;
   - abilities that go with a rejection and come back;
-  - for Grok: the network off at the middle level, and the middle level chosen while the network
-    was off;
+  - for Grok: the network off at the middle level, chosen in either order;
   - 360 px and a finger.
 - With a real server and runner before it lands: a mode and a sandbox, each from the page.
 - [Connection](connection.md) names `persistence_failed` of this request among the replies
