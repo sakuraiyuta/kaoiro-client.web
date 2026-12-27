@@ -182,7 +182,9 @@ export function connected(lobby: LobbyState, agentId: string): boolean | null {
 function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): boolean {
   // That an agent is still not connected says nothing about its process.
   if (note.action === "stop") return isConnected === false;
-  return isConnected === true && (note.action !== "start" || isPlaced(note, lobby));
+  if (note.action !== "start") return isConnected === true;
+  // It came once and is where it was wanted. It need not be connected at that moment.
+  return (note.arrived || isConnected === true) && isPlaced(note, lobby);
 }
 
 /** Whether a new agent is where the person wanted it, by the reply or by the list. */

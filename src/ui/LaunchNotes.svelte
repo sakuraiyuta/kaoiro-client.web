@@ -66,7 +66,7 @@
 
 {#each notes as note (note.key)}
   {const failed = $derived(note.report?.ok === false)}
-  {const toRepeat = $derived(note.action === "start" && failed && !note.arrived)}
+  {const toRepeat = $derived(note.action === "start" && failed && !note.old && !note.arrived)}
   {const where = $derived(place(note))}
   {const report = $derived(told(note))}
   <div class="paper note">

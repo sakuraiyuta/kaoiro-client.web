@@ -490,6 +490,31 @@ describe("the note of a start", () => {
     expect(button(t.go, dialog()).disabled).toBe(false);
   });
 
+  it("offers no other start for a failure from before a new connection, but keeps it", async () => {
+    const fake = open();
+    replies(fake, { spawn: started() });
+    await fill();
+    await go();
+    const report: [string, unknown] = [
+      "spawn_result",
+      { agent_id: "pc.new", ok: false, reason: "cwd_not_found" },
+    ];
+    const seen = () => [
+      screen.queryByText(new RegExp(t.reports.cwd_not_found!)) !== null,
+      screen.queryByRole("button", { name: t.again }) !== null,
+      screen.queryByText(t.entryStays) !== null,
+    ];
+    fake.push(report);
+    await tick();
+    expect(seen()).toEqual([true, true, true]);
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(seen()).toEqual([true, false, false]);
+    fake.push(report);
+    await tick();
+    expect(seen()).toEqual([true, true, true]);
+  });
+
   it("counts a report and a state that came before the reply", async () => {
     const fake = open();
     let answer = (_: Outcome) => {};
@@ -733,6 +758,28 @@ describe("the order in which the reply, the report and the states arrive", () =>
     expect(text).not.toContain(t.again);
     expect(text).not.toContain(t.entryStays);
     expect(text).not.toContain(t.end);
+  });
+
+  it("does not matter for one that came, left and was put at the right desk", async () => {
+    const left: [string, unknown] = ["envelope", wire("pc.new", { state: "disconnected" })];
+    for (const last of [
+      [left, rooms({ "pc.new": "r1" })],
+      [rooms({ "pc.new": "r1" }), left],
+    ]) {
+      const fake = open();
+      replies(fake, { spawn: started("r2") });
+      await fill();
+      await go();
+      fake.push(rooms({ "pc.new": "r2" }), came);
+      await tick();
+      expect(screen.getByText(t.arrived)).toBeTruthy();
+      for (const event of last) {
+        fake.push(event);
+        await tick();
+      }
+      expect(screen.queryByText(t.arrived)).toBeNull();
+      cleanup();
+    }
   });
 
   it("does not matter for a new agent at the right desk", async () => {
