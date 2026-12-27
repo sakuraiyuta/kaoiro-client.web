@@ -90,6 +90,7 @@
     border-bottom: 1px solid var(--line);
   }
   header div {
+    flex: 1;
     min-width: 0;
     padding-bottom: 12px;
   }
