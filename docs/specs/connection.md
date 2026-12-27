@@ -45,8 +45,9 @@ Every approval makes a login with an identifier of its own. A refresh keeps it.
 
 - **An answer counts only for the login it was asked for.** A poll, refresh, ticket or
   image that arrives after a logout or for an earlier token changes nothing. A 401
-  ends the login only if the request used the current token and the answer names
-  `invalid_token`; any other 401 is a failure like others.
+  counts only if the request used the current token of this page and the answer names
+  `invalid_token`; any other 401 is a failure like others. **It logs out this page
+  only**, because another tab may hold a newer token of the same login.
 - **The end of a login ends everything that belongs to it**: the socket, open
   requests, the state, images and drafts. The next login starts empty, also for the
   same person.
@@ -57,18 +58,20 @@ depends on something read before**:
 
 | Record in the browser | Written by | Removed by |
 |-----------------------|------------|------------|
-| `login.<id>`: the token and its times | The approval, and each refresh of this login | The end of this login, and every page that finds the login ended |
-| `ended.<id>` | The end of this login: a logout or an `invalid_token` | Any page, 31 days later, when no token of it can be valid |
+| `login.<id>`: the token and its times | The approval, and each refresh of this login | The logout, every page that finds the login ended, and any page 31 days after the approval |
+| `ended.<id>` | The logout by the person, and nothing else | Any page, 31 days later, when no token of it can be valid |
 
 - A login with an `ended` record is over, whatever `login.<id>` says. A late refresh can
   write its own `login.<id>` again but never touches `ended.<id>` or another login, so it
   neither brings a login back nor harms a newer one.
-- Logging out of a kept login ends every kept login found in the browser. Logging out of
-  a login of the tab ends only that one.
-- A page looks for a login in the tab first, then takes the kept login that is not
-  ended and was approved last. After that it stays with its login. It logs out when
-  that login gets an `ended` record or its record disappears, and takes the newer token
-  when another tab refreshed it.
+- When the person logs out of a kept login, every kept login found in the browser ends.
+  Logging out of a login of the tab ends only that one.
+- A page looks for a login in the tab first, then takes the kept login that is neither
+  ended nor expired and was approved last. After that it stays with its login. It logs
+  out when that login gets an `ended` record or its record disappears, without ending
+  any other login, and takes the newer token when another tab refreshed it.
+- A page that was logged out by a 401 leaves the kept record as it is. A reload tries
+  the record again.
 
 ## Connection
 

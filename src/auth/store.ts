@@ -16,7 +16,7 @@ export type StoreEvent = { kind: "ended" } | { kind: "refreshed"; login: StoredL
 const LOGIN = "kaoiro-client-ng.login.";
 const ENDED = "kaoiro-client-ng.ended.";
 /** Longer than any token of a login can be valid. */
-const FORGET_ENDED_MS = 31 * 24 * 60 * 60 * 1_000;
+const FORGET_MS = 31 * 24 * 60 * 60 * 1_000;
 
 /**
  * Keeps logins in the tab, or in the browser if the person chose that.
@@ -37,7 +37,9 @@ export class LoginStore {
 
   load(): { login: StoredLogin; keep: boolean } | null {
     for (const keep of [false, true]) {
-      const [login] = this.#logins(keep).sort((a, b) => b.approvedAt - a.approvedAt);
+      const [login] = this.#logins(keep)
+        .filter((each) => each.expiresAt > Date.now())
+        .sort((a, b) => b.approvedAt - a.approvedAt);
       if (login !== undefined) return { login, keep };
     }
     return null;
@@ -47,8 +49,13 @@ export class LoginStore {
     write(this.#area(keep), LOGIN + login.id, JSON.stringify(login));
   }
 
+  /** The person logged out. No other cause may end a login for all tabs. */
   end(id: string, keep: boolean): void {
     write(this.#area(keep), ENDED + id, String(Date.now()));
+    this.remove(id, keep);
+  }
+
+  remove(id: string, keep: boolean): void {
     this.#area(keep)?.removeItem(LOGIN + id);
   }
 
@@ -80,14 +87,17 @@ export class LoginStore {
     for (const key of keys) {
       if (!key.startsWith(ENDED)) continue;
       ended.add(key.slice(ENDED.length));
-      if (Date.now() - Number(area.getItem(key)) > FORGET_ENDED_MS) area.removeItem(key);
+      if (Date.now() - Number(area.getItem(key)) > FORGET_MS) area.removeItem(key);
     }
     const logins: StoredLogin[] = [];
     for (const key of keys) {
       if (!key.startsWith(LOGIN)) continue;
       const login = parse(area.getItem(key));
-      if (login === null || ended.has(login.id)) area.removeItem(key);
-      else logins.push(login);
+      if (login === null || ended.has(login.id) || Date.now() - login.approvedAt > FORGET_MS) {
+        area.removeItem(key);
+      } else {
+        logins.push(login);
+      }
     }
     return logins;
   }

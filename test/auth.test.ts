@@ -230,7 +230,34 @@ describe("keeping the token fresh", () => {
     await flush();
     expect(view).toMatchObject({ kind: "logged_out", ended: true });
     expect(session.token).toBeNull();
-    expect(stored()).toBeNull();
+  });
+
+  it("logs out only this page when its token is refused", async () => {
+    const session = page();
+    await logIn(session, true);
+    const other = page();
+    other.resume();
+    await vi.advanceTimersByTimeAsync(1.5 * DAY);
+    const [mine, theirs] = calls.slice(-2) as [Call, Call];
+    theirs.answer(200, { access_token: "secret-2", token_type: "Bearer", expires_in: 3_600 });
+    await flush();
+    mine.answer(401, "", INVALID);
+    await flush();
+    expect(session.token).toBeNull();
+    expect(other.token).toBe("secret-2");
+    expect(stored()?.token).toBe("secret-2");
+    expect(keysOf(localStorage, ENDED)).toEqual([]);
+  });
+
+  it("removes a refused login of the tab", async () => {
+    const tab = new MemoryStorage();
+    const session = page(tab);
+    await logIn(session, false);
+    const ticket = session.ticket(new AbortController().signal);
+    last().answer(401, "", INVALID);
+    expect(await ticket).toEqual({ kind: "unauthorized" });
+    session.end();
+    expect(tab).toHaveLength(0);
   });
 });
 
@@ -365,13 +392,15 @@ describe("resuming", () => {
     expect(last().path).toBe("/session/refresh");
   });
 
-  it("ends an expired login and removes it", async () => {
+  it("does not use an expired login, and forgets it after 31 days", async () => {
     await logIn(page(), true);
     vi.setSystemTime(Date.now() + 4 * DAY);
     const session = page();
     session.resume();
-    expect(view).toMatchObject({ kind: "logged_out", ended: true });
     expect(session.token).toBeNull();
+    expect(stored()).not.toBeNull();
+    vi.setSystemTime(Date.now() + 28 * DAY);
+    page().resume();
     expect(stored()).toBeNull();
   });
 

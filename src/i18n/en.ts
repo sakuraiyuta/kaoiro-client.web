@@ -29,7 +29,7 @@ export const en = {
     retry: "Try now",
     expiring: "The login ends soon. You will have to approve it again.",
   },
-  account: { logOut: "Log out" },
+  account: { logOut: "Log out", logOutBrowser: "Log out in all tabs of this browser" },
   rooms: {
     lobby: "Lobby",
     unknown: "The list of rooms has not arrived.",

@@ -13,7 +13,15 @@ export type SessionView =
   | { kind: "logged_out"; failure: LoginFailure | null; ended: boolean }
   | { kind: "requesting" }
   | { kind: "waiting"; userCode: string; link: string; expiresAt: number }
-  | { kind: "logged_in"; id: string; user: string; role: string; expiresAt: number };
+  | {
+      kind: "logged_in";
+      id: string;
+      user: string;
+      role: string;
+      expiresAt: number;
+      /** Whether the browser keeps this login for other tabs. */
+      kept: boolean;
+    };
 
 /** Logs in with the device flow, keeps the token fresh and ends the login. */
 export class Session {
@@ -46,12 +54,7 @@ export class Session {
     const stored = this.#store.load();
     if (stored === null) return;
     this.#keep = stored.keep;
-    if (stored.login.expiresAt > Date.now()) {
-      this.#use(stored.login);
-    } else {
-      this.#login = stored.login;
-      this.end();
-    }
+    this.#use(stored.login);
   }
 
   async logIn(keep: boolean): Promise<void> {
@@ -101,28 +104,36 @@ export class Session {
 
   /** Leaves a login that waits for its approval. */
   cancel(): void {
-    if (this.#flow !== null) this.#leave();
+    if (this.#flow !== null) this.#leave(false);
   }
 
   /** The person logs out. A kept login takes the other kept ones of the browser with it. */
   logOut(): void {
-    const kept = this.#login !== null && this.#keep;
-    this.#leave();
-    if (kept) this.#store.endKept();
+    if (this.#login !== null) this.#store.end(this.#login.id, this.#keep);
+    if (this.#login !== null && this.#keep) this.#store.endKept();
+    this.#leave(false);
   }
 
-  /** The server no longer accepts the token. */
+  /**
+   * The server no longer accepts the token of this page. The kept record stays, since
+   * another tab may have written a newer token of the same login.
+   */
   end(): void {
-    this.#forget();
-    this.#publish({ kind: "logged_out", failure: null, ended: true });
+    if (this.#login !== null && !this.#keep) this.#store.remove(this.#login.id, false);
+    this.#leave(true);
   }
 
   /** Another tab ended or refreshed the kept login that this page uses. */
   onStorage(event: StorageEvent): void {
     if (!this.#keep || this.#login === null) return;
     const change = this.#store.change(event, this.#login.id);
-    if (change?.kind === "ended") this.#leave();
-    else if (change?.kind === "refreshed") this.#use(change.login);
+    if (change?.kind === "refreshed") {
+      this.#use(change.login);
+    } else if (change?.kind === "ended") {
+      // A late refresh of this page may have written the record again.
+      this.#store.remove(this.#login.id, true);
+      this.#leave(false);
+    }
   }
 
   async ticket(signal: AbortSignal): Promise<TicketResult> {
@@ -157,7 +168,7 @@ export class Session {
     const half = login.receivedAt + (login.expiresAt - login.receivedAt) / 2;
     this.#refreshAt(half);
     const { id, user, role, expiresAt } = login;
-    this.#publish({ kind: "logged_in", id, user, role, expiresAt });
+    this.#publish({ kind: "logged_in", id, user, role, expiresAt, kept: this.#keep });
   }
 
   #refreshAt(time: number): void {
@@ -181,22 +192,17 @@ export class Session {
     else this.#refreshAt(Date.now() + RETRY_REFRESH_MS);
   }
 
-  #leave(): void {
-    this.#forget();
-    this.#publish({ kind: "logged_out", failure: null, ended: false });
+  #leave(ended: boolean): void {
+    this.#flow?.abort();
+    this.#flow = null;
+    clearTimeout(this.#refreshTimer);
+    this.#login = null;
+    this.#publish({ kind: "logged_out", failure: null, ended });
   }
 
   #logOutWith(failure: LoginFailure): void {
     this.#flow = null;
     this.#publish({ kind: "logged_out", failure, ended: false });
-  }
-
-  #forget(): void {
-    this.#flow?.abort();
-    this.#flow = null;
-    clearTimeout(this.#refreshTimer);
-    if (this.#login !== null) this.#store.end(this.#login.id, this.#keep);
-    this.#login = null;
   }
 
   #publish(view: SessionView): void {

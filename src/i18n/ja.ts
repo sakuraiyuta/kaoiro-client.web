@@ -30,7 +30,7 @@ export const ja: Messages = {
     retry: "今すぐ接続",
     expiring: "ログインの期限が近づいています。もうすぐ再承認が必要です。",
   },
-  account: { logOut: "ログアウト" },
+  account: { logOut: "ログアウト", logOutBrowser: "このブラウザの全タブでログアウト" },
   rooms: {
     lobby: "ロビー",
     unknown: "ルームの一覧がまだ届いていません。",

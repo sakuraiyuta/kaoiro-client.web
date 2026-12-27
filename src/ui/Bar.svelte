@@ -44,7 +44,9 @@
   </label>
   {#if app.session.kind === "logged_in"}
     <span class="user">{app.session.user}</span>
-    <button class="btn" onclick={() => app.logOut()}>{t.account.logOut}</button>
+    <button class="btn" onclick={() => app.logOut()}>
+      {app.session.kept ? t.account.logOutBrowser : t.account.logOut}
+    </button>
   {/if}
 </header>
 
