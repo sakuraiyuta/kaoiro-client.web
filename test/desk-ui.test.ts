@@ -288,6 +288,20 @@ describe("the conversation with an agent", () => {
     expect(await screen.findByText(en.agent.stopped.unconfirmed)).toBeTruthy();
   });
 
+  it("keeps the outcome of a stop when the agent is idle before the answer comes", async () => {
+    let answer = (_: Outcome) => {};
+    request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const { app } = open("#/agent/b");
+    await fireEvent.click(screen.getByRole("button", { name: en.agent.stop }));
+    const lobby = applyEvent(app.link.lobby!, "envelope", wire("b"));
+    app.link = { ...app.link, phase: "waiting", lobby };
+    await tick();
+    expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
+    answer({ kind: "unconfirmed" });
+    expect(await screen.findByText(en.agent.stopped.unconfirmed)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
+  });
+
   it("gives a viewer nothing to change", () => {
     open("#/desk/r1/agent/b", { operator: false, lead: "a" });
     expect(screen.queryByLabelText(en.desk.chooseLead)).toBeNull();

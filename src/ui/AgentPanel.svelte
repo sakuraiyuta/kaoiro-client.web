@@ -61,14 +61,15 @@
   {#if app.operator}
     <Transcript {lobby} {agentId} />
     <div class="write">
-      {#if isWorking(agent)}
+      {#if isWorking(agent) || stopped !== null}
         <div class="stop">
-          <button class="btn" disabled={app.link.phase !== "live"} onclick={stop}>
-            {t.agent.stop}
-          </button>
-          {#if stopped !== null}
-            <span role="status">{t.agent.stopped[stopped]}</span>
+          {#if isWorking(agent)}
+            <button class="btn" disabled={app.link.phase !== "live"} onclick={stop}>
+              {t.agent.stop}
+            </button>
           {/if}
+          <!-- The outcome stays when the agent stops working before the answer arrives. -->
+          {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
         </div>
       {/if}
       {#if isPresent(agent)}
