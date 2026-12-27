@@ -38,8 +38,9 @@
   }
   .initial {
     display: grid;
-    width: min(64px, 100%);
-    aspect-ratio: 1;
+    flex: none;
+    width: 64px;
+    height: 64px;
     margin-bottom: 8px;
     border-radius: 50%;
     place-items: center;
