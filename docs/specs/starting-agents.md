@@ -81,8 +81,9 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
   no field.
 - `bypassPermissions` and `danger-full-access` carry a warning in words next to the field. They
   need no second dialog.
-- The dialog says what is asked for. It does not say that it is in force: that is what the agent
-  reports after the start, and the conversation shows that.
+- The dialog says what is asked for. It does not say that it is in force. For that the lines
+  about an agent in its conversation (model, context, id) get one more: the permission as the
+  agent reports it now, or that it reports none.
 
 ## What is known after a request
 
