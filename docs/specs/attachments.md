@@ -10,9 +10,9 @@ related_specs: [connection, first-release]
 # Attachments
 
 The operator sends photos, screenshots and other files to an agent from the input of its
-conversation. This adds what the [first release](first-release.md#not-in-the-first-release)
-left out. The contracts are the kaoiro
-[attachment wire](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/attachments.md)
+conversation, and from the input for the lead [at a desk](#at-a-desk). This adds what the
+[first release](first-release.md#not-in-the-first-release) left out. The contracts are the
+kaoiro [attachment wire](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/attachments.md)
 and [rendering by engine](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/engines/attachment-rendering.md),
 at the [protocol revision](connection.md#protocol-revision).
 
@@ -46,6 +46,13 @@ The client reads `supports_attachments` and `attachment_types` of
 A `state_change` without them ends that: they are unknown until an envelope names them
 again. The client does not merge `ext` from earlier envelopes; what it holds is the
 server's decision.
+
+The client also keeps the **session** that each agent was last seen in: by the reports of
+its state, by its live transcript lines, by a cleared history and by a completed session
+reset. A line without a session id says nothing, and neither do the lines of a history
+replay, which arrive between `history_reset` and `history_replay_complete`. Once the agent
+is seen in another session, what it said before counts no longer, not even what its latest
+report says, until a report of the new session.
 
 | They say | The client offers |
 |----------|-------------------|
@@ -101,7 +108,7 @@ one boundary:
 |-|-----------------|----------------|
 | "Cancel" | Offered | Not offered. Nothing calls the message back, also not a reload or logout |
 | Outcome | "Instruction not sent" and why. Pieces may have reached the agent's computer, which drops them later | As for any instruction: passed on, refused, or no answer ([connection](connection.md#requests)) |
-| Time limit | 4½ minutes from the first `attach_open` | No upload deadline; the wait for the answer is the one of every instruction |
+| Time limit | 4½ minutes from the first `attach_open`, counted by the clock | No upload deadline; the wait for the answer is the one of every instruction |
 
 Before dispatch:
 
@@ -114,9 +121,12 @@ Before dispatch:
   or the connection ends and no instruction is sent.
 - A send ends at once, and says "Instruction not sent", when the client observes one of
   these, also if the former state is back before the next answer: the connection is lost or
-  replaced; a session reset of the agent starts; its session id changes (none counts as a
-  value); the agent disconnects; or [the rule](#what-an-agent-takes) no longer allows one of
-  the files, for example when the agent withdraws a kind.
+  replaced; a session reset of the agent starts; the agent is seen in another
+  [session](#what-an-agent-takes) (in a report of its state, none counts as a value); the
+  agent disconnects; or [the rule](#what-an-agent-takes) no longer allows one of the files,
+  for example when the agent withdraws a kind.
+- The time limit is checked by the clock each time the upload goes on after waiting, and
+  right before the dispatch, not only by a timer, which a page that slept runs late.
 - Right before dispatch the same conditions are checked once more. The server does not check
   them together with the relay, and the client promises nothing about a change that it has
   not observed.
@@ -132,10 +142,20 @@ Every send again is made by the person, with new ids. A send ends when it ends b
 dispatch, when the server refuses it, or when the next send with files to the agent is
 dispatched.
 
+## At a desk
+
+The input for the lead of a desk is the same as that of a conversation. What it holds
+belongs to an agent, not to the desk:
+
+- A chosen file stays with the agent it was chosen for, also if the lead changes: it does
+  not appear in the input of the new lead and is not sent to that agent. The chooser of the
+  system gives its files to the agent it was opened for.
+- A send goes once, to the agent it was made for, also if the lead changes meanwhile.
+
 ## What becomes of a dispatched message
 
-On "passed on" the sent files leave the list, and the text leaves the field only if the
-field still holds it. `ok` means relayed, not taken.
+On "passed on" the sent files that are still in the list leave it, and the text leaves the
+field only if the field still holds it. `ok` means relayed, not taken.
 
 The agent's computer says later that it did not take them: `attach_rejected` for a file,
 `instruction_rejected` for the message. A rejection belongs to a send only if it comes from
@@ -148,11 +168,12 @@ input or in a send: an `instruction_rejected` still shows in the conversation, a
   it, and the reason of a file wins over that of the message.
 - Before dispatch it ends the send: "Instruction not sent".
 - After dispatch the line says "Not taken" and why. What is still in the input stays there.
-  What "passed on" had cleared stays in a note with the reason, the text to copy, and
-  "Put back", which adds the files to the list (those that fit and that
-  [the rule](#what-an-agent-takes) allows) and puts the text into an empty field. It sends
-  nothing. The note stays until everything is back, the person closes it, or the login
-  ends.
+  What "passed on" had taken out of it, and nothing else, stays in a note with the reason,
+  the text to copy, and "Put back", which adds the files to the list (those that fit and
+  that [the rule](#what-an-agent-takes) allows) and puts the text into an empty field. It
+  sends nothing. There is no note if the person had taken all of it out before. The note
+  stays until everything is back, the person closes it, the login ends, or a role or ability
+  that the server had granted is taken away (the draft and the list stay).
 
 Some engines write the words into the conversation before they look at the files, so the
 words can show there although the message was not taken. The line about the refusal
@@ -163,6 +184,11 @@ without text".
 
 Nothing is ever sent again by itself. Before dispatch the text and the list stay as they
 are, except at logout and when the page goes.
+
+The line about a message with files that is not known to have been passed on, the list and
+a note stay in the conversation, and at the desk, also when the agent disconnects or the
+link is lost. While the agent is not connected the input offers neither "Attach" nor
+"Send", and takes no file.
 
 | Before dispatch | What the person sees | Send again |
 |-----------------|----------------------|------------|
@@ -234,18 +260,22 @@ of the protocol, concurrency and premises about other software. About 1,300 adde
 Checks, each with a case that fails without the rule:
 
 1. With a fake transport: each row of "Before dispatch" ends without an `instruction`,
-   also a session replaced while the socket stays open; after dispatch, cancelling, the
-   time limit, a "Stop" and a lost connection keep the outcome, also with the frame still
-   queued; nothing is repeated.
+   also a session replaced while the socket stays open, or first shown by a live line; lines
+   of a history replay do not end it; the time limit also when the timer has not run; after
+   dispatch, cancelling, the time limit, a "Stop" and a lost connection keep the outcome,
+   also with the frame still queued; nothing is repeated.
 2. A rejection of this send before and after the `ok`; no ids, other ids, a part or more of
    the ids, an ended send, also the sweep's refusal of the uploads of a send that the server
    refused: nothing changes. An edit during the upload stays after the `ok`;
-   "Put back" with a new draft and a full list.
+   "Put back" with a new draft and a full list; files removed and text changed while the
+   answer to `instruction` is out, so that the note holds only what was taken out; a role
+   taken back.
 3. [The rule](#what-an-agent-takes): each row of its table through the button, the chooser,
    drop, paste and the check before dispatch. A report without a session id allows files,
    and a rejection after it leaves them unknown; with a session id they stay through a
    rejection and a request, and not through a `state_change` without the fields, another
-   session or a new connection. During an upload: kinds narrowed while the flag stays true,
+   session or a new connection; a report or a line of another session, and then one of the
+   first, brings nothing back. During an upload: kinds narrowed while the flag stays true,
    a reset that starts and fails before the next answer, and a capability withdrawn and
    given back each end the send. A card of a request shows only what the `ext` of the
    latest envelope holds.
@@ -259,6 +289,9 @@ Checks, each with a case that fails without the rule:
    pixels.
 6. Against a real kaoiro server with a stand-in agent computer, with the code of the
    client: what arrives has the SHA-256 of the file.
+7. At a desk: a change of the lead before and during a send, and with the chooser open.
+8. With the agent or the link gone: the line, the list and the note stay, in the
+   conversation and at the desk.
 
 ## Measured and not measured
 
@@ -273,12 +306,13 @@ file one byte short, `attach_close` was `ok` and `attach_rejected` with its id f
 rejection had only `delivery_policy` in `ext`, and a client that joined then got it as the
 latest state.
 
-Measured the same day with the code of this client in Chromium 151: against the same
-server revision, three files (one of 20 MiB) arrived with equal SHA-256, and a refusal came
-back as a note whose "Put back" restored text and file. Against a stand-in server that
-stopped reading for 15 seconds while 32 MiB were sent, at most 197,060 bytes waited in the
-socket, events still appeared and the file arrived whole; stopped for 90 seconds, the
-connection was given up and no `instruction` was sent.
+Measured the same day with the client as of commit `51c6204` of this repository, in
+Chromium 151: against the same server revision, three files (one of 20 MiB) arrived with
+equal SHA-256, and a refusal came back as a note whose "Put back" restored text and file.
+Against a stand-in server that stopped reading for 15 seconds while 32 MiB were sent, at
+most 197,060 bytes waited in the socket, events still appeared and the file arrived whole;
+stopped for 90 seconds, the connection was given up and no `instruction` was sent. Later
+commits are not covered by these two runs.
 
 Not measured: a phone's browser, a proxy in between and real speed; the path from the
 server to the agent's computer, which the client does not see (a slow one makes pieces wait
