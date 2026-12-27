@@ -12,8 +12,8 @@ export interface Team {
   seats: readonly Envelope[];
   /** Agents that the server knows only by name. */
   absent: readonly string[];
-  /** How many the list of the desks has here, also those whose name has not arrived. */
-  members: number;
+  /** All that the list of the desks has here, also those whose name has not arrived. */
+  members: readonly string[];
 }
 
 export interface Teams {
@@ -35,12 +35,12 @@ export function teamsOf(lobby: LobbyState): Teams {
   const named = [...(directory?.keys() ?? [])].filter((id) => !agents.has(id));
   const teams = rooms.rooms.map((room): Team => {
     const inRoom = (id: string) => rooms.memberships.get(id) === room.id;
+    const members = [...rooms.memberships.keys()];
     return {
       room,
       seats: seats.filter(({ agentId }) => inRoom(agentId)),
       absent: named.filter(inRoom),
-      members: [...rooms.memberships.keys()].filter((id) => inRoom(id) && !lobby.deleted.has(id))
-        .length,
+      members: members.filter((id) => inRoom(id) && !lobby.deleted.has(id)),
     };
   });
   const known = new Set(rooms.rooms.map((room) => room.id));
@@ -55,7 +55,7 @@ export function teamsOf(lobby: LobbyState): Teams {
 /** What to say of a desk at which nobody is shown. Only the list of the desks knows it empty. */
 export function emptiness({ members }: Team, incomplete: boolean) {
   if (incomplete) return "nobodyKnown";
-  return members === 0 ? "nobody" : "nobodyYet";
+  return members.length === 0 ? "nobody" : "nobodyYet";
 }
 
 /** The name of a room. With `all` rooms, one that shares its name also shows its id. */

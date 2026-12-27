@@ -106,7 +106,12 @@
           <button class="btn main" disabled={!copy.canStart}>{t.go}</button>
         {:else if copy.desk.kind === "made"}
           {const { id: made } = $derived(copy.desk)}
-          <button type="button" class="btn main" disabled={copy.busy} onclick={() => leave(made)}>
+          <button
+            type="button"
+            class="btn main"
+            disabled={copy.busy || !copy.isListed}
+            onclick={() => leave(made)}
+          >
             {t.openDesk}
           </button>
         {/if}

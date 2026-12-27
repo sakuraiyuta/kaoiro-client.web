@@ -1,5 +1,6 @@
 import { untrack } from "svelte";
 import type { ConnectionView, Outcome } from "./protocol/connection";
+import { startedBy } from "./launches.svelte";
 import { isRecord } from "./protocol/parse";
 import type { Json } from "./protocol/types";
 import { LaunchChoice } from "./ui/choice.svelte";
@@ -47,6 +48,9 @@ export class CopyRow {
   }
 }
 
+/** Refusals of a new desk that the server gives only before it writes anything. */
+const BEFORE_WRITING = new Set(["not_connected", "forbidden", "invalid_room_name"]);
+
 export interface CopyPorts {
   link: () => ConnectionView;
   /** Counts the connections that went live. */
@@ -69,9 +73,10 @@ export class TeamCopy {
   name = $state("");
   desk = $state.raw<NewDesk>({ kind: "none" });
   #ports: CopyPorts;
-  /** The connection on which the desk was made, and whether a full list had it since. */
+  /** The connection on which the desk was made. */
   #madeOn = 0;
-  #listed = false;
+  /** The desks that a list had since it was asked for, also before its id was known. */
+  #listed = new Set<string>();
   #ended = false;
 
   constructor(agentIds: readonly string[], ports: CopyPorts) {
@@ -124,7 +129,8 @@ export class TeamCopy {
       : [],
   );
 
-  readonly #isListed = $derived.by(() => {
+  /** Whether the server lists the new desk now. */
+  readonly isListed = $derived.by(() => {
     const { desk } = this;
     const rooms = this.#ports.link().lobby?.rooms?.rooms ?? [];
     return desk.kind === "made" && rooms.some(({ id }) => id === desk.id);
@@ -148,7 +154,7 @@ export class TeamCopy {
   /** Whether a press asks for this row once more, or for the first time after a stop. */
   canAsk(row: CopyRow): boolean {
     if (this.isOpen || !this.canChange(row) || !row.choice.settled) return false;
-    return this.#stop() === null && this.#isListed;
+    return this.#stop() === null && this.isListed;
   }
 
   /** Asks where each agent would be restored. The reply is for the row as it was then. */
@@ -178,7 +184,7 @@ export class TeamCopy {
     this.desk = { kind: "waiting" };
     const outcome = await this.#ports.create(trimmed(this.name));
     if (this.#ended) return;
-    if (outcome.kind === "refused") {
+    if (outcome.kind === "refused" && BEFORE_WRITING.has(outcome.reason)) {
       this.desk = { kind: "refused", reason: outcome.reason };
       return;
     }
@@ -226,13 +232,13 @@ export class TeamCopy {
     if (this.desk.kind !== "made") return { kind: "skipped", reason: null };
     const { id } = this.desk;
     row.result = { kind: "waiting" };
+    row.choice.hold(true);
     const outcome = await this.#ports.start({ ...$state.snapshot(row.choice.draft), room: id });
     const reason = outcome.kind === "refused" ? outcome.reason : null;
-    if (reason !== null) row.result = { kind: "refused", reason };
-    else {
-      const isNamed = outcome.kind === "done" && typeof outcome.reply.agent_id === "string";
-      row.result = { kind: isNamed ? "passed_on" : "unknown" };
-    }
+    if (reason !== null) {
+      row.result = { kind: "refused", reason };
+      row.choice.hold(false);
+    } else row.result = { kind: startedBy(outcome) === null ? "unknown" : "passed_on" };
     if (reason === "unknown_room") this.desk = { kind: "deleted", id };
     return { kind: row.result.kind, reason };
   }
@@ -255,13 +261,13 @@ export class TeamCopy {
     for (const { choice } of this.rows) choice.observe();
     const { desk } = this;
     const rooms = lobby?.rooms ?? null;
-    if (desk.kind !== "made" || rooms === null) return;
-    untrack(() => {
-      if (rooms.rooms.some(({ id }) => id === desk.id)) this.#listed = true;
-      else if (!rooms.incomplete && (this.#listed || generation !== this.#madeOn)) {
-        this.desk = { kind: "deleted", id: desk.id };
-      }
-    });
+    if ((desk.kind !== "waiting" && desk.kind !== "made") || rooms === null) return;
+    for (const { id } of rooms.rooms) this.#listed.add(id);
+    if (desk.kind !== "made" || rooms.incomplete) return;
+    if (rooms.rooms.some(({ id }) => id === desk.id)) return;
+    if (this.#listed.has(desk.id) || generation !== this.#madeOn) {
+      untrack(() => (this.desk = { kind: "deleted", id: desk.id }));
+    }
   }
 
   /** The dialog is gone. Nothing more is sent. */

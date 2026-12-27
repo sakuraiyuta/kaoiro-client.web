@@ -67,6 +67,9 @@ connection it is not asked for again; what was filled stays.
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
 
+**Another host opens everything below it**, also if there is only one directory or engine there
+and if something was started there before from this browser. Another engine opens its permission.
+
 ### Permission of a row
 
 | Engine | Filled with | Open if |
@@ -81,15 +84,17 @@ the others the page says that only the host, the persona, the name and the direc
   well: it has three states here, used, not used, and open.
 - Only an axis that the host lets the operator choose can be open. If it is fixed or not known
   there, nothing is sent for it and it does not hold up the start. The row shows the words and
-  the warning of a [start](starting-agents.md#permission), and, if the other agent has a value
-  for it, that this value is not asked for.
+  the warning of a [start](starting-agents.md#permission), and, if there is a value for it, that
+  this value is not asked for: as one that the agent was asked to have, or as one that it has.
 - The words of a row say which it is: "as asked for" or "as reported".
 
 ## The dialog
 
 "Start a team like this" is at every desk with an agent, not in the waiting room. The dialog
-has the name of the new desk, empty at first and needed, and one row for each agent of the
-desk.
+has the name of the new desk, empty at first and needed, and one row for each agent that the
+list of the desks has there. The names of those that are not connected arrive after that list,
+or not at all if theirs is cut. A row of which only the id is known shows the id, says that the
+name and the persona are not known yet, and is left out at first.
 
 - **A row shows everything that would be sent** without opening it: persona, name, host,
   directory, engine, model, effort, permission. What is open is named there. "Change" opens
@@ -110,16 +115,18 @@ desk.
 
 One attempt makes one desk and asks for each row at most once at a time. From the first request
 on, the name of the desk and the choice of the rows cannot be changed. After a desk that was
-refused they can. The fields of a row can be changed as long as it can still be asked for.
+refused they can. The fields of a row can be changed as long as it can still be asked for. **A
+row that was asked for shows what was sent**, whatever the hosts offer afterwards. Only one that
+was refused takes in their lists again.
 
 ### The desk
 
 | Known | Then |
 |-------|------|
 | Waiting | "Start" cannot be pressed again, nor by the enter key |
-| The reply with an id | The rows are asked for, at the desk with this id. "Open the desk" is offered |
-| Refused, for a reason after which nothing was changed | The reason. No row is asked for. The person can press "Start" again |
-| No reply, `room_change_unconfirmed`, or a reply without an id | The page says that the desk may exist, and that no agent was started. It offers neither to try again nor a desk of that name from the list: a name does not tell who made it |
+| The reply with an id | The rows are asked for, at the desk with this id. "Open the desk" is offered as soon as the list of the server has it |
+| Refused with `forbidden`, `invalid_room_name` or, by this client, `not_connected`: nothing was written | The reason. No row is asked for. The person can press "Start" again |
+| No reply, a reply without an id, or any other refusal, among them `room_change_unconfirmed` and `rooms_unavailable`: the server may have written the desk before it failed | The page says that the desk may exist, and that no agent was started. It offers neither to try again nor a desk of that name from the list: a name does not tell who made it |
 
 ### The rows
 
@@ -138,18 +145,19 @@ was not deleted, and every value of the row is still offered.
 |-----------------|------|---------------------------|
 | Passed on: `ok` with the id of an agent | "Asked the host to start it", and the note of a [start](starting-agents.md#after-a-start) from there on | No. What the host reports later, and what is offered then, is in the note |
 | Refused | The reason, and the words of a start about an entry that may have been left | Yes, by a press on this row. If an entry may be left, it says that there can be two then. The others go on, unless the reason is `forbidden` or `unknown_room` |
-| No reply, `ok` without the id of an agent, or the connection ended before the answer | It is not known whether it was started, as in its note. Nothing more is sent | No |
+| No reply, `ok` without the id of an agent (an empty one is none), or the connection ended before the answer | It is not known whether it was started, as in its note. Nothing more is sent | No |
 | Not asked for | That it was not, and why | Yes, by a press, if all of the above is so |
 
 - An answer that arrived before the connection ended stays what it was.
 - **Nothing goes on by itself after a stop.** Each press on a row is a request of its own, for
   this row only and on the connection that is live then. It goes to the same desk, which has to
   be in the list of the server, and everything is looked at again first.
-- **A desk that was deleted ends the attempt.** It counts as deleted if a full list of the desks
-  had it and a later one does not, if the first full list of a new connection does not have it,
-  or if a row was refused with `unknown_room`. The last holds also while the page still has an
-  older list with the desk, and whatever list comes afterwards. No row can be sent any more, not
-  by a press either, and "Open the desk" goes. A cut list says nothing about it. No second desk
+- **A desk that was deleted ends the attempt.** It counts as deleted if a list of the desks had
+  it and a later full one does not, if the first full list of a new connection does not have it,
+  or if a row was refused with `unknown_room`. The first holds also if both lists came before
+  the reply with the id of the desk. The last holds also while the page still has an older list
+  with the desk, and whatever list comes afterwards. No row can be sent any more, not by a press
+  either, and "Open the desk" goes. A cut list does not say that a desk is gone. No second desk
   is made, and no other is taken instead.
 - What was asked for before the deletion keeps its own result. The server moves the agents that
   are at a desk when it is deleted to the waiting room; one that was moved elsewhere before stays
@@ -169,7 +177,10 @@ was not deleted, and every value of the row is still offered.
     one that is not reported;
   - an agent that moved to another directory; a saved directory that arrives after the person
     chose one, after the host was changed, and after a new connection;
-  - `room_change_unconfirmed`, and the list of desks before the reply;
+  - `room_change_unconfirmed`, `rooms_unavailable`, the list of desks before the reply, and a
+    desk that is made and deleted before it;
+  - a row that was sent, and a list of hosts without its directory after that;
+  - an agent whose name arrives after the hosts;
   - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
     hosts before the next row; `ok` without an id; `unknown_room` and an older list with the desk
     after it;

@@ -8,6 +8,7 @@ import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import { LaunchChoice } from "../src/ui/choice.svelte";
 import { sourceOf } from "../src/ui/copy";
+import { directories } from "../src/ui/launch";
 import Root from "../src/ui/Root.svelte";
 import { wire } from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
@@ -202,6 +203,34 @@ describe("what a row is filled with", () => {
     expect(notAsked).toEqual(permission);
   });
 
+  it("opens everything below another host, also what was started there before", () => {
+    // With one directory and one engine a start of its own would choose them.
+    const other = {
+      host_id: "far",
+      personas: [persona("ao", "Ao")],
+      cwd_allowlist: ["/far"],
+      capabilities: ["claude-code"],
+      engines: [{ id: "claude-code", models: [] }],
+    };
+    const all: Events = [["hosts", { hosts: { pc: PC, far: other } }]];
+    directories.keep("far", "/far");
+    const { choice } = from(CLAUDE_EXT, all);
+    choice.choose("host", "far");
+    expect(choice.draft).toMatchObject({
+      host: "far",
+      persona: null,
+      directory: null,
+      engine: null,
+      model: "",
+      effort: "",
+      mode: null,
+      sandbox: null,
+      network: null,
+      approval: null,
+    });
+    expect(choice.settled).toBe(false);
+  });
+
   it("is only host, persona and name of an agent that is not connected", () => {
     const off = agent("x", CLAUDE_EXT, { state: "disconnected" });
     const lobby = state([seats({ x: off }), hosts()]);
@@ -295,19 +324,24 @@ describe("the desk", () => {
   });
 
   it("that was refused starts nobody, and can be tried again", async () => {
-    const { copy, create, start } = attempt();
-    create.mockResolvedValueOnce(no("invalid_name"));
-    await copy.start();
-    expect(copy.desk).toEqual({ kind: "refused", reason: "invalid_name" });
-    expect(start).not.toHaveBeenCalled();
-    expect(copy.canChange(copy.rows[0]!)).toBe(true);
-    await copy.start();
-    expect(start).toHaveBeenCalledTimes(3);
+    for (const reason of ["invalid_room_name", "forbidden", "not_connected"]) {
+      const { copy, create, start } = attempt();
+      create.mockResolvedValueOnce(no(reason));
+      await copy.start();
+      expect(copy.desk).toEqual({ kind: "refused", reason });
+      expect(start).not.toHaveBeenCalled();
+      expect(copy.canChange(copy.rows[0]!)).toBe(true);
+      await copy.start();
+      expect(start).toHaveBeenCalledTimes(3);
+    }
   });
 
   it("that is not confirmed starts nobody, and is not tried again", async () => {
     for (const outcome of [
       LOST,
+      // The server may have written it before it failed.
+      no("rooms_unavailable"),
+      no("unknown_error"),
       done(),
       done({ room: { name: "New" } }),
       done({ room: { id: "" } }),
@@ -338,6 +372,26 @@ describe("the desk", () => {
     // The one that had it is followed by one that does not.
     push(rooms(["r1"]));
     expect(copy.desk.kind).toBe("deleted");
+  });
+
+  it("may be deleted before its reply, as far as a full list tells", async () => {
+    const cut: Json = { snapshot_incomplete: true };
+    for (const [had, last, kind] of [
+      [true, {}, "deleted"],
+      [true, cut, "made"],
+      [false, {}, "made"],
+    ] as const) {
+      const { copy, create, push, start, results } = attempt();
+      const wait = held();
+      create.mockImplementationOnce(wait.answer);
+      void copy.start();
+      if (had) push(rooms(["r1", "r9"]));
+      push(rooms(["r1"], last));
+      await wait.give(MADE);
+      expect(copy.desk).toEqual({ kind, id: "r9" });
+      expect(start).toHaveBeenCalledTimes(kind === "made" ? 3 : 0);
+      if (kind === "deleted") expect(results()).toEqual(["desk", "desk", "desk"]);
+    }
   });
 
   it("counts as deleted only by a full list that can know it", async () => {
@@ -398,7 +452,7 @@ describe("the rows", () => {
   });
 
   it("stop where an answer is missing or names no agent", async () => {
-    for (const outcome of [LOST, done(), done({ agent_id: 1 })]) {
+    for (const outcome of [LOST, done(), done({ agent_id: 1 }), done({ agent_id: "" })]) {
       for (const at of [0, 1, 2]) {
         const all = attempt();
         const wait = holdAt(at, all);
@@ -452,6 +506,26 @@ describe("the rows", () => {
     const [, bea] = all.copy.rows;
     expect(bea!.choice.lost).toEqual({ engine: "codex", sandbox: "workspace-write" });
     expect(all.copy.canAsk(bea!)).toBe(false);
+  });
+
+  it("keep what they were asked with, and take in lists again after a refusal", async () => {
+    const less = hosts({ ...PC, cwd_allowlist: ["/work/b"] });
+    for (const [outcome, directory] of [
+      [done({ agent_id: "pc.a" }), "/work/a"],
+      [LOST, "/work/a"],
+      [no("invalid_cwd"), null],
+    ] as const) {
+      const all = attempt();
+      const wait = holdAt(0, all);
+      void all.copy.start();
+      await settle();
+      const [ada] = all.copy.rows;
+      all.push(less);
+      expect(ada!.choice).toMatchObject({ draft: { directory: "/work/a" }, lost: {} });
+      await wait.give(outcome);
+      all.push(less);
+      expect(ada!.choice.draft.directory).toBe(directory);
+    }
   });
 
   it("are asked for again one by one, on the connection that is live then", async () => {
@@ -654,6 +728,11 @@ describe("the dialog", () => {
     ]);
     expect(rowOf("bea").textContent).toContain(t.passed_on);
     expect(fake.launches!.notes).toHaveLength(3);
+    // The page of a desk that is not in the list yet would say that it is gone.
+    expect(button(t.openDesk, dialog()).disabled).toBe(true);
+    fake.push(rooms(["r1", "r9"]));
+    await tick();
+    expect(button(t.openDesk, dialog()).disabled).toBe(false);
     await fireEvent.click(button(t.openDesk, dialog()));
     expect(fake.router.replace).toHaveBeenCalledWith({ desk: "r9" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -743,6 +822,53 @@ describe("the dialog", () => {
     expect(button(t.go, dialog()).disabled).toBe(false);
   });
 
+  it("shows what was sent after the host offers something else", async () => {
+    const fake = open();
+    await begin();
+    await go();
+    const before = ["ada", "bea", "cor"].map((name) => rowOf(name).textContent);
+    fake.push(["hosts", { hosts: { pc: { ...PC, cwd_allowlist: [], engines: [] } } }]);
+    await tick();
+    expect(["ada", "bea", "cor"].map((name) => rowOf(name).textContent)).toEqual(before);
+    fake.push(["hosts", { hosts: {} }]);
+    await tick();
+    expect(["ada", "bea", "cor"].map((name) => rowOf(name).textContent)).toEqual(before);
+  });
+
+  it("has a row for one whose name has not arrived, also if there are no others", async () => {
+    const more = { memberships: { "pc.ada": "r1", "pc.new": "r1" } };
+    for (const rows of [{ ada: TEAM.ada }, {}] as Record<string, Json>[]) {
+      const fake = open([seats(rows), rooms(["r1"], more), hosts()]);
+      await begin();
+      expect(within(dialog()).getAllByRole("checkbox")).toHaveLength(2);
+      expect(rowOf("pc.new").textContent).toContain(t.unnamed);
+      expect(within(dialog()).getByLabelText<HTMLInputElement>(t.take("pc.new")).checked).toBe(
+        false,
+      );
+      expect(fake.request).toHaveBeenCalledWith("get_restore_cwd", { agent_id: "pc.new" });
+      if ("ada" in rows) expect(rowOf("ada").textContent).not.toContain(t.unnamed);
+      await fireEvent.click(within(dialog()).getByLabelText(t.take("pc.new")));
+      expect(rowOf("pc.new").textContent).toContain(t.missing(`${w.persona} · ${w.engine}`));
+      cleanup();
+    }
+  });
+
+  it("does not say of what was asked for that the agent has it", async () => {
+    const permission = { sandbox: "read-only", approval: "never" };
+    const rows = {
+      gil: agent("gil", {
+        ...control({ ...WRITES, approval: "never" }),
+        engine: "grok",
+        permission,
+      }),
+    };
+    open([seats(rows), rooms(["r1"], { memberships: { "pc.gil": "r1" } }), hosts()]);
+    await begin();
+    const gil = rowOf("gil").textContent;
+    expect(gil).toContain(t.notAsked(w.sandbox, w.sandboxes["workspace-write"]!, true));
+    expect(gil).not.toContain(w.sandboxes["read-only"]);
+  });
+
   it("leaves out those that are not connected, or not known to be", async () => {
     const off = agent("off", {}, { state: "disconnected" });
     const more = { memberships: { "pc.ada": "r1", "pc.off": "r1", "pc.far": "r1" } };
@@ -788,7 +914,7 @@ describe("the dialog", () => {
     expect(rowOf("ada").textContent).toContain(t.notCopied(w.model, "OPUS"));
     expect(rowOf("ada").textContent).toContain(w.warnOpen);
     const gil = rowOf("gil").textContent;
-    expect(gil).toContain(t.notAsked(w.sandbox, w.sandboxes["read-only"]!));
+    expect(gil).toContain(t.notAsked(w.sandbox, w.sandboxes["read-only"]!, false));
     expect(gil).toContain(w.fixedUnknown);
     expect(gil).toContain(w.warnUnknown);
     expect(button(t.go, dialog()).disabled).toBe(false);
@@ -814,6 +940,8 @@ describe("the dialog", () => {
     expect(cancel.defaultPrevented).toBe(true);
     expect(within(dialog()).getByText(t.dropping)).toBeTruthy();
     await fireEvent.click(button(t.stay, dialog()));
+    fake.push(rooms(["r1", "r9"]));
+    await tick();
     await fireEvent.click(button(t.openDesk, dialog()));
     expect(fake.router.replace).not.toHaveBeenCalled();
     await fireEvent.click(button(t.leave, dialog()));

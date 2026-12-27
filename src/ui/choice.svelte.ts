@@ -34,13 +34,19 @@ export class LaunchChoice {
   readonly isCopy: boolean;
   /** What it began with. */
   readonly first: Draft;
-  #offers: () => Offers;
+  #lists: () => Offers;
+  /** The lists as they were when it was sent. */
+  #held = $state.raw<Offers | null>(null);
 
   constructor(first: Draft, offers: () => Offers, isCopy = false) {
     this.first = first;
-    this.#offers = offers;
+    this.#lists = offers;
     this.isCopy = isCopy;
     this.draft = { ...first };
+  }
+
+  #offers(): Offers {
+    return this.#held ?? this.#lists();
   }
 
   readonly hosts = $derived.by(() => this.#offers().hosts);
@@ -87,6 +93,11 @@ export class LaunchChoice {
   /** What was chosen is shown also while the host is not known to be there. */
   axisOf(name: "sandbox" | "approval"): Axis {
     return this.axes?.[name] ?? { kind: this.draft[name] === null ? "unknown" : "chosen" };
+  }
+
+  /** What was sent stays as it was read, whatever the lists say afterwards. */
+  hold(isSent: boolean): void {
+    this.#held = isSent ? this.#lists() : null;
   }
 
   /** Takes in new lists. Nothing takes the place of a choice that is gone. */

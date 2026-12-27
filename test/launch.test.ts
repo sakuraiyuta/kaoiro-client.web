@@ -752,6 +752,17 @@ describe("the note of a start", () => {
     expect(screen.queryByText(t.quietStarted)).toBeNull();
   });
 
+  it("counts an answer that names no agent as none", async () => {
+    for (const reply of [{}, { agent_id: "" }, { agent_id: 1 }]) {
+      const fake = open();
+      replies(fake, { spawn: { kind: "done", reply } });
+      await fill();
+      await go();
+      expect(fake.launches!.notes).toMatchObject([{ agentId: null, reply: "unconfirmed" }]);
+      cleanup();
+    }
+  });
+
   it("matches a start without an answer to no agent", async () => {
     const fake = open();
     replies(fake, { spawn: { kind: "unconfirmed" } });

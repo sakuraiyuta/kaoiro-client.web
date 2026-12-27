@@ -84,6 +84,9 @@ export function firstDraft(
 /** No permission. Nothing of it can be sent before the person chose it. */
 export const OPEN = { mode: null, sandbox: null, network: null, approval: null } as const;
 
+/** The first values below a host in a copy. Nothing is chosen that the other agent did not have. */
+const OPEN_HOST = { persona: null, directory: null, ...engineValues(undefined), ...OPEN };
+
 /** The draft after a choice. What depends on it starts again, in a copy without a permission. */
 export function chosen(
   draft: Draft,
@@ -95,7 +98,7 @@ export function chosen(
   const host = hosts?.hosts.get(field === "host" ? value : (draft.host ?? ""));
   const open = isCopy ? OPEN : {};
   let below: Partial<Draft> = {};
-  if (field === "host") below = { ...hostValues(host, directories.read(value)), ...open };
+  if (field === "host") below = isCopy ? OPEN_HOST : hostValues(host, directories.read(value));
   if (field === "engine") {
     below = { ...engineValues(host?.engines.find(({ id }) => id === value)), ...open };
   }

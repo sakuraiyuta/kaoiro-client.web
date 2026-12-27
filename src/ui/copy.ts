@@ -13,6 +13,8 @@ export interface Source {
   notAsked: { sandbox: string | null; approval: string | null };
   /** Where the permission is from. Null if it is not known. */
   permission: "asked" | "reported" | "failed" | "unknown" | null;
+  /** The server told only its id so far. */
+  isUnnamed: boolean;
 }
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
@@ -101,5 +103,6 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
   }
   if (draft.sandbox !== "workspace-write") draft.network = null;
   const notCopied = { model: model.other, effort: effort.other };
-  return { draft, notCopied, notAsked, permission };
+  const isUnnamed = agent === undefined && lobby.directory?.has(agentId) !== true;
+  return { draft, notCopied, notAsked, permission, isUnnamed };
 }

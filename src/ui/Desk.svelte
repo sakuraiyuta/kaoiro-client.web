@@ -34,9 +34,13 @@
   );
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
   const choices = $derived(team?.seats.toSorted(byName) ?? []);
+  /** All of the team in the order of the page, also those whose name is not known yet. */
   const roster = $derived([
-    ...(team?.seats.map(({ agentId }) => agentId) ?? []),
-    ...(team?.absent ?? []),
+    ...new Set([
+      ...(team?.seats.map(({ agentId }) => agentId) ?? []),
+      ...(team?.absent ?? []),
+      ...(team?.members ?? []),
+    ]),
   ]);
   const at = $derived(teams.desks.findIndex(({ room }) => room.id === roomId));
   const before = $derived(at > 0 ? teams.desks[at - 1]!.room : null);

@@ -121,7 +121,8 @@
     for (const axis of ["sandbox", "approval"] as const) {
       const value = notAsked[axis];
       if (value !== null && choice.engine !== undefined && draft[axis] === null) {
-        said.push(t.notAsked(labels[axis], choice.nameOf(axis, value)));
+        const isAsked = source.permission === "asked";
+        said.push(t.notAsked(labels[axis], choice.nameOf(axis, value), isAsked));
       }
     }
     if (isSamePermission && source.permission === "failed") said.push(t.failed);
@@ -144,7 +145,11 @@
   {#if persona !== null}<Face {persona} state="idle" height={40} />{/if}
   <label for="{id}-take">{t.take(name)}</label>
 </div>
-{#if row.isConnected !== true}<p class="sub">{row.isConnected === null ? t.unsure : t.away}</p>{/if}
+{#if source.isUnnamed}
+  <p class="sub">{t.unnamed}</p>
+{:else if row.isConnected !== true}
+  <p class="sub">{row.isConnected === null ? t.unsure : t.away}</p>
+{/if}
 {#if row.taken}
   <dl>
     {#each values as [label, value] (label)}
