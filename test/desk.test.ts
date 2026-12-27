@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
-import type { LobbyState } from "../src/protocol/types";
+import type { Envelope, LobbyState } from "../src/protocol/types";
 import { contextUse, nameOf, teamsOf } from "../src/ui/desks";
 import { parsePlace, placeLink } from "../src/ui/router.svelte";
-import { itemsOf, visible } from "../src/ui/transcript";
+import { itemReader, visible } from "../src/ui/transcript";
 import { at, log, message, wire } from "./envelope";
 
 const run = (events: [string, unknown][], from: LobbyState = emptyLobby()) =>
@@ -72,6 +72,7 @@ describe("teams", () => {
 });
 
 describe("the conversation with an agent", () => {
+  const itemsOf = (rows: readonly Envelope[], agentId: string) => itemReader(agentId)(rows);
   const entries = (events: unknown[]) =>
     run([["history", { agents: { a: events } }]]).transcripts.get("a")!;
   const all = { messages: true, tools: true };
@@ -93,6 +94,23 @@ describe("the conversation with an agent", () => {
     expect(items.map((item) => item.kind)).toEqual(["tool", "agent", "tool"]);
     expect(items[0]).toMatchObject({ name: "Bash", output: "out", cut: true });
     expect(items[2]).toMatchObject({ output: "alone" });
+  });
+
+  it("gives the same object for an entry when others arrive", () => {
+    const read = itemReader("a");
+    const rows = entries([
+      log("a", 1),
+      message("a", "b", 2),
+      log("a", 3, { payload: { kind: "tool_use", tool_use_id: "t", tool_name: "x" } }),
+    ]);
+    const before = read(rows);
+    const answer = log("a", 4, { payload: { kind: "tool_result", tool_use_id: "t", output: "o" } });
+    const after = read([...rows, ...entries([answer])]);
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+    expect(before[2]).toMatchObject({ output: null });
+    expect(after[2]).toMatchObject({ name: "x", output: "o" });
+    expect(after).toHaveLength(3);
   });
 
   it("shows a result only if the turn failed", () => {

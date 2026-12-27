@@ -9,7 +9,14 @@ interface Base {
 export type Item = Base &
   (
     | { kind: "operator" | "agent" | "system"; text: string }
-    | { kind: "tool"; name: string; input: string | null; output: string | null; cut: boolean }
+    | {
+        kind: "tool";
+        callId: string | null;
+        name: string;
+        input: string | null;
+        output: string | null;
+        cut: boolean;
+      }
     | {
         kind: "message";
         outgoing: boolean;
@@ -29,93 +36,97 @@ export interface TranscriptFilter {
   tools: boolean;
 }
 
-/** Turns the entries of one agent into what is shown, oldest first. */
-export function itemsOf(entries: readonly Envelope[], agentId: string): Item[] {
-  const items: Item[] = [];
-  const tools = new Map<string, Item & { kind: "tool" }>();
-  for (const entry of entries) {
-    const { payload } = entry;
-    const base = { key: entryKey(entry), ts: entry.ts };
-    switch (entry.type) {
-      case "log":
-        addLog(items, tools, entry, base);
-        break;
-      case "result":
-        // The text of a good result is the last reply once more.
-        if (payload.is_error === true) {
-          items.push({
-            ...base,
-            kind: "error",
-            code: textOf(payload.error_code) ?? textOf(payload.error_subtype),
-            text:
-              textOf(payload.error_summary) ?? textOf(payload.error_detail) ?? textOf(payload.text),
-          });
-        }
-        break;
-      case "inter_agent_message": {
-        const outgoing = entry.agentId === agentId;
-        const error = payload.error as { message?: unknown } | undefined;
-        items.push({
-          ...base,
-          kind: "message",
-          outgoing,
-          peer: outgoing ? (textOf(payload.to) ?? "?") : entry.agentId,
-          messageKind: textOf(payload.kind) ?? "",
-          text: textOf(payload.body) ?? "",
-          error: textOf(error?.message),
-        });
-        break;
+/**
+ * Returns a function that turns the entries of one agent into what is shown, oldest
+ * first. It gives the same object for the same entry every time, so that a new entry
+ * does not make the page draw all the others again.
+ */
+export function itemReader(agentId: string): (entries: readonly Envelope[]) => Item[] {
+  const known = new WeakMap<Envelope, Item | null>();
+  return (entries) => {
+    const items: Item[] = [];
+    const calls = new Map<string, number>();
+    for (const entry of entries) {
+      let item = known.get(entry);
+      if (item === undefined) {
+        item = itemOf(entry, agentId);
+        known.set(entry, item);
       }
-      case "instruction_rejected":
-        items.push({ ...base, kind: "rejected", reason: textOf(payload.reason) ?? "" });
-        break;
-      case "session_boundary":
-        items.push({ ...base, kind: "divider", cleared: payload.mode === "clear" });
-        break;
+      if (item === null) continue;
+      if (item.kind === "tool" && item.callId !== null) {
+        const at = calls.get(item.callId);
+        if (at !== undefined && entry.payload.kind === "tool_result") {
+          const call = items[at] as Item & { kind: "tool" };
+          items[at] = { ...call, output: item.output, cut: call.cut || item.cut };
+          continue;
+        }
+        calls.set(item.callId, items.length);
+      }
+      items.push(item);
     }
-  }
-  return items;
+    return items;
+  };
 }
 
-function addLog(
-  items: Item[],
-  tools: Map<string, Item & { kind: "tool" }>,
-  { payload }: Envelope,
-  base: Base,
-): void {
+function itemOf(entry: Envelope, agentId: string): Item | null {
+  const { payload } = entry;
+  const base = { key: entryKey(entry), ts: entry.ts };
+  switch (entry.type) {
+    case "log":
+      return logItem(entry, base);
+    case "result":
+      // The text of a good result is the last reply once more.
+      if (payload.is_error !== true) return null;
+      return {
+        ...base,
+        kind: "error",
+        code: textOf(payload.error_code) ?? textOf(payload.error_subtype),
+        text: textOf(payload.error_summary) ?? textOf(payload.error_detail) ?? textOf(payload.text),
+      };
+    case "inter_agent_message": {
+      const outgoing = entry.agentId === agentId;
+      const error = payload.error as { message?: unknown } | undefined;
+      return {
+        ...base,
+        kind: "message",
+        outgoing,
+        peer: outgoing ? (textOf(payload.to) ?? "?") : entry.agentId,
+        messageKind: textOf(payload.kind) ?? "",
+        text: textOf(payload.body) ?? "",
+        error: textOf(error?.message),
+      };
+    }
+    case "instruction_rejected":
+      return { ...base, kind: "rejected", reason: textOf(payload.reason) ?? "" };
+    case "session_boundary":
+      return { ...base, kind: "divider", cleared: payload.mode === "clear" };
+    default:
+      return null;
+  }
+}
+
+function logItem({ payload }: Envelope, base: Base): Item | null {
   const text = textOf(payload.text) ?? "";
   switch (payload.kind) {
     case "user":
-      items.push({ ...base, kind: "operator", text });
-      break;
+      return { ...base, kind: "operator", text };
     case "assistant":
-      items.push({ ...base, kind: "agent", text });
-      break;
+      return { ...base, kind: "agent", text };
     case "system":
-      items.push({ ...base, kind: "system", text });
-      break;
+      return { ...base, kind: "system", text };
     case "tool_use":
-    case "tool_result": {
-      const id = textOf(payload.tool_use_id);
-      const call = id === null ? undefined : tools.get(id);
-      const output = textOf(payload.output);
-      if (payload.kind === "tool_result" && call !== undefined) {
-        call.output = output;
-        call.cut ||= payload.truncated === true;
-        break;
-      }
-      const item: Item & { kind: "tool" } = {
+    case "tool_result":
+      return {
         ...base,
         kind: "tool",
+        callId: textOf(payload.tool_use_id),
         name: textOf(payload.tool_name) ?? "",
         input: payload.input === undefined ? null : JSON.stringify(payload.input, null, 2),
-        output,
+        output: textOf(payload.output),
         cut: payload.truncated === true,
       };
-      if (id !== null) tools.set(id, item);
-      items.push(item);
-      break;
-    }
+    default:
+      return null;
   }
 }
 

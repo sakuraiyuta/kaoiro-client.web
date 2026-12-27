@@ -4,7 +4,7 @@
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
   import Markdown from "./Markdown.svelte";
-  import { itemsOf, visible } from "./transcript";
+  import { itemReader, visible } from "./transcript";
 
   let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
 
@@ -13,9 +13,8 @@
   let messages = $state(false);
   let tools = $state(false);
   let shown = $state(STEP);
-  const items = $derived(
-    visible(itemsOf(lobby.transcripts.get(agentId) ?? [], agentId), { messages, tools }),
-  );
+  const read = $derived(itemReader(agentId));
+  const items = $derived(visible(read(lobby.transcripts.get(agentId) ?? []), { messages, tools }));
   const rows = $derived(items.slice(-shown));
   const peer = (id: string) => (id === "server" ? t.server : nameOf(lobby, id));
 
