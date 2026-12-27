@@ -119,6 +119,8 @@ describe("what an agent says about its settings", () => {
     expect(resetModes(agent({ session_capabilities: { supports_session_reset: true } }))).toEqual(
       [],
     );
+    const denied = { supports_session_reset: false, session_reset_modes: ["new"] };
+    expect(resetModes(agent({ session_capabilities: denied }))).toEqual([]);
   });
 
   it("lists the models by their value and name", () => {

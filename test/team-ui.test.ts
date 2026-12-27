@@ -108,6 +108,32 @@ describe("the matter on a desk", () => {
     expect(screen.queryByRole("button", { name: en.matters.open })).toBeNull();
   });
 
+  it("shows no matter on the desk of a room that has none", () => {
+    open("#/desk/r2");
+    expect(screen.getByText(en.matters.none)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ship it" })).toBeNull();
+  });
+
+  it("does not let a blank title be sent", async () => {
+    open("#/desk/r2");
+    await fireEvent.click(button(en.matters.open));
+    await type(en.matters.titleLabel, "  ");
+    expect(button(en.matters.open, dialog()).disabled).toBe(true);
+  });
+
+  it("does not show the closed matters of another room while it reads", async () => {
+    const fake = open("#/desk/r1");
+    answers(fake, {
+      list_matters: done({ matters: [matter({ title: "Of r1", closed_at: at(2) })] }),
+    });
+    await fireEvent.click(button(en.matters.closedHere));
+    expect(await screen.findByText("Of r1")).toBeTruthy();
+    fake.request.mockImplementation(() => new Promise(() => {}));
+    fake.router = { place: { desk: "r2", agent: null }, go: () => {} };
+    await tick();
+    expect(screen.queryByText("Of r1")).toBeNull();
+  });
+
   it("opens a matter with the typed title, and a goal only if there is one", async () => {
     const fake = open("#/desk/r1", [agents(), rooms(), matters()]);
     await fireEvent.click(button(en.matters.open));
@@ -255,6 +281,12 @@ describe("matters on the list of desks", () => {
     expect(screen.getByRole("heading", { name: "Ship it" })).toBeTruthy();
   });
 
+  it("is not there for a login that the server does not tell about matters", () => {
+    open("#/", EVENTS, {});
+    expect(screen.queryByRole("heading", { name: en.matters.roomGone })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.matters.closedAll })).toBeNull();
+  });
+
   it("asks for the closed matters of all rooms without a filter", async () => {
     const fake = open("#/");
     await fireEvent.click(button(en.matters.closedAll));
@@ -316,6 +348,33 @@ describe("rooms", () => {
     replies[1]!(done({ closing_count: 0, member_count: 1 }));
     expect(await screen.findByText(en.roomActions.counts(1, 0))).toBeTruthy();
     expect(button(en.roomActions.deleteGo, dialog()).disabled).toBe(false);
+  });
+
+  it("keeps the newest numbers when an older answer arrives last", async () => {
+    const fake = open("#/desk/r1");
+    const replies: ((outcome: Outcome) => void)[] = [];
+    fake.request.mockImplementation(() => new Promise((resolve) => replies.push(resolve)));
+    await fireEvent.click(button(en.roomActions.remove));
+    fake.push(rooms({ a: "r1", b: "r2", w: "lobby" }));
+    await tick();
+    replies[1]!(done({ closing_count: 0, member_count: 1 }));
+    await settle();
+    replies[0]!(done({ closing_count: 9, member_count: 9 }));
+    await settle();
+    expect(screen.getByText(en.roomActions.counts(1, 0))).toBeTruthy();
+  });
+
+  it("stays open and says why when the server refuses the deletion", async () => {
+    const fake = open("#/desk/r1");
+    answers(fake, {
+      preview_room_delete: done({ closing_count: 0, member_count: 2 }),
+      delete_room: { kind: "refused", reason: "rooms_unavailable" },
+    });
+    await fireEvent.click(button(en.roomActions.remove));
+    await settle();
+    await fireEvent.click(button(en.roomActions.deleteGo, dialog()));
+    expect(await screen.findByText(en.reasons.rooms_unavailable!)).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("asks again on a new connection, and not while there is none", async () => {
@@ -469,6 +528,35 @@ describe("the settings of an agent", () => {
     );
     expect(screen.getByText(en.settings.pending("beta"))).toBeTruthy();
     expect(screen.getByText(en.settings.switchFailed("max", "control_rejected"))).toBeTruthy();
+  });
+
+  it("words a fallback of the engine the other way round, and says that an effort was reset", () => {
+    const fallback = {
+      kind: "model",
+      requested: "alpha",
+      reason: "sdk_fallback",
+      rolled_back_to: "beta",
+    };
+    open("#/agent/a", settingsEvents({ ...CAPABLE, switch_error: fallback, effort_reset: true }));
+    expect(screen.getByText(en.settings.fallback("alpha", "beta"))).toBeTruthy();
+    expect(screen.getByText(en.settings.effortReset)).toBeTruthy();
+  });
+
+  it("does not report a session that someone else started as the answer here", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    fake.push(["session_reset_completed", { agent_id: "a", mode: "new" }]);
+    await tick();
+    expect(screen.queryByText(en.settings.resetDone)).toBeNull();
+  });
+
+  it("shows in the panel only the notes of that agent", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    fake.changes.add({ kind: "setting", agentId: "b", setting: "model" });
+    await tick();
+    const panel = screen.getByRole("dialog");
+    const other = en.settings.uncertain("B", en.settings.model);
+    expect(within(panel).queryByText(other)).toBeNull();
+    expect(screen.getByText(other)).toBeTruthy();
   });
 
   it("reads the model again after an unknown end of a change", async () => {

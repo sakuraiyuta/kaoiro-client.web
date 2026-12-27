@@ -32,7 +32,7 @@ export class FakeApp {
     expiresAt: Infinity,
     kept: false,
   };
-  readonly router: { place: ReturnType<typeof parsePlace>; go: () => void };
+  router = $state.raw<{ place: ReturnType<typeof parsePlace>; go: () => void }>(null!);
   readonly leads = new Leads(localStorage);
   readonly request = vi.fn<(event: string, payload: Json) => Promise<Outcome>>(async () => ({
     kind: "done",
