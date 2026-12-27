@@ -40,8 +40,9 @@ question only if its wrapper offers the dialog. The `permission_request` and
 draft and an answer belong to one agent and one request; the client checks again when
 it sends. After `ok` the card says "sent" and stays until the state of the agent no
 longer has the request. A request that replaces another one starts without a draft,
-and the old draft is shown for copying. If another tab answered first, the card
-disappears with a note.
+and the old draft is shown for copying. When a request disappears, the note says "no
+longer waiting", with what is known of the own answer: not sent, sent, or
+unconfirmed. Who or what ended it is not known and not said.
 
 **Permission recovery.** The row says that the agent cannot go on until its
 permission settings are applied again, and links to the bundled dashboard, where this
@@ -54,17 +55,18 @@ something to answer.
 **Status lines.** A cut line is shown as plain text with "…" and a way to read the
 whole of it. A whole line is shown as Markdown.
 
-**Matters without a room.** Open matters whose room is no longer in the list have a
-place of their own next to the desks, with the room name of that time, and can be
-closed there. Closed matters can be read for one room or for all. Deleting a room says
+**Matters without a room.** While the list of rooms is known, open matters whose room is
+not in it have a place of their own next to the desks, with the room name of that time, and can be
+closed there. While the list is not known, open matters are shown with the room name of
+that time and nothing is said about the room. Closed matters can be read for one room or for all. Deleting a room says
 that its open matter stays open.
 
 **Moving and deleting.** The confirmation shows the numbers of the server's preview
 with the note that they can change, and asks for them again when the room or its
 members change. The result shows the actual numbers. After an unconfirmed move or
 deletion the client reconnects and shows the membership; it does not offer to repeat.
-A conversation between agents of two rooms that stays open is closed in the bundled
-dashboard.
+It says that conversations between agents of two rooms may have stayed open, and links
+to the bundled dashboard, where they are listed and closed.
 
 ## Not in the first release
 

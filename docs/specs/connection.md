@@ -39,25 +39,36 @@ with `client_id` `kaoiro-client-ng`.
 - A page whose origin the server does not list cannot read any answer. The browser
   does not tell this apart from a dead network, so the message names both.
 
-### One login at a time
+### The life of a login
 
-Every login has an identifier made by the client. A refresh keeps it; a new approval
-makes a new one.
+Every approval makes a login with an identifier of its own. A refresh keeps it.
 
 - **An answer counts only for the login it was asked for.** A poll, refresh, ticket or
   image that arrives after a logout or for an earlier token changes nothing. A 401
   ends the login only if the request used the current token and the answer names
   `invalid_token`; any other 401 is a failure like others.
-- A login lives either in the tab or in the browser. A page looks in the tab first.
-  Logging in or out changes the record of that login only.
-- A refresh writes its result only if the record still holds the same identifier.
-- Tabs that use the kept login follow it. When another tab removes the record, they
-  log out, and they remove a record of the same login that a late refresh may have
-  written. When another tab writes a new login, they switch to it. When another tab
-  refreshed the same login, they take its token.
 - **The end of a login ends everything that belongs to it**: the socket, open
   requests, the state, images and drafts. The next login starts empty, also for the
   same person.
+
+A login is stored in the tab or, if the person chose that, in the browser. Tabs share the
+browser's storage without an order between a read and a later write, so **no write
+depends on something read before**:
+
+| Record in the browser | Written by | Removed by |
+|-----------------------|------------|------------|
+| `login.<id>`: the token and its times | The approval, and each refresh of this login | The end of this login, and every page that finds the login ended |
+| `ended.<id>` | The end of this login: a logout or an `invalid_token` | Any page, 31 days later, when no token of it can be valid |
+
+- A login with an `ended` record is over, whatever `login.<id>` says. A late refresh can
+  write its own `login.<id>` again but never touches `ended.<id>` or another login, so it
+  neither brings a login back nor harms a newer one.
+- Logging out of a kept login ends every kept login found in the browser. Logging out of
+  a login of the tab ends only that one.
+- A page looks for a login in the tab first, then takes the kept login that is not
+  ended and was approved last. After that it stays with its login. It logs out when
+  that login gets an `ended` record or its record disappears, and takes the newer token
+  when another tab refreshed it.
 
 ## Connection
 
@@ -71,7 +82,9 @@ stateDiagram-v2
   Connecting --> Waiting: any failure
   Live --> Waiting: closed, error or heartbeat lost
   Waiting --> Connecting: delay over, online, or visible again
-  Connecting --> LoggedOut: 401
+  Connecting --> LoggedOut: current token is invalid
+  Connecting --> LoggedOut: log out
+  Waiting --> LoggedOut: log out
   Live --> LoggedOut: log out
 ```
 
@@ -107,6 +120,9 @@ stateDiagram-v2
   and may never come. Each is "not received" until it does, "not offered" when the
   join reply lacks its capability, and marked when the server cut it. A missing
   membership means that the room is not known, not the lobby.
+- Matters have a fourth case: the server can say at any time that they are
+  *unavailable*. The open matters shown before are then dropped, and the view says
+  "unavailable" and offers no action on them until a list arrives again.
 - A status line is replaced only by one with a newer `(updated_at, seq)`; a cleared
   line is such a line too.
 
@@ -120,10 +136,13 @@ There is one transcript for each agent, as in the server's `history`.
 - Rows that arrived live before `history` are merged with it. An entry is
   identified and ordered as the bundled dashboard does it.
 - `history_reset` empties the transcript of one agent; the replay fills it again.
-  `history_cleared` keeps the current session after the watermark. A session reset
-  with mode `clear` leaves its divider. `agent_deleted` removes everything of the
-  agent.
-- A message at or before the watermark of an agent is not shown for that agent.
+  `history_cleared` keeps the entries of the named session, without the messages
+  between agents up to the watermark. A session reset with mode `clear` leaves its
+  divider. `agent_deleted` removes everything of the agent. All of them apply to
+  rows that arrived before `history` too.
+- The watermark of an agent hides **live** messages between agents only, up to and
+  including its time. Rows of `history` and of a replay were already selected by the
+  server and are shown whatever their time. Other entries are never compared with it.
 - A cut history says that older entries are missing.
 - The newest 1,000 entries of each agent are kept.
 
@@ -137,10 +156,17 @@ There is one transcript for each agent, as in the server's `history`.
 
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**
+- **What the server pushes is changed only by its pushes**: the state of the agents, the
+  open matters, rooms and memberships, marks, status lines. A reply never changes
+  these views, and the client never changes them in advance.
+- A reply to a question for data (closed matters, a preview, a status line in full)
+  fills the view that asked, if that view still asks for the same thing on the same
+  connection. The numbers in the reply to a move or a deletion are shown as its
+  result.
 - After an unconfirmed change the client reconnects, says that the change may or may
-  not have happened, and shows the state the server then sends.
-- A view changes only by what the server pushes, never by a reply and never in
-  advance.
+  not have happened, and shows what the server then has: for a matter the open ones
+  and the closed ones of that room, for a room the memberships. A save can still
+  arrive after that, so the note stays until the person closes it.
 
 `ok` does not mean the same everywhere:
 
