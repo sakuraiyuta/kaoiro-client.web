@@ -69,7 +69,7 @@
   {#if card.kind === "question"}
     <QuestionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
   {:else}
-    <PermissionCard {card} {workspace} disabled={closed || unknown || !live} />
+    <PermissionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
   {/if}
 
   <footer>

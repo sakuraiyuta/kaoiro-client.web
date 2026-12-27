@@ -7,8 +7,15 @@
   let {
     card,
     workspace,
+    closed,
     disabled,
-  }: { card: Card & { kind: "permission" }; workspace: Workspace; disabled: boolean } = $props();
+  }: {
+    card: Card & { kind: "permission" };
+    workspace: Workspace;
+    /** The decision went out or nobody waits for it. What was written can still be copied. */
+    closed: boolean;
+    disabled: boolean;
+  } = $props();
 
   const t = $derived(i18n.t.cards);
   const id = $props.id();
@@ -32,6 +39,7 @@
   <textarea
     {id}
     rows="2"
+    readonly={closed}
     value={message}
     oninput={(event) => workspace.remarks.set(key, event.currentTarget.value)}></textarea>
 {/if}

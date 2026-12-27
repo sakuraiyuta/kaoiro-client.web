@@ -495,6 +495,8 @@ describe("what waits for the person", () => {
       request_id: "p1",
       allow: false,
     });
+    expect(await screen.findByText(en.cards.passedOn)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLTextAreaElement>(en.cards.remark).readOnly).toBe(true);
     cleanup();
     const cut = permission("b", "p1", { input: undefined, truncated: true });
     open("#/", { events: [["snapshot", { agents: { b: cut } }]] });
@@ -514,7 +516,7 @@ describe("what waits for the person", () => {
     cleanup();
     open("#/", { events });
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
-    expect(screen.getByLabelText(en.cards.remark)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLTextAreaElement>(en.cards.remark).readOnly).toBe(false);
   });
 
   it("keeps the note about a mark until the person closes it", async () => {
