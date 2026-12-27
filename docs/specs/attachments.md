@@ -251,9 +251,10 @@ Checks, each with a case that fails without the rule:
    latest envelope holds.
 4. A queue that stays full gets no further piece; the bound counts header and bytes; a
    short last piece; an empty file. In Chromium, against a stand-in server that stops
-   reading while a 1 MiB file is sent and nothing else is done: the queue stays within 256
-   KiB plus the heartbeats; if the server reads again before the heartbeat gives up the send
-   completes, else no `instruction` is sent.
+   reading while a file larger than the buffers of the operating system (32 MiB) is sent and
+   nothing else is done: the queue stays within 256 KiB plus the heartbeats; if the server
+   reads again before the heartbeat gives up the send completes, else no `instruction` is
+   sent.
 5. Choosing, pasting, dropping and removing with the keyboard, at desktop size and 360
    pixels.
 6. Against a real kaoiro server with a stand-in agent computer, with the code of the
@@ -272,10 +273,16 @@ file one byte short, `attach_close` was `ok` and `attach_rejected` with its id f
 rejection had only `delivery_policy` in `ext`, and a client that joined then got it as the
 latest state.
 
-Not measured: the browser's WebSocket (`bufferedAmount`), a phone, a proxy in between and
-real speed; the path from the server to the agent's computer, which the client does not
-see (a slow one makes pieces wait in the server and eats into the five minutes); whether a
-phone converts its own photo format (HEIC) into one of the four image types when the
-chooser asks for them; whether opening the camera makes a phone discard the page, which
-loses text and list; how fast an upload goes on in a background page, where timers are
-slowed.
+Measured the same day with the code of this client in Chromium 151: against the same
+server revision, three files (one of 20 MiB) arrived with equal SHA-256, and a refusal came
+back as a note whose "Put back" restored text and file. Against a stand-in server that
+stopped reading for 15 seconds while 32 MiB were sent, at most 197,060 bytes waited in the
+socket, events still appeared and the file arrived whole; stopped for 90 seconds, the
+connection was given up and no `instruction` was sent.
+
+Not measured: a phone's browser, a proxy in between and real speed; the path from the
+server to the agent's computer, which the client does not see (a slow one makes pieces wait
+in the server and eats into the five minutes); whether a phone converts its own photo
+format (HEIC) into one of the four image types when the chooser asks for them; whether
+opening the camera makes a phone discard the page, which loses text and list; how fast an
+upload goes on in a background page, where timers are slowed.
