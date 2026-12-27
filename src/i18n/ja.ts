@@ -131,7 +131,7 @@ export const ja: Messages = {
     more: "続きを読む",
     roomThen: (name) => `当時のルーム: ${name}`,
     unnamed: "(名前なし)",
-    roomGone: "ルームがなくなった案件",
+    noDesk: "机のない案件",
     openOnes: "開いている案件",
     uncertain: "案件は変わったかもしれません。下は、今サーバーにある内容です。",
     tried: "保存しようとした内容:",
@@ -182,6 +182,12 @@ export const ja: Messages = {
     fallback: (asked, running) => `${asked} の代わりに ${running} で動いています。`,
     switchFailed: (value, reason) => `${value} に変えられませんでした (${reason})。`,
     effortReset: "このモデルでは選んでいた深さが使えないため、戻しました。",
+    rolledBack: (value) => `${value} に戻っています。`,
+    switchReasons: {
+      control_rejected: "エージェントのエンジンが受け付けませんでした",
+      effort_catalog_unavailable: "このモデルで使える深さが、まだ分かりません",
+      effort_level_unsupported: "このモデルには、その深さがありません",
+    },
     session: "セッション",
     newSession: "新しいセッションにする",
     clearSession: "新しいセッションにして、表示を消す",
@@ -193,11 +199,14 @@ export const ja: Messages = {
     start: "切り替える",
     resetting: "セッションを切り替えています…",
     accepted: "受け付けられました。結果はまだ届いていません。",
+    resultLost: "結果が届く前に接続が切れました。会話を確かめてください。",
     resetDone: "新しいセッションになりました。",
     resetFailed: (why) => `セッションを切り替えられませんでした。${why}`,
     uncertain: (name, what) =>
       `${name} の${what}は変わったかもしれません。今の状態は、エージェントの表示のとおりです。`,
     now: (what, value) => `今の${what}: ${value}`,
+    uncertainSession: (name) =>
+      `${name} のセッションは切り替わったかもしれません。会話を確かめてください。`,
   },
   reasons: {
     not_connected: "接続がありません。",

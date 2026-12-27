@@ -34,9 +34,13 @@
     {#if team.present.length === 0}<p>{t.desks.nobody}</p>{/if}
   </div>
   <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
-  <RoomControls room={team.room} />
+{/if}
+<!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
+{#key roomId}
+  <RoomControls {roomId} />
   <MatterSheet {lobby} {roomId} />
-
+{/key}
+{#if team !== undefined}
   <div class="desk">
     <section class="paper">
       {#if lead !== undefined}

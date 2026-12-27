@@ -57,6 +57,12 @@ export class FakeApp {
     this.link = { ...this.link, lobby: state(events, this.link.lobby!) };
   }
 
+  /** A new connection: the state starts empty, as far as these events. */
+  reconnected(events: Events): void {
+    this.link = { ...this.link, lobby: state(events) };
+    this.generation += 1;
+  }
+
   get app(): App {
     return this as unknown as App;
   }

@@ -85,26 +85,37 @@
   const result = $derived(lobby.resetResults.get(agentId));
   let confirming = $state<ResetMode | null>(null);
   /** Set when this panel asked, with the result that was there before. */
-  let asked = $state.raw<{ before: ResetResult | undefined; accepted: boolean } | null>(null);
+  let asked = $state.raw<{
+    before: ResetResult | undefined;
+    accepted: boolean;
+    generation: number;
+    /** The answer once it was seen; a new connection forgets it. */
+    seen?: ResetResult;
+  } | null>(null);
   let refusedReset = $state<string | null>(null);
   // A result from before the request is not its answer.
   const answer = $derived(asked !== null && result === asked.before ? undefined : result);
+  const outcomeOfReset = $derived(answer ?? asked?.seen);
+  $effect(() => {
+    if (asked !== null && (resetting || answer !== undefined) && asked.seen !== answer) {
+      asked = { ...asked, seen: answer };
+    }
+  });
 
   async function reset(mode: ResetMode): Promise<void> {
     if (sending) return;
     sending = true;
     refusedReset = null;
     const before = result;
-    asked = { before, accepted: false };
+    const generation = app.generation;
+    // Also after a refusal or no answer: an earlier result is not about this request.
+    asked = { before, accepted: false, generation };
     const body = { agent_id: agentId, mode };
     const note = { kind: "setting", agentId, setting: "session" } as const;
     const outcome = await app.changes?.send("session_reset", body, note);
     sending = false;
-    if (outcome?.kind === "done") asked = { before, accepted: true };
-    else {
-      if (outcome?.kind === "refused") refusedReset = outcome.reason;
-      asked = null;
-    }
+    if (outcome?.kind === "done") asked = { before, accepted: true, generation };
+    else if (outcome?.kind === "refused") refusedReset = outcome.reason;
     confirming = null;
   }
 
@@ -118,19 +129,29 @@
   <div role="status">
     {#if resetting}
       <p>{t.resetting}</p>
-    {:else if answer !== undefined && (answer.failure !== null || asked !== null)}
+    {:else if outcomeOfReset !== undefined && (outcomeOfReset.failure !== null || asked?.accepted)}
       <p>
-        {answer.failure === null ? t.resetDone : t.resetFailed(i18n.reason(answer.failure))}
+        {outcomeOfReset.failure === null
+          ? t.resetDone
+          : t.resetFailed(i18n.reason(outcomeOfReset.failure))}
       </p>
     {:else if asked?.accepted}
-      <p>{t.accepted}</p>
+      <p>{asked.generation === app.generation ? t.accepted : t.resultLost}</p>
     {/if}
     {#if typeof pendingModel === "string"}<p>{t.pending(pendingModel)}</p>{/if}
     {#if typeof pendingEffort === "string"}<p>{t.pending(pendingEffort)}</p>{/if}
     {#if failedSwitch?.reason === "sdk_fallback"}
       <p>{t.fallback(failedSwitch.requested, failedSwitch.rolledBackTo ?? "")}</p>
     {:else if failedSwitch !== null}
-      <p>{t.switchFailed(failedSwitch.requested, failedSwitch.reason)}</p>
+      <p>
+        {t.switchFailed(
+          failedSwitch.requested,
+          Object.hasOwn(t.switchReasons, failedSwitch.reason)
+            ? t.switchReasons[failedSwitch.reason]!
+            : failedSwitch.reason,
+        )}
+        {#if failedSwitch.rolledBackTo !== null}{t.rolledBack(failedSwitch.rolledBackTo)}{/if}
+      </p>
     {/if}
     {#if present?.ext.effort_reset === true}<p>{t.effortReset}</p>{/if}
   </div>
@@ -172,7 +193,10 @@
             </select>
             <button
               class="btn"
-              disabled={!live || sending || chosenModel === null || chosenModel === model}
+              disabled={!live ||
+                sending ||
+                chosenModel === model ||
+                !models.some((choice) => choice.value === chosenModel)}
               aria-label={t.changeModel}
               onclick={() => chosenModel !== null && change("model", chosenModel)}
             >
@@ -192,7 +216,10 @@
             </select>
             <button
               class="btn"
-              disabled={!live || sending || chosenEffort === null || chosenEffort === effort}
+              disabled={!live ||
+                sending ||
+                chosenEffort === effort ||
+                !efforts.some((level) => level === chosenEffort)}
               aria-label={t.changeEffort}
               onclick={() => chosenEffort !== null && change("effort", chosenEffort)}
             >
@@ -209,7 +236,11 @@
           <p class="label">{t.session}</p>
           <div class="pick">
             {#each modes as mode (mode)}
-              <button class="btn" disabled={!live || resetting} onclick={() => (confirming = mode)}>
+              <button
+                class="btn"
+                disabled={!live || sending || resetting}
+                onclick={() => (confirming = mode)}
+              >
                 {mode === "new" ? t.newSession : t.clearSession}
               </button>
             {/each}
@@ -238,12 +269,15 @@
   {const mode = $derived(confirming)}
   <Dialog
     title={mode === "new" ? t.newHeading(name) : t.clearHeading(name)}
+    busy={sending}
     onclose={() => (confirming = null)}
   >
     <p>{mode === "new" ? t.newLoses : t.clearLoses}</p>
     <p>{t.resetKeeps}</p>
     <div class="pick end">
-      <button class="btn" onclick={() => (confirming = null)}>{i18n.t.matters.cancel}</button>
+      <button class="btn" disabled={sending} onclick={() => (confirming = null)}>
+        {i18n.t.matters.cancel}
+      </button>
       <button class="btn main" disabled={!live || sending} onclick={() => reset(mode)}>
         {t.start}
       </button>

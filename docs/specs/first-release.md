@@ -71,7 +71,8 @@ to the bundled dashboard, where they are listed and closed.
 **Where the controls are.** An agent is moved in the settings of its conversation.
 Agents without a connection are listed by name on their desk, and those in the
 waiting room next to it, so that they can be opened and moved. The waiting room
-cannot be renamed.
+cannot be renamed; a matter opened there by another client is listed with the matters
+without a desk.
 
 **Notes about changes.** The numbers of a move or deletion, and every change whose
 end is unknown, stay as a note above the page and in the conversation concerned

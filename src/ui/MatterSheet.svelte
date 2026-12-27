@@ -4,6 +4,7 @@
   import CloseMatter from "./CloseMatter.svelte";
   import ClosedMatters from "./ClosedMatters.svelte";
   import { useApp } from "./context";
+  import { LOBBY } from "./desks";
   import { normalGoal } from "./limits";
   import Markdown from "./Markdown.svelte";
   import TitleForm from "./TitleForm.svelte";
@@ -22,6 +23,11 @@
   /** The room to open a matter in, or the matter as it was when editing began. */
   let form = $state.raw<{ roomId: string } | { matter: Matter } | null>(null);
   let closedShown = $state(false);
+  // Without a list of rooms the desk is not known to be gone.
+  const onDesk = $derived(
+    lobby.rooms === null ||
+      (roomId !== LOBBY && lobby.rooms.rooms.some((room) => room.id === roomId)),
+  );
 
   function open(title: string, goal: string) {
     const text = normalGoal(goal);
@@ -42,7 +48,7 @@
   }
 </script>
 
-{#if app.link.capabilities.matters === "v1"}
+{#if app.link.capabilities.matters === "v1" && onDesk}
   <section class="paper">
     {#if lobby.matters.kind === "unknown"}
       <p>{t.unknown}</p>
@@ -67,30 +73,32 @@
         {t.closedHere}
       </button>
       {#if closedShown}<ClosedMatters {roomId} />{/if}
-
-      {#if form !== null && "matter" in form}
-        {const editing = $derived(form.matter)}
-        <TitleForm
-          heading={t.edit}
-          label={t.titleLabel}
-          action={t.save}
-          name={editing.title}
-          goal={editing.goal ?? ""}
-          send={(title, goal) => update(editing, title, goal)}
-          onclose={() => (form = null)}
-        />
-      {:else if form !== null && form.roomId === roomId}
-        <TitleForm
-          heading={t.open}
-          label={t.titleLabel}
-          action={t.open}
-          goal=""
-          send={open}
-          onclose={() => (form = null)}
-        />
-      {/if}
     {/if}
   </section>
+{/if}
+
+{#if form !== null && "matter" in form}
+  {const editing = $derived(form.matter)}
+  <TitleForm
+    heading={t.edit}
+    label={t.titleLabel}
+    action={t.save}
+    name={editing.title}
+    goal={editing.goal ?? ""}
+    send={(title, goal) => update(editing, title, goal)}
+    blocked={lobby.matters.kind !== "known"}
+    onclose={() => (form = null)}
+  />
+{:else if form !== null && form.roomId === roomId}
+  <TitleForm
+    heading={t.open}
+    label={t.titleLabel}
+    action={t.open}
+    goal=""
+    send={open}
+    blocked={lobby.matters.kind !== "known"}
+    onclose={() => (form = null)}
+  />
 {/if}
 
 <style>

@@ -130,7 +130,7 @@ export const en = {
     more: "Show more",
     roomThen: (name: string) => `Room at the time: ${name}`,
     unnamed: "(no name)",
-    roomGone: "Open matters whose room is gone",
+    noDesk: "Open matters without a desk",
     openOnes: "Open matters",
     uncertain:
       "The change to the matter may or may not have been made. Shown below is what the server has now.",
@@ -184,6 +184,12 @@ export const en = {
     fallback: (asked: string, running: string) => `${running} is running instead of ${asked}.`,
     switchFailed: (value: string, reason: string) => `Could not change to ${value} (${reason}).`,
     effortReset: "The effort was not available for this model and was reset.",
+    rolledBack: (value: string) => `Back to ${value}.`,
+    switchReasons: {
+      control_rejected: "the agent's engine refused it",
+      effort_catalog_unavailable: "the efforts of the model are not known yet",
+      effort_level_unsupported: "the model does not have this effort",
+    } as Record<string, string>,
     session: "Session",
     newSession: "Start a new session",
     clearSession: "Start a new session and clear the screen",
@@ -195,11 +201,14 @@ export const en = {
     start: "Start",
     resetting: "Switching the session…",
     accepted: "Accepted. No result has arrived yet.",
+    resultLost: "The connection was lost before the result arrived. Look at the conversation.",
     resetDone: "A new session has started.",
     resetFailed: (why: string) => `The session was not switched. ${why}`,
     uncertain: (name: string, what: string) =>
       `The change of ${what.toLowerCase()} for ${name} may or may not have happened. The state of the agent shows what it has now.`,
     now: (what: string, value: string) => `${what} now: ${value}`,
+    uncertainSession: (name: string) =>
+      `The session of ${name} may or may not have been switched. Look at the conversation.`,
   },
   reasons: {
     not_connected: "There is no connection.",
