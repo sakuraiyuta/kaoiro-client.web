@@ -10,11 +10,11 @@ related_adrs: [2, 7]
 
 The contracts are those of the kaoiro repository, at the revision named in
 [protocol revision](#protocol-revision). This document says what the client does
-with them.
+with them. "Operator" includes the role `admin`.
 
 ## Login
 
-The [device flow](https://github.com/sakuraiyuta/kaoiro/blob/develop/docs/reference/protocol/device-authorization.md#web-clients)
+The [device flow for web clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/device-authorization.md#web-clients)
 with `client_id` `kaoiro-client-ng`.
 
 | State | What the person sees | Next |
@@ -22,20 +22,42 @@ with `client_id` `kaoiro-client-ng`.
 | Logged out | A button, and the choice to stay logged in on this browser | Requesting |
 | Waiting | The user code, a link to the approval page, the remaining time, and the sentence "Approve only if the page shows the same code" | Logged in, denied, expired |
 | Failed | The reason in words, and the button again | Requesting |
-| Logged in | The desks, and `provider:uid` in the settings | Logged out |
+| Logged in | The desks, and `provider:uid` | Logged out |
 
-- The client never opens the approval page by itself.
+- The client never opens the approval page by itself. The link has to lead to the
+  kaoiro server the build names.
+- The two `POST` requests are plain forms without added headers. Requests with the
+  token are `GET` with `Authorization`. None sends credentials of the browser.
 - Polling waits `interval` seconds, and five more after each `slow_down`. A network
   failure during polling is retried at the next interval until the code expires.
+  `invalid_grant` ends the attempt, also when the answer to an earlier poll was lost.
 - Leaving the login stops the polling.
-- The token is refreshed once half of its lifetime has passed, one refresh at a
-  time. Below twelve hours of remaining life the client says that a new approval
-  will be needed. A failed refresh other than 401 is tried again later.
-- A 401 with `error="invalid_token"` ends the login: the token is deleted, the
-  connection closed, drafts stay.
-- Logging out deletes the token from both storages. Other tabs of the browser that
-  used the kept token log out as well.
+- The token is refreshed once half of its lifetime has passed. Below twelve hours of
+  remaining life the client says that a new approval will be needed. A failed refresh
+  is tried again later.
 - The token never goes into a URL, a log or an error message.
+- A page whose origin the server does not list cannot read any answer. The browser
+  does not tell this apart from a dead network, so the message names both.
+
+### One login at a time
+
+Every login has an identifier made by the client. A refresh keeps it; a new approval
+makes a new one.
+
+- **An answer counts only for the login it was asked for.** A poll, refresh, ticket or
+  image that arrives after a logout or for an earlier token changes nothing. A 401
+  ends the login only if the request used the current token and the answer names
+  `invalid_token`; any other 401 is a failure like others.
+- A login lives either in the tab or in the browser. A page looks in the tab first.
+  Logging in or out changes the record of that login only.
+- A refresh writes its result only if the record still holds the same identifier.
+- Tabs that use the kept login follow it. When another tab removes the record, they
+  log out, and they remove a record of the same login that a late refresh may have
+  written. When another tab writes a new login, they switch to it. When another tab
+  refreshed the same login, they take its token.
+- **The end of a login ends everything that belongs to it**: the socket, open
+  requests, the state, images and drafts. The next login starts empty, also for the
+  same person.
 
 ## Connection
 
@@ -55,13 +77,18 @@ stateDiagram-v2
 
 - The delays are 1, 2, 5, 10 and then 30 seconds, each with up to 30 % added at
   random. They start again after 30 seconds of being live.
-- An attempt that is not live within 20 seconds counts as failed.
+- An attempt is live when the join was accepted **and** a well-formed `snapshot` with
+  the agents arrived. Nothing else is waited for. An attempt that is not live within
+  20 seconds counts as failed.
+- The handlers are registered before the join. An attempt is given up completely
+  before the next one starts: its timers, its transport, and each open request, which
+  ends once as unconfirmed.
 - Coming back to a page that was hidden for a minute or longer replaces the
   connection, because a sleeping computer can hide its loss.
 - The automatic reconnect and rejoin of the Phoenix client are not used.
 - Events of an attempt that was given up are ignored.
 - The join declares the client's name and version
-  ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/develop/docs/reference/protocol/channels.md#connected-clients)).
+  ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
 
 ## State
 
@@ -71,50 +98,89 @@ stateDiagram-v2
   the last live state, marked with the time it was current. When the attempt is
   live, its state replaces the old one as a whole. Nothing is merged across
   connections; what the server no longer has is gone.
-- Within a connection, a live envelope that arrives before the history is merged
-  with it. A transcript entry is identified as the bundled dashboard does it, and
-  ordered by time, then sequence.
 - Each event is checked at the entry. A malformed event, or a malformed row of a
   map or list, is dropped and counted; it never stops the others. Unknown events
   and fields are ignored.
-- *Unknown is not empty.* Rooms, matters, markers and status lines each have the
-  state "not received", and matters also "unavailable". An incomplete snapshot is
-  marked as such.
+- The latest state of an agent is its last state envelope, in the order received.
+  Replies, logs, messages, tasks and results of requests never replace it.
+- *Unknown is not empty.* Rooms, matters, marks and status lines arrive on their own
+  and may never come. Each is "not received" until it does, "not offered" when the
+  join reply lacks its capability, and marked when the server cut it. A missing
+  membership means that the room is not known, not the lobby.
+- A status line is replaced only by one with a newer `(updated_at, seq)`; a cleared
+  line is such a line too.
+
+### Transcripts
+
+There is one transcript for each agent, as in the server's `history`.
+
+- A live message between agents goes to the sender and the receiver. A row of
+  `history` or of `history_replay_envelope` goes to the agent it names, and to nobody
+  else.
+- Rows that arrived live before `history` are merged with it. An entry is
+  identified and ordered as the bundled dashboard does it.
+- `history_reset` empties the transcript of one agent; the replay fills it again.
+  `history_cleared` keeps the current session after the watermark. A session reset
+  with mode `clear` leaves its divider. `agent_deleted` removes everything of the
+  agent.
+- A message at or before the watermark of an agent is not shown for that agent.
+- A cut history says that older entries are missing.
+- The newest 1,000 entries of each agent are kept.
 
 ## Requests
-
-A request ends in one of three ways, and the caller has to treat each:
 
 | Outcome | Meaning |
 |---------|---------|
 | Done | The server replied `ok` |
-| Refused | The server replied with a reason. Nothing happened |
-| Unconfirmed | Sent, and no reply came in time or the connection ended. It may have happened |
+| Refused | The server replied with a reason, and nothing happened |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed`, and `action_marker_unavailable` when clearing a mark) |
 
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**
-- `ok` to an instruction means that it was passed on, not that the agent read it.
+- After an unconfirmed change the client reconnects, says that the change may or may
+  not have happened, and shows the state the server then sends.
+- A view changes only by what the server pushes, never by a reply and never in
+  advance.
 
-## Roles
+`ok` does not mean the same everywhere:
 
-A viewer receives less from the server. The client takes the role of an operator
-as given when the join reply has the capability `action_marker`; without it, it
-shows no control that changes anything. The server decides in any case.
+| Request | `ok` means | The result shows in |
+|---------|------------|---------------------|
+| Instruction, interrupt, model, effort | Passed on to the agent's computer | The transcript and the state of the agent |
+| Answer to a permission or question | Passed on. It can come too late | The request disappears from the state of the agent |
+| Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
+| Matter, room, mark | Saved | The next snapshot |
+
+## Roles and capabilities
+
+Each control needs the capability of the current join reply that names it: `matters`,
+`action_marker_clear`. The controls without a capability of their own are shown when
+the reply has `action_marker`, which only operators receive. A connection after
+a change of the role starts with the new reply and an empty state, so nothing of the
+old role stays. The server decides in any case.
 
 ## Persona images
 
 Loaded with the token, shown as `blob:` URLs, held once per URL for the life of the
-login, with the parameters the contract asks for. If an image is missing, the
+login and released with it, with the parameters the contract asks for. If an image is missing, the
 `idle` image is used, then the initial of the name.
 
 ## Security
 
 - The build writes a content security policy into the page: nothing by default,
-  own scripts and styles, `blob:` images, and connections to the kaoiro server
-  only. The deployment guide adds the headers that a page cannot set itself.
+  own scripts and styles, `blob:` images, and connections to the exact `https:` and
+  `wss:` origin of the kaoiro server.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised; links
   open only `http`, `https` and `mailto`, in a new page without opener or referrer.
   No image, frame, form, style or script comes from such a text.
+
+## Deployment
+
+The kaoiro server has to run as a single backend behind https, with an OAuth provider,
+with its own dashboard enabled (the approval happens there), and with the origin of
+this client in `KAOIRO_TRUSTED_WEB_ORIGINS`. The client's origin hosts nothing else and
+adds the headers that a page cannot set itself: `frame-ancestors 'none'`,
+`X-Content-Type-Options` and `Strict-Transport-Security`.
 
 ## Protocol revision
 

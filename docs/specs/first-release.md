@@ -17,11 +17,11 @@ built now.
 | Desk | Needs from the server | First release |
 |------|----------------------|---------------|
 | Team, desk | — | A room. The lobby is the waiting room |
-| Matter | Exists | Open, edit, close, read closed ones |
+| Matter | Exists | Open, edit, close, read closed ones, also when the room is gone |
 | Lead | No such role | Chosen by the operator per room and kept in the browser. Without one, the input asks for an addressee |
 | Where it stands | Typed report | Title and goal of the matter, and the status line of the lead, marked as the agent's own words with its time |
 | Course, concerns, results, changes of direction | Typed report | Not shown. The status lines of the other agents are listed as "what each one says it does" |
-| Stopped for the operator | Exists | Open tool permissions, waiting questions, permission recovery, marks raised by agents, and errors |
+| Stopped for the operator | Exists | Open tool permissions, waiting questions, permission recovery, marks raised by agents, and the last error of an agent |
 | Waiting question | Exists as the question dialog | A question card with the fields the dialog has |
 | Non-waiting question, revision, asking back | Missing | Not built. "Write to the agent" is next to the card |
 | Decisions, delegation, record of a matter | Missing | Not built |
@@ -30,6 +30,41 @@ built now.
 
 The client never presents a stand-in as the real thing: a status line is not called
 a report, and a missing part is not drawn empty.
+
+## Rules for the parts
+
+**Permissions and questions.** A card exists only for the current
+`ext.pending_permission` or `ext.pending_question` in the state of an agent, and a
+question only if its wrapper offers the dialog. The `permission_request` and
+`question_request` envelopes and the rows of the marks are hints and make no card. A
+draft and an answer belong to one agent and one request; the client checks again when
+it sends. After `ok` the card says "sent" and stays until the state of the agent no
+longer has the request. A request that replaces another one starts without a draft,
+and the old draft is shown for copying. If another tab answered first, the card
+disappears with a note.
+
+**Permission recovery.** The row says that the agent cannot go on until its
+permission settings are applied again, and links to the bundled dashboard, where this
+is done.
+
+**Errors.** The last failed result of an agent is shown until the operator opens that
+agent or it finishes a later turn. It is worded as "ended with an error", not as
+something to answer.
+
+**Status lines.** A cut line is shown as plain text with "…" and a way to read the
+whole of it. A whole line is shown as Markdown.
+
+**Matters without a room.** Open matters whose room is no longer in the list have a
+place of their own next to the desks, with the room name of that time, and can be
+closed there. Closed matters can be read for one room or for all. Deleting a room says
+that its open matter stays open.
+
+**Moving and deleting.** The confirmation shows the numbers of the server's preview
+with the note that they can change, and asks for them again when the room or its
+members change. The result shows the actual numbers. After an unconfirmed move or
+deletion the client reconnects and shows the membership; it does not offer to repeat.
+A conversation between agents of two rooms that stays open is closed in the bundled
+dashboard.
 
 ## Not in the first release
 
