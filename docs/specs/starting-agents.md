@@ -26,8 +26,8 @@ Only operators see any of this.
 
 - Copying a team and restoring several agents at once. They get a spec of their own on top of
   this, once it was measured what can be known about the permission of a running agent.
-- Deleting an agent, renaming it and changing its permission. They come later, together. Until
-  then a link leads to the bundled dashboard.
+- Deleting an agent and renaming it, see [changing agents](changing-agents.md), and changing its
+  permission, see [agent permissions](agent-permissions.md).
 - Choosing an older session, for a new agent or an existing one. Restoring continues the last
   one.
 - Asking a host to read its models again. The list it sent is used.
@@ -137,7 +137,7 @@ always close it.
 
   | Offer | Only if all of this is so now |
   |-------|-------------------------------|
-  | Start again with the same fields, and the link to delete the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
+  | Start again with the same fields, and [delete](changing-agents.md#delete) the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
   | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, and no request about it waits or is without a reply |
 - A minute after the reply without a change, the note adds that nothing was heard and that it
   may still come, or, if the host said that it started the agent, that it is still not
@@ -152,7 +152,7 @@ always close it.
 | The reply with an id | "Asked the host to start it." If the reply names another desk than was asked for, or none, the note says that and where the server lists the agent now. The client does not move it |
 | Refused | "Not started", with the reason, in the dialog. The fields stay |
 | Refused, and the reason is not one of those that the server gives only before it writes | The same, and that the server may have kept an entry without a process. It would be listed at the desk or in the waiting room as not connected |
-| The host reported a failure | The reason, that the entry stays on the server, a button to open the dialog again with the same fields, and the link to delete the entry |
+| The host reported a failure | The reason, that the entry stays on the server, a button to open the dialog again with the same fields, and one to [delete](changing-agents.md#delete) the entry |
 | No reply | "It is not known whether it was started." The dialog closes. The note keeps the persona, the name and the desk, and says that a new agent may appear there. It is not matched to one by its name |
 
 Only these codes, compared as a whole, are known to come before it writes: `forbidden`,

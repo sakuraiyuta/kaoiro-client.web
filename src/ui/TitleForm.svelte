@@ -13,6 +13,7 @@
     name = "",
     goal = null,
     blocked = false,
+    remark = () => null,
     send,
     onclose,
   }: {
@@ -24,6 +25,8 @@
     goal?: string | null;
     /** The server cannot take it now. */
     blocked?: boolean;
+    /** What the page has to say about what was typed. */
+    remark?: (name: string) => string | null;
     send: (name: string, goal: string) => Promise<Outcome> | null;
     onclose: () => void;
   } = $props();
@@ -42,6 +45,7 @@
 
   const untouched = $derived(typedName === name && typedGoal === (goal ?? ""));
   const problem = $derived(nameProblem(typedName));
+  const said = $derived(remark(typedName));
   const goalWrong = $derived(goal === null ? null : goalProblem(typedGoal));
   // Whether a text is too long is left to the server, which may count characters otherwise.
   const invalid = $derived(problem === "blank" || problem === "control" || goalWrong === "control");
@@ -84,6 +88,7 @@
         {#if goalWrong === "control"}<strong>{t.control}</strong>{/if}
       </p>
     {/if}
+    {#if said !== null}<p role="status">{said}</p>{/if}
     {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
     <div class="actions">
       <button type="button" class="btn" disabled={sending} onclick={onclose}>{t.cancel}</button>

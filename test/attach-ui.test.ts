@@ -343,7 +343,7 @@ describe("when the agent or the link goes away", () => {
     return tick().then(() => expect(screen.queryByRole("textbox")).toBeNull());
   });
 
-  it("offers nothing for an agent that was deleted", async () => {
+  it("takes everything of the files away with a deleted agent", async () => {
     const r = open();
     await r.choose(image());
     await r.send();
@@ -356,12 +356,13 @@ describe("when the agent or the link goes away", () => {
         payload: { attachment_ids: payload.attachment_ids, reason: "timeout" },
       }),
     ]);
+    await r.choose(image("next.png"));
     r.app.push(["agent_deleted", { agent_id: "a" }]);
     await tick();
-    const note = screen.getByRole("region", { name: en.attach.note });
-    expect(within(note).queryByRole("button", { name: en.attach.putBack })).toBeNull();
-    expect(within(note).getByRole("button", { name: en.attach.close })).toBeTruthy();
-    expect(r.button().disabled).toBe(true);
+    expect(screen.queryByRole("region", { name: en.attach.note })).toBeNull();
+    expect(screen.queryByText("next.png")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(instructions(r)).toHaveLength(1);
   });
 
   it("keeps a note of refused files", async () => {

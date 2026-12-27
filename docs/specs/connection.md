@@ -163,13 +163,18 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|---------|
 | Done | The server replied `ok` |
 | Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, and `action_marker_unavailable` when clearing a mark) |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `action_marker_unavailable` when clearing a mark) |
+
+The refusals of the [deletion of an agent](changing-agents.md#delete) have a table of their own
+there, which alone says what each of them means.
 
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**
 - **What the server pushes is changed only by its pushes**: the state of the agents, the
   open matters, rooms and memberships, marks, status lines. A reply never changes
-  these views, and the client never changes them in advance.
+  these views, and the client never changes them in advance. The one exception is the `ok` to
+  the deletion of an agent: it counts like `agent_deleted`, so that nothing is offered for the
+  agent in between.
 - A reply to a question for data (closed matters, a preview, a status line in full)
   fills the view that asked, if that view still asks for the same thing on the same
   connection. The numbers in the reply to a move or a deletion are shown as its
@@ -187,6 +192,8 @@ There is one transcript for each agent, as in the server's `history`.
 | Instruction, interrupt, model, effort | Passed on to the agent's computer | The transcript and the state of the agent |
 | Answer to a permission or question | Passed on. It can come too late | The request disappears from the state of the agent |
 | Start, restore, stop of an agent | Passed on to its host | The state of the agent, and what the host reports ([starting agents](starting-agents.md#what-is-known-after-a-request)) |
+| Name of an agent | Saved | The directory, and the state of the agent |
+| Deletion of an agent | Deleted | `agent_deleted` |
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
 | Matter, room, mark | Saved | The next snapshot |
 

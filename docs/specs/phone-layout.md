@@ -52,7 +52,8 @@ the output of a tool.
 - **Head.** Face, name and state in one row; the close button at its end. A use of the
   context of 80 percent or more is said next to the state, as on the seat.
 - **Model, use of the context and id** are the first lines inside the settings. Someone
-  who has no settings, a viewer, sees them below the head as today.
+  who has no settings, a viewer, sees them below the head as today. The button to
+  [rename](changing-agents.md#name) the agent is below these lines.
 - **Settings and filters.** One row: the settings, closed, and the two filters with short
   names. Opened, the settings take the whole width below, with a height of their own to
   scroll in as today.

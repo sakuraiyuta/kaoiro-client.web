@@ -12,6 +12,7 @@
   import LaunchNotes from "./LaunchNotes.svelte";
   import Notes from "./Notes.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
+  import RenameAgent from "./RenameAgent.svelte";
   import { narrow } from "./screen";
   import { currentEffort, effortChoices, modelChoices, resetModes, switchError } from "./settings";
   import type { ResetMode } from "./settings";
@@ -182,7 +183,10 @@
     <details>
       <summary>{t.title}</summary>
       <div class="fields">
-        {#if narrow.current}<div class="sub"><AgentFacts {lobby} {agentId} /></div>{/if}
+        {#if narrow.current}
+          <div class="sub"><AgentFacts {lobby} {agentId} /></div>
+          <div><RenameAgent {lobby} {agentId} /></div>
+        {/if}
         {#if rooms !== null && known}
           <p class="sub">
             {room === null ? t.roomUnknown : t.inRoom(label(room))}

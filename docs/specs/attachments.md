@@ -190,8 +190,8 @@ not dispatched ends for that reason ([Sending](#sending)).
   nothing. It sends nothing. There is no note if the person had taken all of it out
   before. The note stays until everything is back, the person closes it, the login ends,
   or a role or ability that the server had granted is taken away (the draft and the list
-  stay). For an agent that was deleted the note has no "Put back": nothing is offered for
-  it.
+  stay). When the agent is deleted, its page goes with everything on it
+  ([Changing agents](changing-agents.md#delete)), the files and the notes included.
 
 Some engines write the words into the conversation before they look at the files, so the
 words can show there although the message was not taken. The line about the refusal

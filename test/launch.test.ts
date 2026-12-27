@@ -932,7 +932,9 @@ describe("ending an agent", () => {
   });
 });
 
-describe("the order in which the reply, the report and the states arrive", () => {
+/** Every order is tried, which takes longer than most tests on a busy machine. */
+const SLOW = { timeout: 60_000 };
+describe("the order in which the reply, the report and the states arrive", SLOW, () => {
   const orders = <T>(all: readonly T[]): T[][] =>
     all.length < 2
       ? [[...all]]
@@ -1408,9 +1410,9 @@ describe("what the lists tell about an agent", () => {
   const told = (...events: Events) => targetOf(state(events), "pc.z");
   const entry = { "pc.z": { display_name: "Z", persona: persona("ao", "Ao") } };
 
-  it("is yes, no or not known, for each of the four", () => {
+  it("is yes, no or not known, for each of them", () => {
     const cut = { snapshot_incomplete: true };
-    const none = { exists: null, isConnected: false, host: null, room: null };
+    const none = { exists: null, isConnected: false, host: null, room: null, name: null };
     expect(told(seat)).toEqual(none);
     expect(told(["snapshot", { agents: {}, ...cut }])).toEqual({ ...none, isConnected: null });
     expect(told(seat, names()).exists).toBe(false);
@@ -1434,20 +1436,27 @@ describe("what the lists tell about an agent", () => {
     expect(told(of({}, cut)).room).toBeNull();
     // Without a place an agent is in the waiting room.
     expect(told(of({})).room).toBe("lobby");
+    // The name is the one that was given, which only the directory has for sure.
+    expect(told(agents({ "pc.z": wire("pc.z") })).name).toBeNull();
+    expect(told(names(entry)).name).toBe("Z");
   });
 
   it("is a change only between two known facts", () => {
-    const facts = { exists: true, isConnected: true, host: true, room: "r1" };
-    const others = { exists: false, isConnected: false, host: false, room: "r2" };
+    const facts = { exists: true, isConnected: true, host: true, room: "r1", name: "Z" };
+    const others = { exists: false, isConnected: false, host: false, room: "r2", name: "Y" };
     expect(isChanged(facts, facts)).toBe(false);
-    for (const name of ["exists", "isConnected", "host", "room"] as const) {
+    const all = ["exists", "isConnected", "host", "room", "name"] as const;
+    for (const name of all) {
       const unknown: Target = { ...facts, [name]: null };
       const other: Target = { ...facts, [name]: others[name] };
-      expect(isChanged(facts, unknown)).toBe(false);
-      expect(isChanged(unknown, facts)).toBe(false);
-      expect(isChanged(facts, other)).toBe(true);
+      expect(isChanged(facts, unknown, all)).toBe(false);
+      expect(isChanged(unknown, facts, all)).toBe(false);
+      expect(isChanged(facts, other, all)).toBe(true);
+      // Ending an agent does not depend on its name.
+      expect(isChanged(facts, other)).toBe(name !== "name");
+      expect(isChanged(facts, other, [])).toBe(false);
       // What was not known at first counts from when it is.
-      expect(isChanged(learned(unknown, facts), other)).toBe(true);
+      expect(isChanged(learned(unknown, facts), other, all)).toBe(true);
       expect(learned(facts, other)).toEqual(facts);
     }
   });

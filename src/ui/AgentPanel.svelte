@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
   import type { LobbyState } from "../protocol/types";
@@ -6,9 +7,11 @@
   import AgentSettings from "./AgentSettings.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
+  import DeleteAgent from "./DeleteAgent.svelte";
   import { contextUse, isPresent, isWorking, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
+  import RenameAgent from "./RenameAgent.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow } from "./screen";
   import Transcript from "./Transcript.svelte";
@@ -38,6 +41,20 @@
     stopping = false;
   }
 
+  // There is nothing left to look at. Its name goes with it.
+  const isDeleted = $derived(lobby.deleted.has(agentId));
+  let lastName = "";
+  $effect(() => {
+    if (!isDeleted) lastName = name;
+    else {
+      // Once: neither the notes nor the way back are a reason to do it again.
+      untrack(() => {
+        app.changes?.deleted(agentId, lastName || agentId);
+        onclose();
+      });
+    }
+  });
+
   // Opening the conversation is how a person looks at an error.
   $effect(() => {
     for (const item of waitingOf(lobby, app.workspace?.seenErrors ?? new Set())) {
@@ -48,61 +65,72 @@
   });
 </script>
 
-<dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
-  <header>
-    <Face
-      {persona}
-      state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
-      height={narrow.current ? 48 : 104}
-    />
-    <div>
-      <h2 {id}>{name}</h2>
-      {#if agent !== undefined}
-        <p>
-          {t.states[agent.state] ?? agent.state}
-          {#if narrow.current && context !== null && context >= 80}
-            · {t.agent.context(context)}
-          {/if}
-        </p>
-      {:else}
-        <p>
-          {persona === null
-            ? t.agent.unknown
-            : unlisted
-              ? t.agent.stateUnknown
-              : t.states.disconnected}
-        </p>
-      {/if}
-      {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
-    </div>
-    <form method="dialog"><button class="btn">{t.agent.close}</button></form>
-  </header>
-  {#if app.operator}
-    <Transcript {lobby} {agentId}>
-      {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
-    </Transcript>
-    <div class="write">
-      {#if isWorking(agent) || stopped !== null}
-        <div class="stop">
-          {#if isWorking(agent)}
-            <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
-              {t.agent.stop}
-            </button>
-          {/if}
-          <!-- The outcome stays when the agent stops working before the answer arrives. -->
-          {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
+<!-- Nothing can be done with a deleted one, also not before the page went to its desk. -->
+{#if !isDeleted}
+  <dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
+    <header>
+      <Face
+        {persona}
+        state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+        height={narrow.current ? 48 : 104}
+      />
+      <div>
+        <div class="name">
+          <h2 {id}>{name}</h2>
+          {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
         </div>
-      {/if}
-      {#if !present}
-        <p>{i18n.reason("agent_unavailable")}</p>
-        {#if persona !== null}<div class="back"><RestoreAgent {lobby} {agentId} full /></div>{/if}
-      {/if}
-      {#if present || app.workspace?.attachments.holds(agentId)}
-        <Composer {agentId} {name} headed away={!present} />
-      {/if}
-    </div>
-  {/if}
-</dialog>
+        {#if agent !== undefined}
+          <p>
+            {t.states[agent.state] ?? agent.state}
+            {#if narrow.current && context !== null && context >= 80}
+              · {t.agent.context(context)}
+            {/if}
+          </p>
+        {:else}
+          <p>
+            {persona === null
+              ? t.agent.unknown
+              : unlisted
+                ? t.agent.stateUnknown
+                : t.states.disconnected}
+          </p>
+        {/if}
+        {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
+      </div>
+      <form method="dialog"><button class="btn">{t.agent.close}</button></form>
+    </header>
+    {#if app.operator}
+      <Transcript {lobby} {agentId}>
+        {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
+      </Transcript>
+      <div class="write">
+        {#if isWorking(agent) || stopped !== null}
+          <div class="stop">
+            {#if isWorking(agent)}
+              <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+                {t.agent.stop}
+              </button>
+            {/if}
+            <!-- The outcome stays when the agent stops working before the answer arrives. -->
+            {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
+          </div>
+        {/if}
+        {#if !present}
+          <p>{i18n.reason("agent_unavailable")}</p>
+          {#if persona !== null}
+            <div class="back">
+              <RestoreAgent {lobby} {agentId} full />
+              <DeleteAgent {lobby} {agentId} named />
+            </div>
+          {/if}
+        {/if}
+        {#if present || app.workspace?.attachments.holds(agentId)}
+          <Composer {agentId} {name} headed away={!present} />
+        {/if}
+      </div>
+    {/if}
+  </dialog>
+{/if}
 
 <style>
   dialog {
@@ -131,7 +159,7 @@
     background: var(--wall);
     color: var(--wall-ink);
   }
-  header div {
+  header > div {
     flex: 1;
     min-width: 0;
     padding-bottom: 10px;
@@ -141,6 +169,12 @@
   h2 {
     font-size: 19px;
     overflow-wrap: anywhere;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
   }
   header form {
     align-self: flex-start;
@@ -172,7 +206,7 @@
     header :global(.face) {
       align-self: flex-end;
     }
-    header div {
+    header > div {
       padding-bottom: 6px;
     }
     header form {

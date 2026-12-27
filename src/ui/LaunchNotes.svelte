@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import { isListed, isPlaced, type LaunchNote } from "../launches.svelte";
   import { useApp } from "./context";
-  import { LOBBY, nameOf, roomLabel } from "./desks";
+  import DeleteAgent from "./DeleteAgent.svelte";
+  import { listedName, LOBBY, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import type { Draft } from "./launch";
   import StartDialog from "./StartDialog.svelte";
@@ -23,9 +23,9 @@
   function nameFor({ agentId: id, name, draft }: LaunchNote): string {
     const typed = draft?.name.trim();
     if (typed) return typed;
-    const known = id !== null && lobby !== null ? nameOf(lobby, id) : null;
-    if (known !== null && known !== id) return known;
-    if (name !== null && name !== id) return name;
+    const known = id !== null && lobby !== null ? listedName(lobby, id) : null;
+    if (known !== null) return known;
+    if (name !== null) return name;
     const host = draft?.host == null ? undefined : lobby?.hosts?.hosts.get(draft.host);
     return host?.personas.find((one) => one.id === draft?.persona)?.name ?? draft?.persona ?? id!;
   }
@@ -101,7 +101,9 @@
     <div class="actions">
       {#if toRepeat}
         <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
-        <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
+        {#if note.agentId !== null && lobby !== null}
+          <DeleteAgent {lobby} agentId={note.agentId} named told={nameFor(note)} />
+        {/if}
       {/if}
       {#if note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
@@ -134,9 +136,5 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
   }
 </style>

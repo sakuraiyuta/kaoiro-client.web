@@ -5,6 +5,7 @@
   import Bar from "./Bar.svelte";
   import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
+  import DeleteDialog from "./DeleteDialog.svelte";
   import Desk from "./Desk.svelte";
   import { watchFocus } from "./focus";
   import Home from "./Home.svelte";
@@ -49,6 +50,11 @@
     {#if workspace?.card && app.operator}
       {#key cardKey(workspace.card)}
         <CardDialog {lobby} {workspace} card={workspace.card} />
+      {/key}
+    {/if}
+    {#if app.changes?.doomed && app.operator}
+      {#key app.changes.doomed}
+        <DeleteDialog {lobby} changes={app.changes} doomed={app.changes.doomed} />
       {/key}
     {/if}
   {/if}

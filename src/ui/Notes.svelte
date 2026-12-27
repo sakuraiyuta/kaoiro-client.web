@@ -34,6 +34,16 @@
     return t.nowIn(nameOf(lobby, id), roomLabel(found, i18n.t.desks.waitingRoom, rooms?.rooms));
   }
 
+  /** Why an agent was not deleted, or what is not known about it. */
+  function undeleted({ name, reason }: Extract<Note, { kind: "deletion" }>): string {
+    const c = i18n.t.change;
+    if (reason === null) return c.partly(name);
+    if (reason === "changed") return c.over(name);
+    if (reason === "not_disconnected") return c.wasConnected(name);
+    if (reason === "unknown_agent") return c.notThere(name);
+    return c.notRemoved(name, i18n.reason(reason));
+  }
+
   function settingNow(note: Extract<Note, { kind: "setting" }>): string | null {
     const agent = lobby?.agents.get(note.agentId);
     if (agent === undefined || note.setting === "session") return null;
@@ -77,6 +87,15 @@
     {:else if note.kind === "reset"}
       {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
       <p><strong>{i18n.t.settings.resultLost(who)}</strong></p>
+    {:else if note.kind === "name"}
+      {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
+      <p><strong>{i18n.t.change.uncertainName(who)}</strong></p>
+      <p>{i18n.t.matters.tried}</p>
+      <p class="tried">{note.tried}</p>
+    {:else if note.kind === "deletion"}
+      <p><strong>{undeleted(note)}</strong></p>
+    {:else if note.kind === "deleted"}
+      <p>{i18n.t.change.removed(note.name)}</p>
     {:else}
       <p>{t.moved(note.members, note.closed)}</p>
     {/if}

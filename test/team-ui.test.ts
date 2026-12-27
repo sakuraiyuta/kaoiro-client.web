@@ -424,6 +424,19 @@ describe("rooms", () => {
     expect(sent(fake, "rename_room")).toEqual([{ room_id: "r1", name: "Red" }]);
   });
 
+  it("compares the name of a room with the one that it has now", async () => {
+    const fake = open("#/desk/r1");
+    const { rooms, memberships } = fake.link.lobby!.rooms!;
+    const before = rooms.find(({ id }) => id === "r1")!.name;
+    await fireEvent.click(button(en.roomActions.rename));
+    const now = rooms.map((room) => (room.id === "r1" ? { ...room, name: "Other" } : room));
+    const body = { rooms: now, memberships: Object.fromEntries(memberships) };
+    fake.push(["rooms_snapshot", body]);
+    await tick();
+    await fireEvent.click(button(en.matters.save, dialog()));
+    expect(sent(fake, "rename_room")).toEqual([{ room_id: "r1", name: before }]);
+  });
+
   it("asks with the numbers of the server before it deletes, and shows the real ones", async () => {
     const fake = open("#/desk/r1");
     answers(fake, {

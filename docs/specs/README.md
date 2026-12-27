@@ -15,3 +15,5 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [attachments](attachments.md) | draft | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |
 | [copying-a-team](copying-a-team.md) | draft | A new desk with agents like those of another one |
+| [changing-agents](changing-agents.md) | draft | Name and deletion of one agent |
+| [agent-permissions](agent-permissions.md) | draft | Changing what a connected agent may do |

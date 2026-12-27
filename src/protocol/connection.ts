@@ -38,6 +38,15 @@ export type OpenTransport = (ticket: string, handlers: TransportHandlers) => Tra
 /** Errors with which the server says that a change may have happened. */
 const UNCERTAIN_REASONS = new Set(["matter_change_unconfirmed", "room_change_unconfirmed"]);
 
+/** After any other refusal of a deletion, parts of the agent may be gone. */
+const DELETION_REFUSALS = new Set([
+  "forbidden",
+  "invalid_agent_id",
+  "missing_agent_id",
+  "unknown_agent",
+  "not_disconnected",
+]);
+
 /** See "Requests" in docs/specs/connection.md. */
 export type Outcome =
   { kind: "done"; reply: Json } | { kind: "refused"; reason: string } | { kind: "unconfirmed" };
@@ -154,12 +163,17 @@ export class Connection {
     attempt.pending.delete(settle);
     if (result.kind === "timeout") return { kind: "unconfirmed" };
     const body = isRecord(result.reply) ? result.reply : {};
-    if (result.kind === "ok") return { kind: "done", reply: body };
+    if (result.kind === "ok") {
+      // The one reply that says what the server also pushes. Nothing may be offered in between.
+      if (event === "delete_agent") this.#apply(attempt, "agent_deleted", payload);
+      return { kind: "done", reply: body };
+    }
     const reason = typeof body.reason === "string" ? body.reason : "unknown_error";
     // A start that got this far without a confirmed desk was not passed on to the host.
     const uncertain =
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
-      (event === "clear_action_marker" && reason === "action_marker_unavailable");
+      (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
+      (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };
   }
 
@@ -213,17 +227,7 @@ export class Connection {
         this.#dropRevoked(attempt.capabilities);
         if (attempt.hasSnapshot) this.#live(attempt);
       },
-      event: (name, payload) => {
-        if (!current()) return;
-        const before = attempt.lobby;
-        attempt.lobby = applyEvent(before, name, payload);
-        // A malformed snapshot leaves the agents as they were and does not count.
-        if (name === "snapshot" && attempt.lobby.agents !== before.agents) {
-          attempt.hasSnapshot = true;
-        }
-        if (attempt.liveSince !== null) this.#publish({ lobby: attempt.lobby });
-        else if (attempt.joined && attempt.hasSnapshot) this.#live(attempt);
-      },
+      event: (name, payload) => this.#apply(attempt, name, payload),
       ended: () => {
         if (current()) this.#fail(attempt);
       },
@@ -233,6 +237,18 @@ export class Connection {
     } catch {
       this.#fail(attempt);
     }
+  }
+
+  #apply(attempt: Attempt, name: string, payload: unknown): void {
+    if (this.#attempt !== attempt) return;
+    const before = attempt.lobby;
+    attempt.lobby = applyEvent(before, name, payload);
+    // A malformed snapshot leaves the agents as they were and does not count.
+    if (name === "snapshot" && attempt.lobby.agents !== before.agents) {
+      attempt.hasSnapshot = true;
+    }
+    if (attempt.liveSince !== null) this.#publish({ lobby: attempt.lobby });
+    else if (attempt.joined && attempt.hasSnapshot) this.#live(attempt);
   }
 
   /** The state of a role that this person no longer has must not stay on the screen. */

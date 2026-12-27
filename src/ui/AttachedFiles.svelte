@@ -32,8 +32,6 @@
   const attachments = $derived(app.workspace?.attachments);
   const files = $derived(attachments?.trays.get(agentId) ?? []);
   const takes = $derived(attachments?.takes(agentId) ?? null);
-  /** Nothing is offered for an agent that was deleted. */
-  const deleted = $derived(app.link.lobby?.deleted.has(agentId) === true);
   const notes = $derived(
     [...(attachments?.notes ?? [])].filter(([, note]) => note.agentId === agentId),
   );
@@ -83,16 +81,14 @@
       <p class="names">{note.files.map(({ file }) => file.name).join(", ")}</p>
     {/if}
     <div>
-      {#if !deleted}
-        <button
-          type="button"
-          class="btn"
-          disabled={locked}
-          onclick={(event) => onnote(() => attachments?.putBack(key), event.currentTarget)}
-        >
-          {t.putBack}
-        </button>
-      {/if}
+      <button
+        type="button"
+        class="btn"
+        disabled={locked}
+        onclick={(event) => onnote(() => attachments?.putBack(key), event.currentTarget)}
+      >
+        {t.putBack}
+      </button>
       <button
         type="button"
         class="btn"

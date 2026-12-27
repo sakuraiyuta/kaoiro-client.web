@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Envelope, LobbyState } from "../protocol/types";
   import { useApp } from "./context";
+  import DeleteAgent from "./DeleteAgent.svelte";
   import { isPresent } from "./desks";
   import RestoreAgent from "./RestoreAgent.svelte";
 
@@ -15,6 +16,7 @@
   <div class="away">
     {#each away as agent (agent.agentId)}
       <RestoreAgent {lobby} agentId={agent.agentId} named />
+      <DeleteAgent {lobby} agentId={agent.agentId} named />
     {/each}
   </div>
 {/if}
