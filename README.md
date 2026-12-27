@@ -12,9 +12,10 @@ kaoiro ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 
 ## Status
 
-The [first release](docs/specs/first-release.md) is being implemented. The direction is
-recorded in [ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md), and the
-open decisions are listed in
+The [first release](docs/specs/first-release.md) is implemented and has not been used in
+daily operation yet. The direction is recorded in
+[ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md), and the open decisions are
+listed in
 [docs/open-questions/](docs/open-questions/README.md).
 
 ## Direction

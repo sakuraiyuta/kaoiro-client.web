@@ -1,7 +1,7 @@
 ---
 title: First release
 description: What the first release contains with the kaoiro server as it is, what stands in for missing server features, and the units it is built in.
-status: draft
+status: accepted
 last_updated: 2026-12-27
 related_adrs: [2, 5, 6, 7]
 ---

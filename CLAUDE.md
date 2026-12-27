@@ -9,7 +9,7 @@ catalog ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). It is a
 separate dashboard next to the bundled reference dashboard
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 
-Status: the [first release](docs/specs/first-release.md) is being implemented.
+Status: the [first release](docs/specs/first-release.md) is implemented.
 
 ## Stack
 
