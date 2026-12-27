@@ -67,8 +67,10 @@ the state still count).
 | `false`, or an empty list | Nothing: "this agent does not take files" |
 | Unknown | Nothing: "the agent has not said yet" |
 
-The next report of the agent's state ends "unknown"; a message without files makes it
-report.
+The next report that names what the agent takes ends "unknown"; a message without files
+makes it report. Unknown is not "no": files that are in the list stay there, and files that
+are dropped or pasted then, or come back from a chooser that was open, are added, while
+"Send" waits.
 
 These are the kinds this client can send. An agent may take fewer of them, for example
 only PNG images; it then refuses, and the reason is shown. The client does not go by the
@@ -126,7 +128,8 @@ Before dispatch:
   top. If the server stops reading, it either reads again before the heartbeat gives up,
   or the connection ends and no instruction is sent.
 - A send ends at once, and says "Instruction not sent", when the client observes one of
-  these, also if the former state is back before the next answer: the connection is lost or
+  these, by whatever envelope shows it (also a rejection that is not about this send), also
+  if the former state is back before the next answer: the connection is lost or
   replaced; a session reset of the agent starts; the agent is seen in another
   [session](#what-an-agent-takes) (in a report of its state, none counts as a value); the
   agent disconnects; or [the rule](#what-an-agent-takes) no longer allows one of the files,
@@ -163,16 +166,19 @@ belongs to an agent, not to the desk:
 
 ## What becomes of a dispatched message
 
-On "passed on" the sent files that are still in the list leave it, and the text leaves the
-field only if the field holds exactly what it held at "Send", blanks included. The message
-carries the words without the blanks around them. `ok` means relayed, not taken.
+On "passed on" the sent files that are still in the list leave it. The text leaves the
+field only if words were sent and the field holds exactly what it held at "Send", blanks
+included. The message carries the words without the blanks around them; blanks alone are
+not sent and stay. `ok` means relayed, not taken.
 
 The agent's computer says later that it did not take them: `attach_rejected` for a file,
 `instruction_rejected` for the message. A rejection belongs to a send only if it comes from
 that agent and names it: the `upload_id` is one of the send's, or `attachment_ids` are
-exactly the send's. Any other (no ids, other ids, an ended send) changes nothing in the
-input or in a send: an `instruction_rejected` still shows in the conversation, an
-`attach_rejected` is not shown.
+exactly the send's. Any other (no ids, other ids, an ended send) is not counted as an
+outcome of the send and changes nothing of the input: an `instruction_rejected` still shows
+in the conversation, an `attach_rejected` is not shown. It is still a report of the
+agent's state. If it ends what the agent takes, or shows another session, a send that is
+not dispatched ends for that reason ([Sending](#sending)).
 
 - A rejection that belongs to a send outweighs the `ok`, whether it comes before or after
   it, and the reason of a file wins over that of the message.
@@ -184,7 +190,8 @@ input or in a send: an `instruction_rejected` still shows in the conversation, a
   nothing. It sends nothing. There is no note if the person had taken all of it out
   before. The note stays until everything is back, the person closes it, the login ends,
   or a role or ability that the server had granted is taken away (the draft and the list
-  stay).
+  stay). For an agent that was deleted the note has no "Put back": nothing is offered for
+  it.
 
 Some engines write the words into the conversation before they look at the files, so the
 words can show there although the message was not taken. The line about the refusal
@@ -278,10 +285,11 @@ Checks, each with a case that fails without the rule:
    the frame still queued; nothing is repeated.
 2. A rejection of this send before and after the `ok`; no ids, other ids, a part or more
    of the ids, an ended send, also the sweep's refusal of the uploads of a send that the
-   server refused: nothing changes. An edit during the upload stays after the `ok`; an
-   edit of blanks only; "Put back" with a new draft, a field of blanks and a full list;
-   files removed and text changed while the answer to `instruction` is out, so that the
-   note holds only what was taken out; a role taken back.
+   server refused: none counts for the send. An edit during the upload stays after the
+   `ok`; an edit of blanks only, and blanks that were not sent; "Put back" with a new
+   draft, a field of blanks and a full list; files removed and text changed while the
+   answer to `instruction` is out, so that the note holds only what was taken out; a role
+   taken back; a deleted agent.
 3. [The rule](#what-an-agent-takes): each row of its table through the button, the
    chooser, drop, paste and the check before dispatch. A report without a session id
    allows files, and a rejection after it leaves them unknown; with a session id they stay
@@ -289,8 +297,10 @@ Checks, each with a case that fails without the rule:
    another session or a new connection; a report, a line or a cleared history of another
    session, and then one of the first, brings nothing back. During an upload: kinds
    narrowed while the flag stays true, a reset that starts and fails before the next
-   answer, and a capability withdrawn and given back each end the send. A card of a
-   request shows only what the `ext` of the latest envelope holds.
+   answer, and a capability withdrawn and given back each end the send. A refusal of
+   another upload during an upload, in the same session, without a session id and in
+   another session: only the first lets it go on. What is chosen while it is unknown is
+   kept. A card of a request shows only what the `ext` of the latest envelope holds.
 4. A queue that stays full gets no further piece; the bound counts header and bytes; a
    short last piece; an empty file. In Chromium, against a stand-in server that stops
    reading while a file larger than the buffers of the operating system (32 MiB) is sent and
