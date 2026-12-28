@@ -272,6 +272,10 @@ describe("reading the models of an engine", () => {
     expect(says(t.reading)).toBe(true);
     await push(fake, result(lastId(fake)));
     expect(says(t.reading)).toBe(false);
+    expect(buttons()[0]!.disabled).toBe(false);
+    fake.link = { ...fake.link, phase: "waiting" };
+    await settle();
+    expect(buttons()[0]!.disabled).toBe(true);
   });
 
   it("says that the connection ended while nothing can be asked", async () => {
@@ -453,11 +457,14 @@ describe("copying a team at a host with a stand-in", () => {
   });
 
   it("can be closed while only the models are being read", async () => {
+    vi.useFakeTimers();
     const fake = await copy({ "pc.ada": ada });
     expect(says(t.reading)).toBe(true);
     const cancel = button(en.matters.cancel);
     expect(cancel.disabled).toBe(false);
+    const timers = vi.getTimerCount();
     await fireEvent.click(cancel);
+    expect(vi.getTimerCount()).toBe(timers - 1);
     // The name of the desk was typed, so nothing else than the press closes it.
     expect(screen.queryByRole("dialog")).toBeNull();
     await push(fake, result(lastId(fake), false, "cli_error"));
@@ -474,6 +481,9 @@ describe("copying a team at a host with a stand-in", () => {
     expect(sent(fake, "spawn")).toHaveLength(1);
     await push(fake, rooms([], [{ id: "r9", name: "New" }]), hosts());
     expect(says("does not list", rowOf("ada"))).toBe(false);
+    // Nothing of a row can be changed while another one is asked for.
+    expect(says(t.unlisted("opus"), rowOf("bea"))).toBe(true);
+    expect(buttons()).toEqual([]);
     spawn = () => ({ kind: "done", reply: { agent_id: "pc.n2", room_id: "r9" } });
     reply({ kind: "done", reply: { agent_id: "pc.n1", room_id: "r9" } });
     await settle();
