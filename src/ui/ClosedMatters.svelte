@@ -2,8 +2,10 @@
   import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { list, parseMatter } from "../protocol/parse";
+  import { hasSheets } from "../protocol/sheets";
   import type { Matter } from "../protocol/types";
   import { useApp } from "./context";
+  import LastReports from "./LastReports.svelte";
   import Markdown from "./Markdown.svelte";
 
   /** The closed matters of one room, or of all, newest first. */
@@ -88,6 +90,7 @@
             <Markdown text={matter.goal} />
           </details>
         {/if}
+        {#if hasSheets(app.link.capabilities)}<LastReports {matter} />{/if}
       </li>
     {/each}
   </ul>

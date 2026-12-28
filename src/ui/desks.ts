@@ -92,7 +92,9 @@ export function mayBeConnected(lobby: LobbyState, agentId: string): boolean {
   return lobby.agentsIncomplete && personaOf(lobby, agentId) !== null;
 }
 
-export function byName(a: Envelope, b: Envelope): number {
+type Named = Pick<Envelope, "agentId" | "displayName">;
+
+export function byName(a: Named, b: Named): number {
   return a.displayName.localeCompare(b.displayName) || (a.agentId < b.agentId ? -1 : 1);
 }
 

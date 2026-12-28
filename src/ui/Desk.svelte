@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState, Room } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
@@ -15,6 +16,8 @@
   import { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
+  import Report from "./Report.svelte";
+  import { placeReports } from "./reports";
   import RoomControls from "./RoomControls.svelte";
   import ResetDesk from "./ResetDesk.svelte";
   import { placeLink } from "./router.svelte";
@@ -59,6 +62,15 @@
   );
   const paper = $derived(waiting.length > 0 || asked.length > 0);
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
+  /** Null if the server offers this person no sheets, or the connection is lost. */
+  const sheet = $derived(
+    app.link.phase === "live" && hasSheets(app.link.capabilities) ? sheetOf(lobby, roomId) : null,
+  );
+  const reports = $derived(
+    sheet?.kind === "ready"
+      ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], leadId)
+      : null,
+  );
   const choices = $derived(team?.seats.toSorted(byName) ?? []);
   /** All of the team in the order of the page, also those whose name is not known yet. */
   const roster = $derived([
@@ -193,9 +205,22 @@
       {#key roomId}<MatterSheet {lobby} {roomId} />{/key}
       {#if team !== undefined}
         <section class="paper">
+          {#if sheet !== null && sheet.kind !== "ready"}
+            <p class="sub">{t.reports[sheet.kind]}</p>
+          {/if}
           {#if lead !== undefined}
-            <h2>{t.desk.says(lead.displayName)}</h2>
-            <p class="sub">{t.desk.ownWords}</p>
+            {const report = $derived(reports?.lead)}
+            {#if report !== undefined}
+              <h2>{t.reports.where}</h2>
+              <p class="sub">
+                <bdi>{lead.displayName}</bdi>
+                {t.reports.byLead(i18n.moment(report.reportedAt))}
+              </p>
+              <p class="sub">{t.desk.ownWords}</p>
+              <Report row={report} lead />
+            {/if}
+            <h2 class={{ below: report !== undefined }}>{t.desk.says(lead.displayName)}</h2>
+            {#if report === undefined}<p class="sub">{t.desk.ownWords}</p>{/if}
             <div class="words"><StatusText {lobby} agentId={lead.agentId} inParts /></div>
           {/if}
           {#if app.operator}
@@ -215,15 +240,24 @@
           {#if lead === undefined}<p>{app.operator ? t.desk.addressee : t.desk.noLead}</p>{/if}
         </section>
 
-        {#if others.length > 0}
+        {#if others.length > 0 || (reports?.apart.length ?? 0) > 0}
           <section class="paper">
             <h2>{t.desk.others}</h2>
             <p class="sub">{t.desk.ownWords}</p>
             <ul>
               {#each others as agent (agent.agentId)}
+                {const report = $derived(reports?.seats.get(agent.agentId))}
                 <li>
                   <h3>{agent.displayName}</h3>
                   <StatusText {lobby} agentId={agent.agentId} inParts />
+                  {#if report !== undefined}<div class="report"><Report row={report} /></div>{/if}
+                </li>
+              {/each}
+              {#each reports?.apart ?? [] as { row, left } (row.agentId)}
+                <li>
+                  <h3><bdi>{row.displayName}</bdi></h3>
+                  {#if left}<p class="left"><b>{t.reports.left}</b></p>{/if}
+                  <div class="alone"><Report {row} /></div>
                 </li>
               {/each}
             </ul>
@@ -371,6 +405,20 @@
     color: var(--sub);
     font-size: var(--fs-small);
   }
+  .below {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .report {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  /* A label without a colour. */
+  .left b {
+    font-size: var(--fs-small);
+  }
   .words {
     margin: 10px 0 18px;
     padding-bottom: 16px;
@@ -416,6 +464,17 @@
       grid-column: 2;
       grid-row: 1 / span 2;
       min-width: 0;
+    }
+    .report,
+    .alone {
+      grid-column: 2;
+      min-width: 0;
+    }
+    .alone {
+      grid-row: 1 / span 2;
+    }
+    .left {
+      grid-column: 1;
     }
   }
   .talk {
