@@ -102,7 +102,7 @@ export class LaterQuestions {
   readonly #drafts = new SvelteMap<string, Draft>();
   readonly #presses = new SvelteMap<string, Press>();
   readonly #said = new SvelteMap<string, Said>();
-  /** Those that a list has said to be gone, and not to be there again since. */
+  /** Gone by a list; what was written goes once it is not shown, and the id with it. */
   readonly #gone = new Set<string>();
   readonly #deps: Dependencies;
   #ended = false;
@@ -196,6 +196,7 @@ export class LaterQuestions {
       if (id === this.shown) continue;
       this.#drafts.delete(id);
       this.#said.delete(id);
+      this.#gone.delete(id);
     }
   }
 
@@ -226,6 +227,7 @@ export class LaterQuestions {
     this.#presses.clear();
     this.#drafts.clear();
     this.#said.clear();
+    this.#gone.clear();
     this.shown = null;
   }
 
@@ -273,7 +275,8 @@ export class LaterQuestions {
   #settle(id: string, press: Press, outcome: Outcome): void {
     const reason = outcome.kind === "refused" ? outcome.reason : null;
     // The role is gone: all that is kept goes, this class with it, and all is read again.
-    // A replaced connection brings no reply; its requests end unconfirmed.
+    // It is the present connection that says so: a reply is handled in the task that brought
+    // it (Transport.push), and the requests of a replaced connection end unconfirmed.
     if (reason === "forbidden") return this.#deps.revoke();
     if (reason !== null && !Object.hasOwn(BEHIND, reason)) {
       // Not taken: it can be changed and sent again at once.

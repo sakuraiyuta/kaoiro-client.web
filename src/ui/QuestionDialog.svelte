@@ -7,7 +7,7 @@
   import { useApp } from "./context";
   import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
-  import { modal } from "./focus";
+  import { focusOn, modal } from "./focus";
   import { overWords } from "./later";
   import Markdown from "./Markdown.svelte";
   import { inlineMarkdown } from "./markdown";
@@ -28,6 +28,7 @@
     if (listed !== undefined) last = listed;
   });
   const question = $derived(listed ?? last);
+  const over = $derived(question !== undefined && question.state !== "open");
   const draft = $derived(question && questions.draft(question));
   const held = $derived(questions.held(shown));
   let asking = $state(false);
@@ -39,21 +40,31 @@
       ? t.words[said]
       : i18n.t.composer.refused(i18n.reason(said.reason));
   });
-  /** Why nothing can be sent, apart from the question being held or over. */
+  /**
+   * Why nothing can be sent, apart from the question being held or over. That it left the
+   * list is said also of one that is over.
+   */
   const why = $derived.by(() => {
-    if (app.link.phase !== "live") return i18n.t.composer.offline;
-    if (lobby.questions.kind !== "known") return i18n.t.waiting.questionsUnreadable;
+    if (app.link.phase !== "live") return over ? null : i18n.t.composer.offline;
+    if (lobby.questions.kind !== "known") {
+      return over ? null : i18n.t.waiting.questionsUnreadable;
+    }
     return listed === undefined ? t.words.gone : null;
   });
   /** The room where it was asked, if the agent is known to be in another one now. */
   const elsewhere = $derived.by(() => {
-    const rooms = lobby.rooms;
-    if (question === undefined || rooms === null) return null;
-    const now = rooms.memberships.get(question.agentId) ?? (rooms.incomplete ? null : LOBBY);
-    if (now === null || now === question.roomId) return null;
+    if (question === undefined) return null;
+    const now = lobby.rooms?.memberships.get(question.agentId);
+    if (now === undefined || now === question.roomId) return null;
     const named = question.roomId === LOBBY ? i18n.t.desks.waitingRoom : question.roomId;
     return question.roomName ?? named;
   });
+
+  /** A long question is read from its start, not from its first choice. */
+  function atStart(dialog: HTMLDialogElement): void {
+    focusOn(dialog.querySelector("h2")!);
+    dialog.scrollTop = 0;
+  }
 
   function write(change: Partial<Draft>): void {
     questions.write(question!, change);
@@ -81,11 +92,11 @@
 
 {#if question !== undefined && draft !== undefined}
   {const content = $derived(question.content)}
-  {const over = $derived(question.state !== "open")}
   <dialog
     class="paper"
     aria-labelledby={id}
     {@attach modal(() => true)}
+    {@attach atStart}
     onclose={() => questions.show(null)}
   >
     <header>
@@ -110,7 +121,7 @@
     <div class="status" role="status">
       {#if draft.rewritten}<p><strong>{t.rewritten}</strong></p>{/if}
       {#if words !== null}<p><strong>{words}</strong></p>{/if}
-      {#if why !== null && !over}<p>{why}</p>{/if}
+      {#if why !== null && why !== words}<p>{why}</p>{/if}
       {#if askedBack(question)}<p>{t.withoutWaiting}</p>{/if}
     </div>
     {#if over}

@@ -475,6 +475,65 @@ describe("the dialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says of one that is over that it left the list, and no reason against sending", async () => {
+    const fake = await asked(answeredRow("q"));
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(said()).not.toContain(en.composer.offline);
+    fake.link = { ...fake.link, phase: "live" };
+    await push(fake, UNAVAILABLE);
+    expect(said()).not.toContain(en.waiting.questionsUnreadable);
+    await push(fake, list(later("r")));
+    expect(said()).toContain(words.words.gone);
+  });
+
+  it("says once that it is not in the list, also after a press was told so", async () => {
+    const fake = await asked();
+    fake.request.mockResolvedValueOnce({ kind: "refused", reason: "unknown_question" });
+    await type(words.comment, "c");
+    await fireEvent.click(button(words.send));
+    await push(fake, list(later("r")));
+    expect(said().split(words.words.gone)).toHaveLength(2);
+  });
+
+  it("says where it was asked only if the agent is known to be elsewhere", async () => {
+    const row = later("q");
+    await asked(row, EXCHANGES, [rooms({ b: "r2" })]);
+    expect(inside().queryByText(words.askedAt("One"))).toBeNull();
+    cleanup();
+    await asked(row, EXCHANGES, [rooms({ a: "lobby" })]);
+    expect(inside().getByText(words.askedAt("One"))).toBeTruthy();
+  });
+
+  it("starts at its title, not at its first choice or further down", async () => {
+    // As a browser does: showing it goes to the first control and scrolls there.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+      Object.defineProperty(this, "scrollTop", { value: 500, writable: true });
+      this.querySelector<HTMLElement>("input")?.focus();
+    };
+    await asked();
+    expect(document.activeElement).toBe(inside().getByRole("heading", { level: 2 }));
+    expect(dialog().scrollTop).toBe(0);
+  });
+
+  it("forgets that a question was gone once nothing of it is left", async () => {
+    const fake = await asked();
+    await type(words.comment, "old");
+    await fireEvent.click(button(en.agent.close));
+    await push(fake, list(later("r")));
+    await push(fake, list(later("q")));
+    fake.questions.show("q");
+    await tick();
+    await type(words.comment, "new");
+    await push(fake, UNAVAILABLE);
+    await fireEvent.click(button(en.agent.close));
+    await push(fake, list(later("q")));
+    fake.questions.show("q");
+    await tick();
+    expect(field(words.comment).value).toBe("new");
+  });
+
   it("is gone with the login, and with the role", async () => {
     const fake = await asked();
     fake.nextLogin();

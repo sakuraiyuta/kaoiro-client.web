@@ -124,6 +124,8 @@ descriptions, 4. each asking back with its reply, 5. the recommendation, 6. "Wha
 meanwhile", 7. "Needed by", 8. "What a different answer costs", 9. the room, if the agent was in another one when it
 asked.
 
+It opens at its start, with the focus on the title, so that a long question is read from the top.
+
 **It shows the question as the list has it**, and follows it while it is open: to a rewritten text, to an answer that
 somebody else gave, to its end. If the question is not in a new list any more, the dialog keeps what it last showed
 and says so. It is closed by the person, by the end of the login, and by a join that lacks questions or any other
@@ -325,7 +327,8 @@ The words of the tables above and these. The Japanese follows the words the clie
 - Notifications: a new question, the first list of a login, one that comes back rewritten, one that was *unavailable*
   in between, and a permission request while the list is unavailable.
 - Texts with links, HTML, images and 15,000 bytes; six options; three exchanges; at 360 and 1440 pixels, light and
-  dark: nothing overlaps and the page does not scroll sideways. The focus after the dialog, also if its entry is gone.
+  dark: nothing overlaps and the page does not scroll sideways. The focus at the opening and after the dialog, also if
+  its entry is gone.
 - A first list of about 7.8 MB arrives and the page can be used; how long that takes is noted.
 
 ## Not included
