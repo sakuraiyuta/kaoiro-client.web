@@ -45,7 +45,8 @@ a lobby launch. Choose that agent once a snapshot or rejoin confirms it.
 An older server such as `v2026.12.28.1` can omit the lead. Never reuse
 a previous value. Remove the browser reader and writer but leave
 `kaoiro-client-ng.leads` untouched. Without an addressee the desk cannot
-send. Point to direct conversations. The team and reports remain.
+send. Point to direct conversations without suggesting a choice that
+the person cannot make. The team and reports remain.
 
 ## Choose or clear
 
@@ -61,7 +62,7 @@ row or inside the lobby fold on a phone. Use the same dialog in both.
   then ID. Show both, wrapping long IDs. An unverified selection remains
   visible but disabled. Save (保存) requires a valid selection or an
   explicit null and a live operator with this field still available.
-- Refresh candidates and show the current value separately if it changes.
+- Refresh candidates and show the current value separately as it changes.
   Keep the selection. Saving can replace another person's choice. The
   last successful save wins. Cancel discards only this selection.
   Outside dismissal follows
@@ -120,9 +121,17 @@ excludes a change during a press of Send without composer focus.
   "Write to NAME" in its place. For no eligible lead show neither.
   The same rule survives any number of changes, clears, disconnects
   and reconnects at this desk within the login and role.
-- Announce the change. For a retained draft link to A's conversation.
-  Forget A when leaving the desk or pressing the current Write button.
-  On pressing, focus that agent's text field.
+- Announce "The lead changed" only when the room list explicitly says
+  someone other than A or no lead. If A remains lead but disconnects,
+  keep "A is not connected." Say nothing about a change while waiting
+  for the room list on a new connection.
+- Link once to A's conversation if A has draft text or the input
+  [holds something](attachments.md#at-a-desk), including just files
+  or a held send result. If A is still lead but disconnected, use that
+  same link, never two.
+- Forget A as soon as A's input returns, when leaving the desk or
+  when pressing the current Write button. On pressing, focus that
+  agent's text field.
 - A file choice opened for A still goes to A alone during the pause
   if eligible under [At a desk](attachments.md#at-a-desk). Keep its
   rules for clearing, moving, disconnected leads with held items and
@@ -133,14 +142,17 @@ excludes a change during a press of Send without composer focus.
 
 | English | Japanese |
 |---------|----------|
-| Lead / Lead of ROOM | まとめ役 / ROOM のまとめ役 |
+| Lead / Lead of DESK | まとめ役 / DESK のまとめ役 |
+| No lead | まとめ役なし |
 | Everyone shares this choice. | この選択は全員に反映されます。 |
-| Lead unknown. The server may be older, the list too large or the rooms unreadable at startup. Check the server log. | まとめ役が分かりません。サーバーが古い、一覧が大きい、起動時に部屋を読み込めなかった可能性があります。サーバーの記録を確認してください。 |
+| Lead unknown. The server may be older, there may be too many desks and agents or the desks may have been unreadable at startup. Check the server log. | まとめ役が分かりません。サーバーが古い、机とエージェントの数が多い、起動時に机を読み込めなかった可能性があります。サーバーの記録を確認してください。 |
+| You cannot send from here. Open an agent above to write to them directly. | ここからは送れません。上のエージェントを選ぶと、直接メッセージを送れます。 |
+| Current choice | 今の選択 |
 | Unverified | メンバーか確認できません |
-| Save not confirmed for ROOM (CHOICE). It may still take effect. | ROOM のまとめ役 (CHOICE) の保存を確認できません。後から反映されることがあります。 |
-| The lead changed. / Your draft for A is in the conversation with A. | まとめ役が変わりました。 / A に書いていた文は A との会話にあります。 |
+| Save not confirmed for DESK (CHOICE). It may still take effect. | DESK のまとめ役 (CHOICE) の保存を確認できません。後から反映されることがあります。 |
+| The lead changed. / Open the conversation with A | まとめ役が変わりました。 / A との会話を開く |
 | Write to NAME | NAME に書く |
-| This agent is not in the room. | このエージェントは部屋にいません。 |
+| This agent is not here. | このエージェントはここにいません。 |
 | Invalid agent ID. | エージェントの ID が正しくありません。 |
 
 ## Checked
@@ -172,8 +184,12 @@ focus helpers. About 500 more lines of tests, outside the source total.
   Keep typing including Space. Check heading focus, then text focus
   after pressing. Try A to B to C, A back again, a clear, disconnect
   and rejoin, leaving the desk, and a picker returning to A while
-  paused. Check focus during the dialog and on
-  return for both reply and snapshot orders, by keyboard and pointer.
+  paused. In separate trials while typing, disconnect A and reconnect
+  the client with A still lead. Neither announces a change. Check for
+  one link for text alone, files alone or a held result when the desk
+  returns without A's input, and normal switching when it returns
+  with A's input. Check focus during the dialog and on return for
+  both reply and snapshot orders, by keyboard and pointer.
   Simulate a click that leaves the composer as the active element
   until the Lead button's handler runs. Focus must still return to
   that button, never to the composer.
