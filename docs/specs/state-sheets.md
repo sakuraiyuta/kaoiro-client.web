@@ -1,7 +1,11 @@
 ---
 title: State sheets
-description: How the reports of agents about their work are received and kept; what a desk shows of them is not written
-yet. status: draft last_updated: 2026-12-29 related_adrs: [5] related_specs: [connection, desk, team-work] ---
+description: How the reports of agents about their work are received and kept; what a desk shows of them is not written yet.
+status: draft
+last_updated: 2026-12-29
+related_adrs: [5]
+related_specs: [connection, desk, team-work]
+---
 
 # State sheets
 
