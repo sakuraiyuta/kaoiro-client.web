@@ -1,8 +1,8 @@
 ---
 title: Deployment
-description: What the kaoiro server needs, how to build the client, and the headers its host adds.
+description: What the kaoiro server needs, how to build and serve the client, what its users should know, and what to do about a lost device.
 status: accepted
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 ---
 
 # Deployment
@@ -36,13 +36,51 @@ on every response:
 
 | Header | Value |
 |--------|-------|
-| `Content-Security-Policy` | `frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), serial=(), hid=(), midi=()` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `no-referrer` |
 | `Strict-Transport-Security` | `max-age=31536000` |
+
+The policy is the one the build wrote into the page, followed by
+`frame-ancestors 'none'`: copy it from the `meta` element of `dist/index.html`. The
+browser applies both, so a header that allows less than the page needs breaks the
+client. With a new build, compare them again.
 
 Files under `assets/` have their hash in the name and can be cached for a year.
 `index.html` and `notifications.js`, the service worker for the
 [notifications](../specs/notifications.md), must be checked on every visit
 (`Cache-Control: no-cache`). The second one has to be at the root of the origin and
 served as JavaScript.
+
+## Rules for the person
+
+The login cannot tell a genuine entry page from a copy of it, so these are for
+everybody who uses the client:
+
+- Open the client from a bookmark, not from a link that somebody sent or that stands
+  in a text.
+- Approve a login only if you started it yourself just now, and only if both pages
+  show the same code.
+- On a device that others can open, do not choose to stay logged in.
+
+A look-alike page can ask for a code of its own and lead to the genuine approval
+page. This login method cannot prevent that: the approval page does not show which
+origin asked, and the name of the client is self-declared.
+
+## A lost device
+
+Logging out removes only the copy in one browser. A token lasts three days after it
+was issued or last refreshed and at most thirty days after the approval, and whoever
+holds a copy can refresh it within that. The server cannot revoke one token. If a
+device is lost, or a token may have been copied, the operator of the server can:
+
+1. [Refuse every device token issued so far](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/operations/network-and-login.md#refusing-every-device-token-issued-so-far).
+   Every user of this client and of other native clients approves a new login.
+2. Or remove the person from the server's allowlist, which stops their logins at the
+   next request on every device. The tokens are not destroyed: adding the person
+   again lets them work for the rest of their thirty days.
+
+Afterwards, look at what was done with the login, such as agents started or settings
+changed.

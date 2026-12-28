@@ -2,7 +2,7 @@
 title: Connection
 description: Login, the connection to the kaoiro server, the state built from its events, and how requests report their outcome.
 status: draft
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 related_adrs: [2, 7]
 ---
 
@@ -26,6 +26,8 @@ with `client_id` `kaoiro-client-ng`.
 
 - The client never opens the approval page by itself. The link has to lead to the
   kaoiro server the build names.
+- The choice to stay logged in says that such a login can last up to 30 days, and
+  that the server's operator has to be asked if the device is lost.
 - The two `POST` requests are plain forms without added headers. Requests with the
   token are `GET` with `Authorization`. None sends credentials of the browser.
 - Polling waits `interval` seconds, and five more after each `slow_down`. A network
@@ -75,6 +77,23 @@ depends on something read before**:
   of the other tabs is not certain.
 - A page that was logged out by a 401 leaves the kept record as it is. A reload tries
   the record again.
+- The logout button says which login it ends. For a login of the tab it says that it
+  logs out. For a kept one it says that it ends the login saved in this browser: a
+  login that only another tab holds goes on.
+
+### What a logout does, and what it does not
+
+**A logout removes this browser's copy and nothing on the server.** The client sends
+no request, and the server keeps no list of tokens. A copy of a token stays valid for
+three days after it was issued or last refreshed and, refreshed again and again, up to
+thirty days after the approval. One token cannot be revoked by itself. What can be
+done instead is in the guide: [a lost device](../guides/deployment.md#a-lost-device).
+
+When the person logs out, the client also removes the directories it remembered for
+the hosts, which name paths on those machines. It keeps the choices about how things
+are shown: who leads each desk, the two orders, the language and the notification
+switch. The `ended` record stays, since the logout itself needs it. A login that ends
+in another way removes none of this.
 
 ## Connection
 
@@ -215,18 +234,34 @@ login and released with it, with the parameters the contract asks for. If an ima
 
 - The build writes a content security policy into the page: nothing by default,
   own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
-  `wss:` origin of the kaoiro server.
+  `wss:` origin of the kaoiro server. The host sends the same policy as a header.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised; links
   open only `http`, `https` and `mailto`, in a new page without opener or referrer.
   No image, frame, form, style or script comes from such a text.
+- **Such a text has no link to the kaoiro server or to this client**, since the page
+  that approves a login is there. An `http` or `https` address whose host name is that
+  of the server or of the page is shown as text, whatever its scheme, its port or a
+  final dot in the name. Host names and not origins are compared, because `http:` leads
+  on to `https:`. The links that the client makes itself stay.
+- **After any other link stands where it leads**: the host as the browser reads the
+  address, or the address of a `mailto` link. It is set apart from the link, and the
+  text of the link cannot reorder it. It is left out only when the shown text itself
+  begins with it: with scheme and host followed by nothing, `/`, `?` or `#`, or, for
+  mail, when the text is the address. This is a comparison of characters; leaving the
+  host out "when the text means the same" would need a judgement that can be fooled.
+- Neither rule stops a page elsewhere, or a look-alike entry, from leading the person
+  to the approval page; against that there are only
+  [rules for the person](../guides/deployment.md#rules-for-the-person). Nor does the
+  client know other names that lead to the same server.
 
 ## Deployment
 
 The kaoiro server has to run as a single backend behind https, with an OAuth provider,
 with its own dashboard enabled (the approval happens there), and with the origin of
 this client in `KAOIRO_TRUSTED_WEB_ORIGINS`. The client's origin hosts nothing else and
-adds the headers that a page cannot set itself: `frame-ancestors 'none'`,
-`X-Content-Type-Options` and `Strict-Transport-Security`.
+sends the [headers of the guide](../guides/deployment.md#host): the page's policy with
+`frame-ancestors 'none'`, which a page cannot set for itself, and those that keep
+other pages and unused features of the browser away.
 
 ## Protocol revision
 
