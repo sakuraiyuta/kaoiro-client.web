@@ -50,8 +50,9 @@ the output of a tool.
 ## Conversation
 
 - **Head.** Face, name and state in one row; the close button at its end. A use of the
-  context of 80 percent or more is said next to the state, as on the seat.
-- **Model, use of the context and id** are the first lines inside the settings. Someone
+  context of 80 percent or more is said next to the state, as on the seat, and so is a
+  [limit that is nearly used up](usage-limits.md#where-it-is-shown).
+- **Model, use of the context, [limits](usage-limits.md) and id** are the first lines inside the settings. Someone
   who has no settings, a viewer, sees them below the head as today. The button to
   [rename](changing-agents.md#name) the agent is below these lines.
 - **Settings and filters.** One row: the settings, closed, and the two filters with short
