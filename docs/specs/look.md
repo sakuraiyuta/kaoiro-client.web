@@ -107,23 +107,28 @@ dark display.
 
 **The list of desks**, wide: at the left what waits, and below it the matters without a desk; at the right the
 desks and the lobby. Without anything that waits and without such matters the right side takes the whole width.
-Below 1000 pixels of width it is one column: what waits, the desks, the lobby, the matters.
+Below 900 pixels of width it is one column: what waits, the desks, the lobby, the matters.
 
 **What waits**: a face, the state with who, where and when, the statement, and its buttons directly below it.
 
 **A desk**: the wall goes over the whole width and has the way back, the desks beside, the name of the desk and the
-people. At the end of the people is an empty seat to start an agent. On the board, wide: at the left the matter,
-the lead, and what the others are doing; at the right what waits. Without anything that waits the left side takes
-the whole width. Below 1000 pixels it is one column, and what waits comes first.
+people. The seats go on in a new row if they do not fit, and each row but the last stands on a thin edge of the
+board. At the end of the people is an empty seat to start an agent. On the board, wide: at the left the matter, the
+lead, what the others are doing and the message to the lead; at the right what waits. Without anything that waits
+the left side takes the whole width. Below 900 pixels it is one column, and what waits comes first.
 
-**The last row of a desk and of the lobby** has an edge around it and its name in it, for example "ai-settings:
-actions". At its start is the button to copy the team, at its end the button to reset and the one to delete the
+On a narrow window the seats stay in one row that scrolls sideways, as today. So the row has the same height for
+three agents and for ten, and what waits is on the first screen. A seat is wide enough for its marks in one line.
+
+**The last row of a desk and of the lobby** has an edge around it and its name in it, for example "Actions for
+ai-settings". At its start is the button to copy the team, at its end the button to reset and the one to delete the
 desk. So the name of the desk is next to the buttons that end something, also when its head is out of sight.
 A name of 64 characters wraps and moves no button out of the row's edge.
 
-**An agent**: below the head the use of the context and the [limits](usage-limits.md) as bars. In the settings the
-name of a field, its choice and its button are in one row if they fit. New session, and stopping the agent, are in
-an edge of their own at the end of the settings.
+**An agent**, wide: below the head the use of the context and the [limits](usage-limits.md) as bars, two beside each
+other, with a mark on the bar at 80 percent. On a narrow window they are the first thing in the settings, and the
+head has one mark, as the usage limits say. In the settings the name of a field, its choice and its button are in
+one row if they fit. New session, and stopping the agent, are in an edge of their own at the end of the settings.
 
 ## Folded on a narrow window
 
@@ -132,10 +137,10 @@ button is on the page and opens the controls below itself, in the page.
 
 | Page | Button | Behind it |
 |------|--------|-----------|
-| A desk, next to its name | "Actions" | Rename, start an agent, copy the team, the order of the agents; then, after a line, the name of the desk with reset and delete |
-| The list of desks, next to its heading | "Actions" | Create a desk, the order of the desks, the order of the agents |
-| The lobby, next to its heading | "Actions" | Start an agent; then, after a line, reset |
-| Below the seats, if agents are not connected | How many are not connected | Those agents with restore and delete |
+| A desk, at the end of the line of its name | "Actions and order" | Rename, start an agent, copy the team, the order of the agents; then, after a line, the name of the desk with reset and delete |
+| The list of desks, at the end of the line of its heading | "Create and order" | Create a desk, the order of the desks, the order of the agents |
+| The lobby, at the end of the line of its heading | "Start and reset" | Start an agent; then, after a line, reset |
+| Below the seats, if agents are not connected | How many are not connected | Each of them with its name, restore and delete |
 
 - What waits, the people, the matter, the work of the others, and a conversation are never folded.
 - Each is closed when its page opens and stays as the person left it until the page is left. A new state from the
@@ -145,7 +150,8 @@ button is on the page and opens the controls below itself, in the page.
 - A dialog that was opened from inside stays open when the window gets wider or the connection is new, as today,
   and the focus goes back to its button when it closes.
 - The outcome of an action is told where it is told today, not behind the button.
-- The empty seat is not drawn there.
+- The empty seat and the last row are not drawn there, since the folds hold their buttons.
+- Somebody without the role for any of the controls behind a button does not get the button.
 - The [heights](phone-layout.md#measure) of the phone layout still hold.
 
 ## Not included
