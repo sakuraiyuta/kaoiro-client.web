@@ -1160,6 +1160,21 @@ describe("the level of a copy", () => {
     expect(level(t.go)).toBe("main");
   });
 
+  it("opens the desk forward, and drops what was not started plainly", async () => {
+    const fake = team(wide);
+    await begin();
+    const usual = fake.request.getMockImplementation()!;
+    fake.request.mockImplementation(async (event, payload) =>
+      event === "spawn" ? no("rooms_unavailable") : usual(event, payload),
+    );
+    await go();
+    fake.push(rooms(["r1", "r9"]));
+    await tick();
+    expect(level(t.openDesk)).toBe("main");
+    await fireEvent.click(button(t.openDesk, dialog()));
+    expect([level(t.leave), level(t.stay)]).toEqual(["plain", "plain"]);
+  });
+
   it.each([
     ["open", wide],
     ["unknown", unknown],

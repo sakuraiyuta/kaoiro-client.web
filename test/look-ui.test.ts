@@ -168,6 +168,9 @@ describe("the level of a button", () => {
       ["main gone", "plain"],
       en.band.gone,
     ]);
+    expect(new Set(marked(dialog()))).toEqual(
+      new Set(["stopped", "fault", "attention", "turn", "work", "quiet"]),
+    );
     // A reset that has ended: there is only a button to close, and the band stays.
     await press(en.deskReset.go, dialog());
     for (let at = 0; at < 20; at += 1) await settle();
@@ -387,6 +390,20 @@ describe("the level of a fact", () => {
     expect(head()).toContain("work");
     await goTo(fake, "#/desk/r1/agent/pc.d");
     expect(head()).toEqual(["away"]);
+  });
+
+  it("is said in the head of one that no list has, by what the list can tell", async () => {
+    const gone: Events = [
+      ...EVENTS,
+      ["directory", { entries: { "pc.z": { persona: { id: "z", name: "Z" } } } }],
+    ];
+    const head = () => marked(document.querySelector("dialog header")!);
+    open("#/desk/r1/agent/pc.z", gone);
+    expect(head()).toEqual(["away"]);
+    cleanup();
+    const cut: Events = [...gone, ["snapshot", { agents: AGENTS, snapshot_incomplete: true }]];
+    open("#/desk/r1/agent/pc.z", cut);
+    expect(head()).toEqual(["attention"]);
   });
 });
 
