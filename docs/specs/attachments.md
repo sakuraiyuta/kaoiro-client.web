@@ -191,8 +191,11 @@ The input for the lead of a desk is the same as that of a conversation, and is t
 the desk shows the lead connected. What it holds belongs to an agent, not to the desk:
 
 - A chosen file stays with the agent it was chosen for, also if the lead changes: it does
-  not appear in the input of the new lead and is not sent to that agent. A chooser that is
-  open when the lead is cleared or moved to another desk loses its selection.
+  not appear in the input of the new lead and is not sent to that agent.
+- If clearing the lead or moving it to another desk removes the input that opened the
+  chooser, the selection is lost. If that same input stays after a change of lead, the
+  chooser still gives its files to the agent it was opened for, even if that agent has
+  moved to another desk, provided it may still be connected. See [Choosing](#choosing).
 - A send goes once, to the agent it was made for, also if the lead changes meanwhile.
 
 A desk shows nothing of what an input holds for a lead that it does not show connected;
@@ -365,7 +368,10 @@ Checks, each with a case that fails without the rule:
    client: what arrives has the SHA-256 of the file.
 7. At a desk: a change of the lead before and during a send, and with the chooser open,
    also when the input goes away, and when the former lead disconnects after the change:
-   nothing is added then. A lead that the desk does not show connected has no input there,
+   nothing is added then. When the lead changes while a chooser is open and the former lead
+   then moves to another desk, still connected, the files go to the list of the former
+   lead alone: the list of the new lead and the number of sends do not change. A lead that
+   the desk does not show connected has no input there,
    and one link to its conversation only while its input holds something of files, also
    for a lead that the desk does not show.
 8. With the link lost, the line, the list and the notes stay in the input. For an agent
