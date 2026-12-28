@@ -13,12 +13,12 @@ built, or that it is not built or not reviewed yet.
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
-| [desk-sheet](desk-sheet.md) | draft | What a desk and a closed matter show of the reports of agents |
+| [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
 | [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |
-| [look](look.md) | draft | Colours for dangerous actions and urgent states, and the sizes of text |
+| [look](look.md) | accepted | Colours for dangerous actions and urgent states, and the sizes of text |
 | [places](places.md) | accepted | Where things are on the pages, and what a narrow window folds away |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |

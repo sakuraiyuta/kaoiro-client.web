@@ -1,7 +1,7 @@
 ---
 title: Reports on the desk
 description: What a desk shows of the reports that its agents make - where the lead stands, the course, the rows of the others - and the last reports of a closed matter.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [state-sheets, team-work, desk, places, look]
