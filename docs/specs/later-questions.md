@@ -41,9 +41,15 @@ replaces one question, then takes out the ids in `removed`; before a snapshot it
 events change it.** The question in the reply to a request is not used: the same change comes as an event.
 
 It has three cases: *not received*, *known*, and *unavailable*, which the server says with a snapshot and which ends
-with the next whole list. While the connection is lost, the last list stays with the rest of the last state and
-nothing can be sent, as with the requests: a number that falls to nothing would say that nothing waits. The next
-connection starts with *not received*.
+with the next whole list. The next connection starts with *not received*.
+
+**While the connection is lost, the last list stays, also in an open dialog**, with the rest of the last state and by
+the same rule ([connection](connection.md#state)): it goes when a join lacks the capability, and with the login. The
+dashboard hides it at once. The reason for the difference: somebody who is writing an answer must not lose the
+question at each break of a phone's connection, and a number that falls would say that less waits. The server does not
+say why it ends a connection, so what a person saw last stays readable also after the role was taken away, until a
+join tells. That holds today for the requests with their commands and for the transcripts, which have the same
+readers.
 
 A malformed question is left out and counted; the others stay. A malformed change changes nothing.
 
@@ -74,10 +80,15 @@ While the list is *unavailable*, the paper has one line instead of the questions
 moment." On the list of desks only. It counts as something in the first column ([places](places.md#pages)) and is in
 no number.
 
-**Notifications.** A question that waits is a new entry as others are ([notifications](notifications.md#what-is-new)),
-with the kind "question". It is seen before if an earlier look had a question of this id that waited. So one that
-comes back rewritten is told again only if a look in between had it as asked back. The look needs the list of
-questions too, if the server has them.
+**Notifications.** A question that waits is an entry as others are ([notifications](notifications.md#what-is-new)), of
+the kind "question", known by its id **and its revision**. So one that comes back rewritten is new. As for every kind,
+no text of it is in the notification. The list of questions has its own first look: the first known list of a login
+tells nothing. While it is not received or unavailable, questions take no part in the look, and the other kinds go on.
+The dashboard does not notify about questions; here the rule of this client holds, that what is new in the list of
+what waits is told if the person turned that on.
+
+**The paper and the numbers are two things.** The paper is there with an entry, an asked back question or the line
+about reading; the numbers count only the entries.
 
 ## Questions that are over
 
@@ -91,12 +102,13 @@ ended, and what became of it:
 | Answered | `kept` | Answered. Not handed over yet |
 | | `handed_over` | Answered. It is not known whether it arrived |
 | | `accepted` | Answered. The agent has taken it in |
-| | `impossible` | Answered, but the agent does not exist any more |
+| | `impossible` | Answered, but it cannot be handed over any more |
 | Withdrawn | — | Withdrawn by the agent |
-| Closed | — | Closed, because the agent does not exist any more |
+| Closed | — | Closed: the agent was deleted or lost its access |
 
 The newest first, by `final_at` or, without one, by the time of the answer. The button of a row, "Open", opens the
-dialog, where nothing can be written. The server keeps the newest 50; the button says nothing about older ones.
+dialog, where nothing can be written. The number is that of the questions in the list. The server keeps the newest 50
+of those that are finished, and in addition every answer that was not handed over yet; nothing is cut here.
 
 ## The dialog
 
@@ -104,9 +116,11 @@ It has the head of the dialog of today: the mark, "A question of NAME", and the 
 the question are Markdown of an agent and shown by the one reader for it ([connection](connection.md)). In this order,
 each only if it is there:
 
-1. what happened (see below), 2. the background, 3. the options with their descriptions, 4. each asking back with its
-reply, 5. the recommendation, 6. "What is stopped" or "What goes on meanwhile", 7. "Needed by", 8. "What a different
-answer costs", 9. the room, if the agent was in another one when it asked.
+1. what happened (see below); for one that is over, what became of it, and the answer as the server has it, with the
+words of the option and the comment, or the reason of the withdrawal, 2. the background, 3. the options with their
+descriptions, 4. each asking back with its reply, 5. the recommendation, 6. "What is stopped" or "What goes on
+meanwhile", 7. "Needed by", 8. "What a different answer costs", 9. the room, if the agent was in another one when it
+asked.
 
 **It shows the question as the list has it**, and follows it while it is open: to a rewritten text, to an answer that
 somebody else gave, to its end. If the question is not in a new list any more, the dialog keeps what it last showed
@@ -116,8 +130,8 @@ more.
 ### Answering
 
 One of the options or none, and a comment; at least one of the two. "No option" can be chosen again. The two do not
-exclude each other, unlike in a request. The button is "Answer". An answer can also be given while the question is
-asked back; the dialog says so: "You can decide without waiting for the reply."
+exclude each other, unlike in a request. The button is "Send this answer". An answer can also be given while the
+question is asked back; the dialog says so: "You can decide without waiting for the reply."
 
 ### Asking back
 
@@ -127,45 +141,75 @@ question was asked back three times. That is the limit." Without the capability 
 
 ### What was written
 
-- For each question there is one draft: the option, the comment, the text to ask back, and the revision it is about.
-  It lives as long as the login in this page, also while the dialog is closed and the connection is lost. It ends when
-  it was sent with success, and when a whole list arrives without the question and the dialog does not show it.
-- **If the question has another revision than the draft**, the texts stay, the option is taken back, and at the top it
+For each question there is one draft: the option, the comment, the text to ask back, and the revision it is about.
+
+- It lives also while the dialog is closed and the connection is lost. It ends with the login, with a join that does
+  not offer questions, and when the question is gone: a whole list without a malformed question does not have it, or
+  `removed` names it. While the dialog shows the question, that waits until it is closed.
+- **If the list has another revision than the draft**, the texts stay, the option is taken back, and at the top it
   says: "The question was rewritten. Look at it and your answer again." That goes with the next choice, input or press
   of a button. It also holds for a list after a new connection.
-- When the question is over and the draft has text that was not sent, the text is there to read and copy, under "Not
-  sent".
+- When the question is over and the draft has text, the text is there to read and copy, under "What you wrote". It is
+  not said that it was not sent, because that is not always known.
 
 ### Sending
 
-Both requests name the question and the revision on the page. An answer has `option`, counted from 1, and
-`question_comment` only if there is one, and `knows_revisions: true` only if the server offers asking back, because an
-older one refuses the field.
+| Request | Fields |
+|---------|--------|
+| `answer_operator_question` | `question_id`, `revision`, `option` (from 1) if one is chosen, `question_comment` if it is not blank, and `knows_revisions: true` if the server offers asking back. An older server refuses that field |
+| `ask_back_operator_question` | `question_id`, `revision`, `question_comment` |
 
-**One request at a time for each question.** From the press until its outcome is known, all fields of the question are
-locked and nothing else about it can be sent.
+**Something can be sent only if** the connection is live, the list is *known*, it has the question, and the question
+is open there with the revision that the dialog shows, and nothing holds the question. In every other case the dialog
+can be read and written in, and says why nothing can be sent.
 
-| Outcome | What happens |
-|---------|--------------|
-| Done | What was sent is taken out of the draft: the option and the comment, or the text to ask back. Until the list has the change, the fields stay locked and it says "Sent" |
-| Refused, `question_final` | "This question was already over." The texts stay |
-| Refused, `stale_revision` | "The question was rewritten in the meantime." Nothing can be sent until the list has another revision or a new connection has brought a list |
-| Refused, `already_asked_back` | "Somebody has already asked back." |
-| Refused, `ask_back_limit` | The line about the limit |
-| Refused, `ask_back_unsupported` | "This agent cannot take a question back at the moment. You can answer with a comment." |
-| Refused, `question_too_large` | "The text is too long." |
-| Refused, any other reason | As for other requests, with the reason |
-| Unconfirmed | As for every change: a new connection reads everything again ([requests](connection.md#requests)). `question_change_unconfirmed` is unconfirmed too. Until the new list is there it says "No answer from the server. It may have arrived." If the list then has the question unchanged, it did not count, and the person can send again |
+**A press holds the question**: its fields are locked and nothing else about it can be sent, also after the dialog was
+closed and opened, and whatever the list says meanwhile. So what is in the locked field is what was sent. There are
+four kinds of outcome:
 
-Nothing is ever sent by itself. The words of an outcome go with the next input, press, or change of the question that
-ends the reason for them. An outcome that arrives after the login ended, or for a question that has another revision
-by then, changes nothing but the lock.
+| Outcome | The question is held until | The draft | Words |
+|---------|----------------------------|-----------|-------|
+| **Done** | the list shows a change | What was sent is taken out, whatever the revision is by now | "Sent" |
+| **It was not as shown any more**: refused with `question_final`, `stale_revision`, `already_asked_back`, `unknown_question` | the list shows a change | Stays | "This question was already over.", "The question was rewritten in the meantime.", "Somebody has already asked back.", "This question is not in the list any more." |
+| **Not taken**: any other refusal | at once | Stays | See below |
+| **Not known**: unconfirmed as for every change ([requests](connection.md#requests)), also `question_change_unconfirmed` and `forbidden`, which can come after the change was stored | the next whole list. A new connection is made for it | Stays | "No answer from the server. It may have arrived." |
+
+- **The list shows a change** if, at any time since the press, the question has another state, another revision or
+  another number of exchanges there than at the press, or is not in it; or if a whole list arrives after the outcome,
+  whatever it has. A change of the delivery alone is none. An event can be missing although the change was stored. So
+  if the list shows none within 5 seconds after the outcome, a new connection is made, once. Its whole list ends the
+  holding.
+- After "not known", if the new list has the question as it was at the press, it says: "The list does not show what
+  you sent. It can still arrive." The person can send again. If the first one is stored after all, it comes as an
+  event like a change by somebody else, and the server takes one answer only. An asking back that is stored late and
+  an answer can both reach the agent.
+- The question in a reply is not put into the list. Nothing is ever sent by itself.
+
+| Refused, not taken | Words |
+|--------------------|-------|
+| `ask_back_limit` | The line about the limit |
+| `ask_back_unsupported` | "This question cannot be asked back at the moment. You can answer it." |
+| `question_too_large` | "The text is too long." |
+| Any other | As for other requests, with the reason |
+
+The words of an outcome go with the next input or press, and when the question changes in the list, except those after
+"not known".
 
 After an answer the dialog stays and shows it with what became of it, by the table of the questions that are over. For
-`handed_over` it adds: "If the agent does not react, tell it in the conversation to read its questions." An asking
-back shows the same words for its own delivery.
+`handed_over` it adds: "If the agent does not react, tell it in the conversation to read its questions."
 
-It never grants a permission for a tool, and nothing in the dialog says so.
+An asking back has words of its own, next to it:
+
+| Delivery of the asking back | Words |
+|-----------------------------|-------|
+| `kept` | Not handed over yet |
+| `handed_over` | It is not known whether it arrived |
+| `accepted` | The agent has taken it in |
+| `not_needed`, with a reply | None |
+| `not_needed`, without a reply | Not handed over, because it was not needed any more |
+| `impossible` | It cannot be handed over any more |
+
+An answer never grants a permission for a tool.
 
 ## New words
 
@@ -173,7 +217,7 @@ The words of the tables above and these. The Japanese follows the words the clie
 
 | English | Japanese |
 |---------|----------|
-| Answer (button) | 回答 |
+| Answer (button of an entry), Send this answer (button in the dialog) | 回答、この内容で回答 |
 | Open (button) | 開く |
 | Needed by: | 期限: |
 | Waiting for the agent's reply | エージェントの返信待ち |
@@ -182,9 +226,9 @@ The words of the tables above and these. The Japanese follows the words the clie
 | Answered. Not handed over yet | 回答済み。エージェントにはまだ渡していません |
 | Answered. It is not known whether it arrived | 回答済み。届いたかどうかは分かりません |
 | Answered. The agent has taken it in | 回答済み。エージェントが受け取りました |
-| Answered, but the agent does not exist any more | 回答済み。エージェントが削除されたため、渡せません |
+| Answered, but it cannot be handed over any more | 回答済み。エージェントには渡せなくなりました |
 | Withdrawn by the agent | エージェントが取り下げました |
-| Closed, because the agent does not exist any more | エージェントが削除されたため、終了しました |
+| Closed: the agent was deleted or lost its access | 終了しました。エージェントが削除されたか、接続の権限を失いました |
 | Background | 背景 |
 | Options | 選択肢 |
 | No option | 選択しない |
@@ -201,14 +245,20 @@ The words of the tables above and these. The Japanese follows the words the clie
 | You can decide without waiting for the reply. | 返信を待たずに回答することもできます。 |
 | This question was asked back three times. That is the limit. | 聞き返しは 3 回までです。この質問では、これ以上聞き返せません。 |
 | The question was rewritten. Look at it and your answer again. | 質問が書き直されました。内容と回答をもう一度確認してください。 |
-| Not sent | 未送信の内容 |
+| What you wrote | 入力していた内容 |
 | Sent | 送信しました |
 | This question was already over. | この質問は、すでに終了しています。 |
 | The question was rewritten in the meantime. | 送信までの間に、質問が書き直されました。 |
 | Somebody has already asked back. | すでに聞き返し済みです。 |
-| This agent cannot take a question back at the moment. You can answer with a comment. | このエージェントには、現在は聞き返しを送れません。コメントで回答することはできます。 |
+| This question cannot be asked back at the moment. You can answer it. | 現在、この質問は聞き返せません。回答することはできます。 |
 | The text is too long. | 文が長すぎます。 |
 | No answer from the server. It may have arrived. | 応答がありません。送信した内容が届いている可能性があります。 |
+| The list does not show what you sent. It can still arrive. | 送信した内容は、一覧ではまだ確認できません。後から届くことがあります。 |
+| Not handed over yet | エージェントにはまだ渡していません |
+| It is not known whether it arrived | 届いたかどうかは分かりません |
+| The agent has taken it in | エージェントが受け取りました |
+| Not handed over, because it was not needed any more | 不要になったため、エージェントには渡していません |
+| It cannot be handed over any more | エージェントには渡せなくなりました |
 | This question is not in the list any more. | この質問は、もう一覧にありません。 |
 | If the agent does not react, tell it in the conversation to read its questions. | 反応がない場合は、会話で「自分の質問を確認して」と伝えてください。 |
 
@@ -216,24 +266,32 @@ The words of the tables above and these. The Japanese follows the words the clie
 
 - Each line of each table above. The three kinds of server, and a viewer.
 - The list: a change before the snapshot, a malformed question and a malformed change, `removed` with and without the
-  changed one, unavailable and known again, the loss of the connection and the next one.
+  changed one, unavailable and known again.
+- The dialog open with a draft through each of these: the connection lost while attempts go on failing, live again
+  without the list, *unavailable*, a list without the question. Each time it can be read and written in, and nothing
+  can be sent. Then a join as a viewer, and another login: the question and the draft are gone.
 - Which entries are where: stopped and not, asked back, over; at the desk of the agent, after its move, without a
   desk, not connected. The numbers in the bar, on the card of the desk and in the title of the page, and the order of
   the desks. The order of all kinds of entries.
-- The columns with only an asked back question, with only questions that are over, and with only "cannot be read".
-- The dialog while the question is rewritten, answered by somebody else, withdrawn, and not in the next list: with an
-  option, a comment and a text to ask back, open and closed.
-- What is sent: option only, comment only, both, without `knows_revisions`, with it; the revision that is on the page.
-- One request at a time: a second press, an asking back during an answer, closing and opening the dialog meanwhile.
-  Done before the change arrives and after it.
-- Unconfirmed: exactly one new connection; then the question unchanged, answered, and rewritten. No request goes out
-  by itself.
-- A refusal for each reason in the table, with the texts still there. After `stale_revision` the button stays off for
-  a change of the same revision.
-- Two questions of one agent with a draft each. Another login has no draft.
-- Notifications: a new question, one at the first look, one that comes back rewritten.
+- The columns at 900 and 901 pixels with only an asked back question, only questions that are over, and only the line
+  about reading, on the list and at a desk. The numbers are 0.
+- More than 50 questions that are over, some of them kept.
+- The dialog while the question is rewritten, answered by somebody else, withdrawn and removed: with an option, a
+  comment and a text to ask back, open and closed. A list with a malformed question ends no draft.
+- What is sent: option only, comment only, both, blank text; without `knows_revisions`, with it.
+- The holding: a second press, an asking back during an answer, closing and opening the dialog meanwhile. For Done and
+  for each refusal of the second kind: the event before the reply, after it, and never; an event about another
+  question, and one that changes only the delivery. Exactly one new connection when it never comes, none otherwise.
+- An asking back whose reply comes after the event with the rewritten question: the text that was sent is gone, and a
+  text for the answer stays with its line about the rewriting.
+- Not known: exactly one new connection; then the question unchanged, answered, asked back, and rewritten; unchanged
+  and the first one stored afterwards. No request goes out by itself.
+- Two questions of one agent with a draft each.
+- Notifications: a new question, the first list of a login, one that comes back rewritten, one that was *unavailable*
+  in between, and a permission request while the list is unavailable.
 - Texts with links, HTML, images and 15,000 bytes; six options; three exchanges; at 360 and 1440 pixels, light and
   dark: nothing overlaps and the page does not scroll sideways. The focus after the dialog, also if its entry is gone.
+- A first list of about 7.8 MB arrives and the page can be used; how long that takes is noted.
 
 ## Not included
 
