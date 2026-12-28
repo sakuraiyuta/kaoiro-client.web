@@ -23,13 +23,13 @@ representatives. Reload the client page to use it.
 
 Use the latest `rooms_snapshot` on this connection. Read each room's
 `representative_agent_id` afresh. There is no new join capability.
-A viewer sees no choice, hint, badge or special placement, even with a
-saved browser choice. Follow [connection](connection.md#state) for stale
-views and role changes. Never offer a save on a stale view.
+A viewer sees no lead paper, choice, hint, badge or special placement,
+even with a saved browser choice. Follow [connection](connection.md#state)
+for stale views and role changes. Never offer a save on a stale view.
 
 | Value | What the operator sees |
 |-------|------------------------|
-| Absent or malformed | Lead unknown. Check the connection and server version. No change offered |
+| Absent or malformed | Lead unknown. Show the causes below and no change button |
 | Null | No lead. A choice is possible |
 | Nonempty string, confirmed | Name and full ID. Change or clear |
 | Nonempty string, unconfirmed | Full ID, marked unverified. Replace or clear |
@@ -40,18 +40,17 @@ member it includes. Never infer membership from the lead, even in the
 lobby. Keep a valid room with a malformed optional field. Only dropped rows
 and memberships count towards `dropped`, as for any room snapshot.
 
-An older server such as `v2026.12.28.1` and a server short of space
-can both omit the field. Neither the previous snapshot nor
-`kaoiro-client-ng.leads` fills the gap. Remove the browser reader and
-writer. Leave the key untouched. Say that browser choices do not carry over and that saving is
-for everyone. Without an addressee, explain
-that the desk cannot send but direct conversations can. The team and
-its other reports remain available as offered by the server.
+Unlike the bundled dashboard, wait for explicit membership even after
+a lobby launch. Choose that agent once a snapshot or rejoin confirms it.
+An older server such as `v2026.12.28.1` can omit the lead. Never reuse
+a previous value. Remove the browser reader and writer but leave
+`kaoiro-client-ng.leads` untouched. Without an addressee the desk cannot
+send. Point to direct conversations. The team and reports remain.
 
 ## Choose or clear
 
-On a desk tile show only the lead's name if confirmed, with no change
-button. Open the desk for details. Show the table above on the lead's
+On a tile show the confirmed name and, with a seat, the status line.
+No lead ID, state or button there. Show the value on the lead's
 paper and at the lobby heading. Put the Lead button on that paper and
 in the [lobby controls](places.md#controls-of-a-desk), in the last
 row or inside the lobby fold on a phone. Use the same dialog in both.
@@ -65,7 +64,8 @@ row or inside the lobby fold on a phone. Use the same dialog in both.
 - Refresh candidates and show the current value separately if it changes.
   Keep the selection. Saving can replace another person's choice. The
   last successful save wins. Cancel discards only this selection.
-  Outside dismissal follows [room names](moving-around.md#closing-by-a-click-outside).
+  Outside dismissal follows
+  [room names](moving-around.md#closing-by-a-click-outside).
 - On Save check again and send `set_room_representative` once with
   `version: "0"`, `room_id` and `agent_id` (explicit null to clear).
   Lock the dialog until the outcome. Close on matching `ok` with the
@@ -78,8 +78,8 @@ row or inside the lobby fold on a phone. Use the same dialog in both.
   A bad success reply, timeout, lost connection or
   `room_change_unconfirmed` means it may have saved. Follow the
   [one reconnect rule](connection.md#requests), with no replay.
-  Say the save is uncertain. Read the next snapshot for the current
-  choice. It cannot prove who saved it, and a late save can follow.
+  Close the dialog. Keep the note at the top naming the desk and
+  attempted choice. Read the next snapshot. A late save can follow.
   On `forbidden` it may also have saved. Drop privileged state and
   rejoin as for [questions](later-questions.md#sending). An old
   connection's outcome cannot change the new view.
@@ -91,7 +91,7 @@ A saved move out or deletion clears it on the server. Returning does
 not restore it. A room that disappears takes its choice with it.
 
 - Only a confirmed lead with a seat takes first place at the desk.
-  That agent's status line appears on the tile and on the lead's paper.
+  Show its status line on the lead's paper.
   Place its current report once under "Where it stands" with its course.
   With no report, substitute none. Move the other seated agents back to
   [team work](team-work.md) in their usual order. Follow
@@ -100,25 +100,48 @@ not restore it. A room that disappears takes its choice with it.
   counts or desk order. The lobby still has no desk, reports or input.
   Reset uses the lead first when forming its rows and updates the badge
   without changing anyone's selection.
-- Only a connected lead with a seat gets the desk input. A change from
-  any device leaves text, files, notes, pending sends and results with
-  the original agent. Show only the new agent's own draft in its input.
-- At the instant the addressee changes, check only whether focus is
-  inside the desk composer, including during IME composition. If so,
-  announce the change and withhold the new input until the person
-  presses "Write to NAME" (NAME に書く) for that ID. Another change
-  invalidates that button. Without an addressee there is no input.
-  No trailing keystroke or submit goes to the new agent.
-- Otherwise switch directly, even with a draft or files. Do not track
-  who saved the choice. The composer has no focus while the
-  choice dialog is open or immediately after it closes. Return focus
-  to the Lead button or its [fallback](moving-around.md#where-the-focus-goes).
-- Apply [At a desk](attachments.md#at-a-desk) unchanged, including the
-  link for a disconnected or unseen chosen ID with held items. If the
-  file input survives, a picker returns only to its original agent if
-  still eligible. If removed, discard the selection. A send already
-  begun keeps its target. [Deletion](attachments.md#a-deleted-agent)
-  ends that agent's drafts and pending work as specified there.
+- The choice dialog leaves the composer unfocused while open and
+  immediately after closing. Return to the Lead button or its
+  [fallback](moving-around.md#where-the-focus-goes).
+
+## Writing at a desk
+
+Only a connected lead with a seat gets an input. Drafts, files and
+sends stay with their agent. A change with no focus inside the composer
+switches directly, even with a draft, unless the rule below is active.
+
+When the addressee changes while focus is inside the composer (including
+IME composition), remember just the original agent A. Close the input.
+Focus the page heading, never the new button. Continued typing and a
+submit from that focused input cannot reach a new agent. This guarantee
+excludes a change during a press of Send without composer focus.
+
+- For A show A's input again. For any other eligible lead show only
+  "Write to NAME" in its place. For no eligible lead show neither.
+  The same rule survives any number of changes, clears, disconnects
+  and reconnects at this desk within the login and role.
+- Announce the change. For a retained draft link to A's conversation.
+  Forget A when leaving the desk or pressing the current Write button.
+  On pressing, focus that agent's text field.
+- A file choice opened for A still goes to A alone during the pause
+  if eligible under [At a desk](attachments.md#at-a-desk). Keep its
+  rules for clearing, moving, disconnected leads with held items and
+  sends in progress. [Deletion](attachments.md#a-deleted-agent) ends
+  the deleted agent's drafts, link and pending work as usual.
+
+## New words
+
+| English | Japanese |
+|---------|----------|
+| Lead / Lead of ROOM | まとめ役 / ROOM のまとめ役 |
+| Everyone shares this choice. | この選択は全員に反映されます。 |
+| Lead unknown. The server may be older, the list too large or the rooms unreadable at startup. Check the server log. | まとめ役が分かりません。サーバーが古い、一覧が大きい、起動時に部屋を読み込めなかった可能性があります。サーバーの記録を確認してください。 |
+| Unverified | メンバーか確認できません |
+| Save not confirmed for ROOM (CHOICE). It may still take effect. | ROOM のまとめ役 (CHOICE) の保存を確認できません。後から反映されることがあります。 |
+| The lead changed. / Your draft for A is in the conversation with A. | まとめ役が変わりました。 / A に書いていた文は A との会話にあります。 |
+| Write to NAME | NAME に書く |
+| This agent is not in the room. | このエージェントは部屋にいません。 |
+| Invalid agent ID. | エージェントの ID が正しくありません。 |
 
 ## Checked
 
@@ -128,11 +151,11 @@ focus helpers. About 500 more lines of tests, outside the source total.
 | Source | Added | Removed |
 |--------|------:|--------:|
 | Room field, member check and storage | 25 | 47 |
-| Dialog, request and page wiring | 120 | 0 |
-| Desk, composer and reset | 60 | 20 |
+| Dialog, request and page wiring | 130 | 0 |
+| Desk, composer and reset | 80 | 20 |
 | Lobby and desk list | 30 | 3 |
-| English and Japanese | 30 | 4 |
-| Total | 265 | 74 |
+| English and Japanese | 44 | 4 |
+| Total | 309 | 74 |
 
 - Stand-in server: all cells above, stale and cut lists, role loss,
   crossed replies and pushes, missing push, each failure and rejoin.
@@ -146,7 +169,10 @@ focus helpers. About 500 more lines of tests, outside the source total.
   256-character IDs, reports with and without seats, two drafts and
   changes during typing, IME composition, file choice and send. Compare
   focus on each composer control with an unfocused draft with files.
-  Change again before pressing. Check focus during the dialog and on
+  Keep typing including Space. Check heading focus, then text focus
+  after pressing. Try A to B to C, A back again, a clear, disconnect
+  and rejoin, leaving the desk, and a picker returning to A while
+  paused. Check focus during the dialog and on
   return for both reply and snapshot orders, by keyboard and pointer.
   Simulate a click that leaves the composer as the active element
   until the Lead button's handler runs. Focus must still return to
