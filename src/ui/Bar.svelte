@@ -189,6 +189,14 @@
     h1 {
       margin-right: auto;
     }
+    /* One row: what waits needs less room around its words. */
+    a.waits {
+      gap: 5px;
+      padding-inline: 6px;
+    }
+    a.waits .mark {
+      padding-inline: 4px;
+    }
     /* A second row, only while it has something to say. */
     .status {
       flex: 1 1 60%;

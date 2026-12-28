@@ -231,8 +231,22 @@
     header :global(.face) {
       align-self: flex-end;
     }
+    /* The state stands beside the name, and the marks take as few lines as they can. */
     header > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 8px;
+      align-items: center;
       padding-bottom: 6px;
+    }
+    header > div > :global(:is(p, ul):not(.facts)) {
+      flex-basis: 100%;
+    }
+    .facts {
+      display: contents;
+    }
+    header .mark {
+      line-height: 1.25;
     }
     header form {
       align-self: center;
