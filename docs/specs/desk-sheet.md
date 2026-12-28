@@ -22,38 +22,61 @@ a button. The operator decided on 2026-12-29 what is different here:
 As in the dashboard, an agent that has left the room is marked, it is said that the agents wrote it themselves, only
 operators see it, and no report changes a number, an order or a mark of what waits.
 
+Only the reports of the present sheet of this room are at the desk, and only while it is
+[*ready*](state-sheets.md#what-is-kept). The waiting room has no desk, so its reports are not shown, though they are
+kept. A room that was deleted has no desk either; the last reports of its matters can be read in the list of all closed
+matters.
+
 A report and a status line are two texts of an agent that can be of different times and say different things. **Both
 are shown, each with its own time**, and neither replaces a part of the other.
 
+## Where each report goes
+
+A **seat** is what the desk shows today: an agent of this room of which the client has a state, also "not connected".
+Each report of the sheet is at exactly one place, the first that fits:
+
+1. its agent is the chosen lead and has a seat: the paper of the lead,
+2. its agent has a seat: the row of this agent in the paper with the others,
+3. else a row of its own after those, by the name in the report and then by id. The paper is there as soon as one such
+   row is.
+
+A missing seat does not say that the agent left. For a row of the third kind it is found out so:
+
+| What the client knows | Mark |
+|-----------------------|------|
+| The agent is in another room, or it was deleted on this connection | "Not at this desk any more" |
+| Its room is not known, but the list of agents and the list of names have both arrived complete, and neither has it | "Not at this desk any more" |
+| It is in this room and only its state is missing; or its room is not known, and a list is missing, is incomplete or has it | None |
+
+The first line holds also if a list is incomplete. The mark is a label without a colour.
+
+**Names.** With a seat, the name is that of the seat, as everywhere on the desk, also if the agent had another one when
+it reported. Without a seat, and in a closed matter, it is the name in the report.
+
 ## The lead
 
-The paper of the lead keeps its place. If the reports of the room are *ready* and the lead has one, the paper begins
-with it:
+The paper of the lead keeps its place. If it has a report, it begins with it:
 
 | Part | Shown as ([look](look.md#text)) |
 |------|----------|
 | Heading | "Where it stands", heading on a paper |
-| Who and when | "NAME (lead), reported at TIME", and the note of today that the agents wrote it and nobody checked it, source |
+| Who and when | "NAME (lead), reported at TIME", and the note that the agents wrote it and nobody checked it, source |
 | What was reached | Statement |
 | Next step, if there is one | "Next:" and the text, text |
 | Course, if it has steps | [The course](#the-course) |
 
-Below it follows what the paper has today: the heading "Report of NAME" gets the words "Status line of NAME", because
-"report" now means the other text. The note is on the paper once. Without a report, or without a lead, the paper is as
-today but for these words.
+Below it follows what the paper has today, but the heading over the status line is "Status line of NAME" (see [new
+words](#new-words)), because "report" now means the other text. The note is on the paper once. Without a report, or
+without a lead, the paper is as today but for these words.
 
 ## The others
 
-A row of the paper with the others has its status line as today. Below it, if this agent has a report: "Reported at
-TIME", what was reached, the next step and the course, all in the size of text. A thin line stands between the two.
+A row with a seat has its status line as today. Below it, if there is a report: "Reported at TIME", what was reached,
+the next step and the course, all in the size of text. A thin line stands between the two. A row without a seat has the
+report alone; the status line of the agent is not shown there, because it can be about another desk.
 
-After the rows of the agents with a seat come the rows of those who have a report and no seat, by name and then by id:
-the name from the report, and the report alone. Such an agent has the mark "Not at this desk any more" if the client
-knows where the agents are and it is not at this desk; else it has no mark. The mark is a label without a colour.
-
-An agent that is not the chosen lead any more has its row like the others, and so has one that is still chosen but has no
-seat. A report is never without a place. If nobody else has a
-seat, the paper is there as soon as one such row is.
+The note of this paper and that of the lead say of the status line only that it can be about the desk before: a report
+belongs to this room and its matter.
 
 ## When there are no rows
 
@@ -62,9 +85,12 @@ sheets, and only for this room:
 
 | State of the room | Line |
 |-------------------|------|
-| Not confirmed | "The reports are being read." |
+| Not confirmed | "The reports are not confirmed yet." |
 | Not available | "The reports cannot be read at the moment." |
 | Ready without a row, or without a row of the lead | None |
+
+"Not confirmed" does not mean that something is on its way: with matters that are unavailable, or after an answer for
+another target, nothing is asked for until that changes. So the line promises nothing.
 
 While the connection is lost there are no reports ([the life of what is
 kept](state-sheets.md#the-life-of-what-is-kept)) and no line: the page says already that the connection is lost.
@@ -80,16 +106,18 @@ An ordered list of up to seven steps with a name, a state and sometimes a note.
 | `planned` | Planned | □, grey |
 
 - **For the lead, wide**: a band of equal parts beside each other over the whole width of the paper, a line between
-  two parts and one bar on top that is full for "done", half as dark for "in progress" and empty with an edge for
-  "planned". In a part: shape and word, the name, the note. If a part would be narrower than 110 pixels, it is the
-  list instead.
+  two parts and one bar on top that is full for "done", full in a lighter green for "in progress" and empty for
+  "planned", each with the edge of a bar. The lighter green is a colour of its own in the style sheet, for light and
+  dark, and has the [contrast](look.md#colours) of a bar against the paper. In a part: shape and word, the name, the
+  note. The width of a part is the inner width of the band itself, less the lines and gaps, divided by the number of
+  steps. Below 110 pixels it is the list instead, also when the band gets narrower because something waits beside it.
 - **For the lead, narrow** ([phone layout](phone-layout.md)): a list, one step below the other: shape and word, beside
   them the name, below it the note.
 - **For the others**: the steps one after the other in lines that wrap: shape, name, and the note in brackets. The
   word of the state is there for a screen reader.
 - More than one step can be in progress, and the order is that of the agent. The client computes nothing from it: no
   percentage and no "3 of 7".
-- The state is never told by the colour alone.
+- The state is never told by the colour alone. The shape is not read out, and the word is read once.
 
 ## The text of a report
 
@@ -100,20 +128,25 @@ left does not turn them around.
 ## A closed matter
 
 In both lists of closed matters, that of a team and that of all, each matter has the button "Last reports", if the
-server offers sheets. A press asks with `read_closed_sheet` and `matter_id`; nothing is asked for before. The rows
-stand below the matter, by name, as those of the others without a status line and without the mark about the desk. The
-button then says "Close the reports".
+server offers sheets. It opens a part below the matter, and the button then says "Close the reports". Nothing is asked
+for before. **Each opening is one reading**: it asks once, with `read_closed_sheet` and `matter_id`, and only its answer
+counts for this part.
 
-| Answer | Shown |
-|--------|-------|
-| Rows for this matter | The rows |
-| No rows | "There are no reports for this matter." |
-| `sheet_unavailable`, another refusal, no answer, or an answer that has not the shape or another target | "The reports could not be read." A press on the button asks again |
+| The reading | Shown in the part |
+|-------------|-------|
+| No answer yet | "The reports are being read." |
+| Rows for this matter, at least one of them good | The good rows by name, as those of the others without a seat but without the mark, and once the note that the agents wrote it and nobody checked it |
+| An answer for this matter whose list of rows is empty | "There are no reports for this matter." |
+| Rows, but none of them good; no list; another target or another room than that of the matter; a refusal, whatever its reason; no answer in time | "The reports could not be read." |
 
-- A malformed row is left out and counted, as in a sheet.
-- It starts no new connection. An answer counts only for the list that asked for it: one that comes after the list was
-  started again, or on another connection, changes nothing.
-- What was read goes with the list: when it starts again, when the connection is lost, and when it is closed.
+- An answer is for this matter if its `target` is the id and its `room_id` the room of the matter in the list. A
+  malformed row is left out and counted, as in a sheet.
+- The button closes the part at any time, also before the answer. To ask again, it is closed and opened. So one part
+  never has two readings, and two matters can be open beside each other.
+- **A reading ends, and what it brought goes**, when the part is closed, when the list starts again, and at once when
+  the connection is not live any more or the server does not offer sheets any more. What comes for a reading that
+  ended, rows or a failure, changes nothing. "Show more" adds matters and ends no reading.
+- A failure starts no new connection.
 
 ## New words
 
@@ -122,10 +155,13 @@ button then says "Close the reports".
 | Where it stands | いまどこ |
 | NAME (lead), reported at TIME | NAME (まとめ役) が TIME に報告 |
 | Reported at TIME | TIME に報告 |
-| Status line of NAME | NAME の作業状況 |
+| Status line of NAME, for "What NAME says" (NAME の報告) | NAME の作業状況 |
+| Written by the agents themselves and not checked. After a move, a status line can be about the desk before. | エージェント自身が書いた内容で、確認はされていません。机を移った直後は、作業状況が前の机でのものであることがあります。 |
+| Written by the agents themselves and not checked. | エージェント自身が書いた内容で、確認はされていません。 |
 | Course | 道のり |
 | Done, In progress, Planned | 済み、進行中、これから |
 | Not at this desk any more | この机を離れました |
+| The reports are not confirmed yet. | 報告をまだ確認できていません。 |
 | The reports are being read. | 報告を読み込んでいます。 |
 | The reports cannot be read at the moment. | 現在、報告を読み込めません。 |
 | Last reports | 最後の報告を表示 |
@@ -139,25 +175,33 @@ button then says "Close the reports".
 
 - Each line of each table. A viewer, and a server without sheets: the desk is as before but for "Status line of NAME".
 - The lead with and without a report, next step and course; another lead chosen while it is open; no lead.
-- Others with a report, with a seat and without, moved to another desk, deleted, known only by name; the client does
-  not know where the agents are.
+- One agent with a report through these: a seat, a seat that is not connected, no seat but in the room, its room not
+  known, another room, deleted; as the lead and not. The report is at exactly one place each time, and the mark is there
+  only for the last two. An agent that no list has, with complete lists and with each of the two incomplete or missing.
+- An agent whose name changed after its report, with a seat and without.
+- "Not confirmed" while an answer is on its way, and while the matters are unavailable, so that nothing is asked; "not
+  available"; ready and empty; ready with a report of another agent but none of the lead.
+- A report in the waiting room is not shown.
 - A report that changes while the page is open; a new matter; the loss of the connection and the next one.
 - The status line and the report of one agent with different times and a different next step: both are there. "Show
   all" of a status line leaves the report as it is.
 - A report that says it waits for the operator changes no row, order or number of what waits.
 - A course of one and of seven steps, all done, two in progress, names and notes of the largest size, at 360, 640,
   641, 900, 901 and 1440 pixels, with and without something that waits, in both languages, light and dark: nothing
-  overlaps, no sideways scrolling, and the contrasts of [look](look.md#colours).
+  overlaps, no sideways scrolling, and the contrasts of [look](look.md#colours), measured in the browser. A part of 109,
+  110 and 111 pixels. In a window of one width, something that waits comes and goes: the band and the list change.
 - Texts with `<b>`, a link, a table, a line of 768 bytes without a space, and from right to left: shown as written, no
   link.
 - What a screen reader gets of the course: a list with the word of the state for each step.
 - The measures of [phone layout](phone-layout.md#measure) still hold.
-- A closed matter: each line of its table; two matters open at once; a press while the answer is on its way; the list
-  started again, the connection lost, and the role lost meanwhile.
+- A closed matter: each line of its table, and each cause in the last line once alone; some rows good and some not.
+- Closed while the answer is on its way and opened again: the first answer, rows or failure, changes nothing. The same
+  for the list started again, the connection lost before the next one is there, and the role lost. "Show more" with
+  a part open; two parts open; the matter of a deleted room in the list of all.
 
 ## Not included
 
-- A list of the reports of all rooms, and reports on the list of desks.
+- A list of the reports of all rooms, reports on the list of desks, and those of the waiting room.
 - Marks of what changed since the last look, changes of direction, concerns, results and evidence.
 - What stops the lead, in red, next to where it stands: it needs a tie between a question and a report, which the
   server does not have.
