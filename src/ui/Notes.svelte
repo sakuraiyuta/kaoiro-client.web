@@ -68,6 +68,9 @@
       </details>
     {:else if note.kind === "room"}
       <p><strong>{t.uncertain}</strong></p>
+    {:else if note.kind === "conversation"}
+      <p><strong>{i18n.t.deskReset.uncertain}</strong></p>
+      <p><a href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a></p>
     {:else if note.kind === "membership"}
       <p><strong>{t.uncertainSplit}</strong></p>
       {const where = $derived(note.agentId === null ? null : whereNow(note.agentId))}

@@ -5,7 +5,14 @@
   import Dialog from "./Dialog.svelte";
 
   /** The button that closes a matter, after asking. */
-  let { matter }: { matter: Matter } = $props();
+  let {
+    matter,
+    onreset,
+  }: {
+    matter: Matter;
+    /** Offers to reset the desk afterwards, which asks on its own. */
+    onreset?: (roomId: string) => void;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.matters);
@@ -13,11 +20,13 @@
   let asking = $state.raw<Matter | null>(null);
   let sending = $state(false);
   let refused = $state<string | null>(null);
+  let alsoReset = $state(false);
 
   const live = $derived(app.link.phase === "live");
 
   function ask(): void {
     refused = null;
+    alsoReset = false;
     asking = matter;
   }
 
@@ -25,6 +34,8 @@
     if (sending) return;
     sending = true;
     refused = null;
+    // Taken before the wait: the page can drop this button once the matter is gone.
+    const then = alsoReset ? onreset : undefined;
     const outcome = await app.changes?.send(
       "close_matter",
       { matter_id: of.id },
@@ -33,6 +44,7 @@
     sending = false;
     if (outcome?.kind === "refused") refused = outcome.reason;
     else asking = null;
+    if (outcome?.kind === "done") then?.(of.roomId);
   }
 </script>
 
@@ -42,6 +54,12 @@
   <Dialog title={t.closeHeading} busy={sending} onclose={() => (asking = null)}>
     <p><strong>{of.title}</strong></p>
     <p>{t.closeWarning}</p>
+    {#if onreset !== undefined}
+      <label>
+        <input type="checkbox" bind:checked={alsoReset} disabled={sending} />
+        {i18n.t.deskReset.afterwards}
+      </label>
+    {/if}
     {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
     <div class="actions">
       <button class="btn" disabled={sending} onclick={() => (asking = null)}>{t.cancel}</button>
@@ -53,6 +71,17 @@
 {/if}
 
 <style>
+  label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 40px;
+  }
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
