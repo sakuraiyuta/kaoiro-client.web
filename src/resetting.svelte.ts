@@ -190,15 +190,16 @@ export class DeskReset {
       ...first.conversations.map((id) => () => this.#close(id)),
       ...taken.sort((a, b) => (a.agentId < b.agentId ? -1 : 1)).map((r) => () => this.#reset(r)),
     ];
-    for (const [at, step] of steps.entries()) {
+    for (const step of steps) {
+      // This is also the look at the footing that follows the answer before it.
       this.stopped = this.stop();
       if (this.stopped !== null) break;
       const outcome = await step();
       if (this.#ended) return;
-      if (at === steps.length - 1) break;
-      const isForbidden = outcome?.kind === "refused" && outcome.reason === "forbidden";
-      this.stopped = isForbidden ? "role" : this.stop();
-      if (this.stopped !== null) break;
+      if (outcome?.kind === "refused" && outcome.reason === "forbidden") {
+        this.stopped = "role";
+        break;
+      }
     }
     this.phase = "over";
   }
