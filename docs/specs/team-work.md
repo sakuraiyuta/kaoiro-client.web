@@ -41,8 +41,9 @@ an agent. It reads the text as a whole, as today, and it reads the parts and the
 together again with " | " between them as one paragraph, and the rest after it give the same as the whole, the parts are
 used. If not, or if the reader gives up on one of them, the line has no form. "The same" is said of what the reader
 returns when it is done, with the refused links taken out and the names of the hosts put in: the same elements, texts
-and addresses in the same order. Pieces of text with nothing between them are one text. "work: " and "next: " are still in it. So a link whose address stands below, an
-emphasis over two parts, and a next line that makes a table or a heading of the first need no rule of their own.
+and addresses in the same order. Pieces of text with nothing between them are one text. "work: " and "next: " are still
+in it. So a link whose address stands below, an emphasis over two parts, and a next line that makes a table or a
+heading of the first need no rule of their own.
 
 **If the text is cut**, the same is asked of the first line alone, because the client does not have the rest. What
 stands behind the cut can change how the first line reads. So the parts have **no links then**: of a link they show its
@@ -120,8 +121,8 @@ Besides the table of the tokens:
   whose address stands below. In parts: a first line alone, one with a paragraph and one with a list below, a link and
   code inside a part, "next: # x" with "# x" as words. A whole text in parts has no "Show all".
 - A cut text with a link in its first line, with an address in brackets that is given another address behind the cut,
-  and with a code that is opened in the first line and closed behind the cut: in parts, without a link; "Show all" has
-  the link, the other address and the code.
+  and with a code that is opened in the first line and closed behind the cut: in parts, without a link, and the words
+  of the link are there as text; "Show all" has the link, the other address and the code.
 - A part that the reader gives up on: shown as today.
 - A text cut inside the first line, directly before and directly after its LF, inside an address
   of the rest, and one of which nothing came. The cut address is no link. The whole text can be read for the lead and
