@@ -125,7 +125,7 @@ If the width changes while a control has the focus, the same rule holds.
   wide, then the connection is new. The dialog, its target and the typed text are still there. Two tests follow from
   there. One cancels: no request that changes something was sent. The other waits until the button can be pressed
   and confirms: the requests that change something are those of today, in their number and order, for a copy the
-  desk and then one start for each agent. What a dialog only reads, such as the numbers of a deletion or a saved
+  desk and then one start for each row that is chosen. What a dialog only reads, such as the numbers of a deletion or a saved
   directory, is asked for as often as today and is not counted here. What becomes of a copy or a reset that is
   under way when the connection is lost is said in [copying a team](copying-a-team.md) and
   [resetting a desk](resetting-a-desk.md).
