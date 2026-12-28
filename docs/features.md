@@ -153,7 +153,8 @@ from the note after an unconfirmed move.
 | Interactive UI from agents in A2UI: free panels, work report cards, review cards | [Roadmap](plans/roadmap.md), [kaoiro issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |
-| Putting options in order as an answer, and references on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
+| Ranking options and reading the matter of a question | [Ordered answers](specs/ordered-answers.md) |
+| References on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
 | The same lead on every device | [kaoiro issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093) |
 | Notifications while no page of the client is open | [Notifications](specs/notifications.md#what-is-built), [kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077) |
 | Files that an agent sends, and a list of earlier attachments | [Attachments](specs/attachments.md#built-and-not-built) |

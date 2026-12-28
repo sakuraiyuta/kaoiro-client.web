@@ -14,6 +14,8 @@ The server part is [kaoiro issue 2053](https://github.com/sakuraiyuta/kaoiro/iss
 questions](https://github.com/sakuraiyuta/kaoiro/blob/dba9586bb1aa7a66a22288d378eaa36ebf3caec0/docs/reference/inter-agent/operator-questions.md#clients).
 The meaning of a question is in [question card](question-card.md), its way to the agent in [question
 delivery](question-delivery.md). This document says what this client does.
+The [ordered answers draft](ordered-answers.md#changes-to-questions-for-later)
+specifies the additions to this baseline, including the matter of a question.
 
 The bundled dashboard is the model. The operator decided on 2026-12-29 what is different here:
 
@@ -108,8 +110,11 @@ ended, and what became of it:
 | Closed | — | Closed: the agent was deleted or lost its access |
 
 The newest first, by `final_at` or, without one, by the time of the answer. The button of a row, "Open", opens the
-dialog, where nothing can be written. The number is that of the questions in the list. The server keeps the newest 50
-of those that are finished, and in addition every answer that was not handed over yet; nothing is cut here.
+dialog, where nothing can be written. The number is that of the questions in the list. Nothing is cut here.
+The server keeps open questions and answers still kept for delivery.
+For the rest it keeps the newest 50 on `v2026.12.28.1` and
+[up to 200 within a byte limit](https://github.com/sakuraiyuta/kaoiro/blob/4973aeed68d8a81d2652394690b23d2cdcd406c6/docs/reference/inter-agent/operator-questions.md#rows)
+on the server with ordered answers.
 
 ## The dialog
 
@@ -332,7 +337,8 @@ The words of the tables above and these. The Japanese follows the words the clie
 
 ## Not included
 
-- An order of the options as an answer, the link to a matter, and references: the server does not have them yet.
+- References. For ranking and the recorded matter see
+  [ordered answers](ordered-answers.md).
 - The earlier texts of a rewritten question. The server does not keep them.
 - A paper at the seat of the agent who asked, a search, and the questions that are over at a desk.
 - Answering a question from the conversation of the agent.
