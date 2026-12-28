@@ -283,6 +283,7 @@
   }
   fieldset {
     min-width: 0;
+    padding: 0;
     border: 0;
   }
   .option {
