@@ -182,6 +182,16 @@ describe("the lines of the page of an agent", () => {
     expect(text(header)).not.toContain(en.agent.context(85));
   });
 
+  it("stand beside each other in a wide window, with and without a context", async () => {
+    for (const phone of [false, true]) {
+      open(AGENT, [agent("a", { five_hour: { utilization: 0.4 } })], true, phone);
+      if (phone) await settings();
+      await tick();
+      expect(lists()[0]!.classList.contains("beside"), `phone ${phone}`).toBe(!phone);
+      cleanup();
+    }
+  });
+
   it("has a shorter word on the seat than on the line, in Japanese", async () => {
     i18n.locale = "ja";
     open(AGENT, [agent("a", { five_hour: { status: "rejected" } })]);

@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
+import { ja } from "../src/i18n/ja";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { at, permission, wire } from "./envelope";
@@ -431,9 +432,21 @@ const REPLIES: Record<string, Json> = {
 };
 /** What was asked for that changes something; what a dialog only reads is left out. */
 const changes = (fake: FakeApp) =>
-  fake.request.mock.calls
-    .map(([event]) => event)
-    .filter((event) => !event.startsWith("preview_") && event !== "get_restore_cwd");
+  fake.request.mock.calls.filter(
+    ([event]) => !event.startsWith("preview_") && event !== "get_restore_cwd",
+  );
+/** One start at the desk, with what names the agent and where it goes. */
+const started = (name: string, room_id: string) => [
+  "spawn",
+  expect.objectContaining({
+    host_id: "pc",
+    persona: "ao",
+    cwd: "/work/a",
+    engine: "claude-code",
+    name,
+    room_id,
+  }),
+];
 const field = (label: string) => within(dialog()).getByLabelText<HTMLInputElement>(label);
 const type = (label: string, value: string) => fireEvent.input(field(label), { target: { value } });
 const pick = (label: string, value: string) =>
@@ -448,7 +461,7 @@ describe("the dialogs that were opened from a fold", () => {
       fold: en.desks.listFold,
       open: en.roomActions.create,
       go: en.roomActions.createGo,
-      sends: ["create_room"],
+      sends: [["create_room", { name: "Blue" }]],
       fill: () => type(en.roomActions.nameLabel, "Blue"),
       typed: () => field(en.roomActions.nameLabel).value,
       value: "Blue",
@@ -458,7 +471,7 @@ describe("the dialogs that were opened from a fold", () => {
       fold: en.desks.deskFold,
       open: en.roomActions.rename,
       go: en.matters.save,
-      sends: ["rename_room"],
+      sends: [["rename_room", { room_id: "r1", name: "Red" }]],
       fill: () => type(en.roomActions.nameLabel, "Red"),
       typed: () => field(en.roomActions.nameLabel).value,
       value: "Red",
@@ -468,7 +481,7 @@ describe("the dialogs that were opened from a fold", () => {
       fold: en.desks.deskFold,
       open: en.launch.open,
       go: en.launch.go,
-      sends: ["spawn"],
+      sends: [started("Mine", "r1")],
       fill: async () => {
         await pick(en.launch.persona, "ao");
         await pick(en.launch.directory, "/work/a");
@@ -483,7 +496,7 @@ describe("the dialogs that were opened from a fold", () => {
       fold: en.desks.deskFold,
       open: en.copy.open,
       go: en.copy.go,
-      sends: ["create_room", "spawn", "spawn"],
+      sends: [["create_room", { name: "Twin" }], started("PC.A", "r9"), started("PC.B", "r9")],
       reads: { get_restore_cwd: 2 },
       fill: () => type(en.copy.deskName, "Twin"),
       typed: () => field(en.copy.deskName).value,
@@ -494,7 +507,9 @@ describe("the dialogs that were opened from a fold", () => {
       fold: en.desks.deskFold,
       open: en.roomActions.remove,
       go: en.roomActions.deleteGo,
-      sends: ["delete_room"],
+      sends: [["delete_room", { room_id: "r1" }]],
+      // The numbers that the person was shown are of the desk that is deleted.
+      shown: { preview_room_delete: { room_id: "r1" } },
       fill: () => {},
       typed: () => dialog().querySelector("h2")!.textContent!.trim(),
       value: en.roomActions.deleteHeading("Team"),
@@ -525,10 +540,16 @@ describe("the dialogs that were opened from a fold", () => {
           await fireEvent.click(button(spec.go, dialog()));
           await focused();
           expect(changes(fake), label).toEqual(spec.sends);
-          // What a dialog only reads is asked for as often as today.
+          // What a dialog only reads is asked for as often as today, and about the same.
+          const asked = (event: string) =>
+            fake.request.mock.calls.filter(([name]) => name === event);
           for (const [event, times] of Object.entries(spec.reads ?? {})) {
-            const asked = fake.request.mock.calls.filter(([name]) => name === event);
-            expect(asked, label).toHaveLength(times);
+            expect(asked(event), label).toHaveLength(times);
+          }
+          for (const [event, payload] of Object.entries(spec.shown ?? {})) {
+            expect(new Set(asked(event).map(([, body]) => JSON.stringify(body))), label).toEqual(
+              new Set([JSON.stringify(payload)]),
+            );
           }
         } else {
           await fireEvent.click(button(en.matters.cancel, dialog()));
@@ -551,6 +572,41 @@ describe("the dialogs that were opened from a fold", () => {
       await fireEvent.click(button(en.matters.cancel, dialog()));
       await focused();
       expect(document.activeElement, spec.open).toBe(opener(spec.fold));
+      cleanup();
+    }
+  });
+
+  it("leave the focus at the heading of a desk that was deleted", async () => {
+    for (const listFirst of [true, false]) {
+      const fake = open("#/desk/r1", TEAM);
+      let answer = () => {};
+      fake.request.mockImplementation(async (event) => {
+        if (event === "delete_room") await new Promise<void>((resolve) => (answer = resolve));
+        return { kind: "done", reply: REPLIES[event] ?? {} };
+      });
+      await unfold(en.desks.deskFold);
+      await press(en.roomActions.remove);
+      await vi.waitFor(() =>
+        expect(button(en.roomActions.deleteGo, dialog()).disabled).toBe(false),
+      );
+      // A browser has the focus in the dialog once it is shown; jsdom does not move it.
+      const confirm = button(en.roomActions.deleteGo, dialog());
+      confirm.focus();
+      await fireEvent.click(confirm);
+      // The reply and the list without the desk come in either order.
+      const gone: [string, unknown] = [
+        "rooms_snapshot",
+        { rooms: [{ id: "lobby", name: null }], memberships: {} },
+      ];
+      if (listFirst) fake.push(gone);
+      answer();
+      await focused();
+      if (!listFirst) fake.push(gone);
+      await focused();
+      expect(screen.queryByRole("dialog"), `${listFirst}`).toBeNull();
+      expect(document.activeElement, `${listFirst}`).toBe(
+        screen.getByRole("heading", { level: 1, name: en.desk.gone }),
+      );
       cleanup();
     }
   });
@@ -602,5 +658,99 @@ describe("the dialogs that were opened from a fold", () => {
     await fireEvent.click(button(en.deskReset.close, dialog()));
     await focused();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("a desk that the list does not have", () => {
+  const start = () => screen.queryByRole("button", { name: en.launch.open });
+
+  it("has the start below the sentence that says so, at every width", async () => {
+    for (const width of [[], [NARROW]]) {
+      changeMedia(...width);
+      open("#/desk/vanished", TEAM);
+      const heading = screen.getByRole("heading", { level: 1, name: en.desk.gone });
+      const button = start()!;
+      expect(
+        heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(button.classList.contains("btn")).toBe(true);
+      expect(button.closest("[data-fold], .seats")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("offers it to an operator, once the list of desks is there", async () => {
+    const fake = open("#/desk/vanished", TEAM);
+    fake.operator = false;
+    await tick();
+    expect(start()).toBeNull();
+    fake.operator = true;
+    fake.reconnected([TEAM[0]!]);
+    await tick();
+    expect(start()).toBeNull();
+    expect(document.querySelector("main h1")).toBeNull();
+  });
+
+  it("keeps the start that was opened from the fold of the desk that went away", async () => {
+    matching.add(NARROW);
+    const fake = open("#/desk/r1", TEAM);
+    await unfold(en.desks.deskFold);
+    await press(en.launch.open);
+    await pick(en.launch.persona, "ao");
+    await type(en.launch.name, "Mine");
+    fake.push(["rooms_snapshot", { rooms: [{ id: "lobby", name: null }], memberships: {} }]);
+    await tick();
+    expect(field(en.launch.name).value).toBe("Mine");
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await focused();
+    // What does the same is the start of the page of the desk that is gone.
+    expect(document.activeElement).toBe(start());
+  });
+});
+
+describe("the last row of the waiting room", () => {
+  beforeEach(() => (i18n.locale = "ja"));
+  const lobbyRow = () => screen.getAllByRole("group").at(-1)!.querySelector("p")!.textContent;
+  const desks = (rooms: Json[], memberships: Json = {}): [string, unknown] => [
+    "rooms_snapshot",
+    { rooms, memberships },
+  ];
+
+  it("has no space before の for the word of this client, and only for that one", () => {
+    for (const [rooms, expected] of [
+      [[{ id: "lobby", name: null }], `${ja.desks.waitingRoom}の操作`],
+      [[{ id: "lobby", name: ja.desks.waitingRoom }], `${ja.desks.waitingRoom} の操作`],
+    ] as const) {
+      open("#/", [AGENTS, desks([...rooms])]);
+      expect(lobbyRow()).toBe(expected);
+      cleanup();
+    }
+  });
+
+  it("leaves the space for a desk that somebody named like the waiting room", () => {
+    const rooms = [
+      { id: "lobby", name: "待機室" },
+      { id: "r1", name: ja.desks.waitingRoom },
+    ];
+    open("#/desk/r1", [AGENTS, desks(rooms, { "pc.a": "r1" })]);
+    expect(lobbyRow()).toBe(`${ja.desks.waitingRoom} の操作`);
+  });
+});
+
+describe("the folds of the list and of the waiting room", () => {
+  beforeEach(() => matching.add(NARROW));
+
+  it("keep their state across a new connection while the window is wide", async () => {
+    const fake = open("#/", EVENTS);
+    await unfold(en.desks.listFold);
+    await unfold(en.desks.lobbyFold);
+    await wide();
+    fake.reconnected([AGENTS]);
+    await tick();
+    fake.push(ROOMS, EVENTS[2]!);
+    await tick();
+    await narrow();
+    expect(isShut(en.desks.listFold)).toBe(false);
+    expect(isShut(en.desks.lobbyFold)).toBe(false);
   });
 });
