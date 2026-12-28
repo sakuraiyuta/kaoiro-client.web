@@ -170,8 +170,11 @@ describe("the targets", () => {
         ],
       ],
     },
-    { name: "an agent without a desk", events: [rooms({ a: "r1", b: "r1", c: "r1", d: "r1" })] },
-    { name: "an agent at an unlisted desk", events: [rooms({ ...AT, x: "zz" })] },
+    { name: "an agent without a desk", events: [agents({ ...STATES, y: "idle" })] },
+    {
+      name: "an agent at an unlisted desk",
+      events: [agents({ ...STATES, y: "idle" }), rooms({ ...AT, y: "zz" })],
+    },
     { name: "an unknown participant", reply: listed([...TALKS, talk("k5", "a", "ghost")]) },
     { name: "no participant", reply: listed([...TALKS, talk("k5")]) },
     {
@@ -723,6 +726,14 @@ describe("the dialog", () => {
     expect(text()).toContain(t.asking);
     await reply(server, listed([]));
     expect(text()).toContain(t.conversations(0));
+  });
+
+  it("cannot be opened without a connection", async () => {
+    const server = page();
+    expect(button(t.open).disabled).toBe(false);
+    server.fake.link = { ...server.fake.link, phase: "connecting" };
+    await tick();
+    expect(button(t.open).disabled).toBe(true);
   });
 
   it("is at the end of a desk and in the waiting room, for operators", async () => {
