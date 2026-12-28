@@ -93,12 +93,14 @@ token cannot be revoked by itself. What can be done instead is in the guide:
 The tab in which the person presses the logout button also removes, at once, the
 directories remembered for all hosts, which name paths on those machines. It does so
 for a login of the tab too. Other tabs remove nothing, and neither does a login that
-ends in another way, such as a refused token. A login that goes on elsewhere may
-remember a directory again, with what it starts afterwards. Nothing is promised where
-the browser refuses its storage, or against a write of another tab at the same moment.
-The choices about how things are shown stay (who leads each desk, the two orders, the
-language, the notification switch), and so does the `ended` record, which the logout
-itself needs.
+ends in another way, such as a refused token. Another login that goes on in this
+browser remembers the directory of a start of its own when that [request](#requests)
+ends as done or unconfirmed: if that is after this removal, the directory is
+remembered again, even if it was chosen and sent before. Nothing is promised where
+the browser refuses its storage, or against a write of another tab at the same
+moment. The choices about how things are shown stay (who leads each desk, the two
+orders, the language, the notification switch), and so does the `ended` record, which
+the logout itself needs.
 
 ## Connection
 
@@ -247,11 +249,16 @@ login and released with it, with the parameters the contract asks for. If an ima
 
 ### Links in agent text
 
-- **Which links stay.** The address, as the sanitised HTML holds it, has to be
-  complete: `http://` or `https://` followed by something other than `/`, and readable
-  as a URL without a base; or `mailto:` with exactly one address and no `?`, `#`, `%`,
-  `,` or `;`. Anything else is shown as text. A link that stays opens in a new page
-  without opener or referrer.
+- **Which links stay.** What counts is the `href` as the sanitised HTML holds it. A web
+  link is `http://` or `https://` followed by something other than `/`, readable as a
+  URL without a base. A mail link is, as a whole, `mailto:` (upper or lower case), a
+  local part, `@` and a host, each of one character or more: ASCII letters, digits, `.`
+  and `-` in the host; in the local part ASCII letters, digits, `.` and
+  ``!$&'*+-/=^_`{|}~`` (the renderer percent-encodes ``^`{|}``, so an address with one
+  of these is text). Whether the address is well formed or exists is not judged, and no
+  URL parser is asked. Anything else is shown as text, and so is a link that holds no
+  character other than white space, with nothing after it. A link that stays opens in a
+  new page without opener or referrer.
 - **None leads to the kaoiro server or to this client**, since the page that approves a
   login is there. An `http` or `https` address whose `hostname` is that of the server
   or of the page is shown as text. Both names are compared without a final dot, and
@@ -284,7 +291,7 @@ The server is `kaoiro.example.org` here and the client `desk.example.org`:
 | `[https://docs.example/](https://other.example/)` | link | `other.example` |
 | `[https://docs.example/ more](https://docs.example/)` | link | `docs.example` |
 | `[**https://docs.example/**](https://docs.example/)`, a line break in the link | link | `docs.example` |
-| `[](https://docs.example/)` | link without text | `docs.example` |
+| `[](https://docs.example/)`, `[ ](https://docs.example/)` | text | nothing |
 | `[x](https://kaoiro.example.org@other.example/)` | link | `other.example` |
 | `[x](https://KAOIRO.example.org./device)`, `[x](http://kaoiro.example.org:8080/)` | text | nothing |
 | `https://desk.example.org/` | text | nothing |
@@ -292,6 +299,8 @@ The server is `kaoiro.example.org` here and the client `desk.example.org`:
 | `[x](https://[2001:db8::1]/)`, `[x](https://docs.example\a)` | text | nothing |
 | `a@b.example` | link | nothing |
 | `[mail](mailto:a@b.example)` | link | `a@b.example` |
+| `[mail](mailto:a..b@c.example)` | link | `a..b@c.example` |
+| `[x](<mailto:"a b"@c.example>)` | text | nothing |
 | `[x](mailto:a@b.example?subject=hi)`, `[x](mailto:a@b.example,c@b.example)` | text | nothing |
 | `[x](mailto:?to=a@b.example)`, `[x](mailto:a%40b.example)` | text | nothing |
 
