@@ -37,7 +37,8 @@ views and role changes. Never offer a save on a stale view.
 Confirmation needs membership here **and** a state or directory entry
 for this ID, with no known deletion. A cut list can still confirm a
 member it includes. Never infer membership from the lead, even in the
-lobby. Count bad data without dropping an otherwise valid room.
+lobby. Keep a valid room with a malformed optional field. Only dropped rows
+and memberships count towards `dropped`, as for any room snapshot.
 
 An older server such as `v2026.12.28.1` and a server short of space
 can both omit the field. Neither the previous snapshot nor
@@ -102,17 +103,16 @@ not restore it. A room that disappears takes its choice with it.
 - Only a connected lead with a seat gets the desk input. A change from
   any device leaves text, files, notes, pending sends and results with
   the original agent. Show only the new agent's own draft in its input.
-- If another device changes the addressee while the old input has
-  focus, text, files or an active IME composition, announce the change.
-  Keep the new input hidden until the person presses "Write to NAME"
-  (NAME に書く). Bind that button to the ID shown. A further change
-  replaces the button. No trailing input event or submit goes across.
-  With no new addressee there is no button.
-- Otherwise switch directly, including for the person's own change here.
-  Match a local save by room and requested ID on the first changed
-  choice while it is pending or acknowledged on this connection.
-  Forget the match on refusal, uncertainty or a different choice.
-  Snapshots cannot distinguish simultaneous saves of the same ID.
+- At the instant the addressee changes, check only whether focus is
+  inside the desk composer, including during IME composition. If so,
+  announce the change and withhold the new input until the person
+  presses "Write to NAME" (NAME に書く) for that ID. Another change
+  invalidates that button. Without an addressee there is no input.
+  No trailing keystroke or submit goes to the new agent.
+- Otherwise switch directly, even with a draft or files. Do not track
+  who saved the choice. The composer has no focus while the
+  choice dialog is open or immediately after it closes. Return focus
+  to the Lead button or its [fallback](moving-around.md#where-the-focus-goes).
 - Apply [At a desk](attachments.md#at-a-desk) unchanged, including the
   link for a disconnected or unseen chosen ID with held items. If the
   file input survives, a picker returns only to its original agent if
@@ -122,8 +122,17 @@ not restore it. A room that disappears takes its choice with it.
 
 ## Checked
 
-Acceptance checks for implementation (about 550 lines added and 100
-removed in the client, plus 500 lines of tests).
+Implementation estimate using the existing dialog, page, request and
+focus helpers. About 500 more lines of tests, outside the source total.
+
+| Source | Added | Removed |
+|--------|------:|--------:|
+| Room field, member check and storage | 25 | 47 |
+| Dialog, request and page wiring | 120 | 0 |
+| Desk, composer and reset | 60 | 20 |
+| Lobby and desk list | 30 | 3 |
+| English and Japanese | 30 | 4 |
+| Total | 265 | 74 |
 
 - Stand-in server: all cells above, stale and cut lists, role loss,
   crossed replies and pushes, missing push, each failure and rejoin.
@@ -135,8 +144,13 @@ removed in the client, plus 500 lines of tests).
 - Browser: [design checks](../guides/design.md#before-a-change-of-the-page-lands)
   and [phone measures](phone-layout.md#measure), keyboard, equal names,
   256-character IDs, reports with and without seats, two drafts and
-  local and remote changes during typing, IME composition, file choice
-  and send. Try an idle input too, and a second change before pressing.
+  changes during typing, IME composition, file choice and send. Compare
+  focus on each composer control with an unfocused draft with files.
+  Change again before pressing. Check focus during the dialog and on
+  return for both reply and snapshot orders, by keyboard and pointer.
+  Simulate a click that leaves the composer as the active element
+  until the Lead button's handler runs. Focus must still return to
+  that button, never to the composer.
 - Negative controls: use the reply as current state, fall back to the
   local ID, and retarget an open picker, separately. Each must fail a
   check above.
