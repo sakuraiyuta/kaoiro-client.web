@@ -131,14 +131,14 @@ describe("what a row is filled with", () => {
   it("asks again for what the host does not offer", () => {
     const old = { ...CLAUDE_EXT, permission_mode: "odd", effective: { ...chosen, model: "gone" } };
     expect(from(old)).toMatchObject({
-      draft: { model: null, effort: "", mode: null },
-      lost: { model: "gone", mode: "odd" },
-      notCopied: { effort: "high" },
+      draft: { model: "gone", effort: "high", mode: null },
+      lost: { mode: "odd" },
+      notCopied: { model: null, effort: null },
     });
     const none: Events = [["hosts", { hosts: {} }]];
     expect(from(CLAUDE_EXT, none)).toMatchObject({
-      draft: { host: null, persona: null, engine: null, model: null },
-      lost: { host: "pc", persona: "ao", engine: "claude-code", model: "opus" },
+      draft: { host: null, persona: null, engine: null },
+      lost: { host: "pc", persona: "ao", engine: "claude-code" },
     });
   });
 

@@ -2,7 +2,7 @@
 import { isRecord } from "../protocol/parse";
 import type { Envelope, Hosts, Json, LobbyState } from "../protocol/types";
 import { isPresent, LOBBY, modelOf, nameOf, personaOf } from "./desks";
-import { axesOf, CLAUDE, hostOf, OPEN, optionsOf, type Draft } from "./launch";
+import { axesOf, CLAUDE, hostOf, OPEN, type Draft } from "./launch";
 
 /** What the client knows about an agent when the dialog opens. */
 export interface Source {
@@ -85,8 +85,8 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
     ...asked,
   };
 
-  // What is not offered is found as for every start. Two things are special to a copy, as far
-  // as the host is known: an axis without a choice, and an effort that its model does not have.
+  // What is not offered is found as for every start. Two things are special to a copy: an axis
+  // for which the known host takes no choice, and an effort whose model is not copied.
   const notAsked = { sandbox: null as string | null, approval: null as string | null };
   const offered = hosts.hosts.get(hostOf(agentId))?.engines.find(({ id }) => id === engine);
   if (offered !== undefined && offered.id !== CLAUDE) {
@@ -97,7 +97,7 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
       draft[axis] = null;
     }
   }
-  if (offered !== undefined && !optionsOf(draft, hosts, []).effort.includes(draft.effort!)) {
+  if (draft.model === "" && draft.effort !== "") {
     effort.other = draft.effort;
     draft.effort = "";
   }

@@ -23,8 +23,8 @@ built, or that it is not built or not reviewed yet.
 | [places](places.md) | accepted | Where things are on the pages, and what a narrow window folds away |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
-| [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |
-| [copying-a-team](copying-a-team.md) | draft | A new desk with agents like those of another one |
+| [starting-agents](starting-agents.md) | accepted | Starting, stopping and restoring one agent |
+| [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |

@@ -95,6 +95,7 @@ Most of this is in the settings of its conversation.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent) |
+| Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
@@ -110,7 +111,7 @@ Most of this is in the settings of its conversation.
 |----------|-----|-----------------------|------|
 | Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
 | Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
-| Make a new desk with agents like those of another one | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
+| Make a new desk with agents like those of another one, with their models as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
 
 ## Notifications

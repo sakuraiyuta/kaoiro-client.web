@@ -321,6 +321,20 @@ export const en = {
     model: "Model",
     effort: "Effort",
     byDefault: "Default of the engine",
+    readAgain: "Read the models again",
+    reading: "Reading the models…",
+    readFailed: (reason: string) =>
+      `The models could not be read. ${reason} The list shown may be out of date.`,
+    unlisted: (value: string) => `This host does not list “${value}” now.`,
+    readFailures: {
+      auth_failed: "The sign-in of the engine on the host is not valid.",
+      spawn_failed: "The engine could not be started on the host.",
+      cli_error: "The engine reported an error.",
+      invalid_output: "The answer of the engine could not be understood.",
+      unsupported_engine: "The host cannot read the models of this engine.",
+      upstream_unavailable:
+        "The engine has only its built-in list. It may be signed out or offline.",
+    } as Record<string, string>,
     prompt: "First message (optional)",
     promptHint: "Empty: the agent waits for you",
     room: "Desk",

@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from "svelte";
   import { TeamCopy } from "../copying.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import { ModelReads } from "../models.svelte";
   import { useApp } from "./context";
   import CopyRow from "./CopyRow.svelte";
   import Dialog from "./Dialog.svelte";
@@ -32,6 +33,11 @@
       start: async (draft) => (await launches?.start(draft)) ?? refused,
     },
   );
+  const reads = new ModelReads(untrack(() => app));
+  /** Where the models may still matter. */
+  const places = $derived(
+    copy.rows.flatMap((row) => (copy.canChange(row) ? (row.choice.readable ?? []) : [])),
+  );
   const problem = $derived(nameProblem(copy.name));
   /** Where to go once the person agreed to drop what was not started. */
   let leaving = $state.raw<{ desk: string | null } | null>(null);
@@ -41,7 +47,11 @@
 
   $effect(() => copy.observe());
   $effect(() => untrack(() => void copy.look()));
-  onDestroy(() => copy.end());
+  $effect(() => reads.observe(places));
+  onDestroy(() => {
+    copy.end();
+    reads.end();
+  });
 
   function leave(to: string | null): void {
     if (copy.busy) return;
@@ -79,7 +89,7 @@
       {#if problem === "control"}<strong>{i18n.t.matters.control}</strong>{/if}
     </p>
     <ul>
-      {#each copy.rows as row (row.agentId)}<li><CopyRow {copy} {row} /></li>{/each}
+      {#each copy.rows as row (row.agentId)}<li><CopyRow {copy} {row} {reads} /></li>{/each}
     </ul>
     <div role="status">
       {#if copy.desk.kind === "waiting"}

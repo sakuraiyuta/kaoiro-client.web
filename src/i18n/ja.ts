@@ -317,6 +317,20 @@ export const ja: Messages = {
     model: "モデル",
     effort: "推論レベル",
     byDefault: "エンジンの既定値",
+    readAgain: "モデルの一覧を再取得",
+    reading: "モデルの一覧を取得中…",
+    readFailed: (reason) =>
+      `モデルの一覧を取得できませんでした。${reason}表示中の一覧は古い可能性があります。`,
+    unlisted: (value) => `「${value}」は、このホストの今の一覧にありません。`,
+    readFailures: {
+      auth_failed: "ホスト側のエンジンのログインが有効ではありません。",
+      spawn_failed: "ホスト側でエンジンを起動できませんでした。",
+      cli_error: "エンジンがエラーを返しました。",
+      invalid_output: "エンジンの応答を読み取れませんでした。",
+      unsupported_engine: "このエンジンのモデルの一覧は、ホスト側で取得できません。",
+      upstream_unavailable:
+        "エンジンに内蔵の一覧しか得られませんでした。未ログインかオフラインの可能性があります。",
+    },
     prompt: "最初の指示 (任意)",
     promptHint: "空欄の場合は指示を待ちます",
     room: "机",

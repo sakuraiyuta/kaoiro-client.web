@@ -255,6 +255,8 @@ export function parseDirectoryEntry(value: unknown): DirectoryEntry | null {
 
 /** The engines that kaoiro brings. Any other one has to say itself what it can do. */
 const BUNDLED = new Set(["claude-code", "codex", "antigravity", "grok", "muse"]);
+/** Those of them whose models a host can read. */
+const READABLE = new Set(["claude-code", "codex"]);
 
 export function parseHost(value: unknown): Host | null {
   if (!isRecord(value) || !filled(value.host_id)) return null;
@@ -282,6 +284,7 @@ function parseEngine(id: string, all: readonly Json[]): LaunchEngine | null {
     models: list(row?.models).flatMap((model) => parseLaunchModel(model) ?? []),
     sandbox: axis(axes.sandbox),
     approval: axis(axes.approval),
+    readable: bundled ? READABLE.has(id) : operations.refresh_engine_catalog === true,
   };
 }
 
