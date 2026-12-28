@@ -220,11 +220,14 @@ describe("who sees them", () => {
       const gone = agent("a", limits, { state: "disconnected" });
       open(AGENT, [gone], true, phone);
       await tick();
+      // A phone draws the lines only while the settings are open.
+      if (phone) await settings();
       nothing();
       cleanup();
       const fake = open(AGENT, [agent("a", limits)], true, phone);
       await tick();
-      expect(marks()).toEqual(["5 hours: 95%"]);
+      if (phone) await settings();
+      expect([marks(), lists().length]).toEqual([["5 hours: 95%"], 1]);
       await change(fake, agent("a", undefined, { state: "disconnected" }));
       nothing();
     });
