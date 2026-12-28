@@ -101,7 +101,7 @@ describe("a mark does not look like a button", () => {
     );
 
   it("has another edge and other corners, at every level of each", () => {
-    expect(shapes("btn")).toEqual(new Set(["edge 1.5px", "corners 8px"]));
+    expect(shapes("btn")).toEqual(new Set(["edge 2px", "corners 8px"]));
     expect(shapes("mark")).toEqual(new Set(["edge 1px", "corners 3px"]));
   });
 
@@ -109,7 +109,7 @@ describe("a mark does not look like a button", () => {
     const [disabled] = rules.filter(({ selector }) => selector === ".btn.btn:disabled");
     expect(disabled!.declarations).toEqual(
       expect.arrayContaining([
-        { property: "border", value: "1.5px dashed var(--edge)" },
+        { property: "border", value: "2px dashed var(--edge)" },
         { property: "background", value: "transparent" },
         { property: "color", value: "var(--dim)" },
       ]),

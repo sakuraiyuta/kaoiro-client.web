@@ -86,7 +86,7 @@ A fact about an agent, a thing that waits or the connection has one of six level
   attention. Context and [limits](usage-limits.md#not-included) have no shape there. The line below says the states
   in words, as today.
 - **A mark does not look like a button.** Both can have an edge in the same colour, so their form differs a little, as
-  the operator asked on 2026-12-28: a button has an edge of 1.5 pixels and round corners of 8 pixels, a mark an edge
+  the operator asked on 2026-12-28: a button has an edge of 2 pixels and round corners of 8 pixels, a mark an edge
   of 1 pixel and corners of 3 pixels. A mark is lower than a button and does not change under the pointer. This holds
   for every level, also for the filled ones.
 - Which limits are shown, when, and with what words, is said only in [usage limits](usage-limits.md); this spec gives

@@ -190,7 +190,7 @@ dialog:focus-visible {
 .btn {
   min-height: 40px;
   padding: 6px 14px;
-  border: 1.5px solid var(--edge);
+  border: 2px solid var(--edge);
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
@@ -231,7 +231,7 @@ dialog:focus-visible {
   color: var(--stop-ink);
 }
 .btn.btn:disabled {
-  border: 1.5px dashed var(--edge);
+  border: 2px dashed var(--edge);
   background: transparent;
   color: var(--dim);
   font-weight: 500;
