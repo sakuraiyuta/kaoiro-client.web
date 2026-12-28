@@ -115,4 +115,4 @@ The place of a team is a "desk" (机) wherever the page says "room" (ルーム) 
 - creating, renaming, deleting and moving, with their confirmations, notes and refusals,
 - the matters of a room that is gone, and the choice of a room in the settings.
 
-The waiting room (控え室) keeps its name. Names of the protocol in the code stay.
+The waiting room is the ロビー in Japanese, as in the bundled dashboard. Names of the protocol in the code stay.
