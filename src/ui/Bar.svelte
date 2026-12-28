@@ -2,6 +2,7 @@
   import type { App } from "../app.svelte";
   import { EXPIRY_WARNING_MS } from "../auth/session";
   import { i18n, type Locale } from "../i18n/index.svelte";
+  import { isOpenList } from "./focus";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import { isStopped, waitingOf } from "./waiting";
@@ -39,15 +40,6 @@
     if (event.key !== "Escape" || !open || isOpenList(event.target)) return;
     open = false;
     toggle?.focus();
-  }
-
-  /** Whether this key closes the list of a select. Not every browser can tell. */
-  function isOpenList(target: EventTarget | null): boolean {
-    try {
-      return (target as Element).matches("select:open");
-    } catch {
-      return false;
-    }
   }
 </script>
 

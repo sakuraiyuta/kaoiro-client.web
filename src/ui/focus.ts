@@ -71,13 +71,23 @@ export function watchFocus(signal: AbortSignal): void {
   signal.addEventListener("abort", () => observer.disconnect());
 }
 
+/** Whether Escape closes the list of a select there. Not every browser can tell. */
+export function isOpenList(target: EventTarget | null): boolean {
+  try {
+    return (target as Element).matches("select:open");
+  } catch {
+    return false;
+  }
+}
+
 const DRAG = 10;
 
 /**
  * Shows a dialog as long as it is on the page, and gives the focus back afterwards.
  * A click beside it closes it if `light` allows that at the moment of the release.
+ * Escape does nothing while `held` says so.
  */
-export function modal(light: () => boolean) {
+export function modal(light: () => boolean, held: () => boolean = () => false) {
   return (dialog: HTMLDialogElement) => {
     const from = document.activeElement as HTMLElement | null;
     let press: { x: number; y: number } | null = null;
@@ -112,6 +122,17 @@ export function modal(light: () => boolean) {
         const complete = press !== null && outside(event);
         press = null;
         if (complete && light()) dialog.close();
+      },
+      { signal },
+    );
+
+    // A browser lets `cancel` be refused only once, and then closes this dialog and the ones
+    // below. The key can be refused each time. The focus may be on the page meanwhile.
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape" || event.isComposing || isOpenList(event.target)) return;
+        if (dialogs.at(-1) === dialog && held()) event.preventDefault();
       },
       { signal },
     );

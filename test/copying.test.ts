@@ -1043,6 +1043,12 @@ describe("the dialog", () => {
     expect(cancel.defaultPrevented).toBe(true);
     expect(within(dialog()).getByText(t.dropping)).toBeTruthy();
     await fireEvent.click(button(t.stay, dialog()));
+    expect(within(dialog()).queryByText(t.dropping)).toBeNull();
+    for (let i = 0; i < 2; i += 1) {
+      expect(await fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+      expect(within(dialog()).getByText(t.dropping)).toBeTruthy();
+    }
+    await fireEvent.click(button(t.stay, dialog()));
     fake.push(rooms(["r1", "r9"]));
     await tick();
     await fireEvent.click(button(t.openDesk, dialog()));

@@ -36,7 +36,8 @@ A click beside a dialog closes it if nothing is lost by that.
   its request succeeded, the one below stays.
 - The click does only this. Nothing under it is activated.
 - It sends nothing to the server and answers nothing.
-- The close and cancel buttons and Escape work as before.
+- The close and cancel buttons and Escape work as before. While a dialog cannot be dismissed,
+  or first asks, Escape closes neither it nor one below, however often it is pressed.
 - Up to 560 pixels of width the conversation fills the window. There is no outside, and
   the close button is the way.
 
