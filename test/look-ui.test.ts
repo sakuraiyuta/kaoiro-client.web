@@ -209,6 +209,39 @@ describe("the level of a button", () => {
     }
   });
 
+  it("never takes the first focus to what carries a banded confirmation out", async () => {
+    // A browser gives it to the element that asks for it, or else to the first one.
+    const starts = () =>
+      dialog().querySelector("[autofocus]") ??
+      dialog().querySelector("button, input, select, textarea, a[href]")!;
+    const opens = async (name: string) => {
+      await press(name, document.body);
+      expect([band(), starts().classList.contains("main")]).toEqual([expect.anything(), false]);
+    };
+    const fake = open();
+    for (const name of [en.roomActions.remove, en.deskReset.open, en.matters.close]) {
+      await opens(name);
+      await cancel();
+    }
+    await goTo(fake, "#/desk/r1/agent/pc.a");
+    for (const name of [en.settings.newSession, en.settings.clearSession, en.launch.stop]) {
+      await opens(name);
+      await cancel();
+    }
+    await goTo(fake, "#/desk/r1/agent/pc.d");
+    await press(en.change.removeNamed("PC.D"), dialog());
+    expect([band(), starts().classList.contains("main")]).toEqual([en.band.gone, false]);
+    await cancel();
+    await press(en.launch.restore, dialog());
+    fake.push([
+      "spawn_result",
+      { host_id: "pc", agent_id: "pc.d", ok: false, reason: "already_running" },
+    ]);
+    await tick();
+    await press(en.launch.end, dialog());
+    expect([band(), starts().classList.contains("main")]).toEqual([en.band.halt, false]);
+  });
+
   it("is careful with a square for what interrupts the work", async () => {
     const fake = open("#/desk/r1/agent/pc.a");
     expect(levels([en.agent.stop, en.launch.stop])).toEqual(["halt", "halt"]);

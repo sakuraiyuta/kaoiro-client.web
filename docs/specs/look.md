@@ -55,7 +55,8 @@ be so. "Change" knows only the first. This spec adds no warning.
 - In a dialog with a band, "Cancel" is at the start of the row and the button that carries it out at its end. On a
   [narrow](phone-layout.md) window they are below each other, "Cancel" last, at least 20 pixels apart. When only a
   button to close is left, for example after a reset, there is nothing to separate, and the band stays.
-  This is the order on the screen only: the first focus stays on "Cancel", and Tab keeps its order.
+  This is the order on the screen only: the first focus and the order of Tab are as the page has them. The first focus
+  is never on the button that carries it out.
 
 ## States
 
