@@ -135,6 +135,22 @@ const again = async (root = dialog()) => {
   await settle();
 };
 
+/** The timers of the requests to read models that are still running. */
+function readTimers(): ReadonlySet<unknown> {
+  const { setTimeout: set, clearTimeout: clear } = globalThis;
+  const running = new Set<unknown>();
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms?: number) => {
+    const timer = set(run, ms);
+    if (ms === READ_TIMEOUT_MS) running.add(timer);
+    return timer;
+  }) as typeof setTimeout);
+  vi.spyOn(globalThis, "clearTimeout").mockImplementation((timer) => {
+    running.delete(timer);
+    clear(timer as number);
+  });
+  return running;
+}
+
 const START: Events = [seats(), rooms(), hosts()];
 async function start(engine = "claude-code", events = START) {
   const fake = show(events);
@@ -255,6 +271,16 @@ describe("reading the models of an engine", () => {
     expect(says(t.reading)).toBe(true);
   });
 
+  it("keeps no timer once the result is there", async () => {
+    const running = readTimers();
+    const fake = await start();
+    expect(running.size).toBe(1);
+    await push(fake, result("another"));
+    expect(running.size).toBe(1);
+    await push(fake, result(lastId(fake)));
+    expect(running.size).toBe(0);
+  });
+
   it("counts only the result of its own request on the same connection", async () => {
     const fake = await start();
     const first = lastId(fake);
@@ -305,13 +331,13 @@ describe("reading the models of an engine", () => {
   });
 
   it("forgets everything with the dialog", async () => {
-    vi.useFakeTimers();
+    const running = readTimers();
     const fake = await start();
     const first = lastId(fake);
-    const timers = vi.getTimerCount();
+    expect(running.size).toBe(1);
     await fireEvent.click(button(en.matters.cancel));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(vi.getTimerCount()).toBe(timers - 1);
+    expect(running.size).toBe(0);
     await push(fake, result(first, false, "cli_error"), hosts(REAL));
     await fireEvent.click(screen.getAllByRole("button", { name: t.open })[0]!);
     await choose(t.engine, "claude-code");
@@ -362,10 +388,16 @@ describe("a model that is not listed", () => {
     }
   });
 
-  it("gives way to another choice of the person", async () => {
+  it("is not sent with the default effort either, and gives way to another choice", async () => {
     const fake = await start("claude-code", [seats(), rooms(), hosts(REAL)]);
     await choose(t.model, "opus");
+    expect(button(t.go).disabled).toBe(false);
     await push(fake, hosts());
+    expect([field(t.model).value, says(t.unlisted("opus"))]).toEqual(["opus", true]);
+    expect(button(t.go).disabled).toBe(true);
+    await fireEvent.submit(dialog().querySelector("form")!);
+    await settle();
+    expect(sent(fake, "spawn")).toEqual([]);
     await choose(t.model, "");
     expect(says("does not list")).toBe(false);
     expect(button(t.go).disabled).toBe(false);
@@ -457,16 +489,16 @@ describe("copying a team at a host with a stand-in", () => {
   });
 
   it("can be closed while only the models are being read", async () => {
-    vi.useFakeTimers();
+    const running = readTimers();
     const fake = await copy({ "pc.ada": ada });
     expect(says(t.reading)).toBe(true);
+    expect(running.size).toBe(1);
     const cancel = button(en.matters.cancel);
     expect(cancel.disabled).toBe(false);
-    const timers = vi.getTimerCount();
     await fireEvent.click(cancel);
-    expect(vi.getTimerCount()).toBe(timers - 1);
     // The name of the desk was typed, so nothing else than the press closes it.
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(running.size).toBe(0);
     await push(fake, result(lastId(fake), false, "cli_error"));
     expect(sent(fake)).toHaveLength(1);
   });
