@@ -53,7 +53,9 @@ is seen again. The client does not merge `ext` from earlier envelopes; what it h
 server's decision.
 
 **Seen sessions.** The session an agent was last seen in is that of the last report of its
-state, live transcript line or cleared history. A line without a session id says nothing.
+state, live transcript line, cleared history or completed reset. A completed reset names it
+in `to_session_id`; if that is null, the session is not known. A line without a session id
+says nothing.
 
 **Replays.** The lines of a history replay say nothing either. A replay begins with
 `history_reset` and ends with the `history_replay_complete` of the same id, or, since it
@@ -163,11 +165,15 @@ Every send again is made by the person, with new ids. A send ends when it ends b
 dispatch, when the server refuses it, when the next send with files to the agent is
 dispatched, or when the agent is deleted.
 
-## The line of the last message
+## The line about a sent message
 
-Under the input, one line says what became of the last message to the agent, with files or
-without. One rule holds **while it says anything but "passed on"**: the message is on its
-way, was refused, was not sent, was not taken, or got no answer.
+Under the input, one line tells the latest news about a message that was sent to the agent,
+with files or without. It need not be about the last message: a later message without files
+does not end the wait for a refusal of an earlier one with files, so once the line about the
+later one is gone, that refusal can show there.
+
+One rule holds **while the line says anything but "passed on"**: the message is on its way,
+was refused, was not sent, was not taken, or got no answer.
 
 - The line does not give way to the one about a lost link or a session reset.
 - Where there is [no input](#while-the-agent-is-not-connected), it is read in the
@@ -192,7 +198,7 @@ shows its reason. A message with files waits, since
 [what the agent takes](#what-an-agent-takes) is unknown without a report of its state.
 
 For any other agent, the conversation shows in that place what the input holds, to be read:
-[the line](#the-line-of-the-last-message) unless it says "passed on", the list, and the
+[the line](#the-line-about-a-sent-message) unless it says "passed on", the list, and the
 notes. A note can be closed; after that the focus goes to the "Close" of
 the next note, and if there is none, to the button that closes the conversation. Nothing
 else can be done with what is shown: there is no "Put back" and no remove button, and no
@@ -271,7 +277,7 @@ Nothing is ever sent again by itself. Before dispatch the text and the list stay
 are, except at logout, when the page goes, and when the agent is
 [deleted](#a-deleted-agent).
 
-[The line](#the-line-of-the-last-message) unless it says "passed on", the list and a note
+[The line](#the-line-about-a-sent-message) unless it says "passed on", the list and a note
 stay, also when the agent disconnects or the link is lost; where there is no input, they are
 [read in the conversation](#while-the-agent-is-not-connected). A deletion that the
 client learns of ends them.
@@ -356,10 +362,10 @@ Checks, each with a case that fails without the rule:
 2. A rejection of this send before and after the `ok`; no ids, other ids, a part or more
    of the ids, an ended send, also the sweep's refusal of the uploads of a send that the
    server refused: none counts for the send. An edit during the upload stays after the
-   `ok`; an edit of blanks only, and blanks that were not sent; "Put back" with a new
-   draft, a field of blanks and a full list; files removed and text changed while the
-   answer to `instruction` is out, so that the note holds only what was taken out; a role
-   taken back.
+   `ok`; an edit of blanks only, also of a message without files, and blanks that were not
+   sent; "Put back" with a new draft, a field of blanks and a full list; files removed and
+   text changed while the answer to `instruction` is out, so that the note holds only what
+   was taken out; a role taken back.
 3. [The rule](#what-an-agent-takes): each row of its table through the button, the
    chooser, drop, paste and the check before dispatch. A report without a session id
    allows files, and a rejection after it leaves them unknown; with a session id they stay
@@ -386,14 +392,18 @@ Checks, each with a case that fails without the rule:
    nothing is added then. When the lead changes while a chooser is open and the former lead
    then moves to another desk, still connected, the files go to the list of the former
    lead alone: the list of the new lead and the number of sends do not change. A lead that
-   the desk does not show connected has no input there,
-   and one link to its conversation only while its input holds something of files, also
-   for a lead that the desk does not show.
-8. With the link lost, the line, the list and the notes stay in the input. For an agent
-   that is reported as disconnected, and for one that only the directory names: no text
-   field, "Attach", "Send", "Put back" or remove button; the line, the list and the notes
-   are there to be read, a note can be closed, and all of it is in the input again when
-   the agent is. A chooser that comes back for such an agent adds nothing, a file dropped
+   the desk does not show connected has no input there, and one link to its conversation
+   only while its input [holds](#at-a-desk) something, also for a lead that the desk does
+   not show. With neither a file nor a note, a text alone with no answer and one that was
+   refused bring the link; one that was passed on does not.
+8. With the link lost, the line, the list and the notes stay in the input. With the link
+   lost and during a session reset, the line of a text alone with no answer or refused
+   stays, and "passed on" gives way. For an agent that is reported as disconnected, and
+   for one that only the directory names: no text field, "Attach", "Send", "Put back" or
+   remove button; the line, the list and the notes are there to be read, a note can be
+   closed, and all of it is in the input again when the agent is. There, with neither a
+   file nor a note, a text alone with no answer or refused is read, and nothing after
+   "passed on". A chooser that comes back for such an agent adds nothing, a file dropped
    on that view does nothing, and closing its last note leaves the focus on the button
    that closes the conversation. With a list that was cut off the input stays, a message
    without files is sent, and one with files waits.
