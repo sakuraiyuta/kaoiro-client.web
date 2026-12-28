@@ -294,6 +294,7 @@
   }
   fieldset {
     min-width: 0;
+    margin-inline: 0;
     padding: 0;
     border: 0;
   }
