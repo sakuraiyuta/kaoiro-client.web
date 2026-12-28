@@ -342,6 +342,35 @@ describe("the folds of a narrow window", () => {
 });
 
 describe("the focus when the width changes", () => {
+  const order = () => screen.getByRole("combobox", { name: en.orders.agents });
+  const away = (name: string) => button(name);
+
+  it("finds every control of a desk on the other side, also in its fold", async () => {
+    for (const [name, find, fold] of [
+      [en.roomActions.rename, () => button(en.roomActions.rename), en.desks.deskFold],
+      [en.orders.agents, order, en.desks.deskFold],
+      [en.launch.open, () => button(en.launch.open), en.desks.deskFold],
+      [en.copy.open, () => button(en.copy.open), en.desks.deskFold],
+      [en.deskReset.open, () => button(en.deskReset.open), en.desks.deskFold],
+      [en.roomActions.remove, () => button(en.roomActions.remove), en.desks.deskFold],
+      ["restore", () => away(en.launch.restoreNamed("PC.D")), en.desks.absent(1)],
+      ["delete", () => away(en.change.removeNamed("PC.D")), en.desks.absent(1)],
+    ] as const) {
+      matching.clear();
+      open("#/desk/r1", AWAY);
+      find().focus();
+      await narrow();
+      await focused();
+      expect(document.activeElement, name).toBe(opener(fold));
+      await unfold(fold);
+      find().focus();
+      await wide();
+      await focused();
+      expect(document.activeElement, name).toBe(find());
+      cleanup();
+    }
+  });
+
   it("goes to what does the same, or to the button of the fold that has it", async () => {
     open("#/desk/r1");
     button(en.roomActions.rename).focus();
@@ -505,13 +534,29 @@ describe("the dialogs that were opened from a fold", () => {
   });
 
   it("leave the focus at the button of the fold, after the window got narrow", async () => {
-    matching.clear();
-    open("#/desk/r1", TEAM);
-    await press(en.roomActions.rename);
-    await narrow();
+    for (const spec of CASES) {
+      matching.clear();
+      open(spec.hash, TEAM, { restore_cwd: "v1" });
+      await press(spec.open);
+      await narrow();
+      await fireEvent.click(button(en.matters.cancel, dialog()));
+      await focused();
+      expect(document.activeElement, spec.open).toBe(opener(spec.fold));
+      cleanup();
+    }
+  });
+
+  it("leave the focus at the heading, when the control is not offered any more", async () => {
+    const fake = open("#/", TEAM);
+    await unfold(en.desks.listFold);
+    await press(en.roomActions.create);
+    // Without a list of desks nothing can be created.
+    fake.reconnected([TEAM[0]!]);
+    await tick();
+    expect(screen.queryByRole("button", { name: en.roomActions.create })).toBeNull();
     await fireEvent.click(button(en.matters.cancel, dialog()));
     await focused();
-    expect(document.activeElement).toBe(opener(en.desks.deskFold));
+    expect(document.activeElement!.tagName).toBe("H2");
   });
 
   it("keep the result of a reset that runs while the fold closes and the width changes", async () => {
