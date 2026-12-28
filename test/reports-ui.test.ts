@@ -410,14 +410,16 @@ describe("while the page is open", () => {
 describe("the course of the lead", () => {
   const look = () => courseList(leadPaper()).className;
 
+  // A part is the width of the band without the lines, a pixel each, divided by the steps.
   it.each([
-    [7, 109, "list"],
-    [7, 110, "band"],
-    [7, 111, "band"],
+    [7, 769, "list"],
+    [7, 775, "list"],
+    [7, 776, "band"],
+    [7, 783, "band"],
     [1, 109, "list"],
     [1, 110, "band"],
-  ])("with %i steps and parts of %i pixels is a %s", async (count, part, expected) => {
-    width = count * part + count - 1;
+  ])("with %i steps and a band of %i pixels is a %s", async (count, wide, expected) => {
+    width = wide;
     const fake = open();
     await show(fake, [report("a", { course: course(count) })]);
     expect(look()).toContain(expected);
