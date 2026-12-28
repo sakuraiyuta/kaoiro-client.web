@@ -44,5 +44,6 @@
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
+    font-weight: 400;
   }
 </style>
