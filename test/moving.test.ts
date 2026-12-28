@@ -244,6 +244,11 @@ describe("Escape at a dialog", () => {
     // The button that was pressed is off now, and the focus can be on the page.
     for (let i = 0; i < 4; i += 1) expect(refusesEscape()).toBe(true);
     expect(refusesEscape(confirm)).toBe(true);
+    // The list of a select closes first.
+    const select = dialogs()[1]!.appendChild(document.createElement("select"));
+    expect(refusesEscape(select)).toBe(true);
+    vi.spyOn(select, "matches").mockImplementation((selector) => selector === "select:open");
+    expect(refusesEscape(select)).toBe(false);
     expect(refusesEscape(document.body, { key: "a" })).toBe(false);
     expect(refusesEscape(document.body, { isComposing: true })).toBe(false);
     answer({ kind: "refused", reason: "busy" });
