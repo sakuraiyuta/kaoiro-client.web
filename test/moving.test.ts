@@ -7,6 +7,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { Orders } from "../src/orders.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
+import { modal } from "../src/ui/focus";
 import Login from "../src/ui/Login.svelte";
 import { lastAnswer, listingOf } from "../src/ui/order";
 import Root from "../src/ui/Root.svelte";
@@ -253,6 +254,25 @@ describe("Escape at a dialog", () => {
     expect(refusesEscape(document.body, { isComposing: true })).toBe(false);
     answer({ kind: "refused", reason: "busy" });
     await vi.waitFor(() => expect(refusesEscape()).toBe(false));
+  });
+
+  it("goes by the dialog on top alone", () => {
+    const [below, top] = [0, 1].map(() =>
+      document.body.appendChild(document.createElement("dialog")),
+    );
+    const dropBelow = modal(
+      () => false,
+      () => true,
+    )(below!);
+    expect(refusesEscape()).toBe(true);
+    const dropTop = modal(() => false)(top!);
+    expect(refusesEscape()).toBe(false);
+    dropTop();
+    expect(refusesEscape()).toBe(true);
+    dropBelow();
+    expect(refusesEscape()).toBe(false);
+    below!.remove();
+    top!.remove();
   });
 
   it("is over with the dialog, also if the browser tells of its end later", async () => {
