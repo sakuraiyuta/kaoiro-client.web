@@ -155,7 +155,8 @@ stateDiagram-v2
   and fields are ignored.
 - The latest state of an agent is its last state envelope, in the order received.
   Replies, logs, messages, tasks and results of requests never replace it.
-- *Unknown is not empty.* Rooms, matters, marks and status lines arrive on their own
+- *Unknown is not empty.* Rooms, matters, marks, status lines and
+  [questions for later](later-questions.md#the-list-of-questions) arrive on their own
   and may never come. Each is "not received" until it does, "not offered" when the
   join reply lacks its capability, and marked when the server cut it. A missing
   membership means that the room is not known, not the lobby.
@@ -199,7 +200,7 @@ there, which alone says what each of them means.
 - A request made while not live is refused with `not_connected` and is not sent.
 - **No request is ever repeated or queued by the client.**
 - **What the server pushes is changed only by its pushes**: the state of the agents, the
-  open matters, rooms and memberships, marks, status lines. A reply never changes
+  open matters, rooms and memberships, marks, status lines, questions for later. A reply never changes
   these views, and the client never changes them in advance. The one exception is the `ok` to
   the deletion of an agent: it counts like `agent_deleted`, so that nothing is offered for the
   agent in between.
@@ -230,7 +231,8 @@ there, which alone says what each of them means.
 ## Roles and capabilities
 
 Each control needs the capability of the current join reply that names it: `matters`,
-`action_marker_clear`. The controls without a capability of their own are shown when
+`action_marker_clear`, and `operator_questions` and `operator_question_exchanges` for
+[questions for later](later-questions.md#what-the-server-offers). The controls without a capability of their own are shown when
 the reply has `action_marker`, which only operators receive. A connection after
 a change of the role starts with the new reply and an empty state, so nothing of the
 old role stays. The server decides in any case.

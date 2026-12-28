@@ -70,7 +70,10 @@ async function live(capabilities: Json = EXCHANGES, ...rows: Json[]): Promise<vo
 /** Waits until the next attempt has its transport; it has to be joined before it times out. */
 async function attempt(): Promise<void> {
   const count = transports.length;
-  while (transports.length === count) await vi.advanceTimersByTimeAsync(500);
+  for (let waited = 0; waited < 200 && transports.length === count; waited += 1) {
+    await vi.advanceTimersByTimeAsync(500);
+  }
+  expect(transports.length).toBeGreaterThan(count);
 }
 
 /** The next connection, up to and including its join. */
@@ -378,6 +381,21 @@ describe("what was written", () => {
     expect(draft().rewritten).toBe(false);
   });
 
+  it("says a rewriting until the next press", async () => {
+    await live();
+    questions().write(row(), { comment: "c" });
+    changed(question("q", { revision: 2 }));
+    expect(draft().rewritten).toBe(true);
+    void questions().answer(row());
+    expect(draft().rewritten).toBe(false);
+  });
+
+  it("is not written on a question that is over", async () => {
+    await live(EXCHANGES, answeredRow("q"));
+    questions().write(row(), { comment: "late" });
+    expect(draft().comment).toBe("");
+  });
+
   it("says nothing of a rewriting if nothing was written", async () => {
     await live();
     questions().write(row(), { comment: "" });
@@ -413,6 +431,21 @@ describe("what was written", () => {
     unavailable();
     list({}, question("r"));
     expect(questions().draft(kept).comment).toBe("c");
+  });
+
+  it.each([
+    ["does not offer questions", { action_marker: "v1" }],
+    ["has lost asking back alone", OPERATOR],
+  ])("ends with a join that %s", async (_name, capabilities) => {
+    await live();
+    questions().write(row(), { comment: "c" });
+    questions().show("q");
+    const before = questions();
+    const kept = row();
+    last().on.ended();
+    await next(capabilities);
+    expect([before.draft(kept).comment, before.shown]).toEqual(["", null]);
+    expect(questions()).not.toBe(before);
   });
 
   it("ends with a join that does not offer questions, and with the login", async () => {

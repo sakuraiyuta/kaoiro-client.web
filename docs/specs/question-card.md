@@ -49,6 +49,9 @@ the log.
 - An answer belongs to the revision that was shown. If the card changed in the
   meantime, the draft is kept and has to be confirmed again.
 
+What this client does with a question that the agent does not wait for, including asking back, is specified in
+[questions for later](later-questions.md).
+
 ## Revisions
 
 - The agent answers a counter-question with a revision of the same card. The

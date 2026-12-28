@@ -126,8 +126,8 @@ asked.
 
 **It shows the question as the list has it**, and follows it while it is open: to a rewritten text, to an answer that
 somebody else gave, to its end. If the question is not in a new list any more, the dialog keeps what it last showed
-and says so. It is closed by the person, by the end of the login, and when the server does not offer questions any
-more.
+and says so. It is closed by the person, by the end of the login, and by a join that lacks questions or any other
+capability that the connection before had ([connection](connection.md#state)).
 
 ### Answering
 
@@ -145,8 +145,9 @@ question was asked back three times. That is the limit." Without the capability 
 
 For each question there is one draft: the option, the comment, the text to ask back, and the revision it is about.
 
-- It lives also while the dialog is closed and the connection is lost. It ends with the login, with a join that does
-  not offer questions, with a refusal for want of the role, and when the question is **gone**: a whole list without a
+- It lives also while the dialog is closed and the connection is lost. It ends with the login, with a join that lacks
+  questions or any other capability that the connection before had ([connection](connection.md#state)), with a refusal
+  for want of the role, and when the question is **gone**: a whole list without a
   malformed question does not have it, or `removed` names it. While the dialog shows the question, that last one waits
   until the dialog is closed. An unavailable list, or one with a malformed question, does not say that it is gone.
 - **If the list has another revision than the draft**, the texts stay, the option is taken back, and at the top it
@@ -319,6 +320,7 @@ The words of the tables above and these. The Japanese follows the words the clie
   text for the answer stays with its line about the rewriting.
 - Not known: then the question unchanged, answered, asked back, and rewritten; unchanged
   and the first one stored afterwards. No request goes out by itself.
+- A join that loses only asking back: the draft and the dialog go.
 - Two questions of one agent with a draft each.
 - Notifications: a new question, the first list of a login, one that comes back rewritten, one that was *unavailable*
   in between, and a permission request while the list is unavailable.

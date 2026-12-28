@@ -259,12 +259,10 @@ export class LaterQuestions {
 
   #settle(id: string, press: Press, outcome: Outcome): void {
     const reason = outcome.kind === "refused" ? outcome.reason : null;
-    if (reason === "forbidden" && press.channel.current()) {
-      this.end();
-      this.#deps.revoke();
-      return;
-    }
-    if (reason !== null && !Object.hasOwn(BEHIND, reason) && reason !== "forbidden") {
+    // The role is gone: all that is kept goes, this class with it, and all is read again.
+    // A replaced connection brings no reply; its requests end unconfirmed.
+    if (reason === "forbidden") return this.#deps.revoke();
+    if (reason !== null && !Object.hasOwn(BEHIND, reason)) {
       // Not taken: it can be changed and sent again at once.
       this.#presses.delete(id);
       this.#say(id, press, NOT_TAKEN[reason] ?? { reason });
@@ -274,7 +272,7 @@ export class LaterQuestions {
     if (outcome.kind === "done") {
       this.#takeOut(id, press.sent);
       this.#say(id, press, "sent");
-    } else if (reason !== "forbidden") {
+    } else {
       this.#say(id, press, reason === null ? "unknown" : BEHIND[reason]!);
     }
     this.observe();

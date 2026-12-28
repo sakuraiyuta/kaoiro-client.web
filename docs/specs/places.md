@@ -22,7 +22,10 @@ in a wide window, and nothing is left out in a narrow one.
 ## Pages
 
 **The list of desks.** Two columns: what waits and below it the matters without a desk; the desks, the lobby and the
-agents without a known room. If the first column has nothing, the second takes the whole width. The link that shows
+agents without a known room. The paper of what waits also has the questions that were asked back and the line that
+says that the questions cannot be read ([questions for later](later-questions.md#what-waits)). The button of the
+questions that are over stands below the matters and counts as nothing, like the link to the closed matters. If the
+first column has nothing, the second takes the whole width. The link that shows
 all closed matters does not count as something in that column: without anything that waits and without an open matter
 there is one column, and the link is at its end, where the matters are. One column: what waits, the desks, the lobby,
 the agents without a known room, the matters.
