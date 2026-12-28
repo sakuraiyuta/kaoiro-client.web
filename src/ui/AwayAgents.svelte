@@ -52,5 +52,6 @@
     gap: 8px 12px;
     align-items: center;
     margin-top: 8px;
+    overflow-wrap: anywhere;
   }
 </style>
