@@ -17,8 +17,7 @@ it independently of its report. Either can stand alone.
 No editing, history, deletion, notification, new page or request. Nothing
 goes into chat, a draft, a status line or the count, order or marks of
 what waits. No controls, questions or permission decisions in a panel.
-The proposal to draw v1 directly in Svelte awaits the operator's decision
-on [ADR-0008](../adr/0008-svelte-panels.md).
+Draw v1 directly in Svelte under [ADR-0008](../adr/0008-svelte-panels.md).
 
 ## Connection
 
@@ -37,8 +36,7 @@ Follow the [sheet protocol][wire] and [client declaration][join].
   including anything buffered before a viewer's join reply. A viewer
   gets no private reads, frames or notices. Report-only servers keep
   [the existing behaviour](state-sheets.md).
-- Keep the existing version `"0"` requests. Serialization of wrapper
-  tools does not apply to the lobby. Rooms can still be read together.
+- Keep the existing version `"0"` requests. Rooms can still be read together.
   The acknowledgement and later snapshot for a live room, the direct
   reply for a closed matter and the report rows are unchanged. A client
   without panels ignores the added field and event.
@@ -54,7 +52,11 @@ with the existing sheet message alone.
 
 A panel row requires strings `agent_id`, `reported_at`, `title`, `text`,
 a safe integer `revision` and a present `surface`. Ignore extra envelope
-fields. A bad surface affects that row alone. Key by author ID in a Map,
+fields. One missing or mistyped required field makes the **whole list**
+unreadable. Unlike the row rules of [connection](connection.md#state)
+and [state sheets](state-sheets.md#what-is-kept), this replaces the list
+with a notice and adds nothing to `dropped`. A present but invalid surface
+uses the fallback for that row alone. Key by author ID in a Map,
 including IDs such as `__proto__`. Never match authors by name.
 
 - Ignore malformed `panel_changed` events and changes before a baseline.
@@ -87,9 +89,12 @@ Use the union of report and panel authors, once each. Follow
 | Lobby | On the list of desks, below the lobby seats and absent agents, before the wide last row. By name then ID. Outside the narrow fold and the scrolling seats. No lobby reports or empty heading |
 | Closed matter | In "Last reports" in either list, after each author's report if present, by name then ID, without a departure mark |
 
-Keep the existing note about the agents' own words once per paper, also
-for panels alone. For a panel failure put the line above the lead's
-content, in the lobby panel position or in the open reading as applicable.
+Give a panel-only row the same author heading as a report row. Show the
+departure mark once per row, in the heading if present, otherwise in the
+frame. Put the note about the agents' own words once before the first
+agent text on each paper and once above the lobby panels. Show a panel
+failure above the lead's content, in the lobby panel position or in the
+open reading. Show nothing for an unconfirmed or unavailable lobby sheet.
 No report or panel of another room follows an agent that moves. A change
 of lead moves the view without a read.
 
@@ -105,12 +110,15 @@ reply can never supply panels. An open reading survives a live sheet reset.
 ## Frame and content
 
 Every frame, including a fallback, starts with "Read only", the name if
-known and different from the ID, the server's author ID, the departure
-mark when known to have left, and the panel time as `YYYY-MM-DD HH:mm UTC`
-(or an em dash for an invalid date). For the frame use the same author's
-report name first, then the agent list, then the directory, then ID alone.
-Keep the seat heading as it is. Use the frame name or ID to sort a
-panel-only row. Keep the report order for rows with reports.
+known and different from the ID, the server's author ID and
+the panel time as `YYYY-MM-DD HH:mm UTC`
+(or an em dash for an invalid date). For seated authors use the seat name.
+Without one and in closed matters use the author's report name, then
+the agent list, then the directory, then ID alone. Sort panel-only rows
+by this name or ID among the report rows.
+
+The frame owns attribution and placement and selects the body by catalog
+ID, so the v1 body knows nothing about the frame or the desk.
 
 Use [paper colours and type](look.md) in light and dark. A thin neutral
 edge, source text for metadata and notes, a bold heading with a rule
@@ -156,12 +164,15 @@ mix drawn and fallback parts.
 - Equal columns, at least 7 rem each. Use local CSS classes for the five
   widths. Only the table region scrolls sideways. Name it by the panel
   title and make it keyboard focusable, with a visible ring. A swipe in
-  it never changes desks. Do not scroll to or focus a new panel.
+  it never changes desks. Check replacements afresh but keep the author's
+  frame, focus and table scroll position within the new bounds. If the
+  table or frame disappears, follow [focus rules](moving-around.md#where-the-focus-goes).
+  Do not scroll to or focus a new panel.
 
 ## Words
 
-Use the existing [report words](desk-sheet.md#new-words) for departures
-and the unchecked note. Leave server text in its original language.
+Use the existing [report words](desk-sheet.md#new-words) for departures,
+step states and the unchecked note. Leave server text in its original language.
 
 | English | Japanese |
 |---------|----------|
@@ -169,7 +180,6 @@ and the unchecked note. Leave server text in its original language.
 | The panels cannot be read | パネルを読めません |
 | This panel is not shown because it cannot be drawn safely | このパネルは安全に表示できないため、内容を省きました |
 | No separate reports. | パネルとは別の報告はありません。 |
-| Done, Active, Planned | 完了、進行中、予定 |
 | Plus (+), Minus (−), Equal (=) | プラス (+)、マイナス (−)、等しい (=) |
 
 ## Checked
@@ -182,6 +192,8 @@ Acceptance checks for implementation:
   outcome, reset, removal and independent update above. Close and reopen
   a reading before its answer. Include duplicate, inherited and equal-name
   IDs, missing seats, a move, deletion, a lead change and panels alone.
+  Two good panels and one missing its title give one notice. In a closed
+  matter with all report rows malformed, good panels still appear.
 - Real kaoiro at the [pinned revision][wire]. Write both examples through
   the tools, replace just one list, reconnect and close the matter. Check
   the lobby, both closed lists, operator, admin and viewer. Compare the
@@ -192,15 +204,18 @@ Acceptance checks for implementation:
   and [phone measures](phone-layout.md#measure). Try a 6 by 10 table,
   12 steps, long names, repeated spaces, RTL, combining marks, empty and
   large sheets. Check contrast, focus, touch and keyboard scrolling,
-  reading order, headers, marks and states with a screen reader.
+  and the accessibility tree for reading order, headers, marks and states.
+  Replace a focused, scrolled table, then remove the table and the panel.
+  Check focus and scroll position after each change.
 - For each structural limit try both edges and one outside. Break one
   key, reference, type, enum, version or control rule at a time. Try
   markup, URLs, permission wording, a cycle and a catalog override.
   Verify fallback, the safety notice, no requests or actions and intact
   neighbouring rows. Prove the browser detects a deliberate policy violation.
 - Negative controls: separately bypass capability and target checks,
-  retain a stale panel, allow an extra key or bidi control and advertise
-  an incomplete view. Each must fail its corresponding test.
+  retain a stale panel, allow an extra key or bidi control, then omit
+  one placement or part while declaring v1. Each must fail the test for
+  that rule, placement or part.
 
 [wire]: https://github.com/sakuraiyuta/kaoiro/blob/4973aeed68d8a81d2652394690b23d2cdcd406c6/docs/reference/protocol/channels.md#state-sheets
 [join]: https://github.com/sakuraiyuta/kaoiro/blob/4973aeed68d8a81d2652394690b23d2cdcd406c6/docs/reference/protocol/channels.md#connected-clients

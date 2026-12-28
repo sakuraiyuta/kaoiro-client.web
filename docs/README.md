@@ -31,5 +31,5 @@ Project documentation. Each subdirectory has its own README index.
 | [0005](adr/0005-matter-desk-as-main-screen.md) | Make the desk of a matter the main screen | accepted |
 | [0006](adr/0006-svelte-5.md) | Build the client with Svelte 5 and the official A2UI web components | accepted |
 | [0007](adr/0007-own-origin-device-login.md) | Serve the client from its own origin and log in with the device flow | accepted |
-| [0008](adr/0008-svelte-panels.md) | Draw fixed v1 panels directly in Svelte | proposed |
+| [0008](adr/0008-svelte-panels.md) | Draw fixed v1 panels directly in Svelte | accepted |
 <!-- adr-index:end -->
