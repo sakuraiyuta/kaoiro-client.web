@@ -1,7 +1,7 @@
 ---
 title: Starting agents
 description: Starting, stopping and restoring one agent from its desk.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [connection, desk, first-release]
@@ -9,9 +9,8 @@ related_specs: [connection, desk, first-release]
 
 # Starting agents
 
-Work on a desk needs its agents. Today they are started, stopped and restored in the bundled
-dashboard. This brings it to the desk for one agent at a time, with the requests the server
-has.
+Work on a desk needs its agents. They are started, stopped and restored at the desk, one agent
+at a time, with the requests the server has.
 
 What can be taken back is limited, and the dialogs say so. An agent that was started can be
 stopped, but its entry stays on the server, and what it did on its first message stays done.
@@ -24,8 +23,8 @@ Only operators see any of this.
 
 ## Not included
 
-- Copying a team and restoring several agents at once. They get a spec of their own on top of
-  this, once it was measured what can be known about the permission of a running agent.
+- Starting several agents like those of another desk, see [copying a team](copying-a-team.md).
+- Restoring several agents at once. Each is one press at its desk.
 - Deleting an agent and renaming it, see [changing agents](changing-agents.md), and changing its
   permission, see [agent permissions](agent-permissions.md).
 - Choosing an older session, for a new agent or an existing one. Restoring continues the last

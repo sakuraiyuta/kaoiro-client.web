@@ -1,7 +1,7 @@
 ---
 title: Copying a team
 description: Starting a new team with the same composition as one that exists.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [starting-agents, connection, desk]
@@ -9,10 +9,9 @@ related_specs: [starting-agents, connection, desk]
 
 # Copying a team
 
-A new piece of work often needs the same kind of team at a new desk. Today that is a new desk
-and one start for each agent, with the same choices typed again. The operator decided on
-2026-12-26 to begin with copying a team
-([open question](../open-questions/team-setup.md)).
+A new piece of work often needs the same kind of team at a new desk. A copy takes over the
+choices of a team that exists, so that they need not be typed again for each agent. Other ways to
+set up a team are an [open question](../open-questions/team-setup.md).
 
 One dialog makes the new desk and starts the agents that are chosen in it. It fills in what
 the client can know, asks for the rest, and shows everything that will be sent before anything
