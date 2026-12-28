@@ -109,11 +109,13 @@ An ordered list of up to seven steps with a name, a state and sometimes a note.
 | `planned` | Planned | □, grey |
 
 - **For the lead, wide**: a band of equal parts beside each other over the whole width of the paper, a line between
-  two parts and one bar on top that is full for "done", full in a lighter green for "in progress" and empty for
-  "planned", each with the edge of a bar. The lighter green is a colour of its own in the style sheet, for light and
-  dark, and has the [contrast](look.md#colours) of a bar against the paper. In a part: shape and word, the name, the
-  note. The width of a part is the inner width of the band itself, less the lines and gaps, divided by the number of
-  steps. Below 110 pixels it is the list instead, also when the band gets narrower because something waits beside it.
+  two parts and one bar on top that is full for "done", full in a weaker green for "in progress" and empty for
+  "planned", each with the edge of a bar. The weaker green is a colour of its own in the style sheet, for light and
+  dark: it stands out less from the paper than the green of "done", and still has the
+  [contrast](look.md#colours) of a bar against it. In a part: shape and word, the name, the note. The width of a part
+  is the inner width of the band itself, less the lines and gaps, divided by the number of steps. Below 110 pixels it
+  is the list instead, also when the band gets narrower because something waits beside it. A scrollbar that comes or
+  goes with the band does not change that width, so the page comes to rest.
 - **For the lead, narrow** ([phone layout](phone-layout.md)): a list, one step below the other: shape and word, beside
   them the name, below it the note.
 - **For the others**: the steps one after the other in lines that wrap: shape, name, and the note in brackets. The
@@ -149,6 +151,7 @@ counts for this part.
 - **A reading ends, and what it brought goes**, when the part is closed, when the list starts again, and at once when
   the connection is not live any more or the server does not offer sheets any more. What comes for a reading that
   ended, rows or a failure, changes nothing. "Show more" adds matters and ends no reading.
+  Folding something around the list only hides the part and ends no reading either.
 - A failure starts no new connection.
 - `forbidden` is a failure like any other. To end the connection of a person whose role has changed is the part of the
   server, for this page as for all others, and the end of the connection takes all reports away, those at the desk and
@@ -198,6 +201,8 @@ counts for this part.
   641, 900, 901 and 1440 pixels, with and without something that waits, in both languages, light and dark: nothing
   overlaps, no sideways scrolling, and the contrasts of [look](look.md#colours), measured in the browser. A part of 109,
   110 and 111 pixels. In a window of one width, something that waits comes and goes: the band and the list change.
+- A band that is taller than the list, in a window where only the band needs a scrollbar that takes width: one of the
+  two stays.
 - Texts with `<b>`, a link, a table, a line of 768 bytes without a space, and from right to left: shown as written, no
   link.
 - What a screen reader gets of the course: a list with the word of the state for each step.

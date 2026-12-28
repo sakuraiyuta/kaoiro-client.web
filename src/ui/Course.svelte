@@ -9,15 +9,16 @@
   const t = $derived(i18n.t.reports);
   /** The narrowest part of a band, in pixels. A line between two parts takes one of them. */
   const PART = 110;
-  let width = $state(0);
+  /** A `clientWidth` is a whole number, and would make 109.96 pixels 110. */
+  let box = $state.raw<DOMRectReadOnly>();
   const look = $derived.by(() => {
     if (!lead) return "line";
-    const part = (width - (course.length - 1)) / course.length;
+    const part = ((box?.width ?? 0) - (course.length - 1)) / course.length;
     return !narrow.current && part >= PART ? "band" : "list";
   });
 </script>
 
-<ol class={look} aria-label={t.course} bind:clientWidth={width}>
+<ol class={look} aria-label={t.course} bind:contentRect={box}>
   {#each course as step, index (index)}
     <li data-state={step.state}>
       <span class="state">

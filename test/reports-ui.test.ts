@@ -12,7 +12,7 @@ import { at, permission, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
 import { changeMedia } from "./setup";
 
-/** jsdom has no layout: every element is as wide as this, and tells when it changes. */
+/** jsdom has no layout: every element that is watched is told that it is as wide as this. */
 let width = 1000;
 const observed = new Map<Element, ResizeObserverCallback>();
 globalThis.ResizeObserver = class {
@@ -23,14 +23,11 @@ globalThis.ResizeObserver = class {
   unobserve(): void {}
   disconnect(): void {}
 };
-Object.defineProperty(HTMLElement.prototype, "clientWidth", {
-  configurable: true,
-  get: () => width,
-});
 async function widen(to: number): Promise<void> {
   width = to;
   for (const [target, callback] of observed) {
-    callback([{ target } as ResizeObserverEntry], {} as ResizeObserver);
+    const entry = { target, contentRect: { width } } as unknown as ResizeObserverEntry;
+    callback([entry], {} as ResizeObserver);
   }
   await tick();
 }
@@ -122,6 +119,7 @@ async function show(fake: FakeApp, rows: Json[], chosen = "a"): Promise<void> {
   await lead(fake, chosen);
   sheet(fake, rows);
   await tick();
+  await widen(width);
 }
 
 const heading = (name: string) => screen.queryByRole("heading", { name });
@@ -414,11 +412,13 @@ describe("the course of the lead", () => {
   it.each([
     [7, 769, "list"],
     [7, 775, "list"],
+    // 109.96 pixels a part: a width that was rounded would make it 110.
+    [7, 775.75, "list"],
     [7, 776, "band"],
     [7, 783, "band"],
     [1, 109, "list"],
     [1, 110, "band"],
-  ])("with %i steps and a band of %i pixels is a %s", async (count, wide, expected) => {
+  ])("with %i steps and a band of %s pixels is a %s", async (count, wide, expected) => {
     width = wide;
     const fake = open();
     await show(fake, [report("a", { course: course(count) })]);
