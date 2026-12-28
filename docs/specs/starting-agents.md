@@ -81,7 +81,8 @@ only ends "reading" and may bring a reason; it changes no choice.
   its operations say `refresh_engine_catalog`. For any other engine there is no request, no
   button and no word about reading.
 - It is asked by itself, without `force`, once the host and the engine are chosen and the
-  connection is live: **one time for each host and engine in a dialog on a connection**. No change of a list makes it ask again.
+  connection is live: **one time for each host and engine in a dialog on a connection**. No
+  change of a list makes it ask again.
 - "Read the models again", below the model, asks with `force`. It cannot be pressed while the own
   request about this host and engine waits, or while the connection is not live.
 - Only the result with the `request_id` of the own request counts, on the connection it was sent

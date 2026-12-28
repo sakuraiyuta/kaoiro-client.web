@@ -68,12 +68,15 @@ connection it is not asked for again; what was filled stays.
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
 
-**The models.** The model and the effort of the agent are taken as they are, whatever its host
-lists at that time. From then on [the rules of a start](starting-agents.md#the-models-of-an-engine)
-apply to them, and to asking the hosts: once for all rows with the same host and engine, as long
-as one of them can still be changed. A row whose model or effort is not listed says so, and what
-is known about reading, without being opened, and has the button there. Nothing can be sent for
-it until a list has the value or the person chooses another one.
+**The models.** The model and the effort that the table gives are kept, whatever the host lists at
+that time. From then on [the rules of a start](starting-agents.md#the-models-of-an-engine) apply
+to them. *Sendable* below means what it means there: the default of the engine, or a value that
+is listed now. A row whose model or effort is not sendable says so without being opened, and
+nothing can be sent for it until a list has the value or the person chooses another one.
+
+The hosts are asked as for a start, once for all rows with the same host and engine, as long as
+one of them can still be changed. For an engine that is asked, a row that is not sendable and can
+still be changed also has the button and what is known about reading, without being opened.
 
 **Another host opens everything below it**, also if there is only one directory or engine there
 and if something was started there before from this browser. Another engine opens its permission.
@@ -117,7 +120,7 @@ name and the persona are not known yet, and is left out at first.
   at this desk than these.
 - An agent that joins or leaves the desk while the dialog is open is not added or removed.
 - "Start" is possible when the connection is live, the desk has a name, at least one row is
-  taken, and in a taken row nothing is open and the model and the effort are listed.
+  taken, and in every taken row nothing is open and the model and the effort are sendable.
 - `bypassPermissions`, `danger-full-access` and a sandbox that is not chosen here carry their
   warning in the row.
 - A new list of the hosts opens what is no longer offered, in the same way as for one start. The
@@ -150,7 +153,7 @@ was not deleted, and every value of the row is still offered.
 | What is found | Then |
 |---------------|------|
 | All is so | The row counts as asked for, before its request is sent, and is never sent by itself again |
-| A value is not offered, or its model or effort is not listed | This row is not sent. It says which. The others go on. Models that are being read are not waited for, and their arrival sends nothing |
+| A value is not offered, or the model or the effort is not sendable | This row is not sent. It says which. The others go on. Models that are being read are not waited for, and their arrival sends nothing |
 | The connection, the role or the desk is gone | Nothing more is sent, also if the connection is back already |
 
 | Result of a row | Said | Can it be asked for again |
@@ -175,9 +178,11 @@ was not deleted, and every value of the row is still offered.
   are at a desk when it is deleted to the waiting room; one that was moved elsewhere before stays
   there. Where each is, is told by its note and the list of the server, not by this dialog.
 - If the role is taken away, the dialog closes: nothing of it may be seen any more.
-- The dialog cannot be closed while a request waits. Afterwards it can be at any time. If there
-  are rows that can still be asked for, it says first that they are dropped. "Open the desk"
-  closes it in the same way, and leads there if the list still has the desk then.
+- The dialog cannot be closed while the request for the desk or for a row waits. Reading the
+  models does not hold it open, and a result that comes after it was closed changes nothing.
+  Otherwise it can be closed at any time. If there are rows that can still be asked for, it says
+  first that they are dropped. "Open the desk" closes it in the same way, and leads there if the
+  list still has the desk then.
 
 ## Checked
 
@@ -195,7 +200,11 @@ was not deleted, and every value of the row is still offered.
   - an agent whose name arrives after the hosts;
   - an agent with a chosen model and effort at a host that lists only a stand-in: before and after
     the real list, after a failure, and after the person chose another model; one with an engine
-    that is not asked; and two rows with the same host and engine, for which one request is sent;
+    that is not asked, without the button; and two rows with the same host and engine, for which
+    one request is sent;
+  - a row with the default and one with a model that is not listed: nothing can be started with
+    both, and the first one can once the other is left out;
+  - closing the dialog while only the models are being read;
   - a model that is no longer listed when its row comes up, the real list after that, and a new
     connection after some rows were sent;
   - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
