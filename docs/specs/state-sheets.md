@@ -92,7 +92,7 @@ server sets itself a limit of five seconds.
 | Reply to the open request | Effect |
 |---------------------------|--------|
 | It was taken | None. If no event follows, the room stays not confirmed; no time is set for that |
-| A refusal | The room is not available. No event follows a refusal, so the request ends. |
+| A refusal | The room is not available. No event follows a refusal, so the request ends |
 | None in time | The room is not available, but the server may have taken the request. It stays open, and its rows still count when they come |
 
 None of this starts a new connection or a new request, because reading changes nothing on the server.
