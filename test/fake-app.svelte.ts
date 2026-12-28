@@ -4,6 +4,7 @@ import { Changes } from "../src/changes.svelte";
 import { Launches } from "../src/launches.svelte";
 import { Leads } from "../src/leads.svelte";
 import { Notifier } from "../src/notifier.svelte";
+import { LaterQuestions } from "../src/questions.svelte";
 import { Orders } from "../src/orders.svelte";
 import type { PersonaImages } from "../src/personas.svelte";
 import type { ConnectionView, Outcome } from "../src/protocol/connection";
@@ -56,6 +57,7 @@ export class FakeApp {
   readonly reconnect = vi.fn();
   changes = $state.raw(this.#newChanges());
   launches = $state.raw(this.#newLaunches());
+  questions = $state.raw(this.#newQuestions());
   readonly workspace: Workspace;
 
   constructor(hash: string, events: Events, capabilities: Json, request = answering()) {
@@ -99,6 +101,7 @@ export class FakeApp {
   set link(view: ConnectionView) {
     this.#link = view;
     this.changes?.observe();
+    this.questions?.observe();
     this.workspace?.observe();
     this.launches?.observe();
   }
@@ -128,6 +131,17 @@ export class FakeApp {
     this.changes = this.#newChanges();
     this.launches.end();
     this.launches = this.#newLaunches();
+    this.questions.end();
+    this.questions = this.#newQuestions();
+  }
+
+  #newQuestions(): LaterQuestions {
+    return new LaterQuestions({
+      link: () => this.link,
+      channel: () => this.channel(),
+      reconnect: () => this.reconnect(),
+      revoke: () => {},
+    });
   }
 
   #newLaunches(): Launches {

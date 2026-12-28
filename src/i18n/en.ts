@@ -681,6 +681,7 @@ export const en = {
       unreadable: "",
       mark: "Asks for you",
       error: "Ended with an error",
+      question: "Asks for you",
     },
     permission: (tool: string) => `Wants to use the tool ${tool}`,
     recovery: "Cannot go on until its permission settings are applied again.",
@@ -695,6 +696,10 @@ export const en = {
     stillListed: "The server lists it now.",
     notListed: "The server does not list it now.",
     dismiss: "Dismiss",
+    neededBy: "Needed by:",
+    open: "Open",
+    askedBack: "Waiting for the agent's reply",
+    questionsUnreadable: "The questions cannot be read at the moment.",
   },
   cards: {
     question: (name: string) => `${name} asks you`,

@@ -5,7 +5,7 @@ import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import { askedBack, awaitsOperator } from "../src/protocol/questions";
 import type { Json, OperatorQuestion } from "../src/protocol/types";
 import type { LaterQuestions, Words } from "../src/questions.svelte";
-import { at, wire } from "./envelope";
+import { answeredRow, askedRow, at, exchange, later as question, wire } from "./envelope";
 
 interface Push {
   event: string;
@@ -50,52 +50,6 @@ const last = () => transports.at(-1)!;
 const emit = (name: string, payload: object) => last().on.event(name, payload as Json);
 const lobby = () => app.link.lobby!;
 const questions = (): LaterQuestions => app.questions!;
-
-/** A question as the server writes it. */
-const question = (id: string, more: Json = {}): Json => ({
-  id,
-  agent_id: "a",
-  room_id: "r1",
-  room_name: "One",
-  revision: 1,
-  asked_at: at(1),
-  content: {
-    decision: `Decide ${id}`,
-    background: "why",
-    recommendation: "the first",
-    waiting: false,
-    meanwhile: "the rest",
-    needed_by: "Friday",
-    cost_of_change: "small",
-    options: [
-      { label: "one", description: "1" },
-      { label: "two", description: "2" },
-    ],
-  },
-  state: "open",
-  final_at: null,
-  withdraw_reason: null,
-  answer: null,
-  delivery: null,
-  delivery_at: null,
-  ...more,
-});
-const exchange = (reply: string | null, delivery = "kept") => ({
-  text: "why so?",
-  at: at(2),
-  delivery,
-  delivery_at: at(2),
-  reply,
-  replied_at: reply === null ? null : at(3),
-});
-const askedRow = (id: string) => question(id, { exchanges: [exchange(null)] });
-const answeredRow = (id: string, more: Json = {}) =>
-  question(id, {
-    state: "answered",
-    answer: { option: 1, comment: null, at: at(4) },
-    delivery: "kept",
-    ...more,
-  });
 
 const list = (...rows: unknown[]) => emit("operator_questions_snapshot", { questions: rows });
 const changed = (row: unknown, removed: string[] = []) =>

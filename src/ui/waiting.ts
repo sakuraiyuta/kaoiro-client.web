@@ -1,6 +1,7 @@
 import { entryKey } from "../protocol/lobby";
 import { isRecord } from "../protocol/parse";
-import type { Envelope, LobbyState } from "../protocol/types";
+import { askedBack, awaitsOperator } from "../protocol/questions";
+import type { Envelope, LobbyState, OperatorQuestion } from "../protocol/types";
 
 export interface QuestionOption {
   label: string;
@@ -28,7 +29,9 @@ export type Waiting =
   | { kind: "unreadable"; agentId: string }
   | { kind: "recovery"; agentId: string }
   | { kind: "mark"; agentId: string; id: string; reason: string; since: string }
-  | { kind: "error"; agentId: string; key: string; text: string | null; since: string };
+  | { kind: "error"; agentId: string; key: string; text: string | null; since: string }
+  /** A question that waits for the operator and holds no call of a tool open. */
+  | { kind: "question"; agentId: string; question: OperatorQuestion };
 
 /**
  * What waits for the person, first the agents that cannot go on. `seenErrors` has the
@@ -36,7 +39,8 @@ export type Waiting =
  */
 export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): Waiting[] {
   const stopped: Waiting[] = [];
-  const other: Waiting[] = [];
+  const marks: Waiting[] = [];
+  const errors: Waiting[] = [];
   for (const agent of lobby.agents.values()) {
     const { agentId } = agent;
     if (agent.state === "disconnected") continue;
@@ -49,7 +53,7 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
   for (const [agentId, { markers, requests }] of lobby.markers ?? []) {
     if (requests.includes("permission_recovery")) stopped.push({ kind: "recovery", agentId });
     for (const { id, reason, updatedAt } of markers) {
-      other.push({ kind: "mark", agentId, id, reason, since: updatedAt });
+      marks.push({ kind: "mark", agentId, id, reason, since: updatedAt });
     }
   }
   for (const [agentId, entries] of lobby.transcripts) {
@@ -57,7 +61,7 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
     if (last?.payload.is_error !== true || seenErrors.has(entryKey(last))) continue;
     const { error_summary: summary, error_detail: detail } = last.payload;
     const text = [summary, detail].find((part) => typeof part === "string" && part !== "");
-    other.push({
+    errors.push({
       kind: "error",
       agentId,
       key: entryKey(last),
@@ -65,8 +69,26 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
       since: last.ts,
     });
   }
-  return [...stopped, ...other];
+  const asked = questionsOf(lobby).filter(awaitsOperator);
+  // One that has stopped the agent is in front, the others come after the marks.
+  const entries = (waiting: boolean): Waiting[] =>
+    asked
+      .filter((question) => question.content.waiting === waiting)
+      .map((question) => ({ kind: "question", agentId: question.agentId, question }));
+  return [...stopped, ...entries(true), ...marks, ...entries(false), ...errors];
 }
+
+/** The questions of the list, the oldest first. */
+function questionsOf({ questions }: LobbyState): OperatorQuestion[] {
+  if (questions.kind !== "known") return [];
+  const order = (a: OperatorQuestion, b: OperatorQuestion) =>
+    a.askedAt < b.askedAt || (a.askedAt === b.askedAt && a.id < b.id) ? -1 : 1;
+  return [...questions.rows.values()].sort(order);
+}
+
+/** Those that wait for the reply of the agent. */
+export const askedBackOf = (lobby: LobbyState): OperatorQuestion[] =>
+  questionsOf(lobby).filter(askedBack);
 
 export function lastResult(entries: readonly Envelope[]): Envelope | undefined {
   return entries.findLast((entry) => entry.type === "result");
@@ -78,6 +100,7 @@ export function agentOf(waiting: Waiting): string {
 
 /** Whether the agent cannot go on without the person. */
 export function isStopped(waiting: Waiting): boolean {
+  if (waiting.kind === "question") return waiting.question.content.waiting;
   return waiting.kind !== "mark" && waiting.kind !== "error";
 }
 
@@ -89,6 +112,8 @@ export function waitingKey(waiting: Waiting): string {
       return `mark ${waiting.agentId} ${waiting.id}`;
     case "error":
       return `error ${waiting.key}`;
+    case "question":
+      return `question ${waiting.question.id}`;
     default:
       return `${waiting.kind} ${waiting.agentId}`;
   }
