@@ -661,6 +661,72 @@ describe("the dialogs that were opened from a fold", () => {
   });
 });
 
+describe("the focus after a dialog that the browser closed", () => {
+  // As a browser does it for Escape: the dialog itself gives the focus back when it closes,
+  // before the page takes it away.
+  beforeEach(() => {
+    const before = new WeakMap<HTMLDialogElement, HTMLElement>();
+    HTMLDialogElement.prototype.showModal = function () {
+      before.set(this, document.activeElement as HTMLElement);
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+      before.get(this)!.focus();
+      this.dispatchEvent(new Event("close"));
+    };
+  });
+  const escape = async () => {
+    button(en.matters.cancel, dialog()).focus();
+    (dialog() as HTMLDialogElement).close();
+    await focused();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  };
+  // Nobody is left at the desk, so there is no team to copy.
+  const emptied: [string, unknown] = [
+    "rooms_snapshot",
+    { ...(ROOMS[1] as Json), memberships: { "pc.w": "lobby" } },
+  ];
+
+  it("goes to the heading when the button that has it goes away", async () => {
+    const fake = open("#/desk/r1");
+    const pressed = await press(en.copy.open);
+    await escape();
+    expect(document.activeElement).toBe(pressed);
+    fake.push(emptied);
+    await focused();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Team" }));
+  });
+
+  it("goes to what does the same when the width changes", async () => {
+    open("#/desk/r1");
+    await press(en.roomActions.rename);
+    await escape();
+    await narrow();
+    await focused();
+    expect(document.activeElement).toBe(opener(en.desks.deskFold));
+    await unfold(en.desks.deskFold);
+    await press(en.roomActions.rename);
+    await escape();
+    await wide();
+    await focused();
+    expect(document.activeElement).toBe(button(en.roomActions.rename));
+  });
+
+  it("takes nothing for a person who has left the button", async () => {
+    const fake = open("#/desk/r1");
+    const pressed = await press(en.copy.open);
+    await escape();
+    // A click beside everything.
+    pressed.blur();
+    await focused();
+    fake.push(emptied);
+    await focused();
+    expect(pressed.isConnected).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe("a desk that the list does not have", () => {
   const start = () => screen.queryByRole("button", { name: en.launch.open });
 

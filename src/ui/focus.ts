@@ -45,7 +45,8 @@ function settle(): void {
   const control = opener === null ? held!.control : opener.control;
   const log = held?.element.isConnected === false ? held.log : null;
   opener = null;
-  held = null;
+  // The browser may have given the focus back by itself; what has it now stays watched.
+  if (held?.element.isConnected === false) held = null;
   if (!free()) return;
   const top = dialogs.at(-1);
   const heading = top
