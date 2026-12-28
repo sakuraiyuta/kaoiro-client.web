@@ -104,14 +104,13 @@
   }
   legend {
     padding: 0;
-    font-size: 17px;
+    font-size: var(--fs-statement);
     font-weight: 700;
     line-height: 1.6;
   }
   small {
     display: block;
     color: var(--sub);
-    font-size: 13px;
   }
   .text {
     white-space: pre-wrap;
@@ -122,7 +121,7 @@
     align-items: flex-start;
     margin-top: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--line);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     cursor: pointer;
   }
@@ -147,7 +146,6 @@
   }
   details {
     margin: 4px 14px 0;
-    font-size: 13.5px;
   }
   pre {
     max-height: 320px;
@@ -160,13 +158,13 @@
   .own {
     display: block;
     margin-top: 12px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   textarea {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
@@ -175,7 +173,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .acts {
     display: flex;

@@ -105,7 +105,7 @@
     gap: 6px;
   }
   label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   input,
@@ -113,7 +113,7 @@
     width: 100%;
     min-height: 40px;
     padding: 7px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
@@ -124,7 +124,7 @@
   }
   .hint {
     color: var(--sub);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .actions {
     display: flex;

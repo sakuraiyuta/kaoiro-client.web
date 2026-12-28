@@ -30,6 +30,7 @@
   const over = $derived(live && status === "over");
   const unknown = $derived(live && status === "unknown");
   const closed = $derived(over || ["sending", "passed_on"].includes(last?.state.kind ?? ""));
+  const answerable = $derived(live && !closed && !unknown);
 
   const close = () => (workspace.card = null);
 
@@ -42,8 +43,13 @@
 <dialog class="paper" aria-labelledby={id} {@attach modal(() => reachable)} onclose={close}>
   <header>
     <div>
+      {#if answerable}
+        <p><span class="mark" data-level="stopped">{i18n.t.waiting.stopped}</span></p>
+      {/if}
       <p class="kind">{card.kind === "question" ? t.question(name) : t.permission(name)}</p>
-      <h2 {id}>{card.kind === "question" ? t.questionTitle : t.permissionTitle(card.tool)}</h2>
+      <h2 class={card.kind} {id}>
+        {card.kind === "question" ? t.questionTitle : t.permissionTitle(card.tool)}
+      </h2>
       {#if !over && !unknown}<p class="sub">{t.stops}</p>{/if}
     </div>
     <Face persona={personaOf(lobby, card.agentId)} state="waiting_permission" height={88} />
@@ -69,9 +75,9 @@
   </div>
 
   {#if card.kind === "question"}
-    <QuestionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
+    <QuestionCard {card} {workspace} {closed} disabled={!answerable} />
   {:else}
-    <PermissionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
+    <PermissionCard {card} {workspace} {closed} disabled={!answerable} />
   {/if}
 
   <footer>
@@ -89,7 +95,7 @@
     overflow-wrap: anywhere;
   }
   dialog::backdrop {
-    background: rgb(10 24 18 / 0.6);
+    background: var(--veil);
   }
   header {
     display: flex;
@@ -104,16 +110,18 @@
     padding-bottom: 12px;
   }
   .kind {
-    color: var(--red);
     font-weight: 700;
   }
   h2 {
-    font-size: 20px;
+    font-size: var(--fs-subject);
     line-height: 1.5;
+  }
+  h2.question {
+    font-size: var(--fs-small);
   }
   .sub {
     color: var(--sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .status p {
     margin-top: 10px;

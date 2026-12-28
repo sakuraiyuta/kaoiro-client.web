@@ -85,8 +85,9 @@ window, a bar, and these words in this order. Exactly one line of this table fit
 The reset is the month, day, hour and minute in the time zone of the browser and the language of the client. A
 state without limits has the line of `seven_day` only.
 
-On a phone these lines are inside the settings of the agent, and its head has the mark of the seat, since the log
-needs the height ([phone layout](phone-layout.md)).
+In a wide window these lines are below the head, two beside each other, with the use of the context
+([places](places.md#pages)). On a phone they are inside the settings of the agent, and its head has the mark of the
+seat, since the log needs the height ([phone layout](phone-layout.md)).
 
 **A seat**, wherever one is drawn (a desk, the lobby, the agents without a place), has below its state, as for a
 context that is nearly full, one line for one window or none. The candidates are the windows of the last column

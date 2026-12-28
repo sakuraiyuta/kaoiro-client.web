@@ -64,7 +64,9 @@
       <button type="button" class="btn" disabled={sending} onclick={onclose}>
         {i18n.t.matters.cancel}
       </button>
-      <button class="btn main" disabled={!ready}>{sending ? t.asking : t.go}</button>
+      <button class={["btn", "main", choice.warning !== null && "careful"]} disabled={!ready}>
+        {sending ? t.asking : t.go}
+      </button>
     </div>
   </form>
 </Dialog>
@@ -73,7 +75,6 @@
   form {
     display: grid;
     gap: 10px;
-    font-size: 14px;
   }
   .actions {
     display: flex;

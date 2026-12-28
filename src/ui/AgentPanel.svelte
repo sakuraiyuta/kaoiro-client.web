@@ -8,14 +8,16 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import { contextUse, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
+  import { contextUse, isPresent, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
   import HeldFiles from "./HeldFiles.svelte";
+  import { CONTEXT_WARNING, stateLevel } from "./levels";
   import RenameAgent from "./RenameAgent.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
+  import UsageLines from "./UsageLines.svelte";
   import { seatMark } from "./usage-words";
   import { waitingOf } from "./waiting";
 
@@ -30,6 +32,8 @@
   const name = $derived(nameOf(lobby, agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
   const limit = $derived(seatMark(agent, app.operator));
+  /** In a wide window the context and the limits are below the head; a viewer has no limits. */
+  const limited = $derived(app.operator && agent !== undefined && isPresent(agent));
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
   const present = $derived(mayBeConnected(lobby, agentId));
@@ -73,7 +77,7 @@
 <!-- Nothing can be done with a deleted one, also not before the page went to its desk. -->
 {#if !isDeleted}
   <dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
-    <header>
+    <header class="wall">
       <Face
         {persona}
         state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
@@ -85,30 +89,43 @@
           {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
         </div>
         {#if agent !== undefined}
-          <p>
-            {t.states[agent.state] ?? agent.state}
-            {#if narrow.current && context !== null && context >= 80}
-              · {t.agent.context(context)}
+          <p class="facts">
+            <span class="mark" data-level={stateLevel(agent.state)}>
+              {t.states[agent.state] ?? agent.state}
+            </span>
+            {#if narrow.current && context !== null && context >= CONTEXT_WARNING}
+              <span class="unseen">{" · "}</span>
+              <span class="mark" data-level="attention">{t.agent.context(context)}</span>
             {/if}
             {#if narrow.current && limit !== null}
-              · {limit}
+              <span class="unseen">{" · "}</span>
+              <span class="mark" data-level={limit.level}>{limit.words}</span>
             {/if}
           </p>
+        {:else if persona === null}
+          <p>{t.agent.unknown}</p>
         {:else}
           <p>
-            {persona === null
-              ? t.agent.unknown
-              : unlisted
-                ? t.agent.stateUnknown
-                : t.states.disconnected}
+            <span class="mark" data-level={unlisted ? "attention" : "away"}>
+              {unlisted ? t.agent.stateUnknown : t.states.disconnected}
+            </span>
           </p>
         {/if}
-        {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
+        {#if !narrow.current}
+          <AgentFacts {lobby} {agentId} limits={false} use={false} />
+        {:else if !app.operator}
+          <AgentFacts {lobby} {agentId} />
+        {/if}
       </div>
       <form method="dialog">
         <button class="btn" bind:this={closer}>{t.agent.close}</button>
       </form>
     </header>
+    {#if !narrow.current && agent !== undefined && (context !== null || limited)}
+      <div class="use">
+        <UsageLines {agent} limits={limited} context={context ?? null} beside />
+      </div>
+    {/if}
     {#if app.operator}
       <Transcript {lobby} {agentId}>
         {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
@@ -117,7 +134,11 @@
         {#if isWorking(agent) || stopped !== null}
           <div class="stop">
             {#if isWorking(agent)}
-              <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+              <button
+                class="btn halt"
+                disabled={app.link.phase !== "live" || stopping}
+                onclick={stop}
+              >
                 {t.agent.stop}
               </button>
             {/if}
@@ -160,7 +181,7 @@
     flex-direction: column;
   }
   dialog::backdrop {
-    background: rgb(10 24 18 / 0.55);
+    background: var(--veil);
   }
   header {
     display: flex;
@@ -168,19 +189,21 @@
     align-items: flex-end;
     padding: 12px 20px 0;
     border-bottom: 7px solid var(--mat-edge);
-    background: var(--wall);
-    color: var(--wall-ink);
   }
   header > div {
     flex: 1;
     min-width: 0;
     padding-bottom: 10px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     line-height: 1.5;
   }
   h2 {
-    font-size: 19px;
+    font-size: var(--fs-subject);
     overflow-wrap: anywhere;
+  }
+  /* What is said about the agent is quieter than its name and its state. */
+  header > div > :global(:is(p, ul):not(.facts)) {
+    color: var(--dim);
   }
   .name {
     display: flex;
@@ -190,6 +213,18 @@
   }
   header form {
     align-self: flex-start;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    align-items: center;
+  }
+  .use {
+    padding: 8px 20px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-small);
+    line-height: 1.5;
   }
   .write {
     display: grid;
@@ -203,7 +238,6 @@
     flex-wrap: wrap;
     gap: 6px 12px;
     align-items: center;
-    font-size: 13px;
   }
   @media (max-width: 640px) {
     dialog {
@@ -218,15 +252,28 @@
     header :global(.face) {
       align-self: flex-end;
     }
+    /* The state stands beside the name, and the marks take as few lines as they can. */
     header > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 8px;
+      align-items: center;
       padding-bottom: 6px;
+    }
+    header > div > :global(:is(p, ul):not(.facts)) {
+      flex-basis: 100%;
+    }
+    .facts {
+      display: contents;
+    }
+    header .mark {
+      line-height: 1.25;
     }
     header form {
       align-self: center;
       padding-bottom: 6px;
     }
     h2 {
-      font-size: 17px;
       line-height: 1.3;
     }
     .write {

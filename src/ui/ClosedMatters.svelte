@@ -109,16 +109,14 @@
   }
   h4 {
     margin: 0;
-    font-size: 14px;
     overflow-wrap: anywhere;
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   summary {
     cursor: pointer;
-    font-size: 13px;
   }
 </style>

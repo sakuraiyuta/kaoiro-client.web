@@ -51,6 +51,10 @@
   const axes = $derived(current !== null && "sandbox" in current ? current : null);
   const mode = $derived(current !== null && "mode" in current ? current.mode : null);
   const inForce = $derived(report === null ? axes : report.inForce);
+  /** Whether the choice would open everything, which the page warns about. */
+  const warns = $derived(
+    chosen("mode") === "bypassPermissions" || chosen("sandbox") === "danger-full-access",
+  );
   /** What cannot be changed here. The network is a question only next to a sandbox. */
   const fixed = $derived.by((): readonly Field[] => {
     if (abilities === null || abilities.isMode) return [];
@@ -152,9 +156,9 @@
   {/each}
   {#each fixed as field (field)}<p class="sub">{reported(field)}</p>{/each}
   {#if chosen("sandbox") === MIDDLE && !shown.includes("network")}<p>{t.networkNotKnown}</p>{/if}
-  {#if chosen("mode") === "bypassPermissions" || chosen("sandbox") === "danger-full-access"}
+  {#if warns}
     <p>
-      <strong>{l.warnOpen}</strong>
+      <strong class="mark" data-level="attention">{l.warnOpen}</strong>
       {#if chosen("mode") !== null}{t.onlyIfAllowed}{/if}
     </p>
   {/if}
@@ -164,7 +168,12 @@
     <p>{t.nothing}</p>
   {/if}
   {#if shown.length > 0}
-    <button class="btn" disabled={!ready} aria-label={t.change} onclick={apply}>
+    <button
+      class={["btn", warns && "careful"]}
+      disabled={!ready}
+      aria-label={t.change}
+      onclick={apply}
+    >
       {i18n.t.settings.apply}
     </button>
   {/if}
@@ -184,7 +193,7 @@
   }
   h3,
   label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   p {
@@ -197,7 +206,7 @@
     min-width: 0;
     max-width: 100%;
     min-height: 40px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

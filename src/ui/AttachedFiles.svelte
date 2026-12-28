@@ -77,7 +77,10 @@
 {/if}
 {#each notes as [key, note], index (key)}
   <section class="note" aria-label={t.note}>
-    <p><strong>{t.note}.</strong> {whyWords(note.why)}</p>
+    <p>
+      <strong class="mark" data-level="fault">{t.note}.</strong>
+      {whyWords(note.why)}
+    </p>
     {#if note.text !== ""}<p class="said">{note.text}</p>{/if}
     {#if note.files.length > 0}
       <p class="names">{note.files.map(({ file }) => file.name).join(", ")}</p>
@@ -111,7 +114,7 @@
   .left p,
   .size {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     line-height: 1.5;
   }
   ul {
@@ -148,9 +151,8 @@
     margin-bottom: 6px;
     padding: 8px 12px;
     overflow-y: auto;
-    border-left: 4px solid var(--red);
+    border-left: 4px solid var(--stop-text);
     background: var(--paper-2);
-    font-size: 13px;
   }
   .said,
   .names {

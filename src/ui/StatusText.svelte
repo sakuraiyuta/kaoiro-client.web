@@ -55,7 +55,7 @@
 <style>
   .note {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .cut {
     white-space: pre-wrap;

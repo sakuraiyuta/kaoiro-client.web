@@ -4,6 +4,7 @@
   import { useApp } from "./context";
   import { contextUse } from "./desks";
   import Face from "./Face.svelte";
+  import { CONTEXT_WARNING, stateLevel } from "./levels";
   import { placeLink } from "./router.svelte";
   import { seatMark } from "./usage-words";
 
@@ -14,7 +15,7 @@
   }: { agent: Envelope; desk: string | null; lead?: boolean } = $props();
 
   const t = $derived(i18n.t);
-  const waits = $derived(["waiting_permission", "waiting_question", "error"].includes(agent.state));
+  const waits = $derived(stateLevel(agent.state) === "stopped");
   const context = $derived(contextUse(agent));
   const app = useApp();
   const limit = $derived(seatMark(agent, app.operator));
@@ -30,11 +31,15 @@
   <span class="plate">
     {#if lead}<small>{t.desk.lead}</small>{/if}
     <b>{agent.displayName}</b>
-    <span class="state">{t.states[agent.state] ?? agent.state}</span>
-    {#if context !== null && context >= 80}
-      <span class="state">{t.agent.context(context)}</span>
+    <span class="state mark" data-level={stateLevel(agent.state)}>
+      {t.states[agent.state] ?? agent.state}
+    </span>
+    {#if context !== null && context >= CONTEXT_WARNING}
+      <span class="state mark" data-level="attention">{t.agent.context(context)}</span>
     {/if}
-    {#if limit !== null}<span class="state">{limit}</span>{/if}
+    {#if limit !== null}
+      <span class="state mark" data-level={limit.level}>{limit.words}</span>
+    {/if}
   </span>
 </a>
 
@@ -43,7 +48,7 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    width: 168px;
+    width: 190px;
     color: inherit;
     text-align: center;
     text-decoration: none;
@@ -51,38 +56,48 @@
   .waits {
     background: radial-gradient(closest-side, var(--lamp), transparent);
   }
+  /* The plates of one row end on one line. */
   .plate {
     display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 2px;
+    justify-items: center;
     padding: 5px 12px 8px;
     background: var(--paper);
     color: var(--ink);
-    font-size: 13px;
+    font-size: var(--fs-seat);
     line-height: 1.5;
     clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
   }
   b {
-    font-size: 14px;
+    font-size: var(--fs-text);
     overflow-wrap: anywhere;
   }
-  small,
-  .state {
+  small {
     color: var(--sub);
   }
-  .waits .state {
-    color: var(--red);
-    font-weight: 700;
+  .waits .plate {
+    padding-top: 11px;
+    box-shadow: inset 0 6px 0 var(--stop);
   }
   .seat:hover b {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   @media (max-width: 640px) {
+    /* As wide as its longest words, which then stay in one line; the row scrolls. */
     .seat {
-      width: 116px;
+      width: max-content;
+      min-width: 116px;
+      max-width: 200px;
+    }
+    b,
+    .plate .mark {
+      font-size: var(--fs-seat);
     }
     .plate {
       padding: 4px 6px 6px;
-      font-size: 12px;
     }
   }
 </style>

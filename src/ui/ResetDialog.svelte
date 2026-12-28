@@ -7,6 +7,7 @@
   import { roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
+  import { stateLevel } from "./levels";
   import { listingOf } from "./order";
 
   /** Closes the conversations inside a desk and gives its agents new sessions. */
@@ -76,7 +77,7 @@
   }
 </script>
 
-<Dialog title={t.title(desk)} busy={reset.phase === "running"} onclose={close}>
+<Dialog title={t.title(desk)} busy={reset.phase === "running"} band="gone" onclose={close}>
   {#if reset.phase === "asking"}
     <p role="status">{t.asking}</p>
   {:else if reset.phase === "none"}
@@ -96,7 +97,9 @@
             <span class="who">
               {row.name}{row.agentId === app.leads.of(of) ? ` · ${i18n.t.desk.lead}` : ""}
               {#if agent !== undefined}
-                <span class="sub">{i18n.t.states[agent.state] ?? agent.state}</span>
+                <span class="mark" data-level={stateLevel(agent.state)}>
+                  {i18n.t.states[agent.state] ?? agent.state}
+                </span>
               {/if}
             </span>
           </label>
@@ -132,7 +135,7 @@
       {reset.phase === "over" || reset.phase === "none" ? t.close : i18n.t.matters.cancel}
     </button>
     {#if reset.phase === "ready"}
-      <button class="btn main" disabled={!reset.canReset} onclick={() => void reset.run()}>
+      <button class="btn main gone" disabled={!reset.canReset} onclick={() => void reset.run()}>
         {t.go}
       </button>
     {/if}
@@ -153,7 +156,6 @@
   }
   .notes {
     padding-left: 20px;
-    font-size: 13.5px;
     list-style: disc;
   }
   label {
@@ -173,11 +175,9 @@
     font-weight: 700;
     overflow-wrap: anywhere;
   }
-  .sub {
-    display: block;
-    color: var(--sub);
-    font-size: 13px;
-    font-weight: 400;
+  .who .mark {
+    display: flex;
+    width: fit-content;
   }
   .actions {
     display: flex;

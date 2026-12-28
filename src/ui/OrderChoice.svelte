@@ -21,6 +21,7 @@
 <label>
   <span>{t[of]}</span>
   <select
+    data-control="order {of}"
     value={(offered as readonly string[]).includes(chosen) ? chosen : all[0]}
     onchange={(event) => choose(event.currentTarget.value)}
   >
@@ -34,14 +35,16 @@
     flex-wrap: wrap;
     gap: 2px 8px;
     align-items: center;
-    color: var(--mat-sub);
-    font-size: 13px;
+    color: var(--dim);
+    font-weight: 700;
+    font-size: var(--fs-small);
   }
   select {
     min-height: 40px;
-    border: 1px solid var(--line);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
+    font-weight: 400;
   }
 </style>

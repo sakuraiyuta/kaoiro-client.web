@@ -4,11 +4,16 @@
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
   import { useApp } from "./context";
-  import { LOBBY, type Team, emptiness } from "./desks";
+  import { LOBBY, type Team, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import LastRow from "./LastRow.svelte";
+  import Fold from "./Fold.svelte";
+  import { faceLevel } from "./levels";
   import { membersOf } from "./members";
   import { listingOf } from "./order";
+  import { PageState } from "./page.svelte";
+  import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import ResetDesk from "./ResetDesk.svelte";
   import RoomControls from "./RoomControls.svelte";
@@ -24,8 +29,15 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(listingOf(app, lobby));
-  /** How many faces fit on a tile. */
-  const faces = $derived(narrow.current ? 4 : 5);
+  const page = new PageState();
+  /** How many faces fit on a tile at full size, also on the narrowest one. */
+  const faces = 4;
+  const lobbyName = $derived(teams.lobby?.room.name ?? t.desks.waitingRoom);
+  /** A link to all closed matters alone is not something in the first column. */
+  const first = $derived(
+    teams.waiting.length > 0 ||
+      (app.link.capabilities.matters === "v1" && withoutDesk(lobby).length > 0),
+  );
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
@@ -36,117 +48,209 @@
   }
 </script>
 
-{#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
-{#if teams.incomplete}<p>{t.rooms.incomplete}</p>{/if}
-
-<WaitingList {lobby} items={teams.waiting} room={roomName} />
-
-{#if lobby.rooms !== null}
-  <h1>{t.desks.title}</h1>
-{/if}
-<div class="above">
-  <RoomControls action="create" />
-  {#if lobby.rooms !== null}
-    <OrderChoice of="desks" answers={teams.answers} />
-    <OrderChoice of="agents" answers={teams.answers} />
+<!-- Two columns in a wide window; the order in the source is that of one column. -->
+<div class={["home", { first }, { waiting: teams.waiting.length > 0 }]}>
+  {#if teams.waiting.length > 0}
+    <div class="waits"><WaitingList {lobby} items={teams.waiting} room={roomName} /></div>
   {/if}
-</div>
-{#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
-<ul class="tiles">
-  {#each teams.desks as team (team.room.id)}
-    {const lead = $derived(leadOf(team))}
-    {const members = $derived(membersOf(team))}
-    {const drawn = $derived(Math.min(faces, team.seats.length))}
-    <li class="paper">
-      <div class="heads">
-        {#each team.seats.slice(0, faces) as agent (agent.agentId)}
-          <Face persona={agent.persona} state={agent.state} height={narrow.current ? 62 : 88} />
-        {/each}
-        {#if members.all > faces || team.absent.length > 0}
-          <span class="hidden" title={t.desks.hidden(members.all - drawn)}>
-            +{members.all - drawn}
-          </span>
-        {/if}
-      </div>
-      <div class="body">
-        <h2>
-          <a href={placeLink({ desk: team.room.id })}>{team.room.name ?? team.room.id}</a>
-        </h2>
-        {#if team.waits.all > 0}
-          <p class={{ stopped: team.waits.stopped > 0 }}>
-            <strong>{t.waiting.count(team.waits.stopped, team.waits.all)}</strong>
-          </p>
-        {/if}
-        <p class="sub">
-          {#if members.all === 0}
-            {t.desks[emptiness(team, teams.incomplete)]}
-          {:else}
-            {[
-              ...members.named.map(({ name, state }) => `${name}: ${t.states[state] ?? state}`),
-              ...(members.others > 0
-                ? [t.desks.more(members.others, members.named.length > 0, teams.incomplete)]
-                : teams.incomplete
-                  ? [t.desks.atLeast(members.all)]
-                  : []),
-            ].join(" · ")}
-          {/if}
-        </p>
-        {#if lead !== undefined}
-          <h3>{t.desk.says(lead.displayName)}</h3>
-          <div class="line"><StatusText {lobby} agentId={lead.agentId} /></div>
-        {/if}
-      </div>
-    </li>
-  {/each}
-</ul>
 
-{#snippet seats(title: string, note: string | null, agents: typeof teams.unplaced, none = "")}
-  <section>
-    <h2>{title}</h2>
-    {#if note !== null}<p class="matsub">{note}</p>{/if}
-    <div class="row">
-      {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
-        <p>{none}</p>
+  <div class="rest">
+    {#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
+    {#if teams.incomplete}<p>{t.rooms.incomplete}</p>{/if}
+    {#snippet heading()}
+      {#if lobby.rooms !== null}<h1>{t.desks.title}</h1>{/if}
+    {/snippet}
+    {#snippet orders()}
+      {#if lobby.rooms !== null}
+        <OrderChoice of="desks" answers={teams.answers} />
+        <OrderChoice of="agents" answers={teams.answers} />
+      {/if}
+    {/snippet}
+    {#if narrow.current}
+      <!-- A viewer has the orders. -->
+      <Fold
+        {page}
+        name="list"
+        label={t.desks.listFold}
+        offered={lobby.rooms !== null}
+        line={heading}
+      >
+        <RoomControls {page} action="create" />
+        {@render orders()}
+      </Fold>
+    {:else}
+      <div class="above">
+        {@render heading()}
+        <RoomControls {page} action="create" />
+        <span class="orders">{@render orders()}</span>
+      </div>
+    {/if}
+    {#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
+    <ul class="tiles">
+      {#each teams.desks as team (team.room.id)}
+        {const lead = $derived(leadOf(team))}
+        {const members = $derived(membersOf(team))}
+        {const drawn = $derived(Math.min(faces, team.seats.length))}
+        <li class={["paper", { stopped: team.waits.stopped > 0 }]}>
+          <div class="heads wall">
+            {#each team.seats.slice(0, faces) as agent (agent.agentId)}
+              <Face
+                persona={agent.persona}
+                state={agent.state}
+                height={narrow.current ? 62 : 88}
+                level={faceLevel(agent.state)}
+              />
+            {/each}
+            {#if members.all > faces || team.absent.length > 0}
+              <span class="hidden" title={t.desks.hidden(members.all - drawn)}>
+                +{members.all - drawn}
+              </span>
+            {/if}
+          </div>
+          <div class="body">
+            <h2>
+              <a href={placeLink({ desk: team.room.id })}>{team.room.name ?? team.room.id}</a>
+            </h2>
+            {#if team.waits.all > 0}
+              <p class="counts">
+                {#if team.waits.stopped > 0}
+                  <span class="mark" data-level="stopped">
+                    {t.waiting.stoppedCount(team.waits.stopped)}
+                  </span>
+                {/if}
+                <strong>{t.waiting.count(team.waits.all)}</strong>
+              </p>
+            {/if}
+            <p class="sub">
+              {#if members.all === 0}
+                {t.desks[emptiness(team, teams.incomplete)]}
+              {:else}
+                {[
+                  ...members.named.map(({ name, state }) => `${name}: ${t.states[state] ?? state}`),
+                  ...(members.others > 0
+                    ? [t.desks.more(members.others, members.named.length > 0, teams.incomplete)]
+                    : teams.incomplete
+                      ? [t.desks.atLeast(members.all)]
+                      : []),
+                ].join(" · ")}
+              {/if}
+            </p>
+            {#if lead !== undefined}
+              <h3>{t.desk.says(lead.displayName)}</h3>
+              <div class="line"><StatusText {lobby} agentId={lead.agentId} /></div>
+            {/if}
+          </div>
+        </li>
       {/each}
-    </div>
-  </section>
-{/snippet}
+    </ul>
 
-{#if teams.lobby !== null}
-  {@render seats(
-    teams.lobby.room.name ?? t.desks.waitingRoom,
-    t.desks.waitingNote,
-    teams.lobby.seats,
-    teams.lobby.absent.length > 0 ? "" : t.desks[emptiness(teams.lobby, teams.incomplete)],
-  )}
-  <AwayAgents {lobby} seats={teams.lobby.seats} />
-  <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
-  <div class="start">
-    <StartAgent room={LOBBY} />
-    <ResetDesk roomId={LOBBY} />
+    {#snippet seats(
+      title: string,
+      note: string | null,
+      agents: typeof teams.unplaced,
+      none = "",
+      isLobby = false,
+    )}
+      <section>
+        {#snippet heading()}
+          <h2>{title}</h2>
+        {/snippet}
+        {#if isLobby && narrow.current}
+          <Fold {page} name="lobby" label={t.desks.lobbyFold} offered={app.operator} line={heading}>
+            <StartAgent {page} room={LOBBY} />
+            <div class="ends">
+              <p>{title}</p>
+              <ResetDesk roomId={LOBBY} />
+            </div>
+          </Fold>
+        {:else}
+          {@render heading()}
+        {/if}
+        {#if note !== null}<p class="matsub">{note}</p>{/if}
+        <div class="row wall">
+          {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
+            <p>{none}</p>
+          {/each}
+          {#if isLobby && !narrow.current}
+            <StartAgent {page} room={LOBBY} seat />
+          {/if}
+        </div>
+      </section>
+    {/snippet}
+
+    {#if teams.lobby !== null}
+      {@render seats(
+        lobbyName,
+        t.desks.waitingNote,
+        teams.lobby.seats,
+        teams.lobby.absent.length > 0 ? "" : t.desks[emptiness(teams.lobby, teams.incomplete)],
+        true,
+      )}
+      <AwayAgents {lobby} {page} seats={teams.lobby.seats} />
+      <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
+      {#if !narrow.current && app.operator}
+        <div class="start">
+          <LastRow name={lobbyName} unnamed={teams.lobby.room.name === null}>
+            {#snippet end()}<ResetDesk roomId={LOBBY} />{/snippet}
+          </LastRow>
+        </div>
+      {/if}
+    {/if}
+    {#if teams.unplaced.length > 0}
+      {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}
+    {/if}
   </div>
-{/if}
-{#if teams.unplaced.length > 0}
-  {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}
-{/if}
-<HomeMatters {lobby} />
+
+  <div class="matters"><HomeMatters {lobby} /></div>
+</div>
+<PageDialogs {page} />
 
 <style>
-  h1 {
-    margin-bottom: 14px;
-    font-size: 22px;
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .home.first {
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 28px;
+  }
+  .first .waits {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .first .matters {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .first .rest {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .home:not(.waiting) .matters :global(section) {
+    margin-top: 0;
   }
   .above {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 18px;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: var(--fs-statement);
+  }
+  .orders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin-left: auto;
   }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
-    gap: 22px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+    gap: 20px;
   }
   li {
     position: relative;
@@ -160,7 +264,9 @@
     padding: 0 20px;
     overflow: hidden;
     border-bottom: 7px solid var(--mat-edge);
-    background: var(--wall);
+  }
+  li.stopped .heads {
+    border-top: 6px solid var(--stop);
   }
   /* The faces give way, so that the number after them is always seen. */
   .heads > :global(.face) {
@@ -169,8 +275,6 @@
   .hidden {
     flex: none;
     align-self: center;
-    color: var(--wall-ink);
-    font-size: 15px;
   }
   @media (max-width: 640px) {
     .heads {
@@ -184,7 +288,7 @@
     padding: 14px 20px 18px;
   }
   .body h2 {
-    font-size: 19px;
+    font-size: var(--fs-statement);
     overflow-wrap: anywhere;
   }
   h2 a {
@@ -203,14 +307,16 @@
   }
   h3 {
     color: var(--sub);
-    font-size: 13px;
   }
-  .stopped {
-    color: var(--red);
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
   }
   .sub {
     color: var(--sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .line {
     max-height: 7.2em;
@@ -224,27 +330,70 @@
     margin-top: 32px;
   }
   .start {
-    margin-top: 10px;
+    margin-top: 12px;
   }
   section h2 {
-    font-size: 18px;
+    font-size: var(--fs-statement);
   }
   .matsub {
     color: var(--mat-sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
+  /* The seats go on in a new row, and each row stands on an edge of the board. */
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 18px;
+    gap: 14px 20px;
     margin-top: 10px;
     padding: 10px 18px 0;
+    overflow-x: clip;
     border-bottom: 7px solid var(--mat-edge);
     border-radius: 6px 6px 0 0;
-    background: var(--wall);
-    color: var(--wall-ink);
+  }
+  .row > :global(*) {
+    position: relative;
+  }
+  .row > :global(*)::after {
+    position: absolute;
+    right: -100vw;
+    bottom: -8px;
+    left: -100vw;
+    height: 8px;
+    background: var(--mat-edge);
+    content: "";
+    pointer-events: none;
+  }
+  .row > p::after {
+    display: none;
   }
   .row p {
     padding-bottom: 10px;
+  }
+  @media (max-width: 900px) {
+    .home.first {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+    .first .waits,
+    .first .matters,
+    .first .rest {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .home:not(.waiting) .matters :global(section) {
+      margin-top: 32px;
+    }
+  }
+  /* One row that scrolls sideways, so that ten agents take the height of three. */
+  @media (max-width: 640px) {
+    .row {
+      flex-wrap: nowrap;
+      padding: 6px 8px 0;
+      overflow-x: auto;
+    }
+    .row > :global(*)::after {
+      display: none;
+    }
   }
 </style>

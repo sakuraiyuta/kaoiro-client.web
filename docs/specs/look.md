@@ -13,7 +13,7 @@ The operator asked on 2026-12-28 for a colour that tells a dangerous action, for
 importance of a state, and for sizes of text that separate the overview from the details, on the green of a
 blackboard. Of two drafts the operator chose one, and took small text that is not that small from the other.
 
-This spec changes how things look. Where they are is said in [places](places.md), which is built after it. The
+This spec changes how things look. Where they are is said in [places](places.md). The
 actions themselves stay: what a button does and sends, when it is there and when it can be pressed, what is asked
 before, and what closes a dialog. The words stay too, except the new ones in the table at the end.
 
@@ -55,6 +55,8 @@ be so. "Change" knows only the first. This spec adds no warning.
 - In a dialog with a band, "Cancel" is at the start of the row and the button that carries it out at its end. On a
   [narrow](phone-layout.md) window they are below each other, "Cancel" last, at least 20 pixels apart. When only a
   button to close is left, for example after a reset, there is nothing to separate, and the band stays.
+  This is the order on the screen only: the first focus and the order of Tab are as the page has them. The first focus
+  is never on the button that carries it out.
 
 ## States
 
@@ -63,8 +65,8 @@ A fact about an agent, a thing that waits or the connection has one of six level
 | Level | Look | Agent | In the list of what waits | Elsewhere |
 |-------|------|-------|---------------------------|-----------|
 | Stopped | Filled red, ■ | Waits for permission, waits for an answer | A question or permission, permission settings to be applied again, a request that cannot be shown: all that the client counts as stopped | — |
-| Fault | Red edge and text, ▲ | Error | Ended with an error | The connection is lost. A limit that is used up |
-| Attention | Light amber, amber edge and text, ◆ | A state that is not known, or a word the client does not know | A request for action | The login ends soon. Context of 80 percent or more. A limit that is nearly used up |
+| Fault | Red edge and text, ▲ | Error | Ended with an error | The connection is lost. A limit that is used up. In a conversation: a turn that ended with an error, and a message that was not taken |
+| Attention | Light amber, amber edge and text, ◆ | A state that is not known, or a word the client does not know | A request for action | The login ends soon. The two warnings about a choice of permission ([above](#actions)). Context of 80 percent or more. A limit that is nearly used up |
 | Your turn | Bold ink, ○ | Waits for instructions, done | — | — |
 | At work | Bold green, ▶ | Sending, thinking, running a tool | — | Connecting |
 | Quiet | Grey, – | Idle. Not connected, with a dashed edge and a grey face | — | — |
@@ -75,18 +77,27 @@ A fact about an agent, a thing that waits or the connection has one of six level
   list of what waits a row "ended with an error" (fault). Nothing sums them up.
 - The seat of an agent whose own state is "stopped" also has a red edge on the plate and the light behind the
   figure. An error has no light any more.
+- **The number of things that wait**, in the bar and on the tile of a desk, is said in two parts: what is stopped, with
+  the look of that level, and all that waits, in bold ink. The words are those of today, cut at their comma. Without
+  anything stopped there is only the second part.
+- What is stopped has a red edge of 6 pixels: at the start of its row in the list, at the top of the plate of a seat,
+  and at the top of the tile of its desk.
+- A question or permission card has the mark "stopped" above its heading while the agent waits for this answer and
+  it can be given. Otherwise the card says what it says today, without the mark.
 - On the tile of a desk the shape of the agent's own state is at its face if the level is stopped, fault or
   attention. Context and [limits](usage-limits.md#not-included) have no shape there. The line below says the states
   in words, as today.
 - **A mark does not look like a button.** Both can have an edge in the same colour, so their form differs a little, as
-  the operator asked on 2026-12-28: a button has an edge of 1.5 pixels and round corners of 8 pixels, a mark an edge
+  the operator asked on 2026-12-28: a button has an edge of 2 pixels and round corners of 8 pixels, a mark an edge
   of 1 pixel and corners of 3 pixels. A mark is lower than a button and does not change under the pointer. This holds
   for every level, also for the filled ones.
 - Which limits are shown, when, and with what words, is said only in [usage limits](usage-limits.md); this spec gives
   the marks and bars their colours.
 - Every other notice, for example that a list is cut, that a request has no known end, or that a setting is being
   applied, stays ordinary text.
-- A filled red on a page, outside a dialog, means "stopped" and nothing else.
+- On a page, outside a dialog, a mark, the red edge of a row, a seat or a tile, and a button that are filled red mean
+  "stopped" and nothing else. The filled part of a bar is none of these: a limit that is used up is drawn there in the
+  red of a fault.
 
 ## Text
 
@@ -99,7 +110,9 @@ A fact about an agent, a thing that waits or the connection has one of six level
 | Source | 14 px, grey | Who, where and when, notes, ids, the reset of a limit |
 
 On a narrow window the state and the marks on a seat may have 13 pixels. Nothing else is smaller than 14. In
-Markdown the text is 16 and its code 14 pixels. Letters that stand for a picture are not text here.
+Markdown the text is 16 and its code 14 pixels. The code of the login has 32 pixels. Letters that stand for a picture
+are not text here. The titles in the list of closed matters are text, in bold. The heading of what waits is a heading
+on a paper.
 
 In a question card the question is a statement and the word "question" a label.
 
@@ -108,7 +121,7 @@ In a question card the question is a statement and the word "question" a label.
 The green of the board, the wall and the paper keep their role. New are an edge for buttons and fields, amber, a
 green for text, and two reds: one to fill, one for edges and text. All of them, and the sizes of text, are names in
 one style sheet, colours with a value for the light and one for the dark display. No other place has a value of its
-own.
+own. The board has thin lines for decoration; they are not part of the table below.
 
 | What is drawn | Against | At least |
 |---------------|---------|----------|

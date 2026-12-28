@@ -83,6 +83,11 @@ export const en = {
     stateUnknown: (count: number) => `${count} whose state is not known`,
     back: "All desks",
     open: (name: string) => `Open the desk of ${name}`,
+    /** `_unnamed` is for the waiting room without a name of its own, a word of this client. */
+    actionsFor: (name: string, _unnamed?: boolean) => `Actions for ${name}`,
+    deskFold: "Actions and order",
+    listFold: "Create and order",
+    lobbyFold: "Start and reset",
   },
   desk: {
     lead: "Lead",
@@ -648,10 +653,10 @@ export const en = {
   unknownReason: (reason: string) => `The server answered "${reason}".`,
   waiting: {
     title: (count: number) => `Waiting for you (${count})`,
-    short: (stopped: number, all: number) =>
-      stopped > 0 ? `${stopped} stopped, ${all} waiting` : `${all} waiting`,
-    count: (stopped: number, all: number) =>
-      stopped > 0 ? `${stopped} stopped, ${all} waiting for you` : `${all} waiting for you`,
+    short: (all: number) => `${all} waiting`,
+    count: (all: number) => `${all} waiting for you`,
+    stoppedShort: (stopped: number) => `${stopped} stopped`,
+    stoppedCount: (stopped: number) => `${stopped} stopped`,
     stopped: "Stopped",
     kinds: {
       card: "",
@@ -718,6 +723,12 @@ export const en = {
     error: "Error",
     disconnected: "Not connected",
   } as Record<string, string>,
+  /* Why a dialog has a band, by the level of its button. */
+  band: {
+    gone: "Cannot be undone",
+    halt: "Interrupts the work",
+    careful: "Cannot be opened again",
+  },
   language: "Language",
   limits: {
     title: "Limits at the last report",

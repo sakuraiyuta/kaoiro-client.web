@@ -61,7 +61,7 @@
   label {
     display: block;
     margin-top: 14px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   pre {
@@ -73,10 +73,10 @@
     background: var(--code);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    font-size: var(--fs-text);
   }
   .warn {
     margin-top: 10px;
-    color: var(--red);
   }
   a {
     color: var(--link);
@@ -84,7 +84,7 @@
   textarea {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

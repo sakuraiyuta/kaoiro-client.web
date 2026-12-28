@@ -1,10 +1,15 @@
 <script lang="ts">
   import type { Persona } from "../protocol/types";
   import { useApp } from "./context";
+  import type { Level } from "./levels";
 
   /** Decorative: the name is always next to it. */
-  let { persona, state, height }: { persona: Persona | null; state: string; height: number } =
-    $props();
+  let {
+    persona,
+    state,
+    height,
+    level = null,
+  }: { persona: Persona | null; state: string; height: number; level?: Level | null } = $props();
 
   const images = $derived(useApp().workspace?.images);
   const set = $derived(persona?.spriteSet ?? "");
@@ -20,6 +25,7 @@
       {[...(persona?.name ?? "?")][0] ?? "?"}
     </span>
   {/if}
+  {#if level !== null}<span class="badge mark" data-level={level} aria-hidden="true"></span>{/if}
 </span>
 
 <style>
@@ -27,6 +33,16 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    position: relative;
+  }
+  .badge.mark {
+    position: absolute;
+    right: -7px;
+    bottom: 5px;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
   }
   img {
     height: 100%;
@@ -47,7 +63,7 @@
     place-items: center;
     background: var(--paper-2);
     color: var(--sub);
-    font-size: 24px;
+    font-size: var(--fs-initial);
     font-weight: 700;
   }
 </style>

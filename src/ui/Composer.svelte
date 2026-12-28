@@ -203,7 +203,7 @@
   }
   label {
     grid-area: label;
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   .files {
@@ -215,7 +215,7 @@
     width: 100%;
     min-height: 70px;
     padding: 9px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
@@ -253,7 +253,6 @@
     flex-wrap: wrap;
     gap: 4px 10px;
     align-items: center;
-    font-size: 13px;
     line-height: 1.5;
   }
   .hidden,
@@ -270,7 +269,7 @@
     grid-area: status;
     width: auto;
     height: auto;
-    font-size: 13px;
+    font-size: var(--fs-small);
     clip-path: none;
   }
   .send:focus-visible ~ .status {

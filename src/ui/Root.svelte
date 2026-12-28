@@ -36,12 +36,15 @@
 </script>
 
 <Bar {app} />
-<main>
+<!-- A desk has its wall over the whole width of the window. -->
+<main class={{ whole: place.desk !== null && app.session.kind === "logged_in" && lobby !== null }}>
   {#if app.session.kind !== "logged_in"}
     <Login {app} view={app.session} />
   {:else if lobby !== null}
-    {#if app.operator}<Notes /><LaunchNotes />{/if}
-    {#if workspace !== null && app.operator}<MarkNotes {lobby} {workspace} />{/if}
+    <div class="notes">
+      {#if app.operator}<Notes /><LaunchNotes />{/if}
+      {#if workspace !== null && app.operator}<MarkNotes {lobby} {workspace} />{/if}
+    </div>
     {#if place.desk === null}<Home {lobby} />{:else}<Desk {lobby} roomId={place.desk} />{/if}
     {#if place.agent !== null}
       {#key place.agent}
@@ -70,9 +73,24 @@
     margin: 0 auto;
     padding: 24px;
   }
+  main.whole {
+    max-width: none;
+    padding: 0 0 24px;
+  }
+  .whole .notes {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
   @media (max-width: 640px) {
     main {
       padding: 14px;
+    }
+    main.whole {
+      padding: 0 0 14px;
+    }
+    .whole .notes {
+      padding: 0 14px;
     }
   }
 </style>

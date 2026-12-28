@@ -36,6 +36,8 @@
   /** Where to go once the person agreed to drop what was not started. */
   let leaving = $state.raw<{ desk: string | null } | null>(null);
   const asked = $derived(copy.left.length > 0 ? leaving : null);
+  /** One of the agents that would be started has a warning. */
+  const warns = $derived(copy.rows.some((row) => row.taken && row.choice.warning !== null));
 
   $effect(() => copy.observe());
   $effect(() => untrack(() => void copy.look()));
@@ -97,7 +99,7 @@
       {#if asked !== null}
         {const to = $derived(asked.desk)}
         <button type="button" class="btn" onclick={() => (leaving = null)}>{t.stay}</button>
-        <button type="button" class="btn main" disabled={copy.busy} onclick={() => leave(to)}>
+        <button type="button" class="btn" disabled={copy.busy} onclick={() => leave(to)}>
           {t.leave}
         </button>
       {:else}
@@ -105,7 +107,9 @@
           {copy.isOpen ? i18n.t.matters.cancel : t.close}
         </button>
         {#if copy.isOpen}
-          <button class="btn main" disabled={!copy.canStart}>{t.go}</button>
+          <button class={["btn", "main", warns && "careful"]} disabled={!copy.canStart}>
+            {t.go}
+          </button>
         {:else if copy.desk.kind === "made"}
           {const { id: made } = $derived(copy.desk)}
           <button
@@ -126,17 +130,16 @@
   form {
     display: grid;
     gap: 6px;
-    font-size: 14px;
   }
   label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   input {
     width: 100%;
     min-height: 40px;
     padding: 7px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
@@ -144,7 +147,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   ul {
     display: grid;

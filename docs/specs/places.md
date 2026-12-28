@@ -22,8 +22,10 @@ in a wide window, and nothing is left out in a narrow one.
 ## Pages
 
 **The list of desks.** Two columns: what waits and below it the matters without a desk; the desks, the lobby and the
-agents without a known room. If the first column has nothing, the second takes the whole width. One column: what
-waits, the desks, the lobby, the agents without a known room, the matters.
+agents without a known room. If the first column has nothing, the second takes the whole width. The link that shows
+all closed matters does not count as something in that column: without anything that waits and without an open matter
+there is one column, and the link is at its end, where the matters are. One column: what waits, the desks, the lobby,
+the agents without a known room, the matters.
 
 **A row of what waits** has the face, the state with who, where and when, what it says, and its buttons directly
 below that.
@@ -57,6 +59,9 @@ work stays above the field for a message.
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | Restore and delete an agent that is not connected | Below the seats, as today | Fold of those not connected |
+
+On the page of a desk that the list does not have, the button to start an agent is below the sentence that says so, at
+every width.
 
 **The last row** is at the end of a desk and below the seats of the lobby, with an edge around it. It begins with
 the name: "Actions for ai-settings". So the name is next to the buttons that end something, also when the head of
@@ -112,11 +117,16 @@ If the width changes while a control has the focus, the same rule holds.
 | Start and reset | 起動とリセット |
 | N not connected | 未接続 N 人 |
 
+A waiting room without a name of its own is "ロビー" in Japanese, and there its last row says "ロビーの操作", without a
+space before の.
+
 ## Checked
 
 - Each line of the table of the controls, wide and narrow, for an operator and a viewer: there, or not there, as
   before. The lobby without copy and delete.
 - One column and two at 900 and 901 pixels; folds at 640 and 641.
+- The list of desks with nothing that waits and no open matter is one column; with only something that waits, and with
+  only an open matter, it is two. A dialog that is open and the focus stay when the number of columns changes.
 - At 360 by 575 pixels, with three and with ten agents, folds closed, connected, names of up to ten characters:
   the heading of what waits and the state of its first row are seen on a desk without scrolling.
 - The folds: closed at first; open after a new state, after a new connection during which the list of desks was not

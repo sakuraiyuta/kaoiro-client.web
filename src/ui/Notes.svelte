@@ -112,7 +112,6 @@
     justify-items: start;
     margin-bottom: 14px;
     padding: 12px 20px 14px;
-    font-size: 14px;
     overflow-wrap: anywhere;
   }
   .tried {

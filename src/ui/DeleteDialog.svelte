@@ -33,7 +33,7 @@
   });
 </script>
 
-<Dialog title={t.removeHeading(name)} onclose={() => changes.askToDelete(null)}>
+<Dialog title={t.removeHeading(name)} band="gone" onclose={() => changes.askToDelete(null)}>
   <p class="id">{agentId}</p>
   <p><strong>{t.removeGone}</strong></p>
   <p>{t.removeStays}</p>
@@ -41,7 +41,7 @@
   <div class="actions">
     <button class="btn" onclick={() => changes.askToDelete(null)}>{i18n.t.matters.cancel}</button>
     <button
-      class="btn main"
+      class="btn main gone"
       disabled={!ready}
       onclick={() => {
         if (ready) void changes.delete(agentId, name);
@@ -55,7 +55,7 @@
 <style>
   .id {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   .actions {

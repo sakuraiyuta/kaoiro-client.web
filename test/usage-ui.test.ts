@@ -170,10 +170,26 @@ describe("the lines of the page of an agent", () => {
     expect(rows()[0]).toBe("5 hours | Has been reset");
   });
 
-  it("are in the head with the model on a wide page", async () => {
-    open(AGENT, [agent("a", {})]);
+  it("are below the head on a wide page, beside each other with the context", async () => {
+    open(AGENT, [agent("a", {}, { ext: { rate_limits: {}, context: { used_percentage: 85 } } })]);
     await tick();
-    expect(lists()[0]!.closest("header")).not.toBeNull();
+    const list = lists()[0]!;
+    const header = document.querySelector("dialog header")!;
+    expect(list.closest("header")).toBeNull();
+    expect(header.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The use of the context is a line of the list, and the head does not say it again.
+    expect(text(list.querySelector("li")!)).toBe(en.agent.context(85));
+    expect(text(header)).not.toContain(en.agent.context(85));
+  });
+
+  it("stand beside each other in a wide window, with and without a context", async () => {
+    for (const phone of [false, true]) {
+      open(AGENT, [agent("a", { five_hour: { utilization: 0.4 } })], true, phone);
+      if (phone) await settings();
+      await tick();
+      expect(lists()[0]!.classList.contains("beside"), `phone ${phone}`).toBe(!phone);
+      cleanup();
+    }
   });
 
   it("has a shorter word on the seat than on the line, in Japanese", async () => {
@@ -220,11 +236,14 @@ describe("who sees them", () => {
       const gone = agent("a", limits, { state: "disconnected" });
       open(AGENT, [gone], true, phone);
       await tick();
+      // A phone draws the lines only while the settings are open.
+      if (phone) await settings();
       nothing();
       cleanup();
       const fake = open(AGENT, [agent("a", limits)], true, phone);
       await tick();
-      expect(marks()).toEqual(["5 hours: 95%"]);
+      if (phone) await settings();
+      expect([marks(), lists().length]).toEqual([["5 hours: 95%"], 1]);
       await change(fake, agent("a", undefined, { state: "disconnected" }));
       nothing();
     });

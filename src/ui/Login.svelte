@@ -56,12 +56,11 @@
   }
   .code {
     font:
-      700 32px/1.4 ui-monospace,
+      700 var(--fs-code) / 1.4 ui-monospace,
       monospace;
     letter-spacing: 0.06em;
   }
   a.btn {
-    display: inline-block;
     text-decoration: none;
   }
   label {
@@ -83,7 +82,6 @@
     color: var(--sub);
   }
   [role="alert"] {
-    color: var(--red);
     font-weight: 700;
   }
 </style>

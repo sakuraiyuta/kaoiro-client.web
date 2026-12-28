@@ -83,6 +83,11 @@ export const ja: Messages = {
     stateUnknown: (count) => `状態不明 ${count} 人`,
     back: "机の一覧",
     open: (name) => `${name} の机を開く`,
+    // The word for the unnamed room takes no space before "の".
+    actionsFor: (name, unnamed) => `${name}${unnamed === true ? "" : " "}の操作`,
+    deskFold: "操作と並び順",
+    listFold: "作成と並び順",
+    lobbyFold: "起動とリセット",
   },
   desk: {
     lead: "まとめ役",
@@ -639,9 +644,10 @@ export const ja: Messages = {
   unknownReason: (reason) => `サーバーの応答: ${reason}`,
   waiting: {
     title: (count) => `対応待ち (${count})`,
-    short: (stopped, all) => (stopped > 0 ? `停止 ${stopped}・待ち ${all}` : `待ち ${all}`),
-    count: (stopped, all) =>
-      stopped > 0 ? `停止中 ${stopped} 件、対応待ち ${all} 件` : `対応待ち ${all} 件`,
+    short: (all) => `待ち ${all}`,
+    count: (all) => `対応待ち ${all} 件`,
+    stoppedShort: (stopped) => `停止 ${stopped}`,
+    stoppedCount: (stopped) => `停止中 ${stopped} 件`,
     stopped: "停止中",
     kinds: { card: "", recovery: "", unreadable: "", mark: "対応依頼", error: "エラーで終了" },
     permission: (tool) => `ツール ${tool} の使用許可を求めています`,
@@ -699,6 +705,12 @@ export const ja: Messages = {
     done: "完了",
     error: "エラー",
     disconnected: "未接続",
+  },
+  /* Why a dialog has a band, by the level of its button. */
+  band: {
+    gone: "取り消せません",
+    halt: "作業が中断されます",
+    careful: "開き直せません",
   },
   language: "言語",
   limits: {

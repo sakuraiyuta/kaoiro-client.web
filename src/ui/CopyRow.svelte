@@ -161,7 +161,11 @@
   </dl>
   {#each notes as note (note)}<p class="sub">{note}</p>{/each}
   {#if choice.warning !== null}
-    <p class="warn"><strong>{choice.warning === "open" ? w.warnOpen : w.warnUnknown}</strong></p>
+    <p>
+      <strong class="mark" data-level="attention">
+        {choice.warning === "open" ? w.warnOpen : w.warnUnknown}
+      </strong>
+    </p>
   {/if}
   {#if choice.isUnsure && canChange}<p class="sub">{w.hostUnknown}</p>{/if}
   {#if open.length > 0 && canChange}
@@ -186,7 +190,7 @@
       {#if !copy.isOpen}
         <button
           type="button"
-          class="btn"
+          class={["btn", choice.warning !== null && "main careful"]}
           disabled={!copy.canAsk(row)}
           onclick={() => void copy.askAgain(row)}
         >
@@ -222,7 +226,6 @@
     flex-wrap: wrap;
     gap: 2px 14px;
     margin: 4px 0;
-    font-size: 13.5px;
   }
   dl div {
     display: flex;
@@ -231,6 +234,8 @@
   }
   dt {
     flex: none;
+    font-weight: 700;
+    font-size: var(--fs-small);
     color: var(--sub);
   }
   dd {
@@ -240,11 +245,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
-  }
-  .warn {
-    color: var(--red);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .actions {
     display: flex;

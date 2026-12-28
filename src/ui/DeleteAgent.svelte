@@ -15,7 +15,15 @@
     agentId,
     named = false,
     told = null,
-  }: { lobby: LobbyState; agentId: string; named?: boolean; told?: string | null } = $props();
+    control,
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    named?: boolean;
+    told?: string | null;
+    /** The name of this button in both layouts, for the focus; see `focus.ts`. */
+    control?: string;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.change);
@@ -26,7 +34,8 @@
 
 {#if app.operator && now.exists === true && now.isConnected === false}
   <button
-    class="btn"
+    class="btn gone"
+    data-control={control}
     disabled={app.changes?.canDelete(agentId) !== true}
     aria-label={named ? undefined : t.removeNamed(name)}
     onclick={() => app.changes?.askToDelete({ agentId, name, toldOn })}

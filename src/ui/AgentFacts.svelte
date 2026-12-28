@@ -4,6 +4,7 @@
   import { useApp } from "./context";
   import { contextUse, isPresent, modelOf } from "./desks";
   import { permissionOf, type Permission } from "./launch";
+  import { CONTEXT_WARNING } from "./levels";
   import UsageLines from "./UsageLines.svelte";
 
   /** What tells an agent from others of the same name. */
@@ -11,7 +12,14 @@
     lobby,
     agentId,
     limits = true,
-  }: { lobby: LobbyState; agentId: string; limits?: boolean } = $props();
+    use = true,
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    limits?: boolean;
+    /** Says the use of the context, unless it stands below the head. */
+    use?: boolean;
+  } = $props();
 
   const agent = $derived(lobby.agents.get(agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
@@ -34,16 +42,31 @@
       ...(advisory ? [t.advisory] : []),
     ];
   }
+  /** A use of the context that asks for attention has its mark. */
   const facts = $derived(
-    agent === undefined
+    (agent === undefined
       ? []
-      : [modelOf(agent), context === null ? null : i18n.t.agent.context(context)].filter(
-          (part) => part !== null,
-        ),
+      : [
+          { words: modelOf(agent), isWarning: false },
+          {
+            words: context === null || !use ? null : i18n.t.agent.context(context),
+            isWarning: context !== null && context >= CONTEXT_WARNING,
+          },
+        ]
+    ).flatMap(({ words, isWarning }) => (words === null ? [] : [{ words, isWarning }])),
   );
 </script>
 
-{#if facts.length > 0}<p>{facts.join(" · ")}</p>{/if}
+{#if facts.length > 0}
+  <p>
+    {#each facts as { words, isWarning }, at (words)}
+      {#if at > 0}<span>{" · "}</span>{/if}
+      <span class={{ mark: isWarning }} data-level={isWarning ? "attention" : undefined}>
+        {words}
+      </span>
+    {/each}
+  </p>
+{/if}
 <!-- A viewer is not told, and the numbers of one that went away apply no more. -->
 {#if limits && app.operator && agent !== undefined && isPresent(agent)}<UsageLines {agent} />{/if}
 {#if permission !== null}<p>{permission}</p>{/if}
@@ -51,7 +74,7 @@
 
 <style>
   .id {
-    font-size: 12px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
 </style>

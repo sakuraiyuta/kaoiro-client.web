@@ -11,7 +11,8 @@
 
 {#if app.operator && listed}
   <button
-    class="btn"
+    class="btn gone"
+    data-control="reset {roomId}"
     disabled={app.link.phase !== "live"}
     onclick={() => app.changes?.askToReset(roomId)}
   >

@@ -128,8 +128,10 @@
         {@render axis("approval", t.approval, choice.axisOf("approval"))}
       {/if}
       {#if choice.warning !== null}
-        <p class="wide warn">
-          <strong>{choice.warning === "open" ? t.warnOpen : t.warnUnknown}</strong>
+        <p class="wide">
+          <strong class="mark" data-level="attention">
+            {choice.warning === "open" ? t.warnOpen : t.warnUnknown}
+          </strong>
         </p>
       {/if}
       <p class="wide sub">{t.permissionNote}</p>
@@ -153,7 +155,6 @@
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 10px 14px;
     align-items: center;
-    font-size: 14px;
   }
   .wide {
     grid-column: 1 / -1;
@@ -161,7 +162,7 @@
   label,
   .label,
   h3 {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   h3 {
@@ -182,7 +183,7 @@
     min-width: 0;
     min-height: 40px;
     padding: 7px 10px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
@@ -191,17 +192,12 @@
   textarea {
     resize: vertical;
   }
-  .lost,
-  .warn {
-    color: var(--red);
-  }
   .lost {
     margin-top: 4px;
-    font-size: 13px;
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   @media (max-width: 640px) {
     .fields {

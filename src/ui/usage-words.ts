@@ -2,6 +2,7 @@ import { i18n } from "../i18n/index.svelte";
 import type { Envelope } from "../protocol/types";
 import { now } from "./clock.svelte";
 import { isPresent } from "./desks";
+import { limitLevel, type Level } from "./levels";
 import { markOf, usageOf, type UsageWindow } from "./usage";
 
 export function windowName(key: string): string {
@@ -27,12 +28,15 @@ export function lineWords({ key, state, share, reset }: UsageWindow): string {
 }
 
 /** The mark of an agent for its seat and, on a phone, the head of its page. */
-export function seatMark(agent: Envelope | undefined, operator: boolean): string | null {
+export function seatMark(
+  agent: Envelope | undefined,
+  operator: boolean,
+): { words: string; level: Level } | null {
   if (!operator || agent === undefined || !isPresent(agent)) return null;
   const mark = markOf(usageOf(agent.ext.rate_limits, now()));
   if (mark === null) return null;
   const t = i18n.t.limits;
   let what = mark.share === null ? t.markNearly : t.share(mark.share);
   if (mark.state === "used") what = t.markUsed;
-  return t.mark(windowName(mark.key), what);
+  return { words: t.mark(windowName(mark.key), what), level: limitLevel(mark.state) };
 }

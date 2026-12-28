@@ -1,55 +1,103 @@
 :root {
   color-scheme: light dark;
-  --mat: #33483f;
-  --mat-ink: #f3f7f4;
-  --mat-sub: #c6d3cc;
-  --mat-edge: #1f2e28;
+  --mat: #2f4a3f;
+  --mat-ink: #f4f7f2;
+  --mat-sub: #c9d6ce;
+  --mat-edge: #1c2b25;
+  --mat-run: #9ccbb7;
+  --board-line: rgb(255 255 255 / 0.045);
   --paper: #fcfdfb;
-  --paper-2: #eff3ef;
+  --paper-2: #eef2ee;
+  --paper-edge: #75857d;
   --ink: #1c2622;
   --sub: #55635c;
   --line: #d3dbd5;
-  --red: #bd2f18;
-  --act: #2f5c4b;
-  --act-ink: #fff;
-  --focus: #1f5fbf;
-  --link: #1f5fbf;
   --wall: #d9dfda;
   --wall-ink: #22302a;
+  --wall-sub: #4a5b53;
+  --wall-edge: #5d6d65;
   --lamp: #fbf6e2;
+  --stop: #c4321a;
+  --stop-ink: #fff;
+  --stop-text: #b3290f;
+  --warn: #f0b429;
+  --warn-ink: #2b1f00;
+  --warn-text: #7a5200;
+  --warn-soft: #fdf3d0;
+  --warn-edge: #a06e00;
+  --act: #2f5c4b;
+  --act-ink: #fff;
+  --go-text: #27644e;
+  --focus: #1f5fbf;
+  --link: #1f5fbf;
   --code: #e4eae5;
   --mine: #dcebe2;
+  --veil: rgb(10 24 18 / 0.6);
   --shadow: 0 1px 2px rgb(12 28 22 / 0.25), 0 10px 26px rgb(12 28 22 / 0.2);
+  /* Letters that stand for a picture, and the code to compare at the login. */
+  --fs-initial: 24px;
+  --fs-code: 32px;
+  --fs-subject: 26px;
+  --fs-statement: 20px;
+  --fs-text: 16px;
+  --fs-small: 14px;
+  /* The state and the marks on a seat. */
+  --fs-seat: 14px;
+  /* What the surface around gives to what lies on it. */
+  --edge: var(--paper-edge);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --mat: #18231f;
+    --mat: #182821;
     --mat-ink: #e8f0ec;
     --mat-sub: #adc0b7;
-    --mat-edge: #0c1411;
-    --paper: #313b37;
-    --paper-2: #3d4844;
+    --mat-edge: #0b1310;
+    --board-line: rgb(255 255 255 / 0.035);
+    --paper: #2c3632;
+    --paper-2: #38433f;
+    --paper-edge: #8a9a93;
     --ink: #edf2ef;
     --sub: #b3c0ba;
-    --line: #46524d;
-    --red: #ffa08c;
+    --line: #4a5751;
+    --wall: #414e48;
+    --wall-ink: #f0f5f2;
+    --wall-sub: #d0dbd5;
+    --wall-edge: #b4c1bb;
+    --lamp: #6b6753;
+    --stop: #ff8067;
+    --stop-ink: #2a0d06;
+    --stop-text: #ffa08c;
+    --warn: #f2c94c;
+    --warn-text: #f2cf63;
+    --warn-soft: #453b17;
+    --warn-edge: #d9b23a;
     --act: #9ccbb7;
     --act-ink: #10231b;
+    --go-text: #9ccbb7;
     --focus: #8fbcff;
     --link: #a8caff;
-    --wall: #46534d;
-    --wall-ink: #f0f5f2;
-    --lamp: #6b6753;
-    --code: #252e2a;
+    --code: #222b27;
     --mine: #34453e;
+    --veil: rgb(0 0 0 / 0.62);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px rgb(0 0 0 / 0.4);
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --fs-subject: 22px;
+    --fs-seat: 13px;
   }
 }
 * {
   box-sizing: border-box;
 }
+/* The board has thin lines, for decoration. */
 html {
-  background: var(--mat);
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--board-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 /* Pulling the page sideways goes to the next desk, not back in the history. */
 @media (pointer: coarse) {
@@ -58,11 +106,14 @@ html {
   }
 }
 body {
+  --dim: var(--mat-sub);
+  --ring: var(--mat-ink);
+  --run: var(--mat-run);
   margin: 0;
   min-height: 100vh;
   color: var(--mat-ink);
   font:
-    15px/1.75 "Hiragino Sans",
+    var(--fs-text) / 1.7 "Hiragino Sans",
     "BIZ UDPGothic",
     "Noto Sans JP",
     "Noto Sans CJK JP",
@@ -78,43 +129,234 @@ ul {
   margin: 0;
   padding: 0;
 }
+h1,
+h2,
+h3,
+h4 {
+  font-size: var(--fs-text);
+}
+small,
+pre,
+code {
+  font-size: var(--fs-small);
+}
+::placeholder {
+  color: var(--sub);
+  opacity: 1;
+}
 ul {
   list-style: none;
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
 button {
   cursor: pointer;
 }
+select {
+  padding-inline: 10px 2px;
+}
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+/* A dialog is framed by the shade, not by the page. */
+dialog:focus-visible {
+  outline-color: var(--mat-ink);
+}
 .paper {
+  --dim: var(--sub);
+  --edge: var(--paper-edge);
+  --ring: var(--focus);
+  --run: var(--go-text);
   background: var(--paper);
   color: var(--ink);
   border-radius: 4px;
   box-shadow: var(--shadow);
 }
+.wall {
+  --dim: var(--wall-sub);
+  --edge: var(--wall-edge);
+  --ring: var(--focus);
+  --run: var(--go-text);
+  background: var(--wall);
+  color: var(--wall-ink);
+}
+/* The levels of docs/specs/look.md: what a button does, and what a fact says. */
 .btn {
   min-height: 40px;
-  padding: 7px 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: 6px 14px;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
+  font-weight: 500;
   line-height: 1.4;
 }
 .btn:hover {
   background: var(--paper-2);
 }
-.btn:disabled {
-  opacity: 0.55;
+.btn.main {
+  border-color: var(--act);
+  background: var(--act);
+  color: var(--act-ink);
+  font-weight: 700;
+}
+.btn:is(.careful, .halt, .gone) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 700;
+}
+.btn:is(.careful, .halt) {
+  border-color: var(--warn-edge);
+  color: var(--warn-text);
+}
+.btn.gone {
+  border-color: var(--stop-text);
+  color: var(--stop-text);
+}
+.btn:is(.careful, .halt).main {
+  background: var(--warn);
+  color: var(--warn-ink);
+}
+.btn.gone.main {
+  border-color: var(--stop);
+  background: var(--stop);
+  color: var(--stop-ink);
+}
+.btn.btn:disabled {
+  border: 2px dashed var(--edge);
+  background: transparent;
+  color: var(--dim);
+  font-weight: 500;
   cursor: default;
+}
+/* A link that has the shape of a button stands as one. */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* On paper a link has its colour; the titles of tiles stay words. */
+.paper :is(a:not(.btn, h2 *), .link) {
+  color: var(--link);
+}
+/* A mark does not look like a button: it is lower, its edge thinner, its corners less round. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+}
+.mark:is([data-level="stopped"], [data-level="fault"], [data-level="attention"]) {
+  padding: 1px 7px;
+}
+.mark[data-level="stopped"] {
+  border-color: var(--stop);
+  background: var(--stop);
+  color: var(--stop-ink);
+}
+.mark[data-level="fault"] {
+  border-color: var(--stop-text);
+  background: var(--paper);
+  color: var(--stop-text);
+}
+.mark[data-level="attention"] {
+  border-color: var(--warn-edge);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+.mark[data-level="work"] {
+  color: var(--run);
+}
+.mark:is([data-level="quiet"], [data-level="away"]) {
+  color: var(--dim);
+  font-weight: 400;
+}
+.mark[data-level="away"] {
+  padding: 1px 7px;
+  border: 1px dashed var(--edge);
+}
+/* The shapes are drawn and have no text, so they are not read out. */
+:is(.btn, .band):is(.gone, .careful, .halt)::before,
+.mark[data-level]::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+}
+:is(.btn, .band).gone::before {
+  width: 11px;
+  height: 11px;
+  clip-path: polygon(
+    16% 0,
+    50% 34%,
+    84% 0,
+    100% 16%,
+    66% 50%,
+    100% 84%,
+    84% 100%,
+    50% 66%,
+    16% 100%,
+    0 84%,
+    34% 50%,
+    0 16%
+  );
+}
+:is(.btn, .band).careful::before,
+.mark[data-level="attention"]::before {
+  width: 8px;
+  height: 8px;
+  margin: 0 1px;
+  transform: rotate(45deg);
+}
+.mark[data-level="fault"]::before {
+  width: 12px;
+  height: 11px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.mark[data-level="turn"]::before {
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: none;
+}
+.mark[data-level="work"]::before {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.mark:is([data-level="quiet"], [data-level="away"])::before {
+  height: 2px;
+}
+/* The width of the content, also where the surface behind it takes the whole window. */
+.column {
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+@media (max-width: 640px) {
+  .column {
+    padding-inline: 14px;
+  }
+}
+/* Words for screen readers, which the eye has no use for. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .link {
   padding: 4px 0;
@@ -122,12 +364,6 @@ button {
   background: none;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.btn.main {
-  border-color: var(--act);
-  background: var(--act);
-  color: var(--act-ink);
-  font-weight: 700;
 }
 /* Links in a text belong to its lines, and that of a tile is the whole tile. */
 @media (pointer: coarse) {

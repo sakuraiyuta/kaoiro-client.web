@@ -190,13 +190,15 @@
           </li>
         {:else if item.kind === "error"}
           <li data-row class="bubble failed">
-            <b>{t.error}{item.code === null ? "" : ` (${item.code})`}</b>
+            <b class="mark" data-level="fault">
+              {t.error}{item.code === null ? "" : ` (${item.code})`}
+            </b>
             {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else if item.kind === "rejected"}
           <li data-row class="bubble failed">
-            <b>{t.rejected(i18n.refusedFiles(item.reason))}</b>
+            <b class="mark" data-level="fault">{t.rejected(i18n.refusedFiles(item.reason))}</b>
           </li>
         {:else if item.kind === "message"}
           <li data-row class="bubble peer">
@@ -229,7 +231,7 @@
     flex-wrap: wrap;
     gap: 2px 18px;
     padding: 8px 20px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .filter label {
     display: flex;
@@ -273,10 +275,7 @@
     background: none;
   }
   .failed {
-    border-left: 4px solid var(--red);
-  }
-  .failed b {
-    color: var(--red);
+    border-left: 4px solid var(--stop-text);
   }
   .raw {
     white-space: pre-wrap;
@@ -284,14 +283,14 @@
   }
   .line {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     text-align: center;
   }
   .note,
   small,
   time {
     color: var(--sub);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   small,
   time {
@@ -300,7 +299,7 @@
   .tool summary {
     cursor: pointer;
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   pre {
@@ -310,7 +309,6 @@
     overflow: auto;
     border-radius: 4px;
     background: var(--code);
-    font-size: 12.5px;
   }
   @media (max-width: 640px) {
     .tools {

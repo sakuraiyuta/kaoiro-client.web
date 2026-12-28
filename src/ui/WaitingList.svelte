@@ -3,7 +3,9 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
-  import { nameOf } from "./desks";
+  import { nameOf, personaOf } from "./desks";
+  import Face from "./Face.svelte";
+  import { waitingLevel } from "./levels";
   import { agentOf, isStopped, waitingKey, type Waiting } from "./waiting";
 
   /** `room` names the desk of an agent; without it the list belongs to one desk. */
@@ -51,33 +53,44 @@
         {const agentId = $derived(agentOf(item))}
         {const at = $derived(since(item))}
         <li class={{ stopped: isStopped(item) }}>
+          <Face
+            persona={personaOf(lobby, agentId)}
+            state={lobby.agents.get(agentId)?.state ?? "disconnected"}
+            height={48}
+          />
           <div>
             <p class="kind">
-              <strong>{isStopped(item) ? t.stopped : t.kinds[item.kind]}</strong>
+              <strong class="mark" data-level={waitingLevel(item)}>
+                {isStopped(item) ? t.stopped : t.kinds[item.kind]}
+              </strong>
               {[nameOf(lobby, agentId), room?.(agentId), at === null ? null : i18n.time(at)]
                 .filter((part) => part != null)
                 .join(" · ")}
             </p>
             <p class="title">{title(item)}</p>
+            <div class="buttons">
+              {#if item.kind === "card"}
+                <button class="btn main" onclick={() => (app.workspace!.card = item.card)}>
+                  {item.card.kind === "permission" ? t.look : t.answer}
+                </button>
+              {:else if item.kind === "recovery" || item.kind === "unreadable"}
+                <a class="btn main" href={SERVER} target="_blank" rel="noopener noreferrer">
+                  {t.dashboard}
+                </a>
+              {:else}
+                <a class="btn" href={app.router.link({ agent: agentId })}>{t.talk}</a>
+                {#if item.kind === "mark" && canClear}
+                  <button
+                    class="btn"
+                    disabled={!app.workspace?.canClear(item)}
+                    onclick={() => app.workspace?.clearMark(item)}
+                  >
+                    {t.clear}
+                  </button>
+                {/if}
+              {/if}
+            </div>
           </div>
-          {#if item.kind === "card"}
-            <button class="btn" onclick={() => (app.workspace!.card = item.card)}>
-              {item.card.kind === "permission" ? t.look : t.answer}
-            </button>
-          {:else if item.kind === "recovery" || item.kind === "unreadable"}
-            <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
-          {:else}
-            <a class="btn" href={app.router.link({ agent: agentId })}>{t.talk}</a>
-            {#if item.kind === "mark" && canClear}
-              <button
-                class="btn"
-                disabled={!app.workspace?.canClear(item)}
-                onclick={() => app.workspace?.clearMark(item)}
-              >
-                {t.clear}
-              </button>
-            {/if}
-          {/if}
         </li>
       {/each}
     </ul>
@@ -87,34 +100,33 @@
 <style>
   section {
     margin: 0 0 22px;
-    padding: 14px 22px 8px;
+    padding: 14px 0 8px;
     overflow-wrap: anywhere;
   }
   h2 {
-    font-size: 17px;
+    margin-bottom: 12px;
+    padding: 0 22px;
+    font-size: var(--fs-text);
   }
+  /* The stripe of a stopped row is at the edge of the paper. */
   li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    align-items: center;
-    padding: 10px 0 10px 12px;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 0 12px;
+    align-items: start;
+    padding: 10px 22px 10px 16px;
     border-top: 1px solid var(--line);
-    border-left: 4px solid transparent;
+    border-left: 6px solid transparent;
   }
   li.stopped {
-    border-left-color: var(--red);
-  }
-  li div {
-    flex: 1 1 260px;
-    min-width: 0;
+    border-left-color: var(--stop);
   }
   .kind {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
-  .stopped strong {
-    color: var(--red);
+  .kind strong {
+    margin-right: 6px;
   }
   .title {
     display: -webkit-box;
@@ -122,6 +134,16 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;
+    font-weight: 700;
+  }
+  .stopped .title {
+    font-size: var(--fs-statement);
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
   }
   a.btn {
     text-decoration: none;

@@ -1,31 +1,58 @@
 /** Keeps the focus on something usable. See docs/specs/moving-around.md. */
 
 const dialogs: HTMLDialogElement[] = [];
-let held: { element: HTMLElement; log: HTMLElement | null } | null = null;
-let opener: HTMLElement | null = null;
+/** What has the focus. A `control` has the same job in every layout of its page. */
+let held: { element: HTMLElement; log: HTMLElement | null; control: string | null } | null = null;
+/** What opened the dialog that just closed. */
+let opener: { element: HTMLElement | null; control: string | null } | null = null;
 
 const free = () => {
   const now = document.activeElement;
   return now === null || now === document.body || now.tagName === "DIALOG";
 };
 
+/** Also not in a closed fold, which is `hidden`. */
 const usable = (element: HTMLElement | null | undefined): element is HTMLElement =>
-  element?.isConnected === true && !element.matches(":disabled");
+  element?.isConnected === true &&
+  !element.matches(":disabled") &&
+  element.closest("[hidden]") === null;
+
+const controlOf = (element: HTMLElement | null) => element?.dataset?.control ?? null;
+
+/**
+ * What stands for a control that is gone or cannot be seen: the one that does the same in
+ * the layout of this moment, then the button of the fold that has it. See
+ * docs/specs/places.md.
+ */
+function standIns(control: string | null): HTMLElement[] {
+  if (control === null) return [];
+  const same = [...document.querySelectorAll<HTMLElement>("[data-control]")].filter(
+    (element) => element.dataset.control === control,
+  );
+  const folds = same.flatMap((element) => {
+    const fold = element.closest("[data-fold]");
+    if (fold === null) return [];
+    return [...document.querySelectorAll<HTMLElement>(`[aria-controls="${fold.id}"]`)];
+  });
+  return [...same, ...folds];
+}
 
 /** Gives the focus a new place if what had it is gone. */
 function settle(): void {
   const lost = opener !== null || (held !== null && !held.element.isConnected);
   if (!lost) return;
-  const from = opener;
+  const from = opener === null ? null : opener.element;
+  const control = opener === null ? held!.control : opener.control;
   const log = held?.element.isConnected === false ? held.log : null;
   opener = null;
-  held = null;
+  // The browser may have given the focus back by itself; what has it now stays watched.
+  if (held?.element.isConnected === false) held = null;
   if (!free()) return;
   const top = dialogs.at(-1);
   const heading = top
     ? top.querySelector<HTMLElement>("h2")
     : (document.querySelector<HTMLElement>("main h1") ?? document.querySelector("main h2"));
-  const places = [from, log, heading];
+  const places = [from, ...standIns(control), log, heading];
   const place = places.find((element) => usable(element) && (!top || top.contains(element)));
   if (place === undefined || place === null) return;
   focusOn(place);
@@ -43,7 +70,8 @@ export function watchFocus(signal: AbortSignal): void {
     "focusin",
     ({ target }) => {
       const element = target as HTMLElement;
-      held = { element, log: element.closest<HTMLElement>("[role=log]") };
+      const log = element.closest<HTMLElement>("[role=log]");
+      held = { element, log, control: controlOf(element) };
     },
     { signal },
   );
@@ -90,6 +118,8 @@ const DRAG = 10;
 export function modal(light: () => boolean, held: () => boolean = () => false) {
   return (dialog: HTMLDialogElement) => {
     const from = document.activeElement as HTMLElement | null;
+    // Read now: the element may be another control, or none, when the dialog closes.
+    const control = controlOf(from);
     let press: { x: number; y: number } | null = null;
 
     const outside = (event: PointerEvent | MouseEvent) => {
@@ -142,7 +172,7 @@ export function modal(light: () => boolean, held: () => boolean = () => false) {
     return () => {
       abort.abort();
       dialogs.splice(dialogs.indexOf(dialog), 1);
-      opener = from;
+      opener = { element: from, control };
       queueMicrotask(settle);
     };
   };

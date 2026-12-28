@@ -2,7 +2,7 @@
 title: Desk
 description: The main screen for one matter, the list of desks, the state sheet, delegation, and how the operator talks to a single agent.
 status: draft
-last_updated: 2026-12-26
+last_updated: 2026-12-28
 related_adrs: [3, 4, 5]
 ---
 
@@ -86,10 +86,15 @@ slot; they do not append. An update that exceeds a slot is returned to the agent
 - **Stopped work comes from the system**, never from the text of an agent. Two
   kinds are kept apart:
   - *Stopped for the operator*: an open waiting question, a tool permission, or
-    an error or limit that only the operator can clear. Only this kind is red and
-    moves a desk to the front of the list.
+    an error or limit that only the operator can clear. Only this kind is to be
+    filled red and to move a desk to the front of the list.
   - *Waiting for others*: another agent, a CI run, a limit that ends by itself.
     It is shown as a normal state of the unit.
+
+  This is the classification of the state sheet, which is not built. What is red
+  and what is counted today follows [look](look.md#states) and what today's list
+  of what waits counts as stopped: an error is a fault there, and a limit by
+  itself makes no row.
 
   After an answer the work is "answered, not yet resumed" until
   the agent reports that it resumed.
@@ -159,11 +164,9 @@ Not yet confirmed by the operator:
 
 ## Look
 
-- Three colours with one meaning each: yellow marks a change since the last
-  look; red marks what waits for the operator, and the red pen while it is used;
-  green is the desk. The main button is not red.
+- The colours, the sizes of text and the contrast are in [look](look.md).
+- A change since the last look is not marked yet.
 - The persona sits behind the edge of the desk. Light falls on those who wait.
-- No meaning rests on colour alone. Text reaches a contrast of 4.5.
 - The first view on a phone contains where the matter stands and the stopped
   work.
 
