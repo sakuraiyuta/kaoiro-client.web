@@ -50,8 +50,8 @@ the output of a tool.
 ## Conversation
 
 - **Head.** Face, name and state in one row; the close button at its end. A use of the
-  context of 80 percent or more is said next to the state, as on the seat, and so is a
-  [limit that is nearly used up](usage-limits.md#where-it-is-shown).
+  context of 80 percent or more is said next to the state, as on the seat, and so is the
+  [mark for a usage limit](usage-limits.md#where-it-is-shown), by the same rule as on the seat.
 - **Model, use of the context, [limits](usage-limits.md) and id** are the first lines inside the settings. Someone
   who has no settings, a viewer, sees them below the head as today, without the limits. The button to
   [rename](changing-agents.md#name) the agent is below these lines.

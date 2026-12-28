@@ -18,8 +18,13 @@ The server sends what is needed already: `ext.rate_limits` in the state of an ag
 `{ status?, utilization?, resets_at? }`. Nothing is asked for.
 
 **Who sees them.** An operator, for an agent that is connected. A viewer gets no `ext`, and the server drops the
-last numbers of an agent when it disconnects. In both cases there is no line, no "nothing reported yet" and no
-mark, at any width and in any place.
+last numbers of an agent when it disconnects. In both cases there is no line, no "no data yet" and no mark, at
+any width and in any place.
+
+**Which numbers.** Those in the state the client has now, as for the model and the use of the context. The state of
+a connected agent can come without them, for example after a refused attachment. Then there are none until a state
+brings them again: no mark, and the page says "No data yet". The client keeps no earlier numbers, so that a page
+that was just loaded shows the same as one that was open all the time.
 
 ## Not included
 
@@ -35,13 +40,13 @@ Which windows are shown, and how, is taken from the bundled dashboard (kaoiro `c
 | Key | Shown as | On the page if it is missing | Can be the mark of a seat |
 |-----|----------|------------------------------|---------------------------|
 | `five_hour` | 5 hours | Left out | Yes |
-| `seven_day` | 7 days | "Nothing reported yet" | Yes |
-| `seven_day_<name>`: a small letter, then up to 21 small letters or digits, in ASCII order | 7 days, with the name, the first letter large | Left out | Yes |
+| `seven_day` | 7 days | "No data yet" | Yes |
+| `seven_day_<name>`, except the two keys of the next line: a small letter, then up to 21 small letters or digits, in ASCII order | 7 days, with the name, the first letter large | Left out | Yes |
 | `seven_day_opus`, then `seven_day_sonnet` | The same | Left out | No |
 | `overage` | Extra usage | Left out | No |
 
-Every other key is ignored. A value that is not an object, `null` or an array is as if the key was missing, and
-`rate_limits` of such a kind is as if it was empty. In a window
+Every other key is ignored. A window has to be a JSON object. Anything else, also an array and `null`, is as if the
+key was missing. If `rate_limits` itself is no JSON object, it is as if it was empty. In a window
 
 - **the share** is `utilization` if that is a finite number: up to 1 it is a fraction, above it is percent
   already. It is rounded and kept between 0 and 100. Else it is not known. Every rule below uses the rounded
@@ -58,25 +63,27 @@ A window is in the first of these states that fits:
 | Nearly used up | The share is 80 or more, or `status` is `allowed_warning` |
 | Normal | Else |
 
-**Time.** Whatever shows a limit, a line or a mark, is at most one minute late in seeing that a window is over,
-without a new report, and looks at once when the browser shows the page again after hiding it. So one look at the
-clock every minute, for the whole client, is enough; no timer is set for a reset.
+**Time.** Whatever shows a limit, a line or a mark, compares with the time of that moment when it is drawn first,
+when a state arrives, and when the browser shows the page again after hiding it. Besides, the whole client has one
+clock that looks about every minute, and a window that is over is seen at the next look, without a new report. No
+timer is set for a reset, and how late a browser runs its timers is not promised.
 
 ## Where it is shown
 
 **The page of an agent**, with its model and the use of its context, has a line for each window under the words
 "Limits at the last report", because an agent that does nothing reports nothing new. A line has the name of the
-window, a bar, and these words in this order:
+window, a bar, and these words in this order. Exactly one line of this table fits:
 
 | State | Words | Bar |
 |-------|-------|-----|
 | Over | "Has been reset", and nothing of the old window | Empty |
 | Used up, nearly used up | The state, the share if it is known, the reset if it is known | The share, empty if it is not known |
-| Normal | The share if it is known, the reset if it is known | The same |
-| Normal, neither is known | `seven_day`: "Nothing reported yet". Another window: "Not known" | `seven_day`: none. Another window: empty |
+| Normal, the share or the reset is known | What is known of the share and the reset | The share, empty if it is not known |
+| Normal, neither is known, `seven_day` | "No data yet" | None |
+| Normal, neither is known, another window | "Not known" | Empty |
 
-The reset is the month, day, hour and minute in the time zone of the browser and the language of the client. An
-agent that reported no limits at all has the line of `seven_day` only.
+The reset is the month, day, hour and minute in the time zone of the browser and the language of the client. A
+state without limits has the line of `seven_day` only.
 
 On a phone these lines are inside the settings of the agent, and its head has the mark of the seat, since the log
 needs the height ([phone layout](phone-layout.md)).
@@ -95,8 +102,11 @@ It says the name of the window and "used up", or the share, or "nearly used up" 
 
 - A seat has a mark and not all bars, and only for a window that is used up or nearly used up (decided by the
   operator).
-- "Used up" and "nearly used up" are said in words. The dashboard has only a colour for them, and a bar must not
-  be the only sign.
+- The lines of the page say "used up" and "nearly used up" in words. The dashboard has only a colour for them, and
+  a bar must not be the only sign.
+- On a phone the lines are inside the settings.
+- One clock every minute in place of a timer for each reset.
+- The reset is written in the language of the client, not in that of the browser.
 - The names of the windows are written out (the dashboard has `5h` and `7day`), and "Not known" replaces `?`.
 
 ## Checked
@@ -109,9 +119,13 @@ It says the name of the window and "used up", or the share, or "nearly used up" 
   `rejected` and a share of 95.
 - The mark: used up beside a larger share, two used up, a warning without a share beside one of 0, the same share
   twice, `overage` and `seven_day_opus` alone (none), and that the head on a phone has the same one.
+- `seven_day` as `{}`, with a reset only, and with a share of 0: three different lines. An array and `null` as a
+  window and as `rate_limits`.
+- `rejected` without a share: the mark on the seat and in the head on a phone.
 - That a line, a mark on a desk with no agent open, and the mark in the head on a phone with closed settings
-  change within a minute after a reset without a new report, the mark to the next window if there is one; and at
-  once when the page is shown again.
-- A viewer, an agent that disconnects after 95 percent, one that was away from the start, and an agent without
-  `rate_limits`.
+  change at the next look of the clock after a reset without a new report, the mark to the next window if there is
+  one. That a page of an agent opened between two looks, a state that arrives between them, and a page that is shown
+  again use the time of that moment.
+- A viewer, an agent that disconnects after 95 percent, one that was away from the start, an agent that never
+  reported limits, and one with 95 percent whose next state has none: the same when the page is loaded after it.
 - 360 px, English and Japanese, light and dark, and 40 seats.
