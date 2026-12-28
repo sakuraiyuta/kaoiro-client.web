@@ -334,8 +334,10 @@
     grid-column: 1;
     grid-row: 1;
   }
+  /* A long name in a choice does not widen the column. */
   .work {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
   .work > :global(section) {
