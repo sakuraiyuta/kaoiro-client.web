@@ -83,6 +83,9 @@
   .band li:first-child {
     padding-left: 0;
   }
+  .band li:last-child {
+    padding-right: 0;
+  }
   .band li + li {
     border-left: 1px solid var(--line);
   }
