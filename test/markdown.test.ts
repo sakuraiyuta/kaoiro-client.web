@@ -122,12 +122,15 @@ describe("links of agents", () => {
 
   it("has every row of the table", () => expect(cases).toHaveLength(31));
 
-  it.each(cases)("$input: $shown, then $after", ({ input, shown, after }) => {
+  // The name of a test is one line, so the input with a break is written out in it.
+  const named = cases.map((each) => ({ ...each, name: JSON.stringify(each.input) }));
+  it.each(named)("$name: $shown, then $after", ({ input, shown, after }) => {
     expect(seen(input)).toEqual({ shown, after });
   });
 
   it.each([
     ["[to:a@b.example](mailto:a@b.example)", "link", "a@b.example"],
+    ["[x](https://docs.example:8443/ref)", "link", "docs.example:8443"],
     ["[x](MAILTO:a@b.example)", "link", "a@b.example"],
     ["[x](mailto:A+1.b_c~@d-e.example)", "link", "A+1.b_c~@d-e.example"],
     ["[x](mailto:a@b_c.example)", "text", "nothing"],
