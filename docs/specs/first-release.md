@@ -2,7 +2,7 @@
 title: First release
 description: What the first release contains with the kaoiro server as it is, what stands in for missing server features, and the units it is built in.
 status: accepted
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 related_adrs: [2, 5, 6, 7]
 ---
 
@@ -26,7 +26,7 @@ built now.
 | Non-waiting question, revision, asking back | Missing | Not built. "Write to the agent" is next to the card |
 | Decisions, delegation, record of a matter | Missing | Not built |
 | Conversation with one agent | Exists | Built |
-| Copying a team | Missing | Not built. A room can be created and agents moved |
+| Copying a team | Missing | Not built. A room can be created and agents moved. [Copying](copying-a-team.md) came later |
 
 The client never presents a stand-in as the real thing: a status line is not called
 a report, and a missing part is not drawn empty.
@@ -116,13 +116,17 @@ with the login, and when the person loses a role or an ability that the server h
 
 ## Not in the first release
 
-Starting, stopping and restoring one agent came later, see
-[starting agents](starting-agents.md), and so did [attachments](attachments.md) and
-[notifications](notifications.md).
+Some of what the first release left out came later:
+[starting, stopping and restoring one agent](starting-agents.md), changing its
+[permission](agent-permissions.md), its [name and deletion](changing-agents.md),
+[copying a team](copying-a-team.md), [attachments](attachments.md) and
+[notifications](notifications.md). Each of these says what it does not include.
 
-Launching and restoring agents, permission settings (except answering a request),
-deleting agents, A2UI cards, user and server settings. The bundled dashboard has them,
-and the client links to it.
+Still not built:
+
+- applying the permission again for an agent that is blocked, and user and server
+  settings. The bundled dashboard has them, and the client links to it;
+- A2UI cards.
 
 ## Units
 
