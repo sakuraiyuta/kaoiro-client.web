@@ -22,8 +22,8 @@ before, and what closes a dialog. The words stay too, except the new ones in the
 Everything that has the shape of a button has one of four levels. Links in a text, the headings that open and
 close a part, tabs, checkboxes and fields have none and keep the look of text or of a field.
 
-| Level | On the page | As the last button of a dialog |
-|-------|-------------|--------------------------------|
+| Level | On the page | As the button in a dialog that carries it out |
+|-------|-------------|-----------------------------------------------|
 | Forward | Filled green, bold | The same |
 | Plain | Paper with a grey edge | The same |
 | Careful | Paper with an amber edge and text, with its shape | Filled amber with dark text and its shape |
@@ -34,23 +34,27 @@ The first line that fits decides:
 | Button | Level |
 |--------|-------|
 | "Allow once" and "Do not allow" of a permission card | Plain, both. Neither is pushed |
-| Delete a desk, delete an agent, reset a desk, start a new session with or without clearing the screen: the button that opens the dialog and the last one in it | Gone |
+| Delete a desk, delete an agent, reset a desk, start a new session with or without clearing the screen: the button that opens the dialog and the one in it that carries it out | Gone |
 | Stop the current work, end an agent, end its process: the same two, or the only one | Careful, ■ |
 | Close a matter: the same two | Careful, ◆ |
-| A button that starts agents or applies a permission, while the client shows its warning that this may do everything on the host, or that it is not known, for something that this button would send | Careful, ◆. In the dialog for a copy: "Create and start" if that is so for one of the agents, the button of one row for this row |
-| The last button of any other dialog, send a message, get a code and open the approval page at the login | Forward |
+| "Start", "Create and start", the button that starts one row of a copy again, and "Change" at the permission of an agent, while the client shows its warning about a choice that this button would send | Careful, ◆. "Create and start": if one of the agents has the warning. The button of a row: if this row has it |
+| Get a code and open the approval page at the login; send a message; send the answer to a question; save or create in a form for a name, a title or a goal; "Move" in its dialog; "Start" in the dialog; "Create and start"; "Open the desk" after a copy | Forward |
 | In the list of what waits: the button of a row that is [stopped](#states) | Forward |
-| Every other button | Plain |
+| Every other button, so also to cancel, to go back, to decline, to close a result, and to drop what was not started and close | Plain |
+
+There are two warnings today: that everything can be done on the host, and, where agents are started, that this may
+be so. "Change" knows only the first. This spec adds no warning.
 
 - A shape stands before the words, and is not read out. The cross that takes a file out of a message is a plain
   button and not this shape.
 - A button that cannot be pressed has a dashed edge, no fill and grey text, whatever its level.
-- The dialogs of the levels "careful" (■ and closing a matter) and "gone" have a band in the colour of their last
-  button on the top edge, with the shape and a reason: "Interrupts the work", "Cannot be opened again" or "Cannot be
+- The dialogs of the levels "careful" (■ and closing a matter) and "gone" have a band on the top edge in the colour of
+  the button that carries it out, with the shape and a reason: "Interrupts the work", "Cannot be opened again" or "Cannot be
   undone". A screen reader gets the reason with the heading. A dialog that is careful only for a permission has no
   band; its warning stays where it is.
-- In a dialog with a band, "Cancel" is at the start of the row and the last button at its end. On a
-  [narrow](phone-layout.md) window they are below each other, the last button first, at least 20 pixels apart.
+- In a dialog with a band, "Cancel" is at the start of the row and the button that carries it out at its end. On a
+  [narrow](phone-layout.md) window they are below each other, "Cancel" last, at least 20 pixels apart. When only a
+  button to close is left, for example after a reset, there is nothing to separate, and the band stays.
 
 ## States
 
@@ -121,9 +125,10 @@ The thin lines inside a paper are no edges of this kind. What lies under the sha
 
 ## Checked
 
-- Each line of the two tables that decide a level, at the real button or mark, with its shape. For the warning of a
-  permission: the three ways to start and to apply it, with a value that warns, one that is not known and one that
-  does not, a copy of which only one agent warns, and the change of the level when the choice changes.
+- Each line of the two tables that decide a level, at the real button or mark, with its shape. For the warnings:
+  a start, a copy and a row started again, each with both warnings and with none; "Change" with its one warning and
+  with none; a copy of which only one agent has the warning; and the change of the level when the choice changes.
+- A question: the answer is forward, declining and closing are plain. A reset that has ended: closing is plain.
 - That no name of a button or a state for a screen reader has a shape in it, and that the band is read with the
   heading.
 - The example of the three facts, on the seat, in the list and on the tile.

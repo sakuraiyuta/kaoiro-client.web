@@ -120,9 +120,14 @@ If the width changes while a control has the focus, the same rule holds.
 - The folds: closed at first; open after a new state, after a new connection during which the list of desks was not
   there, and after narrow, wide, narrow; closed at the next desk; the order of the Tab key.
 - For renaming, starting, copying, creating and deleting: the dialog is opened from a fold, then the window gets
-  wide, then the connection is new. The dialog, its target and the typed text are still there. It is cancelled, and
-  nothing was sent; it is confirmed, and the request of today was sent once. Then the focus is where the rule says,
-  for each of its three cases.
+  wide, then the connection is new. The dialog, its target and the typed text are still there. Two tests follow from
+  there. One cancels: no request that changes something was sent. The other waits until the button can be pressed
+  and confirms: the requests that change something are those of today, in their number and order, for a copy the
+  desk and then one start for each agent. What a dialog only reads, such as the numbers of a deletion or a saved
+  directory, is asked for as often as today and is not counted here. What becomes of a copy or a reset that is
+  under way when the connection is lost is said in [copying a team](copying-a-team.md) and
+  [resetting a desk](resetting-a-desk.md).
+- After each of these dialogs the focus is where the rule says, for each of its three cases.
 - A reset that runs while the fold closes and the width changes: its result stays until it is closed.
 - Names of 64 characters, 20 things that wait, no agent, English and Japanese: nothing overlaps, and the page does
   not scroll sideways.
