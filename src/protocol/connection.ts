@@ -1,5 +1,6 @@
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
+import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import type { Json, LobbyState } from "./types";
 
 /** Delays before the next attempt, in milliseconds. The last one repeats. */
@@ -248,7 +249,7 @@ export class Connection {
     if (name === "snapshot" && attempt.lobby.agents !== before.agents) {
       attempt.hasSnapshot = true;
     }
-    if (attempt.liveSince !== null) this.#publish({ lobby: attempt.lobby });
+    if (attempt.liveSince !== null) this.#show(attempt);
     else if (attempt.joined && attempt.hasSnapshot) this.#live(attempt);
   }
 
@@ -263,12 +264,30 @@ export class Connection {
   #live(attempt: Attempt): void {
     clearTimeout(attempt.timer);
     attempt.liveSince = Date.now();
-    this.#publish({
-      phase: "live",
-      lobby: attempt.lobby,
-      staleSince: null,
-      capabilities: attempt.capabilities,
-    });
+    this.#show(attempt, { phase: "live", staleSince: null, capabilities: attempt.capabilities });
+  }
+
+  /**
+   * Publishes the state of a live attempt, and asks for the sheets of the rooms that have
+   * come to be asked for; see "Asking" in docs/specs/state-sheets.md.
+   */
+  #show(attempt: Attempt, change: Partial<ConnectionView> = {}): void {
+    const { lobby, reads } = hasSheets(attempt.capabilities)
+      ? askSheets(attempt.lobby, () => crypto.randomUUID())
+      : { lobby: attempt.lobby, reads: [] };
+    attempt.lobby = lobby;
+    this.#publish({ ...change, lobby });
+    for (const read of reads) void this.#readSheet(attempt, read);
+  }
+
+  /** Reading changes nothing on the server, so no failure makes a new connection. */
+  async #readSheet(attempt: Attempt, read: SheetRead): Promise<void> {
+    const outcome = await this.request("read_state_sheet", read);
+    if (outcome.kind === "done" || this.#attempt !== attempt) return;
+    const lobby = sheetNotTaken(attempt.lobby, read, outcome.kind === "refused");
+    if (lobby === attempt.lobby) return;
+    attempt.lobby = lobby;
+    this.#publish({ lobby });
   }
 
   #fail(attempt: Attempt): void {
@@ -292,7 +311,12 @@ export class Connection {
     attempt.abort.abort();
     for (const settle of attempt.pending) settle();
     attempt.transport?.close();
-    if (attempt.liveSince !== null) this.#view = { ...this.#view, staleSince: Date.now() };
+    if (attempt.liveSince !== null) {
+      // The state stays on the page with its age, but not the sheets: the server can end
+      // a connection because the role was taken away, and does not say so.
+      const lobby = this.#view.lobby && withoutSheets(this.#view.lobby);
+      this.#view = { ...this.#view, lobby, staleSince: Date.now() };
+    }
   }
 
   #publish(change: Partial<ConnectionView>): void {

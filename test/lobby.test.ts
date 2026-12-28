@@ -329,7 +329,8 @@ describe("views that arrive on their own", () => {
       closed_at: null,
     };
     const known = run([["matters_snapshot", { matters: [row, { id: 1 }] }]]);
-    expect(known.matters).toMatchObject({ kind: "known", open: [{ id: "m1", roomId: "r1" }] });
+    const open = [{ id: "m1", roomId: "r1" }];
+    expect(known.matters).toMatchObject({ kind: "known", open, incomplete: true });
     expect(known.dropped).toBe(1);
     expect(run([["matters_snapshot", { unavailable: true }]], known).matters.kind).toBe(
       "unavailable",
@@ -337,6 +338,7 @@ describe("views that arrive on their own", () => {
     expect(run([["matters_snapshot", { matters: [] }]], known).matters).toEqual({
       kind: "known",
       open: [],
+      incomplete: false,
     });
   });
 

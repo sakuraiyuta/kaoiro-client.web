@@ -356,6 +356,7 @@
   }
   h2 {
     font-size: var(--fs-text);
+    overflow-wrap: anywhere;
   }
   h3 {
     font-size: var(--fs-text);
@@ -413,6 +414,7 @@
   }
   .talk {
     padding: 14px 26px 16px;
+    overflow-wrap: anywhere;
   }
   .talk a {
     display: inline-block;

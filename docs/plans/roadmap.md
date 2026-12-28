@@ -41,7 +41,9 @@ open.
   team's work (matters, state sheet, non-waiting questions, decisions, exchanges).
 
 - [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092): the first step of the
-  state sheet, one report per agent for its room and matter. Separate from it,
+  state sheet, one report per agent for its room and matter. It is on the `develop` branch
+  of kaoiro. This client receives and keeps the reports
+  ([state sheets](../specs/state-sheets.md)) and does not show them yet. Separate from it,
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.
 - [Issue 2053](https://github.com/sakuraiyuta/kaoiro/issues/2053): questions that hold no
   turn open. Answering is in kaoiro `v2026.12.28.1`, asking back is on its `develop`

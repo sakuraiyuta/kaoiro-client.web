@@ -1,7 +1,8 @@
 import { isRecord } from "../protocol/parse";
 import type { Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
+import { LOBBY } from "../protocol/types";
 
-export const LOBBY = "lobby";
+export { LOBBY };
 
 export interface Team {
   room: Room;

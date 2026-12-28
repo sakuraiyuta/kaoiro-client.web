@@ -2,7 +2,7 @@
 title: Connection
 description: Login, the connection to the kaoiro server, the state built from its events, and how requests report their outcome.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [2, 7]
 ---
 
@@ -145,7 +145,9 @@ stateDiagram-v2
 - Every attempt starts with an empty state. While it is not live, the view keeps
   the last live state, marked with the time it was current. When the attempt is
   live, its state replaces the old one as a whole. Nothing is merged across
-  connections; what the server no longer has is gone.
+  connections; what the server no longer has is gone. The
+  [state sheets](state-sheets.md#the-life-of-what-is-kept) are not kept that way: they
+  go when the connection ends.
 - When a join reply lacks a capability that the shown state had, that state is dropped
   at once, before the new one arrives.
 - Each event is checked at the entry. A malformed event, or a malformed row of a
