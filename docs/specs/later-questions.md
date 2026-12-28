@@ -38,7 +38,8 @@ changes for it.
 It arrives as a whole after each join and by single changes after that, and is kept with the rest of the state
 ([connection](connection.md#state)). `operator_questions_snapshot` replaces it. `operator_question_changed` puts in or
 replaces one question, then takes out the ids in `removed`; before a snapshot it changes nothing. **Only these two
-events change it.** The question in the reply to a request is not used: the same change comes as an event.
+events change it.** The question in the reply to a request is not used: normally the same change comes as an event. The
+server can have stored a change without an event for it; for that see [sending](#sending).
 
 It has three cases: *not received*, *known*, and *unavailable*, which the server says with a snapshot and which ends
 with the next whole list. The next connection starts with *not received*.
@@ -48,8 +49,8 @@ the same rule ([connection](connection.md#state)): it goes when a join lacks the
 dashboard hides it at once. The reason for the difference: somebody who is writing an answer must not lose the
 question at each break of a phone's connection, and a number that falls would say that less waits. The server does not
 say why it ends a connection, so what a person saw last stays readable also after the role was taken away, until a
-join tells. That holds today for the requests with their commands and for the transcripts, which have the same
-readers.
+join tells, or a [refusal for want of the role](#sending). That holds today for the requests with their commands and
+for the transcripts, which have the same readers.
 
 A malformed question is left out and counted; the others stay. A malformed change changes nothing.
 
@@ -84,6 +85,7 @@ no number.
 the kind "question", known by its id **and its revision**. So one that comes back rewritten is new. As for every kind,
 no text of it is in the notification. The list of questions has its own first look: the first known list of a login
 tells nothing. While it is not received or unavailable, questions take no part in the look, and the other kinds go on.
+The tables of the notifications get this line and this first look when it is built.
 The dashboard does not notify about questions; here the rule of this client holds, that what is new in the list of
 what waits is told if the person turned that on.
 
@@ -144,8 +146,9 @@ question was asked back three times. That is the limit." Without the capability 
 For each question there is one draft: the option, the comment, the text to ask back, and the revision it is about.
 
 - It lives also while the dialog is closed and the connection is lost. It ends with the login, with a join that does
-  not offer questions, and when the question is gone: a whole list without a malformed question does not have it, or
-  `removed` names it. While the dialog shows the question, that waits until it is closed.
+  not offer questions, with a refusal for want of the role, and when the question is **gone**: a whole list without a
+  malformed question does not have it, or `removed` names it. While the dialog shows the question, that last one waits
+  until the dialog is closed. An unavailable list, or one with a malformed question, does not say that it is gone.
 - **If the list has another revision than the draft**, the texts stay, the option is taken back, and at the top it
   says: "The question was rewritten. Look at it and your answer again." That goes with the next choice, input or press
   of a button. It also holds for a list after a new connection.
@@ -160,30 +163,48 @@ For each question there is one draft: the option, the comment, the text to ask b
 | `ask_back_operator_question` | `question_id`, `revision`, `question_comment` |
 
 **Something can be sent only if** the connection is live, the list is *known*, it has the question, and the question
-is open there with the revision that the dialog shows, and nothing holds the question. In every other case the dialog
-can be read and written in, and says why nothing can be sent.
+is open there with the revision that the dialog shows, and nothing holds the question. Otherwise the dialog says why
+nothing can be sent. It can still be read, and written in too, unless the question is held or over.
 
 **A press holds the question**: its fields are locked and nothing else about it can be sent, also after the dialog was
 closed and opened, and whatever the list says meanwhile. So what is in the locked field is what was sent. There are
-four kinds of outcome:
+these kinds of outcome:
 
 | Outcome | The question is held until | The draft | Words |
 |---------|----------------------------|-----------|-------|
-| **Done** | the list shows a change | What was sent is taken out, whatever the revision is by now | "Sent" |
-| **It was not as shown any more**: refused with `question_final`, `stale_revision`, `already_asked_back`, `unknown_question` | the list shows a change | Stays | "This question was already over.", "The question was rewritten in the meantime.", "Somebody has already asked back.", "This question is not in the list any more." |
-| **Not taken**: any other refusal | at once | Stays | See below |
-| **Not known**: unconfirmed as for every change ([requests](connection.md#requests)), also `question_change_unconfirmed` and `forbidden`, which can come after the change was stored | the next whole list. A new connection is made for it | Stays | "No answer from the server. It may have arrived." |
+| **Done** | the list has caught up | What was sent is taken out, whatever the revision is by now | "Sent" |
+| **It was not as shown any more**: refused with `question_final`, `stale_revision`, `already_asked_back`, `unknown_question` | the list has caught up | Stays | "This question was already over.", "The question was rewritten in the meantime.", "Somebody has already asked back.", "This question is not in the list any more." |
+| **Not known**: unconfirmed as for every change ([requests](connection.md#requests)), also `question_change_unconfirmed` | the list has caught up | Stays | "No answer from the server. It may have arrived." |
+| **Not taken**: any other refusal but the next one | at once | Stays | See below |
+| **Want of the role**: `forbidden` | — | Goes | None |
 
-- **The list shows a change** if, at any time since the press, the question has another state, another revision or
-  another number of exchanges there than at the press, or is not in it; or if a whole list arrives after the outcome,
-  whatever it has. A change of the delivery alone is none. An event can be missing although the change was stored. So
-  if the list shows none within 5 seconds after the outcome, a new connection is made, once. Its whole list ends the
-  holding.
-- After "not known", if the new list has the question as it was at the press, it says: "The list does not show what
+**The list has caught up** as soon as one of these is so, and not before the outcome is there:
+
+1. since the press, the list has or had the question with another state, another revision or another number of
+   exchanges than at the press, or the question is gone in the sense of the [draft](#what-was-written),
+2. the list of a later connection has the question, whatever is in it.
+
+A change of the delivery alone, an unavailable list and one from which a malformed question was left out are none of
+these: the question stays held.
+
+**A new connection** is made if the outcome is "not known", at once, or if a question is still held 5 seconds after
+its outcome. The rule for every change holds for the two together: it is made **once for the connection on which the
+press was**, whatever the number of questions, and only if that is still the present one. If it was replaced or lost
+already, its successor is what is waited for, and nothing replaces that one on behalf of an older press. So a list
+that does not come makes no further connections.
+
+**`forbidden`** is what the server says to these two requests only if the person has not, or no longer, the role. The
+change may have been stored. On the present connection all that is kept goes at once, as after a join that lacks a
+capability: the questions, the drafts, what is held, and the open dialog. Then a new connection is made, and nothing is
+shown before its join has told what the person may see. From an older connection it changes nothing.
+
+- With the end of the login every press ends too: its outcome and its 5 seconds change nothing in the next login, also
+  for a question with the same id.
+- After "not known", if the question is then in the list as it was at the press, it says: "The list does not show what
   you sent. It can still arrive." The person can send again. If the first one is stored after all, it comes as an
   event like a change by somebody else, and the server takes one answer only. An asking back that is stored late and
   an answer can both reach the agent.
-- The question in a reply is not put into the list. Nothing is ever sent by itself.
+- Nothing is ever sent by itself.
 
 | Refused, not taken | Words |
 |--------------------|-------|
@@ -279,12 +300,22 @@ The words of the tables above and these. The Japanese follows the words the clie
 - The dialog while the question is rewritten, answered by somebody else, withdrawn and removed: with an option, a
   comment and a text to ask back, open and closed. A list with a malformed question ends no draft.
 - What is sent: option only, comment only, both, blank text; without `knows_revisions`, with it.
-- The holding: a second press, an asking back during an answer, closing and opening the dialog meanwhile. For Done and
-  for each refusal of the second kind: the event before the reply, after it, and never; an event about another
-  question, and one that changes only the delivery. Exactly one new connection when it never comes, none otherwise.
+- The holding: a second press, an asking back during an answer, closing and opening the dialog meanwhile, and no writing
+  in a held field. For Done and for each refusal of the second kind: the event before the reply, after it, and never; an
+  event about another question, and one that changes only the delivery.
+- What does not end the holding: *unavailable*, and a whole list, also on the next connection, from which this question
+  was left out as malformed. Then the list has it again, unchanged: the holding ends.
+- The number of new connections, each time exactly one: an event that never comes; two questions whose 5 seconds end one
+  after the other while the new connection has no list yet; one question in its 5 seconds and another "not known"; the
+  connection lost by itself in the 5 seconds (then no other than the usual one). None if the event comes.
+- `forbidden` before and after the change was stored, while the next joins fail: no text of a question is on the page,
+  nothing more is sent. Then a join as an operator, and one as a viewer. A `forbidden` of a connection that was
+  replaced.
+- The end of the login with a request on its way and in the 5 seconds, then a login with the same question: its draft
+  and its connection stay.
 - An asking back whose reply comes after the event with the rewritten question: the text that was sent is gone, and a
   text for the answer stays with its line about the rewriting.
-- Not known: exactly one new connection; then the question unchanged, answered, asked back, and rewritten; unchanged
+- Not known: then the question unchanged, answered, asked back, and rewritten; unchanged
   and the first one stored afterwards. No request goes out by itself.
 - Two questions of one agent with a draft each.
 - Notifications: a new question, the first list of a login, one that comes back rewritten, one that was *unavailable*
