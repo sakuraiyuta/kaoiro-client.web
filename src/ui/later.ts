@@ -10,7 +10,9 @@ export function overOf({ questions }: LobbyState): OperatorQuestion[] {
   if (questions.kind !== "known") return [];
   return [...questions.rows.values()]
     .filter(({ state }) => state !== "open")
-    .sort((a, b) => (endedAt(a) < endedAt(b) ? 1 : -1));
+    .sort((a, b) =>
+      endedAt(a) > endedAt(b) || (endedAt(a) === endedAt(b) && a.id < b.id) ? -1 : 1,
+    );
 }
 
 /** What became of a question that is over. */

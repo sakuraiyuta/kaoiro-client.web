@@ -1,5 +1,6 @@
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
+import { withoutQuestions } from "./questions";
 import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import type { Json, LobbyState } from "./types";
 
@@ -285,6 +286,10 @@ export class Connection {
    * come to be asked for; see "Asking" in docs/specs/state-sheets.md.
    */
   #show(attempt: Attempt, change: Partial<ConnectionView> = {}): void {
+    // Without the capability nothing of the questions is kept, also from before the join.
+    if (attempt.capabilities.operator_questions !== "v1") {
+      attempt.lobby = withoutQuestions(attempt.lobby);
+    }
     const { lobby, reads } = hasSheets(attempt.capabilities)
       ? askSheets(attempt.lobby, () => crypto.randomUUID())
       : // Without sheets nothing of them is kept, also what came before the join.

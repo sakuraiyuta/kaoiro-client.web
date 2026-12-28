@@ -506,6 +506,13 @@ describe("the questions that are over", () => {
     expect(items[2]!.textContent).toContain("B");
   });
 
+  it("has those of one time by their id", async () => {
+    open([list(...["b", "a", "c"].map((id) => answeredRow(id, { final_at: at(3) })))]);
+    await fireEvent.click(toggle());
+    const titles = [...toggle().parentElement!.querySelectorAll(".title")];
+    expect(titles.map((title) => title.textContent)).toEqual(["Decide a", "Decide b", "Decide c"]);
+  });
+
   it("opens one where nothing can be written", async () => {
     open([list(...rows)]);
     await fireEvent.click(toggle());

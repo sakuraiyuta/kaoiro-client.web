@@ -4,7 +4,7 @@
  */
 import type { Reducer } from "./lobby";
 import { parseOperatorQuestion } from "./parse";
-import type { OperatorQuestion, QuestionList } from "./types";
+import type { LobbyState, OperatorQuestion, QuestionList } from "./types";
 
 /** Open, and the last question back has no reply yet: it waits for the agent. */
 export const askedBack = ({ state, exchanges }: OperatorQuestion): boolean =>
@@ -19,6 +19,11 @@ export const awaitsOperator = (question: OperatorQuestion): boolean =>
  */
 export function isGone(list: QuestionList, id: string): boolean {
   return list.kind === "known" && !list.rows.has(id) && (!list.incomplete || list.removed.has(id));
+}
+
+/** A server that does not offer questions: none are kept. */
+export function withoutQuestions(state: LobbyState): LobbyState {
+  return state.questions.kind === "unknown" ? state : { ...state, questions: { kind: "unknown" } };
 }
 
 export const QUESTION_REDUCERS: Record<string, Reducer> = {

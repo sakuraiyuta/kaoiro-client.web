@@ -337,10 +337,16 @@ describe("what is sent", () => {
     expect(questions().sendable(shown)).toBe(false);
   });
 
-  it("is nothing for a viewer", async () => {
-    join({});
+  it.each([
+    ["a viewer", {}],
+    ["an operator of a server without questions", { action_marker: "v1" }],
+  ])("is nothing for %s, before the join and after it", async (_name, capabilities) => {
     list(question("q"));
-    expect(app.operator).toBe(false);
+    join(capabilities);
+    expect([app.link.phase, lobby().questions]).toEqual(["live", { kind: "unknown" }]);
+    list(question("q"));
+    changed(question("r"));
+    expect(lobby().questions).toEqual({ kind: "unknown" });
   });
 });
 
@@ -414,6 +420,34 @@ describe("what was written", () => {
     expect(questions().draft(question("r") as never).comment).toBe("");
     questions().show(null);
     expect(questions().draft(kept).comment).toBe("");
+  });
+
+  it.each([
+    ["written before", true],
+    ["written only afterwards", false],
+  ])("goes when the dialog closes, with an unavailable list: %s", async (_name, before) => {
+    await live();
+    const kept = row();
+    if (before) questions().write(kept, { comment: "c" });
+    questions().show("q");
+    changed(question("s"), ["q"]);
+    if (!before) questions().write(kept, { comment: "c" });
+    unavailable();
+    expect(questions().draft(kept).comment).toBe("c");
+    questions().show(null);
+    expect(questions().draft(kept).comment).toBe("");
+  });
+
+  it("stays if the question is there again before the dialog closes", async () => {
+    await live();
+    questions().write(row(), { comment: "c" });
+    const kept = row();
+    questions().show("q");
+    list(question("r"));
+    list(question("q"), question("r"));
+    unavailable();
+    questions().show(null);
+    expect(questions().draft(kept).comment).toBe("c");
   });
 
   it("goes if a change removes the question, also from a list with a broken one", async () => {
@@ -559,6 +593,17 @@ describe("a held question", () => {
     expect(questions().held("q")).toBe(false);
   });
 
+  it("ends on what was caught up before, although the list is unavailable then", async () => {
+    await live();
+    const first = press();
+    changed(answeredRow("q"));
+    unavailable();
+    await ok(first);
+    expect(questions().held("q")).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(transports).toHaveLength(1);
+  });
+
   it("is not released before the outcome", async () => {
     await live();
     const first = press();
@@ -686,6 +731,7 @@ describe("the outcome", () => {
     ["ask_back_unsupported", "unsupported"],
     ["question_too_large", "tooLarge"],
     ["question_not_saved", { reason: "question_not_saved" }],
+    ["constructor", { reason: "constructor" }],
   ])("keeps the draft and does not hold after %s", async (reason, said) => {
     await after((push) => refuse(push, reason));
     expect(words()).toEqual(said as Words);

@@ -1,7 +1,7 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
 import { askedBack, isGone } from "./protocol/questions";
-import type { Json, OperatorQuestion } from "./protocol/types";
+import type { Json, OperatorQuestion, QuestionList } from "./protocol/types";
 
 /** A list that has not caught up so long after an outcome is read again. */
 export const CATCH_UP_MS = 5_000;
@@ -102,6 +102,8 @@ export class LaterQuestions {
   readonly #drafts = new SvelteMap<string, Draft>();
   readonly #presses = new SvelteMap<string, Press>();
   readonly #said = new SvelteMap<string, Said>();
+  /** Those that a list has said to be gone, and not to be there again since. */
+  readonly #gone = new Set<string>();
   readonly #deps: Dependencies;
   #ended = false;
 
@@ -185,18 +187,29 @@ export class LaterQuestions {
 
   /** Follows the list: the one place that ends what is held. */
   observe(): void {
+    if (this.#ended) return;
     const { phase, lobby } = this.#deps.link();
     const list = lobby?.questions;
-    if (this.#ended || list?.kind !== "known") return;
+    if (list?.kind === "known") this.#catchUp(list, phase);
+    // What is gone stays while it is shown, and goes afterwards, whatever the list is then.
+    for (const id of this.#gone) {
+      if (id === this.shown) continue;
+      this.#drafts.delete(id);
+      this.#said.delete(id);
+    }
+  }
+
+  #catchUp(list: QuestionList & { kind: "known" }, phase: ConnectionView["phase"]): void {
     const ids = [...this.#drafts.keys(), ...this.#presses.keys(), ...this.#said.keys()];
+    if (this.shown !== null) ids.push(this.shown);
     for (const id of new Set(ids)) {
       const row = list.rows.get(id);
       const gone = isGone(list, id);
-      if (row !== undefined) this.#follow(row);
-      if (gone && id !== this.shown) {
-        this.#drafts.delete(id);
-        this.#said.delete(id);
+      if (row !== undefined) {
+        this.#follow(row);
+        this.#gone.delete(id);
       }
+      if (gone) this.#gone.add(id);
       const press = this.#presses.get(id);
       if (press === undefined) continue;
       const changed = row !== undefined && !matches(row, press.before);
@@ -265,7 +278,7 @@ export class LaterQuestions {
     if (reason !== null && !Object.hasOwn(BEHIND, reason)) {
       // Not taken: it can be changed and sent again at once.
       this.#presses.delete(id);
-      this.#say(id, press, NOT_TAKEN[reason] ?? { reason });
+      this.#say(id, press, Object.hasOwn(NOT_TAKEN, reason) ? NOT_TAKEN[reason]! : { reason });
       return;
     }
     press.answered = true;
@@ -276,6 +289,8 @@ export class LaterQuestions {
       this.#say(id, press, reason === null ? "unknown" : BEHIND[reason]!);
     }
     this.observe();
+    // What was caught up before counts, whatever the list is now.
+    this.#release(id, press);
     if (outcome.kind === "unconfirmed") this.#readAgain(press);
     else if (this.#presses.get(id) === press) {
       press.timer = setTimeout(() => this.#readAgain(press), CATCH_UP_MS);

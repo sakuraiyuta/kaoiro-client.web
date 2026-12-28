@@ -326,4 +326,9 @@
   a {
     color: var(--link);
   }
+  @media (max-width: 640px) {
+    dialog {
+      padding: 14px 16px;
+    }
+  }
 </style>
