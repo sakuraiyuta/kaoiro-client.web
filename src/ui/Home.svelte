@@ -7,6 +7,7 @@
   import { LOBBY, type Team, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import OverQuestions from "./OverQuestions.svelte";
   import LastRow from "./LastRow.svelte";
   import Fold from "./Fold.svelte";
   import { faceLevel } from "./levels";
@@ -207,7 +208,10 @@
     {/if}
   </div>
 
-  <div class="matters"><HomeMatters {lobby} /></div>
+  <div class="matters">
+    <HomeMatters {lobby} />
+    <OverQuestions {lobby} />
+  </div>
 </div>
 <PageDialogs {page} />
 

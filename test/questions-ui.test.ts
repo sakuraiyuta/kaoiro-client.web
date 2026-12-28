@@ -6,7 +6,17 @@ import { i18n } from "../src/i18n/index.svelte";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { waitingKey, waitingOf } from "../src/ui/waiting";
-import { answeredRow, askedRow, at, later, permission, question, result, wire } from "./envelope";
+import {
+  answeredRow,
+  askedRow,
+  at,
+  exchange,
+  later,
+  permission,
+  question,
+  result,
+  wire,
+} from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
 
 beforeEach(() => {
@@ -203,5 +213,315 @@ describe("a question at a desk", () => {
     expect(card.querySelector(".counts")!.textContent!.replace(/\s+/g, " ").trim()).toBe(
       `${t.stoppedCount(1)} ${t.count(2)}`,
     );
+  });
+});
+
+const words = en.later;
+const dialog = () => screen.getByRole("dialog");
+const inside = () => within(dialog());
+const field = (name: string) => inside().getByLabelText<HTMLTextAreaElement>(name);
+const button = (name: string) => inside().getByRole<HTMLButtonElement>("button", { name });
+const option = (name: RegExp | string) => inside().getByRole<HTMLInputElement>("radio", { name });
+const text = () => dialog().textContent!.replace(/\s+/g, " ");
+const said = () => inside().getByRole("status").textContent!.replace(/\s+/g, " ").trim();
+const EXCHANGES = { ...CAPABILITIES, operator_question_exchanges: "v1" };
+
+/** The list of desks with the dialog of the question q open. */
+async function asked(row: Json = later("q"), capabilities: Json = EXCHANGES, more: Events = []) {
+  const fake = open([list(row), ...more], "#/", capabilities);
+  fake.questions.show("q");
+  await tick();
+  return fake;
+}
+const sent = (fake: FakeApp) => fake.request.mock.calls.map(([event, payload]) => [event, payload]);
+const type = (name: string, value: string) => fireEvent.input(field(name), { target: { value } });
+const push = async (fake: FakeApp, ...events: Events) => {
+  fake.push(...events);
+  await tick();
+};
+
+describe("the dialog", () => {
+  const full = later("q", {
+    room_id: "r9",
+    room_name: "Old",
+    exchanges: [{ ...exchange(null), reply: "as I said", delivery: "not_needed" }],
+    revision: 2,
+  });
+
+  it("shows the question in the order of the spec, with the decision as the title", async () => {
+    await asked(full);
+    expect(inside().getByRole("heading", { level: 2 }).textContent).toBe("Decide q");
+    expect(text()).toContain(words.of("A"));
+    expect(inside().getByText(en.waiting.kinds.question)).toBeTruthy();
+    const order = [
+      words.background,
+      words.options,
+      words.youAsked,
+      "as I said",
+      words.recommendation,
+      words.meanwhile,
+      words.neededBy,
+      words.cost,
+      words.askedAt("Old"),
+    ];
+    const places = order.map((part) => text().indexOf(part));
+    expect(places.every((at, index) => at >= 0 && (index === 0 || at > places[index - 1]!))).toBe(
+      true,
+    );
+    expect(inside().queryByText(words.delivery.not_needed)).toBeNull();
+  });
+
+  it("says what has stopped and marks it red, and leaves out what is not there", async () => {
+    const content = { ...(later("q").content as Json), waiting: true, options: [] };
+    delete (content as Json).needed_by;
+    delete (content as Json).cost_of_change;
+    await asked(later("q", { content, room_id: "r1" }));
+    expect(inside().getByText(en.waiting.stopped).dataset.level).toBe("stopped");
+    expect(text()).toContain(words.stopped);
+    for (const part of [words.options, words.neededBy, words.cost, words.meanwhile]) {
+      expect(text()).not.toContain(part);
+    }
+    expect(inside().queryByText(words.askedAt("One"))).toBeNull();
+  });
+
+  it("reads the texts as Markdown, and what looks like HTML stays text", async () => {
+    const content = {
+      ...(later("q").content as Json),
+      decision: "Use **this** <b>x</b>",
+      background: "see [there](https://example.org) ![an image](https://example.org/i.png)",
+    };
+    await asked(later("q", { content }));
+    const title = inside().getByRole("heading", { level: 2 });
+    expect(title.querySelector("strong")!.textContent).toBe("this");
+    expect(title.textContent).toContain("<b>x</b>");
+    expect(dialog().querySelector('a[href="https://example.org"]')!.getAttribute("rel")).toBe(
+      "noopener noreferrer",
+    );
+    expect(dialog().querySelector("img[src='https://example.org/i.png']")).toBeNull();
+  });
+
+  it("sends an option, a comment or both, and needs one of them", async () => {
+    const fake = await asked();
+    expect(button(words.send).disabled).toBe(true);
+    await fireEvent.click(option(/two/));
+    expect(button(words.send).disabled).toBe(false);
+    await fireEvent.click(option(words.noOption));
+    expect(button(words.send).disabled).toBe(true);
+    await type(words.comment, "as you like");
+    await fireEvent.click(option(/one/));
+    await fireEvent.click(button(words.send));
+    expect(sent(fake)).toEqual([
+      [
+        "answer_operator_question",
+        {
+          question_id: "q",
+          revision: 1,
+          option: 1,
+          question_comment: "as you like",
+          knows_revisions: true,
+        },
+      ],
+    ]);
+    expect(field(words.comment).readOnly).toBe(true);
+    expect(option(/one/).closest("fieldset")!.disabled).toBe(true);
+    expect(said()).toContain(words.words.sent);
+  });
+
+  it("asks back in a field of its own, and keeps the answer that is being written", async () => {
+    const fake = await asked();
+    await type(words.comment, "half an answer");
+    expect(inside().queryByLabelText(words.askBack)).toBeNull();
+    await fireEvent.click(button(words.askBack));
+    expect(button(words.sendBack).disabled).toBe(true);
+    await type(words.askBack, "why?");
+    await fireEvent.click(button(words.sendBack));
+    expect(sent(fake)).toEqual([
+      ["ask_back_operator_question", { question_id: "q", revision: 1, question_comment: "why?" }],
+    ]);
+    expect(field(words.comment).value).toBe("half an answer");
+  });
+
+  it("has neither after three times, or without the capability", async () => {
+    const three = {
+      exchanges: [1, 2, 3].map(() => ({ ...exchange(null), reply: "r" })),
+    };
+    await asked(later("q", { ...three, revision: 4 }));
+    expect(text()).toContain(words.words.limit);
+    expect(inside().queryByRole("button", { name: words.askBack })).toBeNull();
+    cleanup();
+    await asked(later("q"), CAPABILITIES);
+    expect(inside().queryByRole("button", { name: words.askBack })).toBeNull();
+    expect(inside().queryByText(words.words.limit)).toBeNull();
+  });
+
+  it("can be answered while it waits for the reply, and says so", async () => {
+    await asked(askedRow("q"));
+    expect(said()).toContain(words.withoutWaiting);
+    expect(text()).toContain(words.delivery.kept);
+    expect(inside().queryByText(en.waiting.kinds.question)).toBeNull();
+    expect(inside().queryByRole("button", { name: words.askBack })).toBeNull();
+    await type(words.comment, "go on");
+    expect(button(words.send).disabled).toBe(false);
+  });
+
+  it.each([
+    ["kept", words.delivery.kept],
+    ["handed_over", words.delivery.handed_over],
+    ["accepted", words.delivery.accepted],
+    ["impossible", words.delivery.impossible],
+    ["not_needed", words.delivery.not_needed],
+  ])("says of a question back that is %s", async (delivery, line) => {
+    const entry = { ...exchange(null), delivery };
+    await asked(later("q", { exchanges: [entry] }));
+    expect(inside().getByText(line)).toBeTruthy();
+  });
+
+  const through: [string, (fake: FakeApp) => Promise<void> | void, string][] = [
+    [
+      "the connection is lost",
+      (fake) => {
+        fake.link = { ...fake.link, phase: "waiting" };
+      },
+      en.composer.offline,
+    ],
+    [
+      "live again without the list",
+      (fake) => fake.reconnected(BASE),
+      en.waiting.questionsUnreadable,
+    ],
+    ["the list is unavailable", (fake) => fake.push(UNAVAILABLE), en.waiting.questionsUnreadable],
+    ["a list without the question", (fake) => fake.push(list(later("r"))), words.words.gone],
+  ];
+
+  it.each(through)("keeps what it showed while %s", async (_name, happen, line) => {
+    const fake = await asked();
+    await type(words.comment, "my text");
+    await happen(fake);
+    await tick();
+    expect(said()).toContain(line);
+    expect(text()).toContain("Decide q");
+    expect(field(words.comment).value).toBe("my text");
+    await type(words.comment, "more of it");
+    expect(field(words.comment).value).toBe("more of it");
+    expect(button(words.send).disabled).toBe(true);
+    expect(sent(fake)).toEqual([]);
+  });
+
+  it("loses the option when the question is rewritten, open or closed", async () => {
+    const fake = await asked();
+    await fireEvent.click(option(/two/));
+    await type(words.comment, "c");
+    await push(fake, list(later("q", { revision: 2 })));
+    expect(said()).toContain(words.rewritten);
+    expect(option(words.noOption).checked).toBe(true);
+    expect(field(words.comment).value).toBe("c");
+    fake.questions.show(null);
+    await tick();
+    fake.questions.show("q");
+    await tick();
+    expect(said()).toContain(words.rewritten);
+    await type(words.comment, "c again");
+    expect(said()).not.toContain(words.rewritten);
+  });
+
+  it.each([
+    [
+      "somebody else answered it",
+      answeredRow("q", { delivery: "accepted" }),
+      [words.answered.accepted, "one"],
+    ],
+    [
+      "it was withdrawn",
+      later("q", { state: "withdrawn", final_at: at(5), withdraw_reason: "no need" }),
+      [words.withdrawn, "no need"],
+    ],
+    ["it was closed", later("q", { state: "closed", final_at: at(5) }), [words.closed]],
+    [
+      "it was handed over",
+      answeredRow("q", { delivery: "handed_over" }),
+      [words.answered.handed_over, words.askAgent],
+    ],
+  ])("follows the question to its end: %s", async (_name, row, lines) => {
+    const fake = await asked();
+    await type(words.comment, "what I wrote");
+    await fireEvent.click(button(words.askBack));
+    await type(words.askBack, "and asked");
+    await push(fake, ["operator_question_changed", { question: row, removed: [] }]);
+    for (const line of lines) expect(text()).toContain(line);
+    expect(inside().queryByRole("button", { name: words.send })).toBeNull();
+    expect(inside().queryByRole("radio")).toBeNull();
+    expect(inside().getByRole("heading", { name: words.youWrote })).toBeTruthy();
+    expect(text()).toContain("what I wrote");
+    expect(text()).toContain("and asked");
+  });
+
+  it("stays when a change removes the question, and ends the draft when it is closed", async () => {
+    const fake = await asked();
+    await type(words.comment, "c");
+    await push(fake, ["operator_question_changed", { question: later("r"), removed: ["q"] }]);
+    expect(said()).toContain(words.words.gone);
+    expect(field(words.comment).value).toBe("c");
+    await fireEvent.click(button(en.agent.close));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fake.questions.show("q");
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is gone with the login, and with the role", async () => {
+    const fake = await asked();
+    fake.nextLogin();
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fake.questions.show("q");
+    await tick();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fake.operator = false;
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the questions that are over", () => {
+  const rows = [
+    answeredRow("kept-old", { agent_id: "b", answer: { option: 1, comment: null, at: at(2) } }),
+    answeredRow("new", { delivery: "accepted", final_at: at(9) }),
+    later("gone", { state: "withdrawn", final_at: at(5), withdraw_reason: "x" }),
+    later("open"),
+  ];
+  const toggle = () => screen.getByRole("button", { name: words.over(3) });
+
+  it("are folded away, the newest first, and counted", async () => {
+    open([list(...rows)]);
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Decide new")).toBeNull();
+    await fireEvent.click(toggle());
+    const items = [...toggle().parentElement!.querySelectorAll("li")];
+    expect(items.map((item) => item.querySelector(".title")!.textContent)).toEqual([
+      "Decide new",
+      "Decide gone",
+      "Decide kept-old",
+    ]);
+    expect(items[0]!.textContent).toContain(words.answered.accepted);
+    expect(items[2]!.textContent).toContain("B");
+  });
+
+  it("opens one where nothing can be written", async () => {
+    open([list(...rows)]);
+    await fireEvent.click(toggle());
+    await fireEvent.click(screen.getAllByRole("button", { name: en.waiting.open })[0]!);
+    expect(inside().queryByRole("textbox")).toBeNull();
+    expect(text()).toContain(words.answered.accepted);
+  });
+
+  it("is not there without one, and nothing is cut", () => {
+    open([list(later("open"))]);
+    expect(screen.queryByText(words.over(0))).toBeNull();
+    cleanup();
+    const many = Array.from({ length: 60 }, (_, n) =>
+      answeredRow(`q${n}`, { final_at: n < 50 ? at(n) : null }),
+    );
+    open([list(...many)]);
+    expect(screen.getByRole("button", { name: words.over(60) })).toBeTruthy();
   });
 });

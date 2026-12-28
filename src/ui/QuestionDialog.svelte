@@ -1,0 +1,328 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { i18n } from "../i18n/index.svelte";
+  import { askedBack, awaitsOperator } from "../protocol/questions";
+  import { LOBBY, type LobbyState } from "../protocol/types";
+  import { ASK_BACK_LIMIT, type Draft, type LaterQuestions } from "../questions.svelte";
+  import { useApp } from "./context";
+  import { nameOf, personaOf } from "./desks";
+  import Face from "./Face.svelte";
+  import { modal } from "./focus";
+  import { overWords } from "./later";
+  import Markdown from "./Markdown.svelte";
+  import { inlineMarkdown } from "./markdown";
+
+  /** One question for later, as the list has it, until the person closes it. */
+  let { lobby, questions, shown }: { lobby: LobbyState; questions: LaterQuestions; shown: string } =
+    $props();
+
+  const app = useApp();
+  const t = $derived(i18n.t.later);
+  const id = $props.id();
+  const listed = $derived(
+    lobby.questions.kind === "known" ? lobby.questions.rows.get(shown) : undefined,
+  );
+  /** What it last showed stays while the list does not have the question. */
+  let last = $state.raw(untrack(() => listed));
+  $effect.pre(() => {
+    if (listed !== undefined) last = listed;
+  });
+  const question = $derived(listed ?? last);
+  const draft = $derived(question && questions.draft(question));
+  const held = $derived(questions.held(shown));
+  let asking = $state(false);
+
+  const words = $derived.by(() => {
+    const said = questions.wordsOf(shown);
+    if (said === null) return held ? i18n.t.composer.sending : null;
+    return typeof said === "string"
+      ? t.words[said]
+      : i18n.t.composer.refused(i18n.reason(said.reason));
+  });
+  /** Why nothing can be sent, apart from the question being held or over. */
+  const why = $derived.by(() => {
+    if (app.link.phase !== "live") return i18n.t.composer.offline;
+    if (lobby.questions.kind !== "known") return i18n.t.waiting.questionsUnreadable;
+    return listed === undefined ? t.words.gone : null;
+  });
+  /** The room where it was asked, if the agent is known to be in another one now. */
+  const elsewhere = $derived.by(() => {
+    const rooms = lobby.rooms;
+    if (question === undefined || rooms === null) return null;
+    const now = rooms.memberships.get(question.agentId) ?? (rooms.incomplete ? null : LOBBY);
+    if (now === null || now === question.roomId) return null;
+    const named = question.roomId === LOBBY ? i18n.t.desks.waitingRoom : question.roomId;
+    return question.roomName ?? named;
+  });
+
+  function write(change: Partial<Draft>): void {
+    questions.write(question!, change);
+  }
+
+  function answer(event: SubmitEvent): void {
+    event.preventDefault();
+    void questions.answer(question!);
+  }
+</script>
+
+{#snippet inline(text: string)}
+  {const html = $derived(inlineMarkdown(text))}
+  {#if html === null}{text}{:else}{@html html}{/if}
+{/snippet}
+
+{#snippet part(heading: string, text: string | null)}
+  {#if text}
+    <section>
+      <h3>{heading}</h3>
+      <Markdown {text} />
+    </section>
+  {/if}
+{/snippet}
+
+{#if question !== undefined && draft !== undefined}
+  {const content = $derived(question.content)}
+  {const over = $derived(question.state !== "open")}
+  <dialog
+    class="paper"
+    aria-labelledby={id}
+    {@attach modal(() => true)}
+    onclose={() => questions.show(null)}
+  >
+    <header>
+      <div>
+        {#if awaitsOperator(question)}
+          <p>
+            <span class="mark" data-level={content.waiting ? "stopped" : "attention"}>
+              {content.waiting ? i18n.t.waiting.stopped : i18n.t.waiting.kinds.question}
+            </span>
+          </p>
+        {/if}
+        <p class="kind">{t.of(nameOf(lobby, question.agentId))}</p>
+        <h2 {id}>{@render inline(content.decision)}</h2>
+      </div>
+      <Face
+        persona={personaOf(lobby, question.agentId)}
+        state={lobby.agents.get(question.agentId)?.state ?? "disconnected"}
+        height={88}
+      />
+    </header>
+
+    <div class="status" role="status">
+      {#if draft.rewritten}<p><strong>{t.rewritten}</strong></p>{/if}
+      {#if words !== null}<p><strong>{words}</strong></p>{/if}
+      {#if why !== null && !over}<p>{why}</p>{/if}
+      {#if askedBack(question)}<p>{t.withoutWaiting}</p>{/if}
+    </div>
+    {#if over}
+      <p><strong>{overWords(question)}</strong></p>
+      {#if question.answer !== null}
+        {const picked = $derived(content.options[(question.answer.option ?? 0) - 1])}
+        {#if picked !== undefined}<p>{@render inline(picked.label)}</p>{/if}
+        {#if question.answer.comment !== null}<Markdown text={question.answer.comment} />{/if}
+      {/if}
+      {#if question.withdrawReason !== null}<Markdown text={question.withdrawReason} />{/if}
+      {#if question.state === "answered" && question.delivery === "handed_over"}
+        <p>{t.askAgent}</p>
+      {/if}
+    {/if}
+
+    <form onsubmit={answer}>
+      {@render part(t.background, content.background)}
+      {#if content.options.length > 0}
+        <fieldset disabled={held}>
+          <legend>{t.options}</legend>
+          {#each content.options as option, index (index)}
+            <label class="option">
+              {#if !over}
+                <input
+                  type="radio"
+                  name="{id}-option"
+                  checked={draft.option === index + 1}
+                  onchange={() => write({ option: index + 1 })}
+                />
+              {/if}
+              <span>
+                <b>{@render inline(option.label)}</b>
+                <Markdown text={option.description} />
+              </span>
+            </label>
+          {/each}
+          {#if !over}
+            <label class="option">
+              <input
+                type="radio"
+                name="{id}-option"
+                checked={draft.option === 0}
+                onchange={() => write({ option: 0 })}
+              />
+              <span>{t.noOption}</span>
+            </label>
+          {/if}
+        </fieldset>
+      {/if}
+      {#each question.exchanges as exchange, index (index)}
+        <section class="exchange">
+          <h3>{t.youAsked}</h3>
+          <Markdown text={exchange.text} />
+          {#if exchange.delivery !== "not_needed" || exchange.reply === null}
+            <p class="sub">{t.delivery[exchange.delivery]}</p>
+          {/if}
+          {#if exchange.reply !== null}
+            <h3>{t.reply}</h3>
+            <Markdown text={exchange.reply} />
+          {/if}
+        </section>
+      {/each}
+      {@render part(t.recommendation, content.recommendation)}
+      {@render part(content.waiting ? t.stopped : t.meanwhile, content.meanwhile)}
+      {@render part(t.neededBy, content.neededBy)}
+      {@render part(t.cost, content.costOfChange)}
+      {#if elsewhere !== null}<p class="sub">{t.askedAt(elsewhere)}</p>{/if}
+
+      {#if !over}
+        <label for="{id}-comment">{t.comment}</label>
+        <textarea
+          id="{id}-comment"
+          rows="3"
+          readonly={held}
+          value={draft.comment}
+          oninput={(event) => write({ comment: event.currentTarget.value })}></textarea>
+        <button
+          class="btn main"
+          disabled={!questions.sendable(question) ||
+            (draft.option === 0 && draft.comment.trim() === "")}
+        >
+          {t.send}
+        </button>
+      {/if}
+      {#if app.link.capabilities.operator_question_exchanges === "v1" && awaitsOperator(question)}
+        {#if question.exchanges.length >= ASK_BACK_LIMIT}
+          <p>{t.words.limit}</p>
+        {:else if asking || draft.askText !== ""}
+          <label for="{id}-ask">{t.askBack}</label>
+          <textarea
+            id="{id}-ask"
+            rows="3"
+            readonly={held}
+            value={draft.askText}
+            oninput={(event) => write({ askText: event.currentTarget.value })}></textarea>
+          <button
+            type="button"
+            class="btn"
+            disabled={!questions.canAskBack(question) || draft.askText.trim() === ""}
+            onclick={() => void questions.askBack(question)}
+          >
+            {t.sendBack}
+          </button>
+        {:else}
+          <button type="button" class="btn" disabled={held} onclick={() => (asking = true)}>
+            {t.askBack}
+          </button>
+        {/if}
+      {/if}
+    </form>
+
+    {#if over && (draft.comment !== "" || draft.askText !== "")}
+      <section>
+        <h3>{t.youWrote}</h3>
+        {#if draft.comment !== ""}<p class="plain">{draft.comment}</p>{/if}
+        {#if draft.askText !== ""}<p class="plain">{draft.askText}</p>{/if}
+      </section>
+    {/if}
+
+    <footer>
+      <a href={app.router.link({ agent: question.agentId })} onclick={() => questions.show(null)}>
+        {i18n.t.cards.write(nameOf(lobby, question.agentId))}
+      </a>
+      <button type="button" class="btn" onclick={() => questions.show(null)}>
+        {i18n.t.agent.close}
+      </button>
+    </footer>
+  </dialog>
+{/if}
+
+<style>
+  dialog {
+    width: min(820px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    padding: 22px 28px;
+    overflow-y: auto;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  dialog::backdrop {
+    background: var(--veil);
+  }
+  header {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  header div {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 12px;
+  }
+  .kind {
+    font-weight: 700;
+  }
+  h2 {
+    font-size: var(--fs-subject);
+    line-height: 1.5;
+  }
+  h3 {
+    font-size: var(--fs-text);
+  }
+  .status p,
+  form,
+  form > :global(*),
+  section {
+    margin-top: 10px;
+  }
+  fieldset {
+    min-width: 0;
+    border: 0;
+  }
+  .option {
+    display: flex;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  .option span {
+    min-width: 0;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .sub {
+    color: var(--sub);
+    font-size: var(--fs-small);
+  }
+  .plain {
+    white-space: pre-wrap;
+  }
+  .exchange {
+    padding-left: 12px;
+    border-left: 3px solid var(--line);
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  a {
+    color: var(--link);
+  }
+</style>

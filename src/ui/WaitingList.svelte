@@ -75,7 +75,7 @@
 {#if items.length > 0 || asked.length > 0 || unreadable}
   <section class="paper" aria-labelledby={id}>
     <h2 {id}>{t.title(items.length)}</h2>
-    <ul>
+    <ul hidden={items.length === 0}>
       {#each items as item (waitingKey(item))}
         {const agentId = $derived(agentOf(item))}
         {const at = $derived(since(item))}
