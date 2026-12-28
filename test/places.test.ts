@@ -206,7 +206,9 @@ describe("a desk and the lobby in a wide window", () => {
       fake.operator = false;
       render(Root, { app: fake.app });
       expect(offered()).toEqual([]);
-      expect(screen.queryByRole("group", { name: en.desks.actionsFor("Team") })).toBeNull();
+      for (const name of ["Team", en.desks.waitingRoom]) {
+        expect(screen.queryByText(en.desks.actionsFor(name)), name).toBeNull();
+      }
       cleanup();
     }
   });
