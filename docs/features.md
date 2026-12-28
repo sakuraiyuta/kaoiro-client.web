@@ -40,9 +40,9 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
-| See all desks with their agents, and the waiting room | Both | - | [Pages](specs/places.md#pages), [phone](specs/phone-layout.md#list-of-desks) |
+| See all desks with their agents and the status line of a chosen lead, and the waiting room | Both | - | [Pages](specs/places.md#pages), [phone](specs/phone-layout.md#list-of-desks) |
 | See how much waits at each desk, and how much of it has stopped an agent | Operator | - | [States](specs/look.md#states) |
-| Order the desks and the agents by name; an operator also by the latest answer, and desks by what waits first | Both | - | [Order](specs/moving-around.md#order-of-desks-and-agents) |
+| Order the desks by what waits first or by name, and the agents by name; an operator also by the latest answer. Nothing waits for a viewer, so the first choice is the order of the server there | Both | - | [Order](specs/moving-around.md#order-of-desks-and-agents) |
 | Read and close open matters that have no desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
 | Read the closed matters of all desks; those of one team are at its desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
 
@@ -96,7 +96,7 @@ Most of this is in the settings of its conversation.
 |----------|-----|-----------------------|------|
 | Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
-| End an agent, and restore one that is not connected | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
+| End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
 | Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
@@ -111,7 +111,7 @@ Most of this is in the settings of its conversation.
 | Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
 | Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
 | Make a new desk with agents like those of another one | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
-| Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing a matter | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
+| Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
 
 ## Notifications
 

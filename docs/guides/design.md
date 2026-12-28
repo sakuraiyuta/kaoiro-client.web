@@ -44,10 +44,10 @@ shape too.
 
 | Colour | Means | Not for |
 |--------|-------|---------|
-| Red, filled | Somebody is stopped and waits for the person. In a dialog: the button that ends something for good | Other emphasis |
+| Red, filled | Somebody is stopped and waits for the person. In a dialog: the band and the button that end something for good. In a bar: a limit that is used up | Other emphasis |
 | Red edge and text | An error, a used-up limit, or a button that leads to something that cannot be undone | Hints |
 | Amber | Attention, and actions that interrupt work or need care | Errors |
-| Green, filled | The way forward on this surface. In a course: the bar of a step that is done | Marks of a state |
+| Green, filled | The way forward on this surface. In a course: the bar of a step that is done, and in a weaker green of one in progress | Marks of a state |
 | Green text | At work | Links |
 | Blue | Links and the ring of the focus | Buttons |
 | Grey | Quiet: at rest, sources, times, notes | Something the person has to act on |
@@ -66,7 +66,7 @@ The client uses the fonts of the system and loads none. The policy of the page a
 Japanese font is large. The order is in `base.css`: a Japanese face with even strokes first (Hiragino
 Sans, BIZ UDPGothic, Noto Sans JP), then what the system has. Code uses the monospaced font of the browser.
 
-There are five kinds of text and no sixth:
+There are five kinds of text:
 
 | Kind | For |
 |------|-----|
@@ -76,16 +76,20 @@ There are five kinds of text and no sixth:
 | Label | The name of a field, a state, a mark |
 | Source | Who, when, where, notes. Grey |
 
+- Only three things have a size of their own: the code of the login, letters and signs that stand for a picture, and
+  the marks on a seat. A new part uses one of the five kinds.
 - Size separates the overview from the detail, and bold marks what is said, not what is decorated.
 - Nothing is smaller than 14 pixels, except the marks on a seat of a narrow window (13).
-- Japanese and Latin text are checked together. There are no italics and no spaced letters.
+- Japanese and Latin text are checked together. There are no italics, and only the code of the
+  login has spaced letters.
 
 ## Shapes
 
 - A **button** is high (at least 40 pixels), with an edge of 2 pixels and round corners. A **mark** is low, with a thin
   edge and almost square corners. Nobody should have to try whether something can be pressed.
 - A shape has one meaning: ■ stopped or stops, ▲ error, ◆ attention or care, ○ your turn, ▶ at work, × ends for good.
-  In a course: ✓ done, ▶ in progress, □ planned.
+  A short bar – is quiet. In a course: ✓ done, ▶ in progress, □ planned. The one exception is the button of a fold,
+  whose triangle points to the right while it is closed and down while it is open.
 - Shapes are drawn with CSS and hidden from screen readers, because the word next to them says it.
 - A button that cannot be pressed keeps its place, with a dashed edge.
 
@@ -130,4 +134,5 @@ Where things are: [places](../specs/places.md), [phone layout](../specs/phone-la
 - Look at it in a browser: light and dark, English and Japanese, at 360, 640, 641, 900, 901 and 1440 pixels, with
   long names, with nothing to show and with a lot.
 - Measure the contrast of new colours in the browser, and check that nothing overlaps or scrolls sideways.
-- `test/look.test.ts` fails for a colour or a size of text outside `base.css` and for a shape that would be read out.
+- `test/look.test.ts` fails if the style of a component has a colour or a size of text of its own, or if a shape gets a
+  text through CSS. It does not see values in TypeScript or a missing `aria-hidden`.
