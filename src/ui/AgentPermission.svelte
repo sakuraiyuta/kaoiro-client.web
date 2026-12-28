@@ -51,11 +51,11 @@
   const axes = $derived(current !== null && "sandbox" in current ? current : null);
   const mode = $derived(current !== null && "mode" in current ? current.mode : null);
   const inForce = $derived(report === null ? axes : report.inForce);
-  /** What cannot be changed here. The network is a question only next to a sandbox. */
   /** Whether the choice would open everything, which the page warns about. */
   const warns = $derived(
     chosen("mode") === "bypassPermissions" || chosen("sandbox") === "danger-full-access",
   );
+  /** What cannot be changed here. The network is a question only next to a sandbox. */
   const fixed = $derived.by((): readonly Field[] => {
     if (abilities === null || abilities.isMode) return [];
     if (mode !== null) return ["mode"];

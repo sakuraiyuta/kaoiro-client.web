@@ -30,6 +30,7 @@
   const over = $derived(live && status === "over");
   const unknown = $derived(live && status === "unknown");
   const closed = $derived(over || ["sending", "passed_on"].includes(last?.state.kind ?? ""));
+  const answerable = $derived(live && !closed && !unknown);
 
   const close = () => (workspace.card = null);
 
@@ -42,7 +43,7 @@
 <dialog class="paper" aria-labelledby={id} {@attach modal(() => reachable)} onclose={close}>
   <header>
     <div>
-      {#if reachable}
+      {#if answerable}
         <p><span class="mark" data-level="stopped">{i18n.t.waiting.stopped}</span></p>
       {/if}
       <p class="kind">{card.kind === "question" ? t.question(name) : t.permission(name)}</p>
@@ -74,9 +75,9 @@
   </div>
 
   {#if card.kind === "question"}
-    <QuestionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
+    <QuestionCard {card} {workspace} {closed} disabled={!answerable} />
   {:else}
-    <PermissionCard {card} {workspace} {closed} disabled={closed || unknown || !live} />
+    <PermissionCard {card} {workspace} {closed} disabled={!answerable} />
   {/if}
 
   <footer>

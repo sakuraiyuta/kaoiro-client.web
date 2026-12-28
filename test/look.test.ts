@@ -66,6 +66,17 @@ describe("the one style sheet", () => {
     expect(source).not.toMatch(/\sstyle="|style:(color|background|border|font)/);
   });
 
+  it("gives a shape to a button, a band or a mark and to nothing else", () => {
+    const shaped = rulesOf(uncommented(sheet))
+      .filter(({ selector }) => selector.includes("::before"))
+      // The commas of the list, not those inside :is().
+      .flatMap(({ selector }) => selector.split(/,(?![^(]*\))/));
+    expect(shaped.length).toBeGreaterThan(5);
+    for (const selector of shaped) {
+      expect(selector.trim()).toMatch(/^(:is\(\.btn, \.band\)|\.mark)/);
+    }
+  });
+
   it("is checked by a test that finds a value of its own", () => {
     const planted = `<style>a { font-size: 13px; color: #abc; border: 1px solid red; }</style>`;
     const own = declarations(styleOf(planted));
@@ -87,8 +98,12 @@ describe("a mark does not look like a button", () => {
   const rules = [uncommented(sheet), ...components.map(([, source]) => styleOf(source))].flatMap(
     rulesOf,
   );
+  // The shape of a level is a part of its own, with edges of its own.
   const of = (name: string) =>
-    rules.filter(({ selector }) => new RegExp(`\\.${name}\\b`).test(selector));
+    rules.filter(
+      ({ selector }) =>
+        !selector.includes("::before") && new RegExp(`\\.${name}\\b`).test(selector),
+    );
   /** The widths of the edges and the corners that the rules of a class set. */
   const shapes = (name: string) =>
     new Set(

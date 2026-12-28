@@ -182,13 +182,16 @@
     flex: 1;
     min-width: 0;
     padding-bottom: 10px;
-    color: var(--dim);
     font-size: var(--fs-small);
     line-height: 1.5;
   }
   h2 {
     font-size: var(--fs-subject);
     overflow-wrap: anywhere;
+  }
+  /* What is said about the agent is quieter than its name and its state. */
+  header > div > :global(:is(p, ul):not(.facts)) {
+    color: var(--dim);
   }
   .name {
     display: flex;

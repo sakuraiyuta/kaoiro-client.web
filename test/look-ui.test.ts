@@ -102,7 +102,17 @@ const EVENTS: Events = [
   [
     "history",
     {
-      agents: { "pc.f": [result("pc.f", 3, true)], "pc.t": [result("pc.t", 4, true)] },
+      agents: {
+        "pc.f": [result("pc.f", 3, true)],
+        "pc.t": [
+          result("pc.t", 4, true),
+          wire("pc.t", {
+            type: "instruction_rejected",
+            ts: at(5),
+            payload: { reason: "mime_denied" },
+          }),
+        ],
+      },
       clear_watermarks: {},
       projection_epoch: "e",
       history_incomplete: false,
@@ -377,11 +387,36 @@ describe("the level of a fact", () => {
     expect(bar()).toEqual(["attention"]);
   });
 
-  it("says the number of stopped things by the level of a stopped one, in two parts", () => {
+  const count = (root: Element) => [
+    root.querySelector('.mark[data-level="stopped"]')?.textContent!.trim() ?? null,
+    root.querySelector("strong")!.textContent!.trim(),
+  ];
+  const bar = () => document.querySelector("header a.waits")!;
+  const tile = (desk: string) =>
+    screen.getByRole("link", { name: desk, hidden: true }).closest("li")!;
+
+  it("says in two parts how many are stopped and how many wait, in the bar and on a tile", () => {
     open("#/");
-    const count = document.querySelector<HTMLAnchorElement>("header a.waits")!;
-    expect(marked(count)).toEqual(["stopped"]);
-    expect(count.querySelector("strong")!.textContent!.trim()).toMatch(/waiting for you$/);
+    // Two permissions, a question, a request that cannot be shown and one to apply again
+    // are stopped; a request for action and two errors wait too.
+    expect(count(bar())).toEqual([en.waiting.stoppedCount(5), en.waiting.count(8)]);
+    expect(count(tile("Team").querySelector(".counts")!)).toEqual([
+      en.waiting.stoppedCount(4),
+      en.waiting.count(7),
+    ]);
+  });
+
+  it("says only how many wait while nothing is stopped", () => {
+    open("#/", [
+      ["rooms_snapshot", { rooms: [{ id: "r1", name: "Team" }], memberships: { "pc.n": "r1" } }],
+      ["snapshot", { agents: { "pc.n": AGENTS["pc.n"] } }],
+      [
+        "action_marker_snapshot",
+        { agents: { "pc.n": [{ id: "k1", reason: "call me", updated_at: at(2) }] }, requests: {} },
+      ],
+    ]);
+    expect(count(bar())).toEqual([null, en.waiting.count(1)]);
+    expect(count(tile("Team").querySelector(".counts")!)).toEqual([null, en.waiting.count(1)]);
   });
 
   it("is said in the head of a conversation", async () => {
@@ -408,9 +443,10 @@ describe("the level of a fact", () => {
 });
 
 describe("a conversation", () => {
-  it("has a fault for a turn that failed, and bars in the colours of the levels", async () => {
+  it("has a fault for a failed turn and a message that was not taken, and level bars", async () => {
     const fake = open("#/desk/r1/agent/pc.t");
-    expect(marked(document.querySelector("dialog .failed")!)).toEqual(["fault"]);
+    const failed = [...document.querySelectorAll("dialog .failed")];
+    expect(failed.map((entry) => marked(entry))).toEqual([["fault"], ["fault"]]);
     const bars = () =>
       [...document.querySelectorAll("dialog .bar")].map((bar) => bar.getAttribute("data-state"));
     expect(bars()).toEqual(["nearly"]);
@@ -420,13 +456,53 @@ describe("a conversation", () => {
 });
 
 describe("a card", () => {
-  it("has the mark of a stopped one only while its answer can be given", async () => {
-    open("#/");
+  const stopped = () => dialog().querySelector('header [data-level="stopped"]') !== null;
+  const deny = () => button(en.cards.deny, dialog());
+  /** The mark, and whether the answer can be given. */
+  const state = () => [stopped(), !deny().disabled];
+
+  /** The card of the first permission, whose answer ends as said. */
+  async function card(outcome: Promise<Outcome>) {
+    const fake = open("#/");
+    fake.request.mockImplementation(() => outcome);
     await press(en.waiting.look, document.querySelector("li")!);
-    const stopped = () => dialog().querySelector('header [data-level="stopped"]');
-    expect(stopped()).not.toBeNull();
-    await press(en.cards.deny, dialog());
-    expect(stopped()).toBeNull();
+    expect(state()).toEqual([true, true]);
+    return fake;
+  }
+
+  it("keeps the mark after an answer that may not have arrived", async () => {
+    await card(Promise.resolve({ kind: "unconfirmed" }));
+    await fireEvent.click(deny());
+    await settle();
+    expect(dialog().textContent).toContain(en.cards.unconfirmed);
+    expect(state()).toEqual([true, true]);
+  });
+
+  it.each([
+    ["is on its way", new Promise<Outcome>(() => {})],
+    ["was passed on", Promise.resolve<Outcome>({ kind: "done", reply: {} })],
+  ])("has no mark while the answer %s", async (_, outcome) => {
+    await card(outcome);
+    await fireEvent.click(deny());
+    await settle();
+    expect(state()).toEqual([false, false]);
+  });
+
+  it("has no mark without a connection", async () => {
+    const fake = await card(Promise.resolve({ kind: "done", reply: {} }));
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(state()).toEqual([false, false]);
+  });
+
+  it.each([
+    ["does not wait for any more", agent("pc.p", "idle")],
+    ["asks in another way now", permission("pc.p", "p1", { input: { command: "rm" } })],
+  ])("has no mark for a request that the agent %s", async (_, now) => {
+    const fake = await card(Promise.resolve({ kind: "done", reply: {} }));
+    fake.push(["snapshot", { agents: { ...AGENTS, "pc.p": now } }]);
+    await tick();
+    expect(state()).toEqual([false, false]);
   });
 });
 

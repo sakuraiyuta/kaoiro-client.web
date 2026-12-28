@@ -289,7 +289,8 @@ a.btn {
   border: 1px dashed var(--edge);
 }
 /* The shapes are drawn and have no text, so they are not read out. */
-:is(.gone, .careful, .halt, [data-level])::before {
+:is(.btn, .band):is(.gone, .careful, .halt)::before,
+.mark[data-level]::before {
   content: "";
   display: inline-block;
   flex: none;
@@ -297,7 +298,7 @@ a.btn {
   height: 10px;
   background: currentColor;
 }
-.gone::before {
+:is(.btn, .band).gone::before {
   width: 11px;
   height: 11px;
   clip-path: polygon(
@@ -315,26 +316,27 @@ a.btn {
     0 16%
   );
 }
-:is(.careful, [data-level="attention"])::before {
+:is(.btn, .band).careful::before,
+.mark[data-level="attention"]::before {
   width: 8px;
   height: 8px;
   margin: 0 1px;
   transform: rotate(45deg);
 }
-[data-level="fault"]::before {
+.mark[data-level="fault"]::before {
   width: 12px;
   height: 11px;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-[data-level="turn"]::before {
+.mark[data-level="turn"]::before {
   border: 2px solid currentColor;
   border-radius: 50%;
   background: none;
 }
-[data-level="work"]::before {
+.mark[data-level="work"]::before {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-:is([data-level="quiet"], [data-level="away"])::before {
+.mark:is([data-level="quiet"], [data-level="away"])::before {
   height: 2px;
 }
 /* Words for screen readers, which the eye has no use for. */
