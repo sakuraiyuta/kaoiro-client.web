@@ -18,7 +18,7 @@ line with
 `<token> | <target> | work: <director or none> | next: <next action>`
 
 The client reads these parts and shows them in the same place for every agent. Nothing new is asked of agents, and
-nothing is sent. What it is not: it belongs to the agent and not to the matter, and nobody has checked it.
+nothing new is asked of the server. What it is not: it belongs to the agent and not to the matter, and nobody has checked it.
 
 ## Reading the line
 
@@ -38,9 +38,15 @@ is empty. The split does not know code or links, so a " | " inside them gives a 
 **The parts are used only if nothing is torn.** The client reads Markdown with the one reader it has for every text of
 an agent. It reads the text as a whole, as today, and it reads the parts and the rest one by one. If the parts, put
 together again with " | " between them as one paragraph, and the rest after it give the same as the whole, the parts are
-used. If not, the line has no form. So a link whose address stands below, an emphasis over two parts, and a next line
-that makes a table or a heading of the first need no rule of their own. If the text is cut, the rest is not read as
-Markdown, and the same is asked of the first line alone.
+used. If not, or if the reader gives up on one of them, the line has no form. "The same" is said of what the reader
+returns when it is done, with the refused links taken out and the names of the hosts put in: the same elements, texts
+and addresses in the same order. "work: " and "next: " are still in it. So a link whose address stands below, an
+emphasis over two parts, and a next line that makes a table or a heading of the first need no rule of their own.
+
+**If the text is cut**, the same is asked of the first line alone, because the client does not have the rest. What
+stands behind the cut can change how the first line reads, for example a code that is opened in it and closed far
+below. This is accepted: the parts then say how the line reads by itself, its links follow the same rules as all
+others, and "Show all" has the whole.
 
 **A line without the form is shown as today**, in the words of the agent, all of it. So is one that is nearly right.
 
@@ -112,6 +118,7 @@ Besides the table of the tokens:
   space alone between them; an emphasis, code and a link over two parts, and an emphasis into a later line; a link
   whose address stands below. In parts: a first line alone, one with a paragraph and one with a list below, a link and
   code inside a part, "next: # x" with "# x" as words. A whole text in parts has no "Show all".
+- A code that is opened in the first line and closed behind the cut: in parts, and as code after "Show all".
 - A text cut inside the first line, directly before and directly after its LF, inside an address
   of the rest, and one of which nothing came. The cut address is no link. The whole text can be read for the lead and
   an other one.
