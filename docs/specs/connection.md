@@ -20,7 +20,7 @@ with `client_id` `kaoiro-client-ng`.
 | State | What the person sees | Next |
 |-------|----------------------|------|
 | Logged out | A button, and the choice to stay logged in on this browser | Requesting |
-| Waiting | The user code, a link to the approval page, the remaining time, and the sentence "Approve only if the page shows the same code" | Logged in, denied, expired |
+| Waiting | The user code, the remaining time, and the link to the approval page with this before it: "Approve only a login that you started just now yourself, and only if the page shows the same code" | Logged in, denied, expired |
 | Failed | The reason in words, and the button again | Requesting |
 | Logged in | The desks, and `provider:uid` | Logged out |
 
@@ -83,17 +83,22 @@ depends on something read before**:
 
 ### What a logout does, and what it does not
 
-**A logout removes this browser's copy and nothing on the server.** The client sends
-no request, and the server keeps no list of tokens. A copy of a token stays valid for
-three days after it was issued or last refreshed and, refreshed again and again, up to
-thirty days after the approval. One token cannot be revoked by itself. What can be
-done instead is in the guide: [a lost device](../guides/deployment.md#a-lost-device).
+**A logout removes this browser's copy of the login and nothing on the server.** The
+client sends no request, and the server keeps no list of tokens. A copy of a token
+stays valid for three days after it was issued or last refreshed, and refreshing it
+keeps that up until thirty days after the first token of the login was issued. One
+token cannot be revoked by itself. What can be done instead is in the guide:
+[a lost device](../guides/deployment.md#a-lost-device).
 
-When the person logs out, the client also removes the directories it remembered for
-the hosts, which name paths on those machines. It keeps the choices about how things
-are shown: who leads each desk, the two orders, the language and the notification
-switch. The `ended` record stays, since the logout itself needs it. A login that ends
-in another way removes none of this.
+The tab in which the person presses the logout button also removes, at once, the
+directories remembered for all hosts, which name paths on those machines. It does so
+for a login of the tab too. Other tabs remove nothing, and neither does a login that
+ends in another way, such as a refused token. A login that goes on elsewhere may
+remember a directory again, with what it starts afterwards. Nothing is promised where
+the browser refuses its storage, or against a write of another tab at the same moment.
+The choices about how things are shown stay (who leads each desk, the two orders, the
+language, the notification switch), and so does the `ended` record, which the logout
+itself needs.
 
 ## Connection
 
@@ -234,25 +239,61 @@ login and released with it, with the parameters the contract asks for. If an ima
 
 - The build writes a content security policy into the page: nothing by default,
   own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
-  `wss:` origin of the kaoiro server. The host sends the same policy as a header.
-- Text from agents is untrusted. Markdown is turned into HTML and sanitised; links
-  open only `http`, `https` and `mailto`, in a new page without opener or referrer.
-  No image, frame, form, style or script comes from such a text.
-- **Such a text has no link to the kaoiro server or to this client**, since the page
-  that approves a login is there. An `http` or `https` address whose host name is that
-  of the server or of the page is shown as text, whatever its scheme, its port or a
-  final dot in the name. Host names and not origins are compared, because `http:` leads
-  on to `https:`. The links that the client makes itself stay.
-- **After any other link stands where it leads**: the host as the browser reads the
-  address, or the address of a `mailto` link. It is set apart from the link, and the
-  text of the link cannot reorder it. It is left out only when the shown text itself
-  begins with it: with scheme and host followed by nothing, `/`, `?` or `#`, or, for
-  mail, when the text is the address. This is a comparison of characters; leaving the
-  host out "when the text means the same" would need a judgement that can be fooled.
+  `wss:` origin of the kaoiro server. The host sends the same policy as a header, with
+  `frame-ancestors 'none'` added.
+- Text from agents is untrusted. Markdown is turned into HTML and sanitised. No image,
+  frame, form, style or script comes from such a text, and its links follow the rules
+  below. The links that the client makes itself are not concerned.
+
+### Links in agent text
+
+- **Which links stay.** The address, as the sanitised HTML holds it, has to be
+  complete: `http://` or `https://` followed by something other than `/`, and readable
+  as a URL without a base; or `mailto:` with exactly one address and no `?`, `#`, `%`,
+  `,` or `;`. Anything else is shown as text. A link that stays opens in a new page
+  without opener or referrer.
+- **None leads to the kaoiro server or to this client**, since the page that approves a
+  login is there. An `http` or `https` address whose `hostname` is that of the server
+  or of the page is shown as text. Both names are compared without a final dot, and
+  scheme and port do not count, because `http:` leads on to `https:`.
+- **After a link stands where it leads**, in an element of its own: the URL's `host`
+  (ASCII, lower case, with a port that is not the default, never a user name), or the
+  mail address. It is shown in parentheses in the quieter colour, is read as ordinary
+  text and is never cut off. The link and this element are each isolated in direction,
+  the element left to right, so that no character in the text reorders what it says.
+- **It is left out only** if the link holds one piece of plain text and nothing else,
+  all of it printable ASCII without spaces (`!` to `~`), and that text begins with
+  `scheme://host` as above, followed by nothing, `/`, `?` or `#`; for mail, if that
+  text is the address. Whatever is in doubt is shown.
 - Neither rule stops a page elsewhere, or a look-alike entry, from leading the person
   to the approval page; against that there are only
   [rules for the person](../guides/deployment.md#rules-for-the-person). Nor does the
   client know other names that lead to the same server.
+
+The server is `kaoiro.example.org` here and the client `desk.example.org`:
+
+| In the text of an agent | Shown | After it |
+|-------------------------|-------|----------|
+| `[docs](https://docs.example/ref)` | link | `docs.example` |
+| `https://docs.example/ref`, `https://docs.example:8443/ref` | link | nothing |
+| `https://docs.example:443/ref` | link | `docs.example` |
+| `HTTPS://Docs.example./ref` | link | `docs.example.` |
+| `https://name@docs.example/ref` | link | `docs.example` |
+| `https://bücher.example/` | link | `xn--bcher-kva.example` |
+| `https://docs.example/ü` | link | `docs.example` |
+| `[https://docs.example/](https://other.example/)` | link | `other.example` |
+| `[https://docs.example/ more](https://docs.example/)` | link | `docs.example` |
+| `[**https://docs.example/**](https://docs.example/)`, a line break in the link | link | `docs.example` |
+| `[](https://docs.example/)` | link without text | `docs.example` |
+| `[x](https://kaoiro.example.org@other.example/)` | link | `other.example` |
+| `[x](https://KAOIRO.example.org./device)`, `[x](http://kaoiro.example.org:8080/)` | text | nothing |
+| `https://desk.example.org/` | text | nothing |
+| `[x](//docs.example/ref)`, `[x](/ref)`, `[x](https:ref)` | text | nothing |
+| `[x](https://[2001:db8::1]/)`, `[x](https://docs.example\a)` | text | nothing |
+| `a@b.example` | link | nothing |
+| `[mail](mailto:a@b.example)` | link | `a@b.example` |
+| `[x](mailto:a@b.example?subject=hi)`, `[x](mailto:a@b.example,c@b.example)` | text | nothing |
+| `[x](mailto:?to=a@b.example)`, `[x](mailto:a%40b.example)` | text | nothing |
 
 ## Deployment
 

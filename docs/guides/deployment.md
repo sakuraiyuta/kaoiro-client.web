@@ -71,16 +71,19 @@ origin asked, and the name of the client is self-declared.
 
 ## A lost device
 
-Logging out removes only the copy in one browser. A token lasts three days after it
-was issued or last refreshed and at most thirty days after the approval, and whoever
-holds a copy can refresh it within that. The server cannot revoke one token. If a
-device is lost, or a token may have been copied, the operator of the server can:
+Logging out removes only the copy in one browser. A token of the device flow lasts
+three days after it was issued or last refreshed, and never longer than thirty days
+after the first token of that login was issued; whoever holds a copy can refresh it
+within that. The server cannot revoke one token. If a device is lost, or a token may
+have been copied, the operator of the server can:
 
 1. [Refuse every device token issued so far](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/operations/network-and-login.md#refusing-every-device-token-issued-so-far).
-   Every user of this client and of other native clients approves a new login.
+   Every login made with the device flow, by this client, another web client or a
+   native client, has to be approved again. Logins to the bundled dashboard stay.
 2. Or remove the person from the server's allowlist, which stops their logins at the
-   next request on every device. The tokens are not destroyed: adding the person
-   again lets them work for the rest of their thirty days.
+   next request on every device. No token is destroyed by this: if the person is added
+   again, a token works again if it is still within both limits and was not refused as
+   in 1.
 
 Afterwards, look at what was done with the login, such as agents started or settings
 changed.

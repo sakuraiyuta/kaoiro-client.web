@@ -42,7 +42,7 @@ Only operators see any of this.
 | Host | Those connected now. Shown only if there are several | The only one, else none |
 | Persona | Those the host allows, with their face | None |
 | Name | Free text | Empty: the name of the persona |
-| Directory | Those the host allows | The one chosen last in this browser for this host, since the last [logout](connection.md#what-a-logout-does-and-what-it-does-not), if it is still allowed, or the only one; else none |
+| Directory | Those the host allows | The one chosen last in this browser for this host since this memory was last [removed](connection.md#what-a-logout-does-and-what-it-does-not), if it is still allowed, or the only one; else none |
 | Engine | Those the host can start | The only one, else none |
 | Model, effort | Those the host lists for the engine and the model | "Default of the engine" |
 | Permission | See below | See below |
