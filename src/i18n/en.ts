@@ -524,7 +524,7 @@ export const en = {
     looking: "Asking for the saved directory…",
     missing: (fields: string) => `Still to choose: ${fields}`,
     notCopied: (field: string, value: string) =>
-      `${field}: this agent has “${value}”. That was not chosen at its start and is not copied.`,
+      `${field}: this agent has “${value}”. It is not copied.`,
     notAsked: (field: string, value: string, isAsked: boolean) =>
       `${field}: ${isAsked ? "this agent was asked to have" : "this agent has"} “${value}”. Its host takes no choice for it, so it is not asked for.`,
     permission: {

@@ -517,8 +517,7 @@ export const ja: Messages = {
     savedDirectory: "保存済みの作業フォルダ",
     looking: "保存済みの作業フォルダを取得中…",
     missing: (fields) => `未選択の項目: ${fields}`,
-    notCopied: (field, value) =>
-      `${field}: 現在は「${value}」です。起動時に選択したものではないため、引き継いでいません。`,
+    notCopied: (field, value) => `${field}: 現在は「${value}」です。コピーには引き継ぎません。`,
     notAsked: (field, value, isAsked) =>
       `${field}: ${isAsked ? "依頼した値は" : "現在値は"}「${value}」です。ホスト側で選択できないため、指定しません。`,
     permission: {
