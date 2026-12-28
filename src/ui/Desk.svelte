@@ -7,6 +7,7 @@
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
   import { byName, emptiness, isPresent, nameOf, roomLabel } from "./desks";
+  import Fold from "./Fold.svelte";
   import { focusOn } from "./focus";
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
@@ -124,17 +125,33 @@
       <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
     {/if}
     <!-- Outside the desk, as the matter below. -->
-    <div class="head">
+    {#snippet name()}
       {#if team !== undefined}
         <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
       {/if}
-      {#key roomId}<RoomControls {page} {roomId} action="rename" />{/key}
-      {#if narrow.current}
+    {/snippet}
+    {#if narrow.current}
+      <!-- Every one of its controls is there for one who is shown the order. -->
+      <Fold {page} name="desk" label={t.desks.deskFold} offered={team !== undefined} line={name}>
+        {#key roomId}<RoomControls {page} {roomId} action="rename" />{/key}
         {#key roomId}<StartAgent {page} room={roomId} />{/key}
         {#key roomId}<CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />{/key}
-      {/if}
-      {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
-    </div>
+        <OrderChoice of="agents" answers={teams.answers} />
+        {#if app.operator}
+          <div class="ends">
+            <p>{teamLabel}</p>
+            {#key roomId}<ResetDesk {roomId} />{/key}
+            {#key roomId}<RoomControls {page} {roomId} action="remove" />{/key}
+          </div>
+        {/if}
+      </Fold>
+    {:else}
+      <div class="head">
+        {@render name()}
+        {#key roomId}<RoomControls {page} {roomId} action="rename" />{/key}
+        {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
+      </div>
+    {/if}
     {#if team !== undefined}
       <div class="seats">
         {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
@@ -151,7 +168,7 @@
 </div>
 <div class="column board">
   {#if team !== undefined}
-    <AwayAgents {lobby} seats={team.seats} />
+    <AwayAgents {lobby} {page} seats={team.seats} />
     <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
   {/if}
   <!-- In one column what waits comes first. -->
@@ -217,12 +234,10 @@
           </div>
         {/if}
       {/if}
-      {#if app.operator && team !== undefined}
+      {#if !narrow.current && app.operator && team !== undefined}
         {#key roomId}
           <LastRow name={teamLabel}>
-            {#if !narrow.current}
-              <CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />
-            {/if}
+            <CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />
             {#snippet end()}
               <ResetDesk {roomId} />
               <RoomControls {page} {roomId} action="remove" />

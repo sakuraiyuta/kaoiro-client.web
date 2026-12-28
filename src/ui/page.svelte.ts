@@ -1,3 +1,4 @@
+import { SvelteSet } from "svelte/reactivity";
 import type { Room } from "../protocol/types";
 
 /** A dialog of the controls of a page, with what it was opened for. */
@@ -11,6 +12,16 @@ export type Asked =
 /** What belongs to a page and not to the place of a button on it. */
 export class PageState {
   asked = $state.raw<Asked | null>(null);
+  /** The folds that are open. A page begins with all of them closed. */
+  readonly #open = new SvelteSet<string>();
+
+  isOpen(fold: string): boolean {
+    return this.#open.has(fold);
+  }
+
+  flip(fold: string): void {
+    if (!this.#open.delete(fold)) this.#open.add(fold);
+  }
 
   open(asked: Asked): void {
     this.asked = asked;

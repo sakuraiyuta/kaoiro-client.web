@@ -1,14 +1,14 @@
 // Where things are on the pages, and what stays with a page; see docs/specs/places.md.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { at, permission, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
-import { matching } from "./setup";
+import { changeMedia, matching } from "./setup";
 
 beforeEach(() => {
   i18n.locale = "en";
@@ -218,5 +218,335 @@ describe("a desk and the lobby in a wide window", () => {
     fake.reconnected([AGENTS]);
     await tick();
     expect(screen.queryByRole("group", { name: en.desks.actionsFor("r1") })).toBeNull();
+  });
+});
+
+const NARROW = "max-width: 640px";
+const wide = async () => {
+  changeMedia();
+  await tick();
+};
+const narrow = async () => {
+  changeMedia(NARROW);
+  await tick();
+};
+const opener = (name: string) => screen.queryByRole<HTMLButtonElement>("button", { name });
+const isShut = (name: string) => opener(name)!.getAttribute("aria-expanded") === "false";
+const body = (name: string) =>
+  document.getElementById(opener(name)!.getAttribute("aria-controls")!)!;
+const unfold = (name: string) => fireEvent.click(opener(name)!);
+/** What a fold holds, in the order of the Tab key: the names of its buttons and choices. */
+const held = (name: string) =>
+  [...body(name).querySelectorAll<HTMLElement>("button, select")].map((control) =>
+    control.tagName === "SELECT"
+      ? control.closest("label")!.querySelector("span")!.textContent
+      : control.textContent!.trim(),
+  );
+const AWAY: Events = [
+  [
+    "snapshot",
+    {
+      agents: {
+        "pc.a": wire("pc.a"),
+        "pc.w": wire("pc.w"),
+        "pc.d": wire("pc.d", { state: "disconnected" }),
+      },
+    },
+  ],
+  ["rooms_snapshot", { ...(ROOMS[1] as Json), memberships: { "pc.a": "r1", "pc.d": "r1" } }],
+  EVENTS[2]!,
+];
+
+describe("the folds of a narrow window", () => {
+  beforeEach(() => matching.add(NARROW));
+
+  it("are closed at first and have the controls of their place, for an operator", () => {
+    open("#/desk/r1", AWAY);
+    expect(isShut(en.desks.deskFold)).toBe(true);
+    expect(body(en.desks.deskFold).hidden).toBe(true);
+    // Nothing that is folded stands outside.
+    expect(document.querySelector(".seats")!.textContent).not.toContain(en.launch.open);
+    expect(screen.queryByRole("button", { name: en.roomActions.rename })).toBeNull();
+    expect(held(en.desks.deskFold)).toEqual([
+      en.roomActions.rename,
+      en.launch.open,
+      en.copy.open,
+      en.orders.agents,
+      en.deskReset.open,
+      en.roomActions.remove,
+    ]);
+    expect(body(en.desks.deskFold).querySelector(".ends p")!.textContent).toBe("Team");
+    expect(held(en.desks.absent(1))).toEqual([
+      en.launch.restoreNamed("PC.D"),
+      en.change.removeNamed("PC.D"),
+    ]);
+    cleanup();
+    open("#/");
+    expect(held(en.desks.listFold)).toEqual([
+      en.roomActions.create,
+      en.orders.desks,
+      en.orders.agents,
+    ]);
+    expect(held(en.desks.lobbyFold)).toEqual([en.launch.open, en.deskReset.open]);
+    expect(body(en.desks.lobbyFold).querySelector(".ends p")!.textContent).toBe(
+      en.desks.waitingRoom,
+    );
+  });
+
+  it("show a viewer only the orders, and no button where there is nothing", () => {
+    for (const [hash, fold, expected] of [
+      ["#/desk/r1", en.desks.deskFold, [en.orders.agents]],
+      ["#/", en.desks.listFold, [en.orders.desks, en.orders.agents]],
+    ] as const) {
+      const fake = new FakeApp(hash, AWAY, {});
+      fake.operator = false;
+      render(Root, { app: fake.app });
+      expect(held(fold)).toEqual(expected);
+      expect(opener(en.desks.lobbyFold)).toBeNull();
+      expect(opener(en.desks.absent(1))).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("open below their line and are followed by their controls", async () => {
+    open("#/desk/r1");
+    const button = opener(en.desks.deskFold)!;
+    await unfold(en.desks.deskFold);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(body(en.desks.deskFold).hidden).toBe(false);
+    expect(button.closest(".line")!.nextElementSibling).toBe(body(en.desks.deskFold));
+    await unfold(en.desks.deskFold);
+    expect(body(en.desks.deskFold).hidden).toBe(true);
+  });
+
+  it("keep their state while the page is open, and not on the next desk", async () => {
+    const fake = open("#/desk/r1");
+    await unfold(en.desks.deskFold);
+    fake.push(["envelope", wire("pc.a", { state: "thinking" })]);
+    await tick();
+    expect(isShut(en.desks.deskFold)).toBe(false);
+    fake.reconnected([AGENTS]);
+    await tick();
+    expect(opener(en.desks.deskFold)).toBeNull();
+    fake.push(ROOMS, EVENTS[2]!);
+    await tick();
+    expect(isShut(en.desks.deskFold)).toBe(false);
+    await wide();
+    expect(opener(en.desks.deskFold)).toBeNull();
+    await narrow();
+    expect(isShut(en.desks.deskFold)).toBe(false);
+    fake.router = { ...fake.router, place: { desk: "r2", agent: null } };
+    await tick();
+    expect(isShut(en.desks.deskFold)).toBe(true);
+  });
+});
+
+describe("the focus when the width changes", () => {
+  it("goes to what does the same, or to the button of the fold that has it", async () => {
+    open("#/desk/r1");
+    button(en.roomActions.rename).focus();
+    await narrow();
+    await focused();
+    expect(document.activeElement).toBe(opener(en.desks.deskFold));
+    await unfold(en.desks.deskFold);
+    button(en.roomActions.rename).focus();
+    await wide();
+    await focused();
+    expect(document.activeElement).toBe(button(en.roomActions.rename));
+    await narrow();
+    await focused();
+    expect(document.activeElement).toBe(button(en.roomActions.rename));
+    expect(isShut(en.desks.deskFold)).toBe(false);
+  });
+});
+
+const CHOSEN = { model: "opus", model_source: "launch", effort: "high", effort_source: "launch" };
+const TEAM: Events = [
+  [
+    "snapshot",
+    {
+      agents: {
+        "pc.a": wire("pc.a", {
+          persona: { id: "ao", name: "Ao", sprite_set: "ao" },
+          ext: { engine: "claude-code", permission_mode: "plan", effective: CHOSEN },
+        }),
+      },
+    },
+  ],
+  ["rooms_snapshot", { ...(ROOMS[1] as Json), memberships: { "pc.a": "r1" } }],
+  [
+    "hosts",
+    {
+      hosts: {
+        pc: {
+          ...HOST,
+          engines: [
+            {
+              id: "claude-code",
+              models: [{ value: "opus", display_name: "Opus", effort_levels: ["high"] }],
+            },
+          ],
+        },
+      },
+    },
+  ],
+];
+const REPLIES: Record<string, Json> = {
+  get_restore_cwd: { restore_cwd: "/work/a" },
+  preview_room_delete: { member_count: 1, closing_count: 0 },
+  create_room: { room: { id: "r9", name: "New" } },
+  spawn: { agent_id: "pc.new", room_id: "r9" },
+};
+/** What was asked for that changes something; what a dialog only reads is left out. */
+const changes = (fake: FakeApp) =>
+  fake.request.mock.calls
+    .map(([event]) => event)
+    .filter((event) => !event.startsWith("preview_") && event !== "get_restore_cwd");
+const field = (label: string) => within(dialog()).getByLabelText<HTMLInputElement>(label);
+const type = (label: string, value: string) => fireEvent.input(field(label), { target: { value } });
+const pick = (label: string, value: string) =>
+  fireEvent.change(field(label), { target: { value } });
+
+describe("the dialogs that were opened from a fold", () => {
+  beforeEach(() => matching.add(NARROW));
+
+  const CASES = [
+    {
+      hash: "#/",
+      fold: en.desks.listFold,
+      open: en.roomActions.create,
+      go: en.roomActions.createGo,
+      sends: ["create_room"],
+      fill: () => type(en.roomActions.nameLabel, "Blue"),
+      typed: () => field(en.roomActions.nameLabel).value,
+      value: "Blue",
+    },
+    {
+      hash: "#/desk/r1",
+      fold: en.desks.deskFold,
+      open: en.roomActions.rename,
+      go: en.matters.save,
+      sends: ["rename_room"],
+      fill: () => type(en.roomActions.nameLabel, "Red"),
+      typed: () => field(en.roomActions.nameLabel).value,
+      value: "Red",
+    },
+    {
+      hash: "#/desk/r1",
+      fold: en.desks.deskFold,
+      open: en.launch.open,
+      go: en.launch.go,
+      sends: ["spawn"],
+      fill: async () => {
+        await pick(en.launch.persona, "ao");
+        await pick(en.launch.directory, "/work/a");
+        await pick(en.launch.engine, "claude-code");
+        await type(en.launch.name, "Mine");
+      },
+      typed: () => field(en.launch.name).value,
+      value: "Mine",
+    },
+    {
+      hash: "#/desk/r1",
+      fold: en.desks.deskFold,
+      open: en.copy.open,
+      go: en.copy.go,
+      sends: ["create_room", "spawn"],
+      fill: () => type(en.copy.deskName, "Twin"),
+      typed: () => field(en.copy.deskName).value,
+      value: "Twin",
+    },
+    {
+      hash: "#/desk/r1",
+      fold: en.desks.deskFold,
+      open: en.roomActions.remove,
+      go: en.roomActions.deleteGo,
+      sends: ["delete_room"],
+      fill: () => {},
+      typed: () => dialog().querySelector("h2")!.textContent!.trim(),
+      value: en.roomActions.deleteHeading("Team"),
+    },
+  ];
+
+  it("stay through a wider window and a new connection, and end as they do today", async () => {
+    for (const spec of CASES) {
+      for (const confirm of [false, true]) {
+        const label = `${spec.open}, ${confirm ? "confirmed" : "cancelled"}`;
+        matching.add(NARROW);
+        // Where each agent was started is asked for, so that a copy can start.
+        const fake = open(spec.hash, TEAM, { restore_cwd: "v1" });
+        fake.request.mockImplementation(async (event) => ({
+          kind: "done",
+          reply: REPLIES[event] ?? {},
+        }));
+        await unfold(spec.fold);
+        await press(spec.open);
+        await spec.fill();
+        await wide();
+        fake.reconnected(TEAM);
+        await tick();
+        await focused();
+        expect(spec.typed(), label).toBe(spec.value);
+        if (confirm) {
+          await vi.waitFor(() => expect(button(spec.go, dialog()).disabled, label).toBe(false));
+          await fireEvent.click(button(spec.go, dialog()));
+          await focused();
+          expect(changes(fake), label).toEqual(spec.sends);
+        } else {
+          await fireEvent.click(button(en.matters.cancel, dialog()));
+          await focused();
+          expect(changes(fake), label).toEqual([]);
+          // The window is wide: what does the same is where a wide page has it.
+          expect(document.activeElement, label).toBe(button(spec.open));
+        }
+        cleanup();
+      }
+    }
+  });
+
+  it("leave the focus at the button of the fold, after the window got narrow", async () => {
+    matching.clear();
+    open("#/desk/r1", TEAM);
+    await press(en.roomActions.rename);
+    await narrow();
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await focused();
+    expect(document.activeElement).toBe(opener(en.desks.deskFold));
+  });
+
+  it("keep the result of a reset that runs while the fold closes and the width changes", async () => {
+    const reset = {
+      session_capabilities: { supports_session_reset: true, session_reset_modes: ["clear"] },
+    };
+    const events: Events = [
+      ["snapshot", { agents: { "pc.a": wire("pc.a", { ext: reset }) } }],
+      ["rooms_snapshot", { ...(ROOMS[1] as Json), memberships: { "pc.a": "r1" } }],
+    ];
+    const fake = open("#/desk/r1", events);
+    let answer = () => {};
+    fake.request.mockImplementation(
+      (event) =>
+        new Promise((resolve) => {
+          const done = () => resolve({ kind: "done", reply: { conversations: [] } });
+          if (event === "session_reset") answer = done;
+          else done();
+        }),
+    );
+    await unfold(en.desks.deskFold);
+    await press(en.deskReset.open);
+    await vi.waitFor(() => expect(button(en.deskReset.go, dialog()).disabled).toBe(false));
+    await fireEvent.click(button(en.deskReset.go, dialog()));
+    await unfold(en.desks.deskFold);
+    await wide();
+    await narrow();
+    expect(dialog()).toBeTruthy();
+    answer();
+    await focused();
+    expect(within(dialog()).getByText(en.deskReset.accepted)).toBeTruthy();
+    await wide();
+    expect(within(dialog()).getByText(en.deskReset.accepted)).toBeTruthy();
+    await fireEvent.click(button(en.deskReset.close, dialog()));
+    await focused();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

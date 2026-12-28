@@ -8,6 +8,7 @@
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import LastRow from "./LastRow.svelte";
+  import Fold from "./Fold.svelte";
   import { faceLevel } from "./levels";
   import { membersOf } from "./members";
   import { listingOf } from "./order";
@@ -56,16 +57,34 @@
   <div class="rest">
     {#if lobby.rooms === null}<p>{t.rooms.unknown}</p>{/if}
     {#if teams.incomplete}<p>{t.rooms.incomplete}</p>{/if}
-    <div class="above">
+    {#snippet heading()}
       {#if lobby.rooms !== null}<h1>{t.desks.title}</h1>{/if}
-      <RoomControls {page} action="create" />
+    {/snippet}
+    {#snippet orders()}
       {#if lobby.rooms !== null}
-        <span class="orders">
-          <OrderChoice of="desks" answers={teams.answers} />
-          <OrderChoice of="agents" answers={teams.answers} />
-        </span>
+        <OrderChoice of="desks" answers={teams.answers} />
+        <OrderChoice of="agents" answers={teams.answers} />
       {/if}
-    </div>
+    {/snippet}
+    {#if narrow.current}
+      <!-- A viewer has the orders. -->
+      <Fold
+        {page}
+        name="list"
+        label={t.desks.listFold}
+        offered={lobby.rooms !== null}
+        line={heading}
+      >
+        <RoomControls {page} action="create" />
+        {@render orders()}
+      </Fold>
+    {:else}
+      <div class="above">
+        {@render heading()}
+        <RoomControls {page} action="create" />
+        <span class="orders">{@render orders()}</span>
+      </div>
+    {/if}
     {#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
     <ul class="tiles">
       {#each teams.desks as team (team.room.id)}
@@ -130,16 +149,29 @@
       note: string | null,
       agents: typeof teams.unplaced,
       none = "",
-      offersStart = false,
+      isLobby = false,
     )}
       <section>
-        <h2>{title}</h2>
+        {#snippet heading()}
+          <h2>{title}</h2>
+        {/snippet}
+        {#if isLobby && narrow.current}
+          <Fold {page} name="lobby" label={t.desks.lobbyFold} offered={app.operator} line={heading}>
+            <StartAgent {page} room={LOBBY} />
+            <div class="ends">
+              <p>{title}</p>
+              <ResetDesk roomId={LOBBY} />
+            </div>
+          </Fold>
+        {:else}
+          {@render heading()}
+        {/if}
         {#if note !== null}<p class="matsub">{note}</p>{/if}
         <div class="row wall">
           {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
             <p>{none}</p>
           {/each}
-          {#if offersStart && !narrow.current}
+          {#if isLobby && !narrow.current}
             <StartAgent {page} room={LOBBY} seat />
           {/if}
         </div>
@@ -154,14 +186,9 @@
         teams.lobby.absent.length > 0 ? "" : t.desks[emptiness(teams.lobby, teams.incomplete)],
         true,
       )}
-      <AwayAgents {lobby} seats={teams.lobby.seats} />
+      <AwayAgents {lobby} {page} seats={teams.lobby.seats} />
       <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
-      {#if narrow.current}
-        <div class="start">
-          <StartAgent {page} room={LOBBY} />
-          <ResetDesk roomId={LOBBY} />
-        </div>
-      {:else if app.operator}
+      {#if !narrow.current && app.operator}
         <div class="start">
           <LastRow name={lobbyName}>
             {#snippet end()}<ResetDesk roomId={LOBBY} />{/snippet}

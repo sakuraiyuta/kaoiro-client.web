@@ -84,6 +84,9 @@ export const en = {
     back: "All desks",
     open: (name: string) => `Open the desk of ${name}`,
     actionsFor: (name: string) => `Actions for ${name}`,
+    deskFold: "Actions and order",
+    listFold: "Create and order",
+    lobbyFold: "Start and reset",
   },
   desk: {
     lead: "Lead",
