@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
@@ -67,6 +67,11 @@ const change = async (fake: FakeApp, next: Json) => {
   fake.push(["envelope", next]);
   await tick();
 };
+/** Opens the settings of the agent on a phone, or closes them. */
+async function settings() {
+  await fireEvent.click(document.querySelector("dialog summary")!);
+  await later(0);
+}
 async function later(ms: number) {
   await vi.advanceTimersByTimeAsync(ms);
   await tick();
@@ -137,10 +142,32 @@ describe("the lines of the page of an agent", () => {
   it("are inside the settings on a phone, and not in the head", async () => {
     open(AGENT, [agent("a", {})], true, true);
     await tick();
+    await settings();
     const [list] = lists();
     expect(list!.closest("details")).not.toBeNull();
     expect(list!.closest("header")).toBeNull();
     expect(lists()).toHaveLength(1);
+  });
+
+  it("are drawn when the settings are opened, with that time", async () => {
+    open(AGENT, [agent("a", { five_hour: nearly(95, 5_000) })], true, true);
+    await tick();
+    expect(lists()).toEqual([]);
+    await later(10_000);
+    await settings();
+    expect(rows()[0]).toBe("5 hours | Has been reset");
+  });
+
+  it("are drawn again each time the settings are opened", async () => {
+    open(AGENT, [agent("a", { five_hour: nearly(95, 15_000) })], true, true);
+    await tick();
+    await settings();
+    expect(rows()[0]).toContain("Nearly used up · 95%");
+    await settings();
+    expect(lists()).toEqual([]);
+    await later(20_000);
+    await settings();
+    expect(rows()[0]).toBe("5 hours | Has been reset");
   });
 
   it("are in the head with the model on a wide page", async () => {
@@ -344,6 +371,14 @@ describe("the time", () => {
     cleanup();
     await tick();
     expect(vi.getTimerCount()).toBe(0);
+    // The next one who reads it starts it again.
+    await later(MINUTE);
+    open(DESK, [agent("a", two)]);
+    await tick();
+    expect(vi.getTimerCount()).toBe(1);
+    expect(marks()).toEqual(["7 days: 90%"]);
+    await later(10 * MINUTE);
+    expect(marks()).toEqual([]);
   });
 
   it("also tells that the login ends soon", async () => {
