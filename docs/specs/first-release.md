@@ -2,7 +2,7 @@
 title: First release
 description: What the first release contains with the kaoiro server as it is, what stands in for missing server features, and the units it is built in.
 status: accepted
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [2, 5, 6, 7]
 ---
 
@@ -72,7 +72,8 @@ turn. It is worded as "ended with an error", not as
 something to answer.
 
 **Status lines.** A cut line is shown as plain text with "…" and a way to read the
-whole of it. A whole line is shown as Markdown.
+whole of it. A whole line is shown as Markdown. On a desk, a first line with the form
+that kaoiro asks for is shown in its parts ([team work](team-work.md)).
 
 **Matters without a room.** While the list of rooms is known, open matters whose room is
 not in it have a place of their own next to the desks, with the room name of that time, and can be

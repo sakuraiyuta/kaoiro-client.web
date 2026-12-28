@@ -2,7 +2,7 @@
 title: Team work
 description: What each agent of a desk works on, read from the first line of its status line and shown as rows with the same parts.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, look, places]
 ---
@@ -34,7 +34,9 @@ It has **the form** if, split at every " | ", it has exactly four parts, and
 4. the fourth is "next: " and a text that is not empty.
 
 Small and capital letters count. White space around a part is dropped after the split, and a part of white space alone
-is empty. The split does not know code or links, so a " | " inside them gives a fifth part.
+is empty. The split does not know code or links, so a " | " inside them gives a fifth part. White space that the whole
+keeps but the parts have dropped, as two spaces before a " | " or a space at the end of the line, makes a difference,
+and such a line stays as today.
 
 **The parts are used only if nothing is torn.** The client reads Markdown with the one reader it has for every text of
 an agent. It reads the text as a whole, as today, and it reads the parts and the rest one by one. If the parts, put
@@ -117,7 +119,8 @@ Besides the table of the tokens:
   and "next" exchanged. Each shows the words of the agent as today, all of them.
 - Nothing is torn: with the reader of the client itself, a text that has the form gives the same in parts as whole. Not
   in parts, but as today: a next line that makes a table or a heading of both or is only more text, also with a no-break
-  space alone between them; an emphasis, code and a link over two parts, and an emphasis into a later line; a link
+  space alone between them; two spaces before a " | ", and a space at the end of the line; an emphasis, code and a link
+  over two parts, and an emphasis into a later line; a link
   whose address stands below. In parts: a first line alone, one with a paragraph and one with a list below, a link and
   code inside a part, "next: # x" with "# x" as words. A whole text in parts has no "Show all".
 - A cut text with a link in its first line, with an address in brackets that is given another address behind the cut,

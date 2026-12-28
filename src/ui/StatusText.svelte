@@ -4,13 +4,21 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import Markdown from "./Markdown.svelte";
+  import { partsOf } from "./status-parts";
 
-  /** The status line of an agent, in its own words. */
-  let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
+  /** The status line of an agent: in its own words, or with its first line in parts. */
+  let { lobby, agentId, inParts }: { lobby: LobbyState; agentId: string; inParts?: boolean } =
+    $props();
 
   const app = useApp();
   const t = $derived(i18n.t.desk);
   const line = $derived(lobby.statusLines?.get(agentId));
+  const parts = $derived(
+    inParts && line && line.head !== null ? partsOf(line.head, line.truncated) : null,
+  );
+  const states = $derived<Record<string, string>>(t.states);
+  /** The table says some of what follows a colon; the rest is shown as written. */
+  const known = $derived(parts === null ? undefined : states[parts.state]);
   /** Names one version of the line of one agent. */
   const stamp = $derived(JSON.stringify([agentId, line?.updatedAt, line?.seq]));
   /** The whole text of the version it was asked for; null if it could not be read. */
@@ -31,25 +39,48 @@
 </script>
 
 {#if lobby.statusLines === null}
-  <p class="note">{t.linesUnknown}</p>
+  <p class="note said">{t.linesUnknown}</p>
 {:else if line === undefined && lobby.statusLinesIncomplete}
-  <p class="note">{t.lineUnknown}</p>
+  <p class="note said">{t.lineUnknown}</p>
 {:else if line === undefined || line.head === null}
-  <p class="note">{t.noLine}</p>
+  <p class="note said">{t.noLine}</p>
 {:else}
-  <p class="note">
+  <p class="note when">
     <time datetime={line.updatedAt}>{t.written(i18n.moment(line.updatedAt))}</time>
   </p>
-  {#if read?.text != null}
-    <Markdown text={read.text} />
-  {:else if line.truncated}
-    <!-- A cut text can end inside a link or a mark, so it is not read as Markdown. -->
-    <p class="cut">{line.head}…</p>
-    <button class="link" onclick={readAll}>{t.readAll}</button>
-    {#if read !== null}<p class="note" role="status">{t.readFailed}</p>{/if}
-  {:else}
-    <Markdown text={line.head} />
-  {/if}
+  <div class="said">
+    {#if read?.text != null}
+      <Markdown text={read.text} />
+    {:else}
+      {#if parts !== null}
+        <!-- Every HTML here has been made safe by the reader of Markdown. -->
+        <p class="part">
+          <b class="token">{known ?? states[parts.token]}</b>
+          {#if known === undefined && parts.detail !== null}<span>{@html parts.detail}</span>{/if}
+        </p>
+        <p class="part">{@html parts.target}</p>
+        {#if parts.work !== null}<p class="part">{t.forWhom} {@html parts.work}</p>{/if}
+        {#if parts.next !== null}<p class="part">{t.next} {@html parts.next}</p>{/if}
+        {#if parts.rest.trim() !== ""}
+          {#if line.truncated}
+            <!-- Without the empty lines between it and the first line. -->
+            <p class="cut">{parts.rest.replace(/^\s*\n/, "")}…</p>
+          {:else}
+            <Markdown text={parts.rest} />
+          {/if}
+        {/if}
+      {:else if line.truncated}
+        <!-- A cut text can end inside a link or a mark, so it is not read as Markdown. -->
+        <p class="cut">{line.head}…</p>
+      {:else}
+        <Markdown text={line.head} />
+      {/if}
+      {#if line.truncated}
+        <button class="link" onclick={readAll}>{t.readAll}</button>
+        {#if read !== null}<p class="note" role="status">{t.readFailed}</p>{/if}
+      {/if}
+    {/if}
+  </div>
 {/if}
 
 <style>
@@ -60,5 +91,19 @@
   .cut {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  .part {
+    overflow-wrap: anywhere;
+  }
+  /* A label of the look, without a colour, an edge or a shape. */
+  .token {
+    font-size: var(--fs-small);
+  }
+  /* As in Markdown.svelte; the paper gives a link its colour. */
+  .part :global(a) {
+    unicode-bidi: isolate;
+  }
+  .part :global(.where) {
+    color: var(--sub);
   }
 </style>

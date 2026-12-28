@@ -92,7 +92,8 @@ describe("a desk", () => {
   it("marks a status line as the agent's own words and reads a whole one as Markdown", () => {
     open("#/desk/r1", { lead: "a" });
     expect(screen.getByRole("heading", { name: en.desk.says("A") })).toBeTruthy();
-    expect(screen.getByText(en.desk.ownWords)).toBeTruthy();
+    // The paper of the lead and the one with the others both say so.
+    expect(screen.getAllByText(en.desk.ownWords)).toHaveLength(2);
     expect(screen.getByText("bold").tagName).toBe("STRONG");
   });
 

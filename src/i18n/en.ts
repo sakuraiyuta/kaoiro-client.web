@@ -102,10 +102,27 @@ export const en = {
     addressee: "Choose the lead to write from here, or open a person above to write to them.",
     leadAway: (name: string) => `${name} is not connected.`,
     linesUnknown: "The status lines have not arrived.",
-    ownWords: "In the agent's own words. Nobody has checked it.",
+    ownWords:
+      "Written by the agents themselves and not checked. After a move, it can be about the desk before.",
     readAll: "Read all of it",
     readFailed: "The text could not be read.",
     gone: "This desk is not in the list any more.",
+    /** By the state of a status line, as the agent wrote it. */
+    states: {
+      IDLE: "No assignment",
+      WORKING: "Working",
+      COORDINATING: "Directing the work of others",
+      WAITING: "Waiting",
+      BLOCKED: "Cannot go on",
+      DONE: "Result returned",
+      "WAITING: reply": "Waiting for a reply",
+      "WAITING: review": "Waiting for a review",
+      "WAITING: CI": "Waiting for CI",
+      "WAITING: operator": "Waiting for the operator",
+      "WAITING: quota": "Waiting for a limit to reset",
+    },
+    forWhom: "For",
+    next: "Next:",
   },
   agent: {
     openTalk: (name: string) => `Talk to ${name}`,

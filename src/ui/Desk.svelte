@@ -190,7 +190,7 @@
           {#if lead !== undefined}
             <h2>{t.desk.says(lead.displayName)}</h2>
             <p class="sub">{t.desk.ownWords}</p>
-            <div class="words"><StatusText {lobby} agentId={lead.agentId} /></div>
+            <div class="words"><StatusText {lobby} agentId={lead.agentId} inParts /></div>
           {/if}
           {#if app.operator}
             <label for={id}>{t.desk.chooseLead}</label>
@@ -212,11 +212,12 @@
         {#if others.length > 0}
           <section class="paper">
             <h2>{t.desk.others}</h2>
+            <p class="sub">{t.desk.ownWords}</p>
             <ul>
               {#each others as agent (agent.agentId)}
                 <li>
                   <h3>{agent.displayName}</h3>
-                  <StatusText {lobby} agentId={agent.agentId} />
+                  <StatusText {lobby} agentId={agent.agentId} inParts />
                 </li>
               {/each}
             </ul>
@@ -388,6 +389,27 @@
   }
   li:first-child {
     border-top: 0;
+  }
+  li h3 {
+    overflow-wrap: anywhere;
+  }
+  /* The name with the time, and the rest beside them. */
+  @media (min-width: 641px) {
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 16px;
+      align-items: start;
+    }
+    li > :global(.when) {
+      grid-column: 1;
+    }
+    li > :global(.said) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      min-width: 0;
+    }
   }
   .talk {
     padding: 14px 26px 16px;
