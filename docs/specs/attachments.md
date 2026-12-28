@@ -399,13 +399,15 @@ file one byte short, `attach_close` was `ok` and `attach_rejected` with its id f
 rejection had only `delivery_policy` in `ext`, and a client that joined then got it as the
 latest state.
 
-Measured the same day with the client as of commit `51c6204` of this repository, in
-Chromium 151: against the same server revision, three files (one of 20 MiB) arrived with
-equal SHA-256, and a refusal came back as a note whose "Put back" restored text and file.
-Against a stand-in server that stopped reading for 15 seconds while 32 MiB were sent, at
-most 197,060 bytes waited in the socket, events still appeared and the file arrived whole;
-stopped for 90 seconds, the connection was given up and no `instruction` was sent. Later
-commits are not covered by these two runs.
+Measured on 2026-12-28 with the client as of commit `2bf844f` of this repository. In
+Chromium 151, against the same server revision and a stand-in agent computer, three files
+(one of 20 MiB) arrived with equal SHA-256, their names and types as chosen, and a refusal
+came back as a note whose "Put back" restored text and file. In Chrome 157, against a
+stand-in server that stopped reading for 15 seconds while 32 MiB were sent, at most 197,060
+bytes waited in the socket, events still appeared and the file arrived whole; stopped for
+90 seconds, the connection was given up and no `instruction` was sent. With the limit of
+the socket raised to 64 MiB in a throwaway copy of the client, 30,641,575 bytes waited and
+the run of 15 seconds failed. Later commits are not covered by these runs.
 
 Not measured: a phone's browser, a proxy in between and real speed; the path from the
 server to the agent's computer, which the client does not see (a slow one makes pieces wait
