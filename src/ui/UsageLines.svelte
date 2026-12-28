@@ -58,6 +58,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 24px;
   }
+  /* The lines of a row begin together, whatever the number of their own. */
+  ul.beside li {
+    align-content: start;
+  }
   li {
     display: flex;
     flex-wrap: wrap;
