@@ -59,18 +59,12 @@ describe("the windows that are shown", () => {
     for (const limits of [undefined, null, [], "x", 3, {}]) {
       expect(keys(limits), String(limits)).toEqual(["seven_day"]);
     }
-    expect(keys({ five_hour: {}, overage: {} })).toEqual([
-      "five_hour",
-      "seven_day",
-      "overage",
-    ]);
+    expect(keys({ five_hour: {}, overage: {} })).toEqual(["five_hour", "seven_day", "overage"]);
   });
 
   it("take a window that is no JSON object as missing", () => {
     const limits = { five_hour: [], seven_day: null, overage: 3, seven_day_b: "x" };
-    expect(read(limits)).toEqual([
-      { key: "seven_day", state: "normal", share: null, reset: null },
-    ]);
+    expect(read(limits)).toEqual([{ key: "seven_day", state: "normal", share: null, reset: null }]);
     expect(read({ seven_day: [] })).toEqual(read({}));
   });
 });
@@ -156,21 +150,21 @@ describe("the mark of a seat", () => {
   });
 
   it("takes a known share before an unknown one, and a larger before a smaller", () => {
-    expect(
-      mark({ five_hour: warning, seven_day: { ...warning, utilization: 0 } }),
-    ).toBe("seven_day");
-    expect(
-      mark({ five_hour: { utilization: 81 }, seven_day: { utilization: 95 } }),
-    ).toBe("seven_day");
-    expect(
-      mark({ five_hour: { utilization: 95 }, seven_day: { utilization: 81 } }),
-    ).toBe("five_hour");
+    expect(mark({ five_hour: warning, seven_day: { ...warning, utilization: 0 } })).toBe(
+      "seven_day",
+    );
+    expect(mark({ five_hour: { utilization: 81 }, seven_day: { utilization: 95 } })).toBe(
+      "seven_day",
+    );
+    expect(mark({ five_hour: { utilization: 95 }, seven_day: { utilization: 81 } })).toBe(
+      "five_hour",
+    );
   });
 
   it("takes the first of the same share", () => {
-    expect(
-      mark({ five_hour: { utilization: 90 }, seven_day: { utilization: 90 } }),
-    ).toBe("five_hour");
+    expect(mark({ five_hour: { utilization: 90 }, seven_day: { utilization: 90 } })).toBe(
+      "five_hour",
+    );
     expect(mark({ five_hour: warning, seven_day: warning })).toBe("five_hour");
   });
 
@@ -199,10 +193,7 @@ describe("the bar and the words of a line", () => {
 
   it("say the state, the share and the reset of a used up window", () => {
     expect(line(five({ status: "rejected" }))).toEqual([0, "Used up"]);
-    expect(line(five({ ...spent, resets_at: AT }))).toEqual([
-      95,
-      `Used up · 95 % · ${reset}`,
-    ]);
+    expect(line(five({ ...spent, resets_at: AT }))).toEqual([95, `Used up · 95 % · ${reset}`]);
   });
 
   it("say the state, the share and the reset of a nearly used up window", () => {
@@ -217,10 +208,7 @@ describe("the bar and the words of a line", () => {
   it("say what is known of a normal window", () => {
     expect(line(five({ utilization: 40 }))).toEqual([40, "40 %"]);
     expect(line(five({ resets_at: AT }))).toEqual([0, reset]);
-    expect(line(five({ utilization: 40, resets_at: AT }))).toEqual([
-      40,
-      `40 % · ${reset}`,
-    ]);
+    expect(line(five({ utilization: 40, resets_at: AT }))).toEqual([40, `40 % · ${reset}`]);
   });
 
   it("tell apart a week without data, with a reset only, and at 0", () => {
@@ -240,13 +228,7 @@ describe("the bar and the words of a line", () => {
   });
 
   it("has the names of the windows in both languages", () => {
-    const all = [
-      "five_hour",
-      "seven_day",
-      "seven_day_fable",
-      "seven_day_opus",
-      "overage",
-    ];
+    const all = ["five_hour", "seven_day", "seven_day_fable", "seven_day_opus", "overage"];
     expect(all.map(windowName)).toEqual([
       "5 hours",
       "7 days",
@@ -262,9 +244,7 @@ describe("the bar and the words of a line", () => {
       "7 日 (Opus)",
       "追加分",
     ]);
-    expect(lineWords(five({ status: "rejected", utilization: 1 }))).toBe(
-      "使い切りました · 100%",
-    );
+    expect(lineWords(five({ status: "rejected", utilization: 1 }))).toBe("使い切りました · 100%");
     expect([ja.limits.title, en.limits.title]).toEqual([
       "使用量の上限 (最後の報告の時点)",
       "Limits at the last report",

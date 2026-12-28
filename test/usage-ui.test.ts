@@ -40,10 +40,7 @@ const events = (...agents: Json[]): Events => [
       memberships: Object.fromEntries(agents.map((a) => [a.agent_id, "r1"])),
     },
   ],
-  [
-    "snapshot",
-    { agents: Object.fromEntries(agents.map((a) => [a.agent_id, a])) },
-  ],
+  ["snapshot", { agents: Object.fromEntries(agents.map((a) => [a.agent_id, a])) }],
 ];
 
 const nearly = (utilization: number, reset: number) => ({
@@ -81,11 +78,9 @@ const text = (element: Element) => element.textContent!.replace(/\s+/g, " ").tri
 const seat = (name = "A") =>
   screen.getByRole("link", { name: en.agent.openTalk(name), hidden: true });
 /** What the seat says below the state of its agent. */
-const marks = (name = "A") =>
-  [...seat(name).querySelectorAll(".state")].slice(1).map(text);
+const marks = (name = "A") => [...seat(name).querySelectorAll(".state")].slice(1).map(text);
 const head = () => text(document.querySelector("dialog header p")!);
-const lists = () =>
-  screen.queryAllByRole("list", { name: en.limits.title, hidden: true });
+const lists = () => screen.queryAllByRole("list", { name: en.limits.title, hidden: true });
 const rows = () =>
   within(lists()[0]!)
     .getAllByRole("listitem", { hidden: true })
@@ -346,10 +341,7 @@ describe("the client as it is started", () => {
   beforeEach(() => {
     transports.length = 0;
     sessionStorage.clear();
-    vi.stubGlobal(
-      "fetch",
-      async () => new Response(JSON.stringify({ ticket: "t" })),
-    );
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ticket: "t" })));
     localStorage.setItem(
       LOGIN,
       JSON.stringify({
@@ -376,9 +368,7 @@ describe("the client as it is started", () => {
     await later(0);
     const on = transports.at(-1)!.on;
     on.joined({ action_marker: "v1", matters: "v1" });
-    for (const [name, body] of events(
-      agent("a", { five_hour: nearly(95, 30_000) }),
-    )) {
+    for (const [name, body] of events(agent("a", { five_hour: nearly(95, 30_000) }))) {
       on.event(name, body);
     }
     render(Root, { app });
