@@ -7,6 +7,7 @@
   import { LOBBY, type Team, emptiness } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import { faceLevel } from "./levels";
   import { membersOf } from "./members";
   import { listingOf } from "./order";
   import OrderChoice from "./OrderChoice.svelte";
@@ -57,10 +58,15 @@
     {const lead = $derived(leadOf(team))}
     {const members = $derived(membersOf(team))}
     {const drawn = $derived(Math.min(faces, team.seats.length))}
-    <li class="paper">
-      <div class="heads">
+    <li class={["paper", { stopped: team.waits.stopped > 0 }]}>
+      <div class="heads wall">
         {#each team.seats.slice(0, faces) as agent (agent.agentId)}
-          <Face persona={agent.persona} state={agent.state} height={narrow.current ? 62 : 88} />
+          <Face
+            persona={agent.persona}
+            state={agent.state}
+            height={narrow.current ? 62 : 88}
+            level={faceLevel(agent.state)}
+          />
         {/each}
         {#if members.all > faces || team.absent.length > 0}
           <span class="hidden" title={t.desks.hidden(members.all - drawn)}>
@@ -73,8 +79,13 @@
           <a href={placeLink({ desk: team.room.id })}>{team.room.name ?? team.room.id}</a>
         </h2>
         {#if team.waits.all > 0}
-          <p class={{ stopped: team.waits.stopped > 0 }}>
-            <strong>{t.waiting.count(team.waits.stopped, team.waits.all)}</strong>
+          <p class="counts">
+            {#if team.waits.stopped > 0}
+              <span class="mark" data-level="stopped">
+                {t.waiting.stoppedCount(team.waits.stopped)}
+              </span>
+            {/if}
+            <strong>{t.waiting.count(team.waits.all)}</strong>
           </p>
         {/if}
         <p class="sub">
@@ -104,7 +115,7 @@
   <section>
     <h2>{title}</h2>
     {#if note !== null}<p class="matsub">{note}</p>{/if}
-    <div class="row">
+    <div class="row wall">
       {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
         <p>{none}</p>
       {/each}
@@ -160,7 +171,9 @@
     padding: 0 20px;
     overflow: hidden;
     border-bottom: 7px solid var(--mat-edge);
-    background: var(--wall);
+  }
+  li.stopped .heads {
+    border-top: 6px solid var(--stop);
   }
   /* The faces give way, so that the number after them is always seen. */
   .heads > :global(.face) {
@@ -169,7 +182,6 @@
   .hidden {
     flex: none;
     align-self: center;
-    color: var(--wall-ink);
     font-size: 15px;
   }
   @media (max-width: 640px) {
@@ -205,8 +217,11 @@
     color: var(--sub);
     font-size: 13px;
   }
-  .stopped {
-    color: var(--red);
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
   }
   .sub {
     color: var(--sub);
@@ -241,8 +256,6 @@
     padding: 10px 18px 0;
     border-bottom: 7px solid var(--mat-edge);
     border-radius: 6px 6px 0 0;
-    background: var(--wall);
-    color: var(--wall-ink);
   }
   .row p {
     padding-bottom: 10px;

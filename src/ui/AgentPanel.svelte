@@ -12,6 +12,7 @@
   import Face from "./Face.svelte";
   import { modal } from "./focus";
   import HeldFiles from "./HeldFiles.svelte";
+  import { CONTEXT_WARNING, stateLevel } from "./levels";
   import RenameAgent from "./RenameAgent.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow, pageFocus } from "./screen";
@@ -73,7 +74,7 @@
 <!-- Nothing can be done with a deleted one, also not before the page went to its desk. -->
 {#if !isDeleted}
   <dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
-    <header>
+    <header class="wall">
       <Face
         {persona}
         state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
@@ -85,22 +86,26 @@
           {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
         </div>
         {#if agent !== undefined}
-          <p>
-            {t.states[agent.state] ?? agent.state}
-            {#if narrow.current && context !== null && context >= 80}
-              · {t.agent.context(context)}
+          <p class="facts">
+            <span class="mark" data-level={stateLevel(agent.state)}>
+              {t.states[agent.state] ?? agent.state}
+            </span>
+            {#if narrow.current && context !== null && context >= CONTEXT_WARNING}
+              <span class="unseen">{" · "}</span>
+              <span class="mark" data-level="attention">{t.agent.context(context)}</span>
             {/if}
             {#if narrow.current && limit !== null}
-              · {limit}
+              <span class="unseen">{" · "}</span>
+              <span class="mark" data-level={limit.level}>{limit.words}</span>
             {/if}
           </p>
+        {:else if persona === null}
+          <p>{t.agent.unknown}</p>
         {:else}
           <p>
-            {persona === null
-              ? t.agent.unknown
-              : unlisted
-                ? t.agent.stateUnknown
-                : t.states.disconnected}
+            <span class="mark" data-level={unlisted ? "attention" : "away"}>
+              {unlisted ? t.agent.stateUnknown : t.states.disconnected}
+            </span>
           </p>
         {/if}
         {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
@@ -117,7 +122,11 @@
         {#if isWorking(agent) || stopped !== null}
           <div class="stop">
             {#if isWorking(agent)}
-              <button class="btn" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+              <button
+                class="btn halt"
+                disabled={app.link.phase !== "live" || stopping}
+                onclick={stop}
+              >
                 {t.agent.stop}
               </button>
             {/if}
@@ -160,7 +169,7 @@
     flex-direction: column;
   }
   dialog::backdrop {
-    background: rgb(10 24 18 / 0.55);
+    background: var(--veil);
   }
   header {
     display: flex;
@@ -168,8 +177,6 @@
     align-items: flex-end;
     padding: 12px 20px 0;
     border-bottom: 7px solid var(--mat-edge);
-    background: var(--wall);
-    color: var(--wall-ink);
   }
   header > div {
     flex: 1;
@@ -190,6 +197,12 @@
   }
   header form {
     align-self: flex-start;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    align-items: center;
   }
   .write {
     display: grid;

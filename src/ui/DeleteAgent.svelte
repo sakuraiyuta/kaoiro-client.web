@@ -26,7 +26,7 @@
 
 {#if app.operator && now.exists === true && now.isConnected === false}
   <button
-    class="btn"
+    class="btn gone"
     disabled={app.changes?.canDelete(agentId) !== true}
     aria-label={named ? undefined : t.removeNamed(name)}
     onclick={() => app.changes?.askToDelete({ agentId, name, toldOn })}

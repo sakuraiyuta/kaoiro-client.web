@@ -22,6 +22,12 @@ const STATES: Record<string, Level> = {
 export const stateLevel = (state: string): Level =>
   Object.hasOwn(STATES, state) ? STATES[state]! : "attention";
 
+/** What a face on the tile of a desk has a shape for. */
+export function faceLevel(state: string): Level | null {
+  const level = stateLevel(state);
+  return level === "stopped" || level === "fault" || level === "attention" ? level : null;
+}
+
 export function waitingLevel(item: Waiting): Level {
   if (isStopped(item)) return "stopped";
   return item.kind === "mark" ? "attention" : "fault";

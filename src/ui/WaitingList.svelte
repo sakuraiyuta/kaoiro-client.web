@@ -4,6 +4,7 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
+  import { waitingLevel } from "./levels";
   import { agentOf, isStopped, waitingKey, type Waiting } from "./waiting";
 
   /** `room` names the desk of an agent; without it the list belongs to one desk. */
@@ -53,7 +54,9 @@
         <li class={{ stopped: isStopped(item) }}>
           <div>
             <p class="kind">
-              <strong>{isStopped(item) ? t.stopped : t.kinds[item.kind]}</strong>
+              <strong class="mark" data-level={waitingLevel(item)}>
+                {isStopped(item) ? t.stopped : t.kinds[item.kind]}
+              </strong>
               {[nameOf(lobby, agentId), room?.(agentId), at === null ? null : i18n.time(at)]
                 .filter((part) => part != null)
                 .join(" · ")}
@@ -61,11 +64,13 @@
             <p class="title">{title(item)}</p>
           </div>
           {#if item.kind === "card"}
-            <button class="btn" onclick={() => (app.workspace!.card = item.card)}>
+            <button class="btn main" onclick={() => (app.workspace!.card = item.card)}>
               {item.card.kind === "permission" ? t.look : t.answer}
             </button>
           {:else if item.kind === "recovery" || item.kind === "unreadable"}
-            <a class="btn" href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a>
+            <a class="btn main" href={SERVER} target="_blank" rel="noopener noreferrer">
+              {t.dashboard}
+            </a>
           {:else}
             <a class="btn" href={app.router.link({ agent: agentId })}>{t.talk}</a>
             {#if item.kind === "mark" && canClear}
@@ -100,10 +105,10 @@
     align-items: center;
     padding: 10px 0 10px 12px;
     border-top: 1px solid var(--line);
-    border-left: 4px solid transparent;
+    border-left: 6px solid transparent;
   }
   li.stopped {
-    border-left-color: var(--red);
+    border-left-color: var(--stop);
   }
   li div {
     flex: 1 1 260px;
@@ -113,8 +118,8 @@
     color: var(--sub);
     font-size: 13px;
   }
-  .stopped strong {
-    color: var(--red);
+  .kind strong {
+    margin-right: 6px;
   }
   .title {
     display: -webkit-box;

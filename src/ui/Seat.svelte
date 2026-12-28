@@ -4,6 +4,7 @@
   import { useApp } from "./context";
   import { contextUse } from "./desks";
   import Face from "./Face.svelte";
+  import { CONTEXT_WARNING, stateLevel } from "./levels";
   import { placeLink } from "./router.svelte";
   import { seatMark } from "./usage-words";
 
@@ -14,7 +15,7 @@
   }: { agent: Envelope; desk: string | null; lead?: boolean } = $props();
 
   const t = $derived(i18n.t);
-  const waits = $derived(["waiting_permission", "waiting_question", "error"].includes(agent.state));
+  const waits = $derived(stateLevel(agent.state) === "stopped");
   const context = $derived(contextUse(agent));
   const app = useApp();
   const limit = $derived(seatMark(agent, app.operator));
@@ -30,11 +31,15 @@
   <span class="plate">
     {#if lead}<small>{t.desk.lead}</small>{/if}
     <b>{agent.displayName}</b>
-    <span class="state">{t.states[agent.state] ?? agent.state}</span>
-    {#if context !== null && context >= 80}
-      <span class="state">{t.agent.context(context)}</span>
+    <span class="state mark" data-level={stateLevel(agent.state)}>
+      {t.states[agent.state] ?? agent.state}
+    </span>
+    {#if context !== null && context >= CONTEXT_WARNING}
+      <span class="state mark" data-level="attention">{t.agent.context(context)}</span>
     {/if}
-    {#if limit !== null}<span class="state">{limit}</span>{/if}
+    {#if limit !== null}
+      <span class="state mark" data-level={limit.level}>{limit.words}</span>
+    {/if}
   </span>
 </a>
 
@@ -53,6 +58,8 @@
   }
   .plate {
     display: grid;
+    gap: 2px;
+    justify-items: center;
     padding: 5px 12px 8px;
     background: var(--paper);
     color: var(--ink);
@@ -64,13 +71,12 @@
     font-size: 14px;
     overflow-wrap: anywhere;
   }
-  small,
-  .state {
+  small {
     color: var(--sub);
   }
-  .waits .state {
-    color: var(--red);
-    font-weight: 700;
+  .waits .plate {
+    padding-top: 11px;
+    box-shadow: inset 0 6px 0 var(--stop);
   }
   .seat:hover b {
     text-decoration: underline;

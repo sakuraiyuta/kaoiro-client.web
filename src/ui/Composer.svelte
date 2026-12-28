@@ -215,7 +215,7 @@
     width: 100%;
     min-height: 70px;
     padding: 9px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

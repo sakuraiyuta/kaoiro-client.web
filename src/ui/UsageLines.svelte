@@ -20,7 +20,9 @@
       <span>{windowName(line.key)}</span>
       {#if bar !== null}
         <!-- The words say the same. -->
-        <span class="bar" aria-hidden="true"><span style:width="{bar}%"></span></span>
+        <span class="bar" data-state={line.state} aria-hidden="true">
+          <span style:width="{bar}%"></span>
+        </span>
       {/if}
       <span>{lineWords(line)}</span>
     </li>
@@ -43,12 +45,19 @@
     width: 64px;
     height: 8px;
     overflow: hidden;
-    border: 1px solid;
+    border: 1px solid var(--sub);
     border-radius: 4px;
+    background: var(--paper);
   }
   .bar span {
     display: block;
     height: 100%;
-    background: currentColor;
+    background: var(--sub);
+  }
+  .bar[data-state="nearly"] span {
+    background: var(--warn-edge);
+  }
+  .bar[data-state="used"] span {
+    background: var(--stop-text);
   }
 </style>

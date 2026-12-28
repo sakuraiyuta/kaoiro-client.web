@@ -639,9 +639,10 @@ export const ja: Messages = {
   unknownReason: (reason) => `サーバーの応答: ${reason}`,
   waiting: {
     title: (count) => `対応待ち (${count})`,
-    short: (stopped, all) => (stopped > 0 ? `停止 ${stopped}・待ち ${all}` : `待ち ${all}`),
-    count: (stopped, all) =>
-      stopped > 0 ? `停止中 ${stopped} 件、対応待ち ${all} 件` : `対応待ち ${all} 件`,
+    short: (all) => `待ち ${all}`,
+    count: (all) => `対応待ち ${all} 件`,
+    stoppedShort: (stopped) => `停止 ${stopped}`,
+    stoppedCount: (stopped) => `停止中 ${stopped} 件`,
     stopped: "停止中",
     kinds: { card: "", recovery: "", unreadable: "", mark: "対応依頼", error: "エラーで終了" },
     permission: (tool) => `ツール ${tool} の使用許可を求めています`,

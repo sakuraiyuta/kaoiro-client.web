@@ -648,10 +648,10 @@ export const en = {
   unknownReason: (reason: string) => `The server answered "${reason}".`,
   waiting: {
     title: (count: number) => `Waiting for you (${count})`,
-    short: (stopped: number, all: number) =>
-      stopped > 0 ? `${stopped} stopped, ${all} waiting` : `${all} waiting`,
-    count: (stopped: number, all: number) =>
-      stopped > 0 ? `${stopped} stopped, ${all} waiting for you` : `${all} waiting for you`,
+    short: (all: number) => `${all} waiting`,
+    count: (all: number) => `${all} waiting for you`,
+    stoppedShort: (stopped: number) => `${stopped} stopped`,
+    stoppedCount: (stopped: number) => `${stopped} stopped`,
     stopped: "Stopped",
     kinds: {
       card: "",

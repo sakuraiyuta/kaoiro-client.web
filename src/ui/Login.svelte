@@ -83,7 +83,6 @@
     color: var(--sub);
   }
   [role="alert"] {
-    color: var(--red);
     font-weight: 700;
   }
 </style>

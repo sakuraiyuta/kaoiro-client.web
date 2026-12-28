@@ -51,7 +51,7 @@
 </script>
 
 {#if offered}
-  <button class="btn" disabled={app.launches?.canAsk(agentId) !== true} onclick={ask}>
+  <button class="btn halt" disabled={app.launches?.canAsk(agentId) !== true} onclick={ask}>
     {t[action]}
   </button>
 {/if}
@@ -59,6 +59,7 @@
 {#if asked !== null}
   <Dialog
     title={action === "stop" ? t.stopHeading(name) : t.endHeading(name)}
+    band="halt"
     onclose={() => (asked = null)}
   >
     <p>{action === "stop" ? t.stopNote : t.endNote}</p>
@@ -66,7 +67,7 @@
     <div class="actions">
       <button class="btn" onclick={() => (asked = null)}>{i18n.t.matters.cancel}</button>
       <button
-        class="btn main"
+        class="btn main halt"
         disabled={!ready || app.launches?.canAsk(agentId) !== true}
         onclick={go}
       >

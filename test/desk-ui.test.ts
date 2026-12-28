@@ -324,12 +324,15 @@ describe("what waits for the person", () => {
   it("is listed for all desks at once and at each desk for itself", () => {
     open("#/", { events });
     expect(screen.getByRole("heading", { name: en.waiting.title(3) })).toBeTruthy();
-    expect(screen.getByText(en.waiting.count(2, 2))).toBeTruthy();
+    // Once in the bar and once on the tile; all that waits differs between the two.
+    expect(screen.getAllByText(en.waiting.stoppedCount(2))).toHaveLength(2);
+    expect(screen.getByText(en.waiting.count(2))).toBeTruthy();
     cleanup();
     open("#/desk/r1", { events });
     expect(screen.getByRole("heading", { name: en.waiting.title(2) })).toBeTruthy();
     expect(screen.queryByText("call me")).toBeNull();
-    expect(screen.getByRole("link", { name: en.waiting.count(2, 3) })).toBeTruthy();
+    const name = `${en.waiting.stoppedCount(2)} ${en.waiting.count(3)}`;
+    expect(screen.getByRole("link", { name })).toBeTruthy();
   });
 
   it("is not shown to a viewer", () => {

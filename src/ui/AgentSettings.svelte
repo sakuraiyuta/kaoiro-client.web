@@ -276,7 +276,7 @@
           <div class="pick">
             {#each modes as mode (mode)}
               <button
-                class="btn"
+                class="btn gone"
                 disabled={!live || sending || resetting}
                 onclick={() => (confirming = asksFor(mode))}
               >
@@ -310,16 +310,17 @@
   <Dialog
     title={mode === "new" ? t.newHeading(name) : t.clearHeading(name)}
     busy={sending}
+    band="gone"
     onclose={() => (confirming = null)}
   >
     <p>{mode === "new" ? t.newLoses : t.clearLoses}</p>
     <p>{t.resetKeeps}</p>
     {#if !stillTrue && !sending}<p role="alert"><strong>{t.askAgain}</strong></p>{/if}
-    <div class="pick end">
+    <div class="pick end actions">
       <button class="btn" disabled={sending} onclick={() => (confirming = null)}>
         {i18n.t.matters.cancel}
       </button>
-      <button class="btn main" disabled={sending || !stillTrue} onclick={reset}>
+      <button class="btn main gone" disabled={sending || !stillTrue} onclick={reset}>
         {t.start}
       </button>
     </div>
@@ -368,7 +369,7 @@
     min-width: 0;
     max-width: 100%;
     min-height: 40px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

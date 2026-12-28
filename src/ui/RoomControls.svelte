@@ -51,7 +51,9 @@
 {#if app.operator && offered}
   <div class="actions">
     {#if action === "remove"}
-      <button class="btn" disabled={!live} onclick={() => (deleting = room)}>{t.remove}</button>
+      <button class="btn gone" disabled={!live} onclick={() => (deleting = room)}>
+        {t.remove}
+      </button>
     {:else}
       <button class="btn" disabled={!live} onclick={() => (naming = { room })}>{t[action]}</button>
     {/if}

@@ -42,8 +42,13 @@
 <dialog class="paper" aria-labelledby={id} {@attach modal(() => reachable)} onclose={close}>
   <header>
     <div>
+      {#if reachable}
+        <p><span class="mark" data-level="stopped">{i18n.t.waiting.stopped}</span></p>
+      {/if}
       <p class="kind">{card.kind === "question" ? t.question(name) : t.permission(name)}</p>
-      <h2 {id}>{card.kind === "question" ? t.questionTitle : t.permissionTitle(card.tool)}</h2>
+      <h2 class={card.kind} {id}>
+        {card.kind === "question" ? t.questionTitle : t.permissionTitle(card.tool)}
+      </h2>
       {#if !over && !unknown}<p class="sub">{t.stops}</p>{/if}
     </div>
     <Face persona={personaOf(lobby, card.agentId)} state="waiting_permission" height={88} />
@@ -89,7 +94,7 @@
     overflow-wrap: anywhere;
   }
   dialog::backdrop {
-    background: rgb(10 24 18 / 0.6);
+    background: var(--veil);
   }
   header {
     display: flex;
@@ -104,7 +109,6 @@
     padding-bottom: 12px;
   }
   .kind {
-    color: var(--red);
     font-weight: 700;
   }
   h2 {

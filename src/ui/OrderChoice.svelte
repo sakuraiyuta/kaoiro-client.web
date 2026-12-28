@@ -39,7 +39,7 @@
   }
   select {
     min-height: 40px;
-    border: 1px solid var(--line);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

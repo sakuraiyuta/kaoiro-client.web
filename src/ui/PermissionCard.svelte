@@ -76,7 +76,6 @@
   }
   .warn {
     margin-top: 10px;
-    color: var(--red);
   }
   a {
     color: var(--link);
@@ -84,7 +83,7 @@
   textarea {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

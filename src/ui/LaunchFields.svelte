@@ -128,8 +128,10 @@
         {@render axis("approval", t.approval, choice.axisOf("approval"))}
       {/if}
       {#if choice.warning !== null}
-        <p class="wide warn">
-          <strong>{choice.warning === "open" ? t.warnOpen : t.warnUnknown}</strong>
+        <p class="wide">
+          <strong class="mark" data-level="attention">
+            {choice.warning === "open" ? t.warnOpen : t.warnUnknown}
+          </strong>
         </p>
       {/if}
       <p class="wide sub">{t.permissionNote}</p>
@@ -182,7 +184,7 @@
     min-width: 0;
     min-height: 40px;
     padding: 7px 10px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);
@@ -190,10 +192,6 @@
   }
   textarea {
     resize: vertical;
-  }
-  .lost,
-  .warn {
-    color: var(--red);
   }
   .lost {
     margin-top: 4px;

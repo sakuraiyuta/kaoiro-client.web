@@ -190,13 +190,15 @@
           </li>
         {:else if item.kind === "error"}
           <li data-row class="bubble failed">
-            <b>{t.error}{item.code === null ? "" : ` (${item.code})`}</b>
+            <b class="mark" data-level="fault">
+              {t.error}{item.code === null ? "" : ` (${item.code})`}
+            </b>
             {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else if item.kind === "rejected"}
           <li data-row class="bubble failed">
-            <b>{t.rejected(i18n.refusedFiles(item.reason))}</b>
+            <b class="mark" data-level="fault">{t.rejected(i18n.refusedFiles(item.reason))}</b>
           </li>
         {:else if item.kind === "message"}
           <li data-row class="bubble peer">
@@ -273,10 +275,7 @@
     background: none;
   }
   .failed {
-    border-left: 4px solid var(--red);
-  }
-  .failed b {
-    color: var(--red);
+    border-left: 4px solid var(--stop-text);
   }
   .raw {
     white-space: pre-wrap;

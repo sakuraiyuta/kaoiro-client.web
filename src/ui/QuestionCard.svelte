@@ -122,7 +122,7 @@
     align-items: flex-start;
     margin-top: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--line);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     cursor: pointer;
   }
@@ -166,7 +166,7 @@
   textarea {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

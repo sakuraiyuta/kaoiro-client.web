@@ -123,7 +123,7 @@
   {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
 </div>
 {#if team !== undefined}
-  <div class="far">
+  <div class="far wall">
     {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
     {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
     {#if team.seats.length === 0 && team.absent.length === 0}
@@ -236,8 +236,6 @@
     padding: 12px 20px 0;
     overflow-x: auto;
     border-bottom: 12px solid var(--mat-edge);
-    background: var(--wall);
-    color: var(--wall-ink);
   }
   .far p {
     padding-bottom: 12px;
@@ -279,7 +277,7 @@
     max-width: 100%;
     min-height: 40px;
     margin: 4px 0;
-    border: 1px solid var(--sub);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

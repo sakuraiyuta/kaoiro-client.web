@@ -43,10 +43,10 @@
   }
 </script>
 
-<button class="btn" disabled={!live} onclick={ask}>{t.close}</button>
+<button class="btn careful" disabled={!live} onclick={ask}>{t.close}</button>
 {#if asking !== null}
   {const of = $derived(asking)}
-  <Dialog title={t.closeHeading} busy={sending} onclose={() => (asking = null)}>
+  <Dialog title={t.closeHeading} busy={sending} band="careful" onclose={() => (asking = null)}>
     <p><strong>{of.title}</strong></p>
     <p>{t.closeWarning}</p>
     {#if app.operator && hasDesk(of.roomId)}
@@ -58,7 +58,7 @@
     {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
     <div class="actions">
       <button class="btn" disabled={sending} onclick={() => (asking = null)}>{t.cancel}</button>
-      <button class="btn main" disabled={sending || !live} onclick={() => close(of)}>
+      <button class="btn main careful" disabled={sending || !live} onclick={() => close(of)}>
         {t.close}
       </button>
     </div>

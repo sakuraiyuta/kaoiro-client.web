@@ -91,23 +91,28 @@
   <h1>{t.appName}</h1>
   <div class="status" role="status">
     {#if app.link.phase === "connecting"}
-      <span>{t.connection.connecting}</span>
+      <span class="mark" data-level="work">{t.connection.connecting}</span>
     {:else if app.link.phase === "waiting"}
-      <span>{t.connection.waiting}</span>
+      <span class="mark" data-level="fault">{t.connection.waiting}</span>
     {/if}
     {#if app.link.staleSince !== null}
       <span>{t.connection.stale(i18n.time(app.link.staleSince))}</span>
     {/if}
-    {#if expiring}<span>{t.connection.expiring}</span>{/if}
+    {#if expiring}<span class="mark" data-level="attention">{t.connection.expiring}</span>{/if}
   </div>
   {#if app.link.phase === "waiting"}
     <button class="btn retry" onclick={() => app.retry()}>{t.connection.retry}</button>
   {/if}
   {#if waiting.length > 0}
-    <a class={["btn", "waits", { stopped: stopped > 0 }]} href={placeLink({})}>
-      {narrow.current
-        ? t.waiting.short(stopped, waiting.length)
-        : t.waiting.count(stopped, waiting.length)}
+    <a class="btn waits" href={placeLink({})}>
+      {#if stopped > 0}
+        <span class="mark" data-level="stopped">
+          {narrow.current ? t.waiting.stoppedShort(stopped) : t.waiting.stoppedCount(stopped)}
+        </span>
+      {/if}
+      <strong>
+        {narrow.current ? t.waiting.short(waiting.length) : t.waiting.count(waiting.length)}
+      </strong>
     </a>
   {/if}
   {#if narrow.current}
@@ -147,14 +152,14 @@
   a.btn {
     text-decoration: none;
   }
-  a.stopped {
-    border-color: var(--red);
-    color: var(--red);
-    font-weight: 700;
+  a.waits {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
   }
   select {
     min-height: 40px;
-    border: 1px solid var(--line);
+    border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
     color: var(--ink);

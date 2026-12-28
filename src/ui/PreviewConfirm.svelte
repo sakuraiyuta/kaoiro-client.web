@@ -26,6 +26,7 @@
   } = $props();
 
   const app = useApp();
+  const deletes = $derived(preview === "preview_room_delete");
   const t = $derived(i18n.t.roomActions);
   const live = $derived(app.link.phase === "live");
   const rooms = $derived(app.link.lobby?.rooms ?? null);
@@ -78,7 +79,7 @@
   }
 </script>
 
-<Dialog title={heading} busy={sending} {onclose}>
+<Dialog title={heading} busy={sending} band={deletes ? "gone" : null} {onclose}>
   {#if note !== null}<p>{note}</p>{/if}
   {#if counted === null}
     <p role="status">{t.counting}</p>
@@ -93,7 +94,7 @@
   {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
   <div class="actions">
     <button class="btn" disabled={sending} onclick={onclose}>{i18n.t.matters.cancel}</button>
-    <button class="btn main" disabled={!ready} onclick={apply}>
+    <button class={["btn", "main", deletes && "gone"]} disabled={!ready} onclick={apply}>
       {action}
     </button>
   </div>
