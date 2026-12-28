@@ -23,9 +23,10 @@ interface OpenRow {
   conversation_id: string;
   participants: string[];
 }
-const isOpenRow = (row: unknown): row is OpenRow =>
+const isOpen = (row: unknown) => isRecord(row) && row.status === "open";
+/** Whether it can be told who takes part, and the conversation be named. */
+const isReadable = (row: unknown): row is OpenRow =>
   isRecord(row) &&
-  row.status === "open" &&
   typeof row.conversation_id === "string" &&
   Array.isArray(row.participants) &&
   row.participants.every((id) => typeof id === "string");
@@ -39,7 +40,8 @@ export function targetsOf(roomId: string, lobby: LobbyState | null, reply: Json)
   const desks = new Set(rooms.rooms.map(({ id }) => id));
   const isPlaced = (id: string) => desks.has(rooms.memberships.get(id) ?? "");
   const isHere = (id: string) => rooms.memberships.get(id) === roomId;
-  const open = conversations.filter(isOpenRow);
+  const open = conversations.filter(isOpen);
+  if (!open.every(isReadable)) return null;
   const isUnsure = open.some(
     ({ participants }) => participants.length === 0 || !participants.every(isPlaced),
   );

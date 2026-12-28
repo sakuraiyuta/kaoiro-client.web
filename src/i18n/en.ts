@@ -509,6 +509,46 @@ export const en = {
     stay: "Back",
     close: "Close",
   },
+  deskReset: {
+    open: "Reset this desk",
+    afterwards: "Then reset this desk",
+    title: (desk: string) => `Reset ${desk}`,
+    asking: "Getting ready…",
+    noTargets:
+      "What would be reset has changed or could not be checked. Close this and open it again.",
+    conversations: (count: number) => `Conversations to be closed: ${count}`,
+    forgets:
+      "An agent whose reset succeeds forgets what was said to it, also what is said after this check, and its log is removed from the screen.",
+    atWork:
+      "An agent that is at work when its turn comes is refused by the server and keeps its session.",
+    noWayBack: "None of this can be taken back.",
+    checkedOnce:
+      "Who is at the desk is checked once more after you press Reset, by what this page has heard until then. If somebody moves an agent after that check, or this page has not heard of it, the requests can still reach it at its new desk.",
+    reopen: "The connection or a list has changed. Close this and open it again.",
+    go: "Reset",
+    close: "Close",
+    closed: (count: number) => `Conversations closed: ${count}`,
+    unconfirmed: (count: number) =>
+      `Not confirmed as closed (closed already, refused or not answered): ${count}`,
+    stops: {
+      connection: "Stopped: the connection ended or changed.",
+      role: "Stopped: you may not do this.",
+      desks: "Stopped: the list of the desks is not there any more.",
+      agents: "Stopped: the list of the agents is cut.",
+    },
+    unasked: (count: number, names: string) =>
+      `Not asked for: conversations: ${count}${names === "" ? "" : `; agents: ${names}`}`,
+    waiting: "Waiting for the server…",
+    accepted: "Accepted.",
+    running: "A reset of it is running.",
+    complete: "A reset of it is complete.",
+    failed: (why: string) => `A reset of it failed. ${why}`,
+    endUnknown: "The end is not known.",
+    unknown: "Not known whether it was reset.",
+    away: "Not asked: it is not connected.",
+    refused: (why: string) => `Not reset. ${why}`,
+    notAsked: "Not asked.",
+  },
   settings: {
     title: "Settings",
     inRoom: (name: string) => `Desk: ${name}`,

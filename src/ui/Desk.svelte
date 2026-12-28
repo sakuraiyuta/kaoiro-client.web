@@ -12,6 +12,7 @@
   import { listingOf } from "./order";
   import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
+  import ResetDesk from "./ResetDesk.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StartAgent from "./StartAgent.svelte";
@@ -193,7 +194,12 @@
     </div>
   {/if}
 {/if}
-{#key roomId}<div class="room"><RoomControls {roomId} action="remove" /></div>{/key}
+{#key roomId}
+  <div class="room">
+    <ResetDesk {roomId} />
+    <RoomControls {roomId} action="remove" />
+  </div>
+{/key}
 
 <style>
   nav,
@@ -286,6 +292,10 @@
     border-top: 0;
   }
   .room {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
     margin-top: 22px;
   }
   .talk {

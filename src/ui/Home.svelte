@@ -10,6 +10,7 @@
   import { membersOf } from "./members";
   import { listingOf } from "./order";
   import OrderChoice from "./OrderChoice.svelte";
+  import ResetDesk from "./ResetDesk.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
@@ -120,7 +121,10 @@
   )}
   <AwayAgents {lobby} seats={teams.lobby.seats} />
   <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
-  <div class="start"><StartAgent room={LOBBY} /></div>
+  <div class="start">
+    <StartAgent room={LOBBY} />
+    <ResetDesk roomId={LOBBY} />
+  </div>
 {/if}
 {#if teams.unplaced.length > 0}
   {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}

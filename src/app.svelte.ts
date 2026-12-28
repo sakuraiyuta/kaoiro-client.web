@@ -9,7 +9,7 @@ import { Notifier } from "./notifier.svelte";
 import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
 import { channelTransport } from "./protocol/channel";
-import { Connection, type ConnectionView, type Outcome } from "./protocol/connection";
+import { Connection, type Channel, type ConnectionView, type Outcome } from "./protocol/connection";
 import type { Json } from "./protocol/types";
 import { directories } from "./ui/launch";
 import { News, noticeOf } from "./ui/news";
@@ -88,6 +88,16 @@ export class App {
   /** A request that changes something; see `Connection.change`. */
   change(event: string, payload: Json): Promise<Outcome> {
     return this.#connection.change(event, payload);
+  }
+
+  /** For requests that must not move to a new connection; null while none is live. */
+  channel(): Channel | null {
+    return this.#connection.channel();
+  }
+
+  /** Reads everything again on a new connection. */
+  reconnect(): void {
+    this.#connection.replace();
   }
 
   logIn(keep: boolean): void {

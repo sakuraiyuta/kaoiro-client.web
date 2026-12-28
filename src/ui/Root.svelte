@@ -13,6 +13,7 @@
   import Login from "./Login.svelte";
   import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
+  import ResetDialog from "./ResetDialog.svelte";
   import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -55,6 +56,11 @@
     {#if app.changes?.doomed && app.operator}
       {#key app.changes.doomed}
         <DeleteDialog {lobby} changes={app.changes} doomed={app.changes.doomed} />
+      {/key}
+    {/if}
+    {#if app.changes?.deskReset && app.operator}
+      {#key app.changes.deskReset}
+        <ResetDialog roomId={app.changes.deskReset.roomId} changes={app.changes} />
       {/key}
     {/if}
   {/if}
