@@ -158,7 +158,7 @@ button {
   cursor: pointer;
 }
 select {
-  padding-inline: 10px;
+  padding-inline: 10px 2px;
 }
 :focus-visible {
   outline: 3px solid var(--ring);
