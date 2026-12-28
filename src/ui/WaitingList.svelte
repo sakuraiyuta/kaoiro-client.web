@@ -142,7 +142,7 @@
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 8px;
     margin-top: 8px;
   }
   a.btn {

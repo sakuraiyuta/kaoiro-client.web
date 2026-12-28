@@ -86,8 +86,11 @@
     text-underline-offset: 3px;
   }
   @media (max-width: 640px) {
+    /* As wide as its longest words, which then stay in one line; the row scrolls. */
     .seat {
-      width: 116px;
+      width: max-content;
+      min-width: 116px;
+      max-width: 200px;
     }
     b,
     .plate .mark {
