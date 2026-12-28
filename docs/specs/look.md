@@ -63,8 +63,8 @@ A fact about an agent, a thing that waits or the connection has one of six level
 | Level | Look | Agent | In the list of what waits | Elsewhere |
 |-------|------|-------|---------------------------|-----------|
 | Stopped | Filled red, ■ | Waits for permission, waits for an answer | A question or permission, permission settings to be applied again, a request that cannot be shown: all that the client counts as stopped | — |
-| Fault | Red edge and text, ▲ | Error | Ended with an error | The connection is lost. A limit that is used up |
-| Attention | Light amber, amber edge and text, ◆ | A state that is not known, or a word the client does not know | A request for action | The login ends soon. Context of 80 percent or more. A limit that is nearly used up |
+| Fault | Red edge and text, ▲ | Error | Ended with an error | The connection is lost. A limit that is used up. In a conversation: a turn that ended with an error, and a message that was not taken |
+| Attention | Light amber, amber edge and text, ◆ | A state that is not known, or a word the client does not know | A request for action | The login ends soon. The warnings about a permission. Context of 80 percent or more. A limit that is nearly used up |
 | Your turn | Bold ink, ○ | Waits for instructions, done | — | — |
 | At work | Bold green, ▶ | Sending, thinking, running a tool | — | Connecting |
 | Quiet | Grey, – | Idle. Not connected, with a dashed edge and a grey face | — | — |
@@ -75,6 +75,13 @@ A fact about an agent, a thing that waits or the connection has one of six level
   list of what waits a row "ended with an error" (fault). Nothing sums them up.
 - The seat of an agent whose own state is "stopped" also has a red edge on the plate and the light behind the
   figure. An error has no light any more.
+- **The number of things that wait**, in the bar and on the tile of a desk, is said in two parts: what is stopped, with
+  the look of that level, and all that waits, in bold ink. The words are those of today, cut at their comma. Without
+  anything stopped there is only the second part.
+- What is stopped has a red edge of 6 pixels: at the start of its row in the list, at the top of the plate of a seat,
+  and at the top of the tile of its desk.
+- A question or permission card has the mark "stopped" above its heading while the agent waits for this answer and
+  it can be given. Otherwise the card says what it says today, without the mark.
 - On the tile of a desk the shape of the agent's own state is at its face if the level is stopped, fault or
   attention. Context and [limits](usage-limits.md#not-included) have no shape there. The line below says the states
   in words, as today.
@@ -99,7 +106,8 @@ A fact about an agent, a thing that waits or the connection has one of six level
 | Source | 14 px, grey | Who, where and when, notes, ids, the reset of a limit |
 
 On a narrow window the state and the marks on a seat may have 13 pixels. Nothing else is smaller than 14. In
-Markdown the text is 16 and its code 14 pixels. Letters that stand for a picture are not text here.
+Markdown the text is 16 and its code 14 pixels. The code of the login has 32 pixels. Letters that stand for a picture
+are not text here. The titles in the list of closed matters are text, in bold.
 
 In a question card the question is a statement and the word "question" a label.
 
