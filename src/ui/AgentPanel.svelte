@@ -16,6 +16,7 @@
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
+  import { seatMark } from "./usage-words";
   import { waitingOf } from "./waiting";
 
   let { lobby, agentId, onclose }: { lobby: LobbyState; agentId: string; onclose: () => void } =
@@ -28,6 +29,7 @@
   const persona = $derived(personaOf(lobby, agentId));
   const name = $derived(nameOf(lobby, agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
+  const limit = $derived(seatMark(agent, app.operator));
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
   const present = $derived(mayBeConnected(lobby, agentId));
@@ -87,6 +89,9 @@
             {t.states[agent.state] ?? agent.state}
             {#if narrow.current && context !== null && context >= 80}
               · {t.agent.context(context)}
+            {/if}
+            {#if narrow.current && limit !== null}
+              · {limit}
             {/if}
           </p>
         {:else}

@@ -2,6 +2,7 @@
   import type { App } from "../app.svelte";
   import { EXPIRY_WARNING_MS } from "../auth/session";
   import { i18n, type Locale } from "../i18n/index.svelte";
+  import { now } from "./clock.svelte";
   import { isOpenList } from "./focus";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
@@ -10,11 +11,6 @@
   let { app }: { app: App } = $props();
 
   const t = $derived(i18n.t);
-  let now = $state(Date.now());
-  $effect(() => {
-    const timer = setInterval(() => (now = Date.now()), 60_000);
-    return () => clearInterval(timer);
-  });
   const waiting = $derived(
     app.link.lobby !== null && app.operator
       ? waitingOf(app.link.lobby, app.workspace?.seenErrors ?? new Set())
@@ -23,7 +19,7 @@
   const stopped = $derived(waiting.filter(isStopped).length);
   const notices = $derived(app.notifier.state);
   const expiring = $derived(
-    app.session.kind === "logged_in" && app.session.expiresAt - now < EXPIRY_WARNING_MS,
+    app.session.kind === "logged_in" && app.session.expiresAt - now() < EXPIRY_WARNING_MS,
   );
 
   let open = $state(false);

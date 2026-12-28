@@ -1,9 +1,11 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { Envelope } from "../protocol/types";
+  import { useApp } from "./context";
   import { contextUse } from "./desks";
   import Face from "./Face.svelte";
   import { placeLink } from "./router.svelte";
+  import { seatMark } from "./usage-words";
 
   let {
     agent,
@@ -14,6 +16,8 @@
   const t = $derived(i18n.t);
   const waits = $derived(["waiting_permission", "waiting_question", "error"].includes(agent.state));
   const context = $derived(contextUse(agent));
+  const app = useApp();
+  const limit = $derived(seatMark(agent, app.operator));
 </script>
 
 <a
@@ -30,6 +34,7 @@
     {#if context !== null && context >= 80}
       <span class="state">{t.agent.context(context)}</span>
     {/if}
+    {#if limit !== null}<span class="state">{limit}</span>{/if}
   </span>
 </a>
 

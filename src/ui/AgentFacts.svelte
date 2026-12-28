@@ -4,6 +4,7 @@
   import { useApp } from "./context";
   import { contextUse, isPresent, modelOf } from "./desks";
   import { permissionOf, type Permission } from "./launch";
+  import UsageLines from "./UsageLines.svelte";
 
   /** What tells an agent from others of the same name. */
   let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
@@ -39,6 +40,8 @@
 </script>
 
 {#if facts.length > 0}<p>{facts.join(" · ")}</p>{/if}
+<!-- A viewer is not told, and the numbers of one that went away apply no more. -->
+{#if app.operator && agent !== undefined && isPresent(agent)}<UsageLines {agent} />{/if}
 {#if permission !== null}<p>{permission}</p>{/if}
 <p class="id">{agentId}</p>
 
