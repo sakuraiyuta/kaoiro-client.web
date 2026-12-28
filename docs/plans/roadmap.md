@@ -40,8 +40,9 @@ open.
 - [Issue 2012](https://github.com/sakuraiyuta/kaoiro/issues/2012): the record of a
   team's work (matters, state sheet, non-waiting questions, decisions, exchanges).
 
-- [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092): the first step of the
-  state sheet, one report per agent for its room and matter. Separate from it,
+- [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092), done: the first step of the
+  state sheet, one report per agent for its room and matter. The client gets it with
+  [state sheets](../specs/state-sheets.md). Separate from it,
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
   room, so that every device shows the same lead.
