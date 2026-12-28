@@ -1,0 +1,133 @@
+---
+title: Design principles
+description: The rules behind the look and the behaviour of the pages - what the screen is, what colours, type and shapes mean, and what every new part has to keep.
+status: draft
+last_updated: 2026-12-29
+---
+
+# Design principles
+
+Read this before you add or change something on a page. It says the principles; the exact tables are in the specs that
+each section names, and they win if the two differ. The values of colours and sizes are only in
+[`src/ui/base.css`](../../src/ui/base.css).
+
+## What the screen is for
+
+The person at the screen leads several agents and looks at the page often and briefly. Three questions have to be
+answered at a glance, in this order:
+
+1. Does somebody wait for me?
+2. Where does the work stand?
+3. Who does what?
+
+The page is a **room seen from the desk of that person**: a light wall with the agents behind it, a green board in
+front, and white papers on the board. The picture has a purpose. Who sits at the desk shows who works on the matter,
+and each paper is one subject. Decoration that says nothing stays away from the papers.
+
+- The unit is the work, not the agent: one desk for one team and its matter
+  ([ADR-0005](../adr/0005-matter-desk-as-main-screen.md)).
+- The overview comes first and the detail on request. What waits for the person is never folded away.
+- A function that the bundled dashboard has too behaves as it does there, unless the operator decided otherwise.
+
+## Honest about what is known
+
+- The page says only what the server told it. "Not known", "not confirmed" and "none" are three different words.
+- What an agent wrote about itself is marked as its own words, with the time, and is never turned into a number or a
+  percentage.
+- "Passed on" is not "done". An outcome that is not known stays as a note until the person closes it.
+- While the connection is lost the page says so and offers nothing that cannot be carried out.
+
+## Colour
+
+Colour tells **importance** or **surface**, and nothing else. It never stands alone: a word says the same, and mostly a
+shape too.
+
+| Colour | Means | Not for |
+|--------|-------|---------|
+| Red, filled | Somebody is stopped and waits for the person. In a dialog: the button that ends something for good | Other emphasis |
+| Red edge and text | An error, a used-up limit, or a button that leads to something that cannot be undone | Hints |
+| Amber | Attention, and actions that interrupt work or need care | Errors |
+| Green, filled | The way forward on this surface. In a course: the bar of a step that is done | Marks of a state |
+| Green text | At work | Links |
+| Blue | Links and the ring of the focus | Buttons |
+| Grey | Quiet: at rest, sources, times, notes | Something the person has to act on |
+
+- The surfaces are the board (dark green), the wall and the paper. Each brings its own text, edge and ring, so a part
+  uses the names of its surface and not a fixed colour.
+- Light and dark follow the system. A new colour gets a name in `base.css` with a value for both, and a place in the
+  order of what stands out: what matters more stands out more **in both**.
+- Text has a contrast of at least 4.5 to 1; edges of controls, bars and the ring of the focus at least 3 to 1.
+
+The levels and which button or state has which: [look](../specs/look.md).
+
+## Type
+
+The client uses the fonts of the system and loads none. The policy of the page allows no foreign source, and a
+Japanese font is large. The order is in `base.css`: a Japanese face with even strokes first (Hiragino
+Sans, BIZ UDPGothic, Noto Sans JP), then what the system has. Code uses the monospaced font of the browser.
+
+There are five kinds of text and no sixth:
+
+| Kind | For |
+|------|-----|
+| Subject | What this page or dialog is about. One of them |
+| Statement | The one thing to read on a paper |
+| Text | Everything that is read or pressed |
+| Label | The name of a field, a state, a mark |
+| Source | Who, when, where, notes. Grey |
+
+- Size separates the overview from the detail, and bold marks what is said, not what is decorated.
+- Nothing is smaller than 14 pixels, except the marks on a seat of a narrow window (13).
+- Japanese and Latin text are checked together. There are no italics and no spaced letters.
+
+## Shapes
+
+- A **button** is high (at least 40 pixels), with an edge of 2 pixels and round corners. A **mark** is low, with a thin
+  edge and almost square corners. Nobody should have to try whether something can be pressed.
+- A shape has one meaning: ■ stopped or stops, ▲ error, ◆ attention or care, ○ your turn, ▶ at work, × ends for good.
+  In a course: ✓ done, ▶ in progress, □ planned.
+- Shapes are drawn with CSS and hidden from screen readers, because the word next to them says it.
+- A button that cannot be pressed keeps its place, with a dashed edge.
+
+## Actions
+
+- One way forward on a surface. If neither choice should be pushed, as at a permission, both buttons look the same.
+- What ends work or loses content asks first, names what is lost, and keeps its distance from the other buttons. The
+  button that carries it out never has the first focus.
+- Text that a person typed is not lost by a click outside, a lost connection or a change of the page's width.
+- The client never repeats a change by itself. After an unknown outcome the person decides.
+
+## Layout
+
+- One subject on one paper. A paper begins with what matters and ends with its controls.
+- The content is at most 1320 pixels wide. Up to 900 pixels there is one column, up to 640 the window counts as
+  narrow, and it has to work from 360.
+- **Nothing is left out on a phone.** It moves or folds: the controls of a desk and the choices of an order fold,
+  because they are used rarely; what waits, the people and the matter do not.
+- The page never scrolls sideways. Wide content, such as code, scrolls in itself.
+- What arrives while somebody reads or types moves neither the focus nor the place that is being read.
+
+Where things are: [places](../specs/places.md), [phone layout](../specs/phone-layout.md),
+[moving around](../specs/moving-around.md).
+
+## Words
+
+- Every text exists in English and Japanese (`src/i18n/`). Both say the same, each in its natural form. The Japanese
+  text follows the usual words of user interfaces and is no literal translation.
+- Buttons name the action ("Delete the desk"), not "OK" or "Yes". Messages say what happened and what can be done.
+- The words of the protocol and of the source do not appear on the page.
+- One thing has one word everywhere: desk (机), matter (案件), lead (まとめ役), lobby (ロビー).
+
+## Accessible
+
+- Everything works with the keyboard alone, and the focus can always be seen.
+- State is text, not only colour, place or picture. Pictures of agents have the name next to them.
+- Targets for a finger are at least 40 pixels high.
+- The page has no animations. If one comes, it respects the wish for reduced motion.
+
+## Before a change of the page lands
+
+- Look at it in a browser: light and dark, English and Japanese, at 360, 640, 641, 900, 901 and 1440 pixels, with
+  long names, with nothing to show and with a lot.
+- Measure the contrast of new colours in the browser, and check that nothing overlaps or scrolls sideways.
+- `test/look.test.ts` fails for a colour or a size of text outside `base.css` and for a shape that would be read out.

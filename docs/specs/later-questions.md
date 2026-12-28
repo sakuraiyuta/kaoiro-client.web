@@ -1,7 +1,7 @@
 ---
 title: Questions for later
 description: How the operator sees, answers and asks back about a question that an agent left without holding its turn open.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [3, 4]
 related_specs: [question-card, question-delivery, first-release, notifications, places, look]
@@ -85,7 +85,6 @@ no number.
 the kind "question", known by its id **and its revision**. So one that comes back rewritten is new. As for every kind,
 no text of it is in the notification. The list of questions has its own first look: the first known list of a login
 tells nothing. While it is not received or unavailable, questions take no part in the look, and the other kinds go on.
-The tables of the notifications get this line and this first look when it is built.
 The dashboard does not notify about questions; here the rule of this client holds, that what is new in the list of
 what waits is told if the person turned that on.
 

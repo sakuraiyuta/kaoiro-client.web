@@ -1,8 +1,8 @@
 ---
 title: Changing agents
 description: Name and deletion of one agent from its desk.
-status: draft
-last_updated: 2026-12-28
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [starting-agents, connection, desk, agent-permissions]
 ---
@@ -10,8 +10,7 @@ related_specs: [starting-agents, connection, desk, agent-permissions]
 # Changing agents
 
 An agent sometimes needs another name, and one that is not needed any more should go from its
-desk. Today that is done in the bundled dashboard. This brings both to the desk, for one agent
-at a time, with the requests the server has. Its permission is in
+desk. Both are done at the desk, for one agent at a time, with the requests the server has. Its permission is in
 [agent permissions](agent-permissions.md).
 
 The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f54433ca7db`:

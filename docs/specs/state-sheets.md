@@ -1,7 +1,7 @@
 ---
 title: State sheets
 description: How the reports of agents about their work are received and kept.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [connection, desk, team-work]
@@ -161,5 +161,5 @@ written to the console.
 ## Not included
 
 - Anything on the screen, and any text of the user interface.
-- Reading the sheet of a closed matter (`read_closed_sheet`). It comes with its page.
+- Reading the sheet of a closed matter (`read_closed_sheet`): [reports on the desk](desk-sheet.md#a-closed-matter).
 - Marks of change, changes of direction, concerns and results, and evidence, which the server does not have yet.

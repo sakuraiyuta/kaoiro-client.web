@@ -177,8 +177,9 @@ Not yet confirmed by the operator:
 
 - Several goals of one team at the same time, and reviewers from another team
   ([matter-and-room](../open-questions/matter-and-room.md)).
-- Starting a whole team in one step
-  ([team-setup](../open-questions/team-setup.md)).
+- Starting a whole team from a saved composition
+  ([team-setup](../open-questions/team-setup.md)). [Copying a team](copying-a-team.md) starts
+  one like another that exists.
 - Notification while the client is not open (with it open, see
   [notifications](notifications.md)), and several devices or operators.
 - One drawing standard for personas behind a desk (size of the head, eye level,

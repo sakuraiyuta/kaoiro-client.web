@@ -1,8 +1,8 @@
 ---
 title: Usage limits
 description: How much of the limits of its account an agent has used, on its page and on its seat.
-status: draft
-last_updated: 2026-12-28
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, phone-layout]
 ---

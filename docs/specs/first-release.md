@@ -9,8 +9,9 @@ related_adrs: [2, 5, 6, 7]
 # First release
 
 The operator asked on 2026-12-27 to implement as much as the current kaoiro server
-allows. The [desk](desk.md) stays the target; this document says which part of it is
-built now.
+allowed then. The [desk](desk.md) stays the target; this document says which part of it was
+built first, and its rules hold where no later spec replaces them. What is built today is listed in
+[features](../features.md).
 
 ## What stands in for missing features
 
@@ -23,7 +24,7 @@ built now.
 | Course, concerns, results, changes of direction | Typed report | Not shown. The status lines of the other agents are listed as "what each one says it does". The course came later with the [reports on the desk](desk-sheet.md) |
 | Stopped for the operator | Exists | Open tool permissions, waiting questions, permission recovery, marks raised by agents, and the last error of an agent |
 | Waiting question | Exists as the question dialog | A question card with the fields the dialog has |
-| Non-waiting question, revision, asking back | Missing | Not built. "Write to the agent" is next to the card |
+| Non-waiting question, revision, asking back | Missing | Not built. "Write to the agent" is next to the card. [Questions for later](later-questions.md) came later |
 | Decisions, delegation, record of a matter | Missing | Not built |
 | Conversation with one agent | Exists | Built |
 | Copying a team | Missing | Not built. A room can be created and agents moved. [Copying](copying-a-team.md) came later |

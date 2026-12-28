@@ -1,7 +1,7 @@
 ---
 title: Places
 description: Where things are on the pages, and which controls a narrow window folds away.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]

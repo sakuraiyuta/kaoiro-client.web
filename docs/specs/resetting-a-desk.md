@@ -1,8 +1,8 @@
 ---
 title: Resetting a desk
 description: Closing the conversations inside one team and giving its agents new sessions, in one dialog.
-status: draft
-last_updated: 2026-12-28
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, connection, first-release]
 ---

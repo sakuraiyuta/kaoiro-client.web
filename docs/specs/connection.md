@@ -1,7 +1,7 @@
 ---
 title: Connection
 description: Login, the connection to the kaoiro server, the state built from its events, and how requests report their outcome.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [2, 7]
 ---
@@ -321,5 +321,6 @@ other pages and unused features of the browser away.
 
 ## Protocol revision
 
-kaoiro `2515afa66d732bf8b0a5ae73b9e764fe995fdf14` (2026-12-27). The types the client
-uses are its own and cover only what it reads.
+kaoiro `2515afa66d732bf8b0a5ae73b9e764fe995fdf14` (2026-12-27) for what this spec says. A spec of a
+later function names the revision that it follows. The types the client uses are its own and cover
+only what it reads.
