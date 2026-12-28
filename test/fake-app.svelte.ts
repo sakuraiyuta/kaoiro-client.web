@@ -77,6 +77,21 @@ export class FakeApp {
     this.link = { phase: "live", lobby: state(events), staleSince: null, capabilities };
   }
 
+  /** Bound to the connection that is live now, as `Connection.channel`. */
+  channel() {
+    if (this.link.phase !== "live") return null;
+    const generation = this.generation;
+    const current = () => this.generation === generation;
+    return {
+      current,
+      request: (event: string, payload: Json): Promise<Outcome> =>
+        current()
+          ? this.request(event, payload)
+          : Promise.resolve({ kind: "refused", reason: "not_connected" }),
+      offer: () => "sent" as const,
+    };
+  }
+
   get link(): ConnectionView {
     return this.#link;
   }

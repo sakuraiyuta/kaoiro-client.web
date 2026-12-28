@@ -89,8 +89,7 @@
             <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
             <Face persona={row.persona} state={agent?.state ?? "disconnected"} height={40} />
             <span class="who">
-              {row.name}{#if row.agentId === app.leads.of(of)}
-                · {i18n.t.desk.lead}{/if}
+              {row.name}{row.agentId === app.leads.of(of) ? ` · ${i18n.t.desk.lead}` : ""}
               {#if agent !== undefined}
                 <span class="sub">{i18n.t.states[agent.state] ?? agent.state}</span>
               {/if}

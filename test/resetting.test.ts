@@ -1,0 +1,807 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
+import type { Outcome } from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import { DeskReset } from "../src/resetting.svelte";
+import Root from "../src/ui/Root.svelte";
+import { at, wire } from "./envelope";
+import { FakeApp, type Events } from "./fake-app.svelte";
+import { watch } from "./watch.svelte";
+
+const t = en.deskReset;
+const stops: (() => void)[] = [];
+beforeEach(() => {
+  i18n.locale = "en";
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(() => {
+  cleanup();
+  for (const stop of stops.splice(0)) stop();
+});
+
+const done = (reply: Json = {}): Outcome => ({ kind: "done", reply });
+const no = (reason: string): Outcome => ({ kind: "refused", reason });
+const LOST: Outcome = { kind: "unconfirmed" };
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+const talk = (id: string, ...participants: string[]) => ({
+  conversation_id: id,
+  participants,
+  status: "open",
+});
+/** k1 and k2 are among agents of the desk; k3 reaches another one; k4 is closed. */
+const TALKS = [
+  talk("k1", "a", "b"),
+  talk("k2", "c", "a"),
+  talk("k3", "a", "x"),
+  { ...talk("k4", "b", "c"), status: "closed" },
+];
+const listed = (rows: unknown = TALKS, more: Json = {}) => done({ conversations: rows, ...more });
+
+/** a, b and c are connected at the desk, d is not; x is at another desk. */
+const STATES = { a: "idle", b: "thinking", c: "waiting_input", d: "disconnected", x: "idle" };
+const agents = (states: Json = STATES, more: Json = {}): [string, unknown] => [
+  "snapshot",
+  {
+    agents: Object.fromEntries(
+      Object.entries(states).map(([id, state]) => [id, wire(id, { state })]),
+    ),
+    ...more,
+  },
+];
+const AT = { a: "r1", b: "r1", c: "r1", d: "r1", x: "r2" };
+const ROOMS = [
+  { id: "lobby", name: null },
+  { id: "r1", name: "Team" },
+  { id: "r2", name: "Other" },
+];
+const rooms = (memberships: Json = AT, more: Json = {}): [string, unknown] => [
+  "rooms_snapshot",
+  { rooms: ROOMS, memberships, ...more },
+];
+const EVENTS: Events = [agents(), rooms()];
+const CUT_AGENTS = agents(STATES, { snapshot_incomplete: true });
+const CUT_DESKS = rooms(AT, { snapshot_incomplete: true });
+
+interface Call {
+  answer: (outcome: Outcome) => void;
+}
+
+/** A server that answers when the test says so. */
+function stage(events: Events = EVENTS, hash = "#/desk/r1") {
+  const fake = new FakeApp(hash, events, { matters: "v1" });
+  const calls: Call[] = [];
+  fake.request.mockImplementation(() => new Promise<Outcome>((answer) => calls.push({ answer })));
+  const answer = async (outcome: Outcome = done()) => {
+    calls.shift()!.answer(outcome);
+    await settle();
+  };
+  return { fake, calls, answer };
+}
+
+/** What was sent, one short text for each request. */
+const sent = (fake: FakeApp) =>
+  fake.request.mock.calls.map(([event, body]) => {
+    if (event === "list_conversations") return `list ${String(body.scope)}`;
+    if (event === "close_conversation") return `close ${String(body.conversation_id)}`;
+    return `${event} ${String(body.mode)} ${String(body.agent_id)}`;
+  });
+const changes = (fake: FakeApp) => sent(fake).filter((line) => !line.startsWith("list"));
+
+function open(fake: FakeApp, desk = "r1") {
+  const reset = new DeskReset(desk, {
+    link: () => fake.link,
+    channel: () => fake.channel(),
+    operator: () => fake.operator,
+    seats: () => ["c", "a", "b"],
+  });
+  stops.push(watch(() => reset.observe()));
+  void reset.load();
+  return reset;
+}
+
+async function ready(events: Events = EVENTS) {
+  const server = stage(events);
+  const reset = open(server.fake);
+  await server.answer(listed());
+  return { ...server, reset };
+}
+
+/** After "Reset" and the second look at the targets, the first change waits. */
+async function confirmed() {
+  const server = await ready();
+  void server.reset.run();
+  await server.answer(listed());
+  return server;
+}
+
+/** Answers until nothing waits any more. */
+async function finish(server: Awaited<ReturnType<typeof ready>>) {
+  while (server.calls.length > 0) await server.answer();
+}
+
+const row = (reset: DeskReset, id: string) => reset.rows.find(({ agentId }) => agentId === id)!;
+
+describe("the targets", () => {
+  it("are the conversations among the agents of the desk and its connected agents", async () => {
+    const { reset, fake } = await ready();
+    expect(reset.phase).toBe("ready");
+    expect(reset.targets).toEqual({
+      members: ["a", "b", "c", "d"],
+      conversations: ["k1", "k2"],
+      agents: ["a", "b", "c"],
+    });
+    // In the order of the seats, all taken.
+    expect(reset.rows.map(({ agentId, taken }) => [agentId, taken])).toEqual([
+      ["c", true],
+      ["a", true],
+      ["b", true],
+    ]);
+    expect(sent(fake)).toEqual(["list room_cleanup"]);
+  });
+
+  interface Unsure {
+    name: string;
+    events?: Events;
+    reply?: Outcome;
+  }
+  const UNSURE: Unsure[] = [
+    { name: "a refused request", reply: no("forbidden") },
+    { name: "no answer", reply: LOST },
+    { name: "a cut reply", reply: listed(TALKS, { conversations_incomplete: true }) },
+    { name: "a reply without a list", reply: done() },
+    { name: "a cut list of desks", events: [CUT_DESKS] },
+    { name: "a cut list of agents", events: [CUT_AGENTS] },
+    {
+      name: "a list without the desk",
+      events: [
+        [
+          "rooms_snapshot",
+          {
+            rooms: [ROOMS[0], ROOMS[2]],
+            memberships: { a: "r2", b: "r2", c: "r2", d: "r2", x: "r2" },
+          },
+        ],
+      ],
+    },
+    { name: "an agent without a desk", events: [rooms({ a: "r1", b: "r1", c: "r1", d: "r1" })] },
+    { name: "an agent at an unlisted desk", events: [rooms({ ...AT, x: "zz" })] },
+    { name: "an unknown participant", reply: listed([...TALKS, talk("k5", "a", "ghost")]) },
+    { name: "no participant", reply: listed([...TALKS, talk("k5")]) },
+    {
+      name: "participants that are no list",
+      reply: listed([...TALKS, { ...talk("k5"), participants: "a" }]),
+    },
+    {
+      name: "a participant that is no id",
+      reply: listed([...TALKS, { ...talk("k5"), participants: ["a", 7] }]),
+    },
+    {
+      name: "an open conversation without an id",
+      reply: listed([...TALKS, { participants: ["a"], status: "open" }]),
+    },
+  ];
+
+  it.each(UNSURE)("are none with $name when it opens", async ({ events = [], reply }) => {
+    const server = stage([...EVENTS, ...events]);
+    const reset = open(server.fake);
+    await server.answer(reply ?? listed());
+    expect(reset.phase).toBe("none");
+    expect(sent(server.fake)).toEqual(["list room_cleanup"]);
+  });
+
+  it.each(UNSURE)("are none with $name at the second look", async ({ events = [], reply }) => {
+    const server = await ready();
+    void server.reset.run();
+    server.fake.push(...events);
+    await server.answer(reply ?? listed());
+    expect(server.reset.phase).toBe("none");
+    expect(changes(server.fake)).toEqual([]);
+  });
+
+  it("are none while the list of the desks has not arrived", async () => {
+    const server = stage([agents()]);
+    const reset = open(server.fake);
+    await server.answer(listed());
+    expect(reset.phase).toBe("none");
+  });
+
+  const DIFFERENT: Unsure[] = [
+    { name: "another member", events: [rooms({ ...AT, e: "r1" })] },
+    { name: "one more conversation", reply: listed([...TALKS, talk("k5", "b", "c")]) },
+    { name: "one conversation less", reply: listed(TALKS.slice(1)) },
+    { name: "one more connected agent", events: [agents({ ...STATES, d: "idle" })] },
+    { name: "one connected agent less", events: [agents({ ...STATES, c: "disconnected" })] },
+  ];
+
+  it.each(DIFFERENT)("stop the run with $name", async ({ events = [], reply }) => {
+    const server = await ready();
+    // What is left out counts all the same.
+    row(server.reset, "c").taken = false;
+    void server.reset.run();
+    server.fake.push(...events);
+    await server.answer(reply ?? listed());
+    expect(server.reset.phase).toBe("none");
+    expect(changes(server.fake)).toEqual([]);
+  });
+
+  it("stay the same when an agent works, is renamed or another desk changes", async () => {
+    const server = await ready();
+    void server.reset.run();
+    server.fake.push(
+      agents({ ...STATES, a: "tool_running" }),
+      ["envelope", wire("b", { display_name: "Bea" })],
+      ["rooms_snapshot", { rooms: [...ROOMS].reverse(), memberships: { ...AT, x: "lobby" } }],
+    );
+    await server.answer(listed([TALKS[1], TALKS[0], TALKS[2]]));
+    expect(changes(server.fake)).toEqual(["close k1"]);
+  });
+
+  it("need the desks of everybody to stay while the dialog asks first", async () => {
+    const moved = stage();
+    const first = open(moved.fake);
+    moved.fake.push(rooms({ ...AT, x: "lobby" }));
+    await moved.answer(listed());
+    expect(first.phase).toBe("none");
+
+    const named = stage();
+    const second = open(named.fake);
+    const other = [ROOMS[2], { id: "r1", name: "New name" }, ROOMS[0]];
+    named.fake.push(["rooms_snapshot", { rooms: other, memberships: AT }]);
+    await named.answer(listed());
+    expect(second.phase).toBe("ready");
+  });
+});
+
+describe("the run", () => {
+  it("closes the conversations, then resets the taken agents, one by one, by id", async () => {
+    const server = await confirmed();
+    const order = [
+      "close k1",
+      "close k2",
+      "session_reset clear a",
+      "session_reset clear b",
+      "session_reset clear c",
+    ];
+    for (const [at, line] of order.entries()) {
+      expect(changes(server.fake)).toEqual(order.slice(0, at + 1));
+      expect(server.calls, line).toHaveLength(1);
+      await server.answer();
+    }
+    expect(server.reset.phase).toBe("over");
+    expect([server.reset.closed, server.reset.unconfirmed, server.reset.stopped]).toEqual([
+      2,
+      0,
+      null,
+    ]);
+    await server.reset.run();
+    expect(changes(server.fake)).toEqual(order);
+  });
+
+  it("asks nothing for a row that is left out, and closes the conversations", async () => {
+    const server = await ready();
+    row(server.reset, "b").taken = false;
+    void server.reset.run();
+    await server.answer(listed());
+    await finish(server);
+    expect(changes(server.fake)).toEqual([
+      "close k1",
+      "close k2",
+      "session_reset clear a",
+      "session_reset clear c",
+    ]);
+    expect(row(server.reset, "b").answer).toBeNull();
+  });
+
+  it("can start with nothing but a conversation, and not with nothing", async () => {
+    const server = await ready();
+    for (const each of server.reset.rows) each.taken = false;
+    expect(server.reset.canReset).toBe(true);
+    const bare = stage();
+    const reset = open(bare.fake);
+    await bare.answer(listed([]));
+    for (const each of reset.rows) each.taken = false;
+    expect(reset.canReset).toBe(false);
+    await reset.run();
+    expect(sent(bare.fake)).toEqual(["list room_cleanup"]);
+  });
+
+  describe.each([
+    ["the first conversation", 0],
+    ["the last conversation", 1],
+  ])("after %s", (_, turn) => {
+    it.each([
+      ["ok", done(), 2, 0],
+      ["a refusal", no("conversation_closed"), 1, 1],
+      ["no answer", LOST, 1, 1],
+    ])("goes on, with %s", async (_name, outcome, closed, unconfirmed) => {
+      const server = await confirmed();
+      if (turn === 1) await server.answer();
+      await server.answer(outcome as Outcome);
+      await finish(server);
+      expect([server.reset.closed, server.reset.unconfirmed]).toEqual([closed, unconfirmed]);
+      expect(changes(server.fake)).toHaveLength(5);
+    });
+  });
+
+  const REASONS = [
+    "agent_busy",
+    "unsupported_session_reset",
+    "invalid_mode",
+    "unknown_agent",
+    "missing_agent_id",
+    "invalid_agent_id",
+    "payload_too_large",
+    "invalid_payload",
+  ];
+  const ANSWERS: [string, Outcome, Json][] = [
+    ["ok", done(), { kind: "ok" }],
+    ...REASONS.map((reason): [string, Outcome, Json] => [
+      reason,
+      no(reason),
+      { kind: "refused", reason },
+    ]),
+    ["no answer", LOST, { kind: "unknown" }],
+    ["session_reset_pending", no("session_reset_pending"), { kind: "unknown" }],
+    ["a reason of its own", no("something_new"), { kind: "unknown" }],
+  ];
+
+  describe.each([
+    ["the first agent", "a", 2],
+    ["the last agent", "c", 4],
+  ])("after %s", (_, id, turns) => {
+    it.each(ANSWERS)("goes on, with %s", async (_name, outcome, answer) => {
+      const server = await confirmed();
+      for (let at = 0; at < turns; at += 1) await server.answer();
+      await server.answer(outcome);
+      await finish(server);
+      expect(row(server.reset, id).answer).toEqual(answer);
+      expect(changes(server.fake)).toHaveLength(5);
+      expect(server.reset.stopped).toBeNull();
+    });
+
+    it("says that one that is not connected was not asked", async () => {
+      const server = await confirmed();
+      for (let at = 0; at < turns - 1; at += 1) await server.answer();
+      server.fake.push(agents({ ...STATES, [id]: "disconnected" }));
+      await finish(server);
+      expect(row(server.reset, id).answer).toEqual({ kind: "away" });
+      expect(changes(server.fake)).not.toContain(`session_reset clear ${id}`);
+      expect(changes(server.fake)).toHaveLength(4);
+      expect(server.reset.phase).toBe("over");
+    });
+  });
+
+  it("stops at forbidden, for a conversation and for an agent", async () => {
+    const talking = await confirmed();
+    await talking.answer(no("forbidden"));
+    expect(changes(talking.fake)).toEqual(["close k1"]);
+    expect([talking.reset.phase, talking.reset.stopped]).toEqual(["over", "role"]);
+    expect(talking.reset.unconfirmed).toBe(1);
+
+    const resetting = await confirmed();
+    await resetting.answer();
+    await resetting.answer();
+    await resetting.answer(no("forbidden"));
+    expect(changes(resetting.fake)).toHaveLength(3);
+    expect(row(resetting.reset, "a").answer).toEqual({ kind: "refused", reason: "forbidden" });
+    expect(resetting.reset.stopped).toBe("role");
+  });
+
+  const LOSSES: [string, (fake: FakeApp) => void, string][] = [
+    ["the connection ends", (f) => (f.link = { ...f.link, phase: "connecting" }), "connection"],
+    ["the connection is another one", (f) => f.reconnected(EVENTS), "connection"],
+    ["the role is gone", (f) => (f.operator = false), "role"],
+    [
+      "the list of the desks is gone",
+      (f) => (f.link = { ...f.link, lobby: { ...f.link.lobby!, rooms: null } }),
+      "desks",
+    ],
+    ["the list of the agents is cut", (f) => f.push(CUT_AGENTS), "agents"],
+  ];
+
+  it.each(LOSSES)("does not begin once %s", async (_name, lose, why) => {
+    const { reset, fake } = await ready();
+    lose(fake);
+    expect([reset.stop(), reset.canReset]).toEqual([why, false]);
+    await reset.run();
+    expect(sent(fake)).toEqual(["list room_cleanup"]);
+  });
+
+  it.each(LOSSES)("counts the answer, then stops, when %s", async (_name, lose, why) => {
+    const server = await confirmed();
+    lose(server.fake);
+    await server.answer();
+    expect([server.reset.closed, server.reset.stopped]).toEqual([1, why]);
+    expect([server.reset.phase, changes(server.fake)]).toEqual(["over", ["close k1"]]);
+  });
+
+  it("sends no change when the role goes while it looks a second time", async () => {
+    const server = await ready();
+    void server.reset.run();
+    server.fake.operator = false;
+    await server.answer(listed());
+    expect([server.reset.stopped, changes(server.fake)]).toEqual(["role", []]);
+  });
+
+  it("goes on past a cut list of desks, and one of agents that is whole again", async () => {
+    const server = await confirmed();
+    server.fake.push(CUT_DESKS, CUT_AGENTS);
+    server.fake.push(agents(STATES));
+    await finish(server);
+    expect([server.reset.stopped, changes(server.fake).length]).toEqual([null, 5]);
+  });
+
+  it("sends nothing more once the dialog is gone", async () => {
+    const looking = await ready();
+    void looking.reset.run();
+    looking.reset.end();
+    await looking.answer(listed());
+    expect(changes(looking.fake)).toEqual([]);
+
+    const running = await confirmed();
+    running.reset.end();
+    await running.answer();
+    expect(changes(running.fake)).toEqual(["close k1"]);
+  });
+
+  it("drops the reply that comes after the dialog was closed", async () => {
+    const server = stage();
+    const first = open(server.fake);
+    first.end();
+    await server.answer(listed());
+    expect([first.phase, first.targets]).toEqual(["asking", null]);
+  });
+
+  it("asks for a new connection only for a request that had no answer", async () => {
+    for (const [outcome, due] of [
+      [LOST, true],
+      [no("session_reset_pending"), false],
+    ] as const) {
+      const server = await confirmed();
+      await server.answer();
+      await server.answer();
+      await server.answer(outcome);
+      expect(server.reset.reconnectDue()).toBe(false);
+      await finish(server);
+      expect(server.reset.reconnectDue()).toBe(due);
+      server.fake.reconnected(EVENTS);
+      expect(server.reset.reconnectDue()).toBe(false);
+    }
+    const closing = await confirmed();
+    await closing.answer(LOST);
+    await finish(closing);
+    expect(closing.reset.reconnectDue()).toBe(true);
+  });
+});
+
+describe("an accepted reset", () => {
+  const event = (name: string, id: string, more: Json = {}): [string, unknown] => [
+    name,
+    { agent_id: "a", request_id: id, mode: "clear", ...more },
+  ];
+  const started = (id: string, more: Json = {}) => event("session_reset_started", id, more);
+  const completed = (id: string, more: Json = {}) => event("session_reset_completed", id, more);
+  const failed = (id: string) => event("session_reset_failed", id, { reason: "spawn_failed" });
+
+  /** The reset of "a" waits for its reply. */
+  async function asked(before: Events = []) {
+    const server = await ready([...EVENTS, ...before]);
+    void server.reset.run();
+    await server.answer(listed());
+    await server.answer();
+    await server.answer();
+    return server;
+  }
+  const run = async (server: Awaited<ReturnType<typeof ready>>) => {
+    await settle();
+    const { run } = row(server.reset, "a");
+    return run === null ? null : [run.id, run.end];
+  };
+
+  it("shows the reset that is seen since the request, and how it ends", async () => {
+    const server = await asked([started("old"), completed("old")]);
+    await server.answer();
+    expect(await run(server)).toBeNull();
+    server.fake.push(started("new", { mode: "new" }), completed("new", { mode: "new" }));
+    expect(await run(server)).toBeNull();
+    server.fake.push(started("one"));
+    expect(await run(server)).toEqual(["one", null]);
+    server.fake.push(completed("one"));
+    expect(await run(server)).toEqual(["one", { failure: null }]);
+    server.fake.push(started("two"), failed("two"));
+    expect(await run(server)).toEqual(["two", { failure: "spawn_failed" }]);
+  });
+
+  it("counts one that was heard before the reply, and one of which only the end was", async () => {
+    const early = await asked();
+    early.fake.push(started("one"), completed("one"));
+    await early.answer();
+    expect(await run(early)).toEqual(["one", { failure: null }]);
+
+    const only = await asked();
+    await only.answer();
+    only.fake.push(failed("one"));
+    expect(await run(only)).toEqual(["one", { failure: "spawn_failed" }]);
+  });
+
+  it("goes on showing the one that runs when an older one ends late", async () => {
+    const server = await asked();
+    await server.answer();
+    server.fake.push(started("one"));
+    server.fake.push(completed("unheard"));
+    expect(await run(server)).toEqual(["one", null]);
+  });
+
+  it("stays as it was when the connection ended", async () => {
+    const server = await asked();
+    await server.answer();
+    server.fake.push(started("one"));
+    await settle();
+    server.fake.reconnected([...EVENTS, started("two"), completed("two")]);
+    expect(await run(server)).toEqual(["one", null]);
+  });
+});
+
+const button = (name: string | RegExp, root: HTMLElement = document.body) =>
+  within(root).getByRole<HTMLButtonElement>("button", { name });
+const dialog = () => screen.getAllByRole("dialog").at(-1)!;
+const boxes = () =>
+  within(dialog())
+    .getAllByRole<HTMLInputElement>("checkbox")
+    .map((box) => box.closest("label")!.querySelector(".who")!.textContent!)
+    .map((words) => words.replace(/\s+/g, " ").trim());
+const text = () => dialog().textContent!.replace(/\s+/g, " ");
+
+function page(hash = "#/desk/r1", events: Events = EVENTS) {
+  const server = stage(events, hash);
+  localStorage.setItem("kaoiro-client-ng.leads", JSON.stringify({ r1: "c" }));
+  server.fake.leads.read();
+  render(Root, { app: server.fake.app });
+  return server;
+}
+
+/** The server answers, and the page follows. */
+async function reply(server: ReturnType<typeof stage>, outcome: Outcome = done()) {
+  await server.answer(outcome);
+  await tick();
+}
+
+async function openFromDesk(server: ReturnType<typeof stage>) {
+  await fireEvent.click(button(t.open));
+  await reply(server, listed());
+}
+
+describe("the dialog", () => {
+  it("says what will happen and shows each connected agent", async () => {
+    const server = page();
+    await fireEvent.click(button(t.open));
+    expect(text()).toContain(t.asking);
+    await reply(server, listed());
+    expect(within(dialog()).getByRole("heading").textContent).toBe(t.title("Team"));
+    expect(text()).toContain(t.conversations(2));
+    expect(boxes()).toEqual(["C · Lead Ready", "A Idle", "B Thinking"]);
+    for (const note of [t.forgets, t.atWork, t.noWayBack, t.checkedOnce]) {
+      expect(text()).toContain(note);
+    }
+    expect(button(t.go, dialog()).disabled).toBe(false);
+    server.fake.push(agents({ ...STATES, a: "tool_running" }));
+    await tick();
+    expect(boxes()[1]).toBe(`A ${en.states.tool_running}`);
+  });
+
+  it("cannot be closed or changed while it runs, and then says what became of it", async () => {
+    const server = page();
+    await openFromDesk(server);
+    await fireEvent.click(within(dialog()).getByRole("checkbox", { name: /^B/ }));
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    expect(button(en.matters.cancel, dialog()).disabled).toBe(true);
+    const all = within(dialog()).getAllByRole<HTMLInputElement>("checkbox");
+    expect(all.every((box) => box.disabled)).toBe(true);
+    expect(within(dialog()).queryByRole("button", { name: t.go })).toBeNull();
+    await reply(server);
+    await reply(server, no("conversation_closed"));
+    await reply(server, no("agent_busy"));
+    await reply(server);
+    expect(text()).toContain(t.closed(1));
+    expect(text()).toContain(t.unconfirmed(1));
+    expect(text()).toContain(t.refused(en.reasons.agent_busy!));
+    expect(text()).toContain(t.accepted);
+    expect(text()).not.toContain(t.notAsked);
+    await fireEvent.click(button(t.close, dialog()));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(server.fake.reconnect).not.toHaveBeenCalled();
+  });
+
+  it("says why the run stopped and what was not asked for", async () => {
+    const server = page();
+    await openFromDesk(server);
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    server.fake.push(CUT_AGENTS);
+    await reply(server);
+    expect(text()).toContain(t.stops.agents);
+    expect(text()).toContain(t.unasked(1, "C, A, B"));
+    expect(text()).toContain(t.notAsked);
+  });
+
+  it("shows how an accepted reset goes, and that its end is not known without one", async () => {
+    const server = page();
+    await openFromDesk(server);
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    for (let at = 0; at < 5; at += 1) await reply(server);
+    const of = (agent_id: string, request_id: string) => ({ agent_id, request_id, mode: "clear" });
+    server.fake.push(
+      ["session_reset_started", of("a", "1")],
+      ["session_reset_completed", of("a", "1")],
+      ["session_reset_started", of("b", "2")],
+    );
+    await tick();
+    expect(text()).toContain(`${t.accepted} ${t.complete}`);
+    expect(text()).toContain(`${t.accepted} ${t.running}`);
+    server.fake.push(["session_reset_failed", { ...of("c", "3"), reason: "spawn_failed" }]);
+    await tick();
+    expect(text()).toContain(t.failed(en.reasons.spawn_failed!));
+    expect(text()).not.toContain(t.endUnknown);
+    server.fake.link = { ...server.fake.link, phase: "connecting" };
+    await tick();
+    expect(text()).toContain(`${t.running} ${t.endUnknown}`);
+    // The one that completed stays so.
+    expect(text().split(t.endUnknown)).toHaveLength(2);
+  });
+
+  it("asks for one new connection when the result is closed, and not before", async () => {
+    const server = page();
+    await openFromDesk(server);
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    await reply(server, LOST);
+    await reply(server);
+    await reply(server, LOST);
+    await reply(server);
+    await reply(server);
+    expect(text()).toContain(t.unknown);
+    expect(server.fake.reconnect).not.toHaveBeenCalled();
+    expect(screen.queryByText(en.roomActions.uncertain)).toBeNull();
+    await fireEvent.click(button(t.close, dialog()));
+    expect(server.fake.reconnect).toHaveBeenCalledTimes(1);
+    expect(server.fake.changes.notes).toEqual([]);
+  });
+
+  it("closes at once when the role goes, without a new connection", async () => {
+    const server = page();
+    await openFromDesk(server);
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    await reply(server, LOST);
+    server.fake.operator = false;
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await reply(server);
+    expect(changes(server.fake)).toEqual(["close k1", "close k2"]);
+    expect(server.fake.reconnect).not.toHaveBeenCalled();
+  });
+
+  it("says to open it again when nothing can be reset or the footing is gone", async () => {
+    const none = page();
+    await fireEvent.click(button(t.open));
+    await reply(none, listed(TALKS, { conversations_incomplete: true }));
+    expect(text()).toContain(t.noTargets);
+    expect(within(dialog()).queryByRole("button", { name: t.go })).toBeNull();
+    await fireEvent.click(button(t.close, dialog()));
+    cleanup();
+
+    const lost = page();
+    await openFromDesk(lost);
+    lost.fake.link = { ...lost.fake.link, phase: "connecting" };
+    await tick();
+    expect(text()).toContain(t.reopen);
+    expect(button(t.go, dialog()).disabled).toBe(true);
+  });
+
+  it("is one at a time, and a late reply leaves the next one alone", async () => {
+    const server = page();
+    await fireEvent.click(button(t.open));
+    const first = server.fake.changes.deskReset;
+    server.fake.changes.askToReset("r2");
+    expect(server.fake.changes.deskReset).toBe(first);
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await fireEvent.click(button(t.open));
+    // The reply to the first one.
+    await reply(server, listed());
+    expect(text()).toContain(t.asking);
+    await reply(server, listed([]));
+    expect(text()).toContain(t.conversations(0));
+  });
+
+  it("is at the end of a desk and in the waiting room, for operators", async () => {
+    const lobby = page("", [agents(), rooms({ ...AT, x: "lobby" })]);
+    await openFromDesk(lobby);
+    expect(within(dialog()).getByRole("heading").textContent).toBe(t.title(en.desks.waitingRoom));
+    expect(boxes()).toEqual(["X Idle"]);
+    cleanup();
+    for (const hash of ["", "#/desk/r1"]) {
+      const viewer = stage(EVENTS, hash);
+      viewer.fake.operator = false;
+      render(Root, { app: viewer.fake.app });
+      expect(screen.queryByRole("button", { name: t.open })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("has a row for each of forty agents", async () => {
+    const ids = Array.from({ length: 40 }, (_, at) => `n${String(at).padStart(2, "0")}`);
+    const server = page("#/desk/r1", [
+      agents(Object.fromEntries(ids.map((id) => [id, "idle"]))),
+      rooms(Object.fromEntries(ids.map((id) => [id, "r1"]))),
+    ]);
+    await fireEvent.click(button(t.open));
+    await reply(server, listed([]));
+    expect(boxes()).toHaveLength(40);
+  });
+});
+
+describe("closing a matter", () => {
+  const matter = (room: string): [string, unknown] => [
+    "matters_snapshot",
+    {
+      matters: [
+        {
+          id: "m1",
+          room_id: room,
+          room_name: "X",
+          title: "Ship",
+          goal: null,
+          opened_at: at(1),
+          closed_at: null,
+        },
+      ],
+    },
+  ];
+  async function closing(room = "r1", hash = "#/desk/r1", choose = true) {
+    const server = page(hash, [...EVENTS, matter(room)]);
+    await fireEvent.click(button(en.matters.close));
+    if (choose) await fireEvent.click(within(dialog()).getByRole("checkbox"));
+    await fireEvent.click(button(en.matters.close, dialog()));
+    return server;
+  }
+
+  it("leads to the reset of the desk, if that was chosen and it was closed", async () => {
+    const server = await closing();
+    // The list without the matter can come before the reply.
+    server.fake.push(["matters_snapshot", { matters: [] }]);
+    await reply(server);
+    expect(within(dialog()).getByRole("heading").textContent).toBe(t.title("Team"));
+    await reply(server, listed());
+    expect(sent(server.fake)).toEqual(["close_matter undefined undefined", "list room_cleanup"]);
+  });
+
+  it.each([
+    ["it is not chosen", false, done()],
+    ["it is refused", true, no("forbidden")],
+    ["it is not confirmed", true, LOST],
+  ])("offers no reset when %s", async (_name, choose, outcome) => {
+    const server = await closing("r1", "#/desk/r1", choose);
+    await reply(server, outcome as Outcome);
+    expect(server.fake.changes.deskReset).toBeNull();
+  });
+
+  it("is offered for the waiting room, and not for a desk that is gone", async () => {
+    const waiting = await closing("lobby", "");
+    await reply(waiting);
+    expect(waiting.fake.changes.deskReset).toEqual({ roomId: "lobby" });
+    cleanup();
+    const gone = page("", [...EVENTS, matter("zz")]);
+    await fireEvent.click(button(en.matters.close));
+    expect(within(dialog()).queryByRole("checkbox")).toBeNull();
+    expect(gone.fake.changes.deskReset).toBeNull();
+  });
+});
