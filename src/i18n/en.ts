@@ -83,7 +83,8 @@ export const en = {
     stateUnknown: (count: number) => `${count} whose state is not known`,
     back: "All desks",
     open: (name: string) => `Open the desk of ${name}`,
-    actionsFor: (name: string) => `Actions for ${name}`,
+    /** `_unnamed` is for the waiting room without a name of its own, a word of this client. */
+    actionsFor: (name: string, _unnamed?: boolean) => `Actions for ${name}`,
     deskFold: "Actions and order",
     listFold: "Create and order",
     lobbyFold: "Start and reset",

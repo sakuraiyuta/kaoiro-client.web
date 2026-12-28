@@ -122,7 +122,9 @@
       </form>
     </header>
     {#if !narrow.current && agent !== undefined && (context !== null || limited)}
-      <div class="use"><UsageLines {agent} limits={limited} context={context ?? null} /></div>
+      <div class="use">
+        <UsageLines {agent} limits={limited} context={context ?? null} beside />
+      </div>
     {/if}
     {#if app.operator}
       <Transcript {lobby} {agentId}>

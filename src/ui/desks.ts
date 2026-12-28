@@ -52,7 +52,6 @@ export function teamsOf(lobby: LobbyState): Teams {
   };
 }
 
-/** What to say of a desk at which nobody is shown. Only the list of the desks knows it empty. */
 /** The open matters that no desk shows; all of them while the rooms are not known. */
 export function withoutDesk({ matters, rooms }: LobbyState): readonly Matter[] {
   if (matters.kind !== "known") return [];
@@ -62,6 +61,7 @@ export function withoutDesk({ matters, rooms }: LobbyState): readonly Matter[] {
   return matters.open.filter((matter) => matter.roomId === LOBBY || !ids.has(matter.roomId));
 }
 
+/** What to say of a desk at which nobody is shown. Only the list of the desks knows it empty. */
 export function emptiness({ members }: Team, incomplete: boolean) {
   if (incomplete) return "nobodyKnown";
   return members.length === 0 ? "nobody" : "nobodyYet";

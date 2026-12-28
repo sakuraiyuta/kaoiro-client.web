@@ -6,13 +6,24 @@
    * The row at the end of a desk or of the lobby: what is done with the whole of it, next to
    * its name. What ends something stands apart at the end.
    */
-  let { name, children, end }: { name: string; children?: Snippet; end: Snippet } = $props();
+  let {
+    name,
+    unnamed = false,
+    children,
+    end,
+  }: {
+    name: string;
+    /** It is the waiting room without a name, called by the word of this client. */
+    unnamed?: boolean;
+    children?: Snippet;
+    end: Snippet;
+  } = $props();
 
   const id = $props.id();
 </script>
 
 <div class="last" role="group" aria-labelledby={id}>
-  <p {id}>{i18n.t.desks.actionsFor(name)}</p>
+  <p {id}>{i18n.t.desks.actionsFor(name, unnamed)}</p>
   {@render children?.()}
   <div class="end">{@render end()}</div>
 </div>

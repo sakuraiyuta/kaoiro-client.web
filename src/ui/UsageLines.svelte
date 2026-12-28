@@ -7,21 +7,22 @@
   import { lineWords, windowName } from "./usage-words";
 
   /**
-   * A line for each window of the limits of an agent that is connected. With a `context` its
-   * use is a line too, and the lines stand two beside each other.
+   * A line for each window of the limits of an agent that is connected, and one for the use
+   * of a `context`. `beside` puts two in a row, where there is the width for it.
    */
   let {
     agent,
     limits = true,
     context = null,
-  }: { agent: Envelope; limits?: boolean; context?: number | null } = $props();
+    beside = false,
+  }: { agent: Envelope; limits?: boolean; context?: number | null; beside?: boolean } = $props();
 
   const id = $props.id();
   const windows = $derived(usageOf(agent.ext.rate_limits, now()));
 </script>
 
 {#if limits}<p {id}>{i18n.t.limits.title}</p>{/if}
-<ul class={{ beside: context !== null }} aria-labelledby={limits ? id : undefined}>
+<ul class={{ beside }} aria-labelledby={limits ? id : undefined}>
   {#if context !== null}
     {const nearly = $derived(context >= CONTEXT_WARNING)}
     <li>

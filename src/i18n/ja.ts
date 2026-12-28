@@ -84,7 +84,7 @@ export const ja: Messages = {
     back: "机の一覧",
     open: (name) => `${name} の机を開く`,
     // The word for the unnamed room takes no space before "の".
-    actionsFor: (name) => `${name}${name === "ロビー" ? "" : " "}の操作`,
+    actionsFor: (name, unnamed) => `${name}${unnamed === true ? "" : " "}の操作`,
     deskFold: "操作と並び順",
     listFold: "作成と並び順",
     lobbyFold: "起動とリセット",

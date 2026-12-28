@@ -190,7 +190,7 @@
       <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
       {#if !narrow.current && app.operator}
         <div class="start">
-          <LastRow name={lobbyName}>
+          <LastRow name={lobbyName} unnamed={teams.lobby.room.name === null}>
             {#snippet end()}<ResetDesk roomId={LOBBY} />{/snippet}
           </LastRow>
         </div>
@@ -361,6 +361,7 @@
     height: 8px;
     background: var(--mat-edge);
     content: "";
+    pointer-events: none;
   }
   .row > p::after {
     display: none;

@@ -122,7 +122,13 @@
       {/if}
     </nav>
     {#if team === undefined}
-      <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
+      {#if lobby.rooms === null}
+        <p>{t.rooms.unknown}</p>
+      {:else}
+        <!-- The heading of the page, for the focus after what was here is gone. -->
+        <h1>{t.desk.gone}</h1>
+        {#key roomId}<StartAgent {page} room={roomId} />{/key}
+      {/if}
     {/if}
     <!-- Outside the desk, as the matter below. -->
     {#snippet name()}
@@ -306,6 +312,7 @@
     height: 8px;
     background: var(--mat-edge);
     content: "";
+    pointer-events: none;
   }
   .seats > p::after {
     display: none;
