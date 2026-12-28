@@ -286,13 +286,29 @@
     padding: 0;
     border: 0;
   }
+  /* As the choices of a request in QuestionCard.svelte. */
   .option {
     display: flex;
     gap: 10px;
-    padding: 6px 0;
+    align-items: flex-start;
+    margin-top: 8px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+  }
+  .option:has(:checked) {
+    border-color: var(--act);
+    background: var(--mine);
   }
   .option span {
     min-width: 0;
+  }
+  input {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    margin: 4px 0 0;
+    accent-color: var(--act);
   }
   textarea {
     display: block;
