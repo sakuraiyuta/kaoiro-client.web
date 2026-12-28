@@ -8,8 +8,8 @@ related_adrs: [2, 5, 6, 7]
 
 # First release
 
-The operator asked on 2026-12-27 to implement as much as the current kaoiro server
-allowed then. The [desk](desk.md) stays the target; this document says which part of it was
+The operator asked on 2026-12-27 to implement as much as the kaoiro server of that day
+allowed. The [desk](desk.md) stays the target; this document says which part of it was
 built first, and its rules hold where no later spec replaces them. What is built today is listed in
 [features](../features.md).
 
