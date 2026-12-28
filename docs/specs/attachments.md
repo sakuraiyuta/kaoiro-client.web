@@ -53,9 +53,9 @@ is seen again. The client does not merge `ext` from earlier envelopes; what it h
 server's decision.
 
 **Seen sessions.** The session an agent was last seen in is that of the last report of its
-state, live transcript line, cleared history or completed reset. A completed reset names it
-in `to_session_id`; if that is null, the session is not known. A line without a session id
-says nothing.
+state, live transcript line or cleared history. A line without a session id says nothing.
+When a session reset of the agent completes, no session is known until the next of these
+names one, whatever was seen before and whichever session the reset names.
 
 **Replays.** The lines of a history replay say nothing either. A replay begins with
 `history_reset` and ends with the `history_replay_complete` of the same id, or, since it
@@ -165,15 +165,15 @@ Every send again is made by the person, with new ids. A send ends when it ends b
 dispatch, when the server refuses it, when the next send with files to the agent is
 dispatched, or when the agent is deleted.
 
-## The line about a sent message
+## The line about a send
 
-Under the input, one line tells the latest news about a message that was sent to the agent,
-with files or without. It need not be about the last message: a later message without files
-does not end the wait for a refusal of an earlier one with files, so once the line about the
-later one is gone, that refusal can show there.
+Under the input, one line tells the latest news about an attempt to send a message to the
+agent, with files or without. It need not be about the last attempt: a later send without
+files does not end the wait for a refusal of an earlier one with files, so once the line
+about the later one is gone, that refusal can show there.
 
-One rule holds **while the line says anything but "passed on"**: the message is on its way,
-was refused, was not sent, was not taken, or got no answer.
+One rule holds **while the line says anything but "passed on"**: the send is under way, was
+refused, was not sent, was not taken, or got no answer.
 
 - The line does not give way to the one about a lost link or a session reset.
 - Where there is [no input](#while-the-agent-is-not-connected), it is read in the
@@ -198,7 +198,7 @@ shows its reason. A message with files waits, since
 [what the agent takes](#what-an-agent-takes) is unknown without a report of its state.
 
 For any other agent, the conversation shows in that place what the input holds, to be read:
-[the line](#the-line-about-a-sent-message) unless it says "passed on", the list, and the
+[the line](#the-line-about-a-send) unless it says "passed on", the list, and the
 notes. A note can be closed; after that the focus goes to the "Close" of
 the next note, and if there is none, to the button that closes the conversation. Nothing
 else can be done with what is shown: there is no "Put back" and no remove button, and no
@@ -277,7 +277,7 @@ Nothing is ever sent again by itself. Before dispatch the text and the list stay
 are, except at logout, when the page goes, and when the agent is
 [deleted](#a-deleted-agent).
 
-[The line](#the-line-about-a-sent-message) unless it says "passed on", the list and a note
+[The line](#the-line-about-a-send) unless it says "passed on", the list and a note
 stay, also when the agent disconnects or the link is lost; where there is no input, they are
 [read in the conversation](#while-the-agent-is-not-connected). A deletion that the
 client learns of ends them.
@@ -373,10 +373,12 @@ Checks, each with a case that fails without the rule:
    another session or a new connection; a report, a line or a cleared history of another
    session, and then one of the first, brings nothing back. During an upload: kinds
    narrowed while the flag stays true, a reset that starts and fails before the next
-   answer, and a capability withdrawn and given back each end the send. A refusal of
-   another upload during an upload, in the same session, without a session id and in
-   another session: only the first lets it go on. What is chosen while it is unknown is
-   kept. A card of a request shows only what the `ext` of the latest envelope holds.
+   answer, and a capability withdrawn and given back each end the send. The completion of
+   a reset that arrives after the new session has said what it takes makes that unknown
+   again: the files stay, "Send" waits, and an upload ends. A refusal of another upload
+   during an upload, in the same session, without a session id and in another session:
+   only the first lets it go on. What is chosen while it is unknown is kept. A card of a
+   request shows only what the `ext` of the latest envelope holds.
 4. A queue that stays full gets no further piece; the bound counts header and bytes; a
    short last piece; an empty file. In Chromium, against a stand-in server that stops
    reading while a file larger than the buffers of the operating system (32 MiB) is sent and

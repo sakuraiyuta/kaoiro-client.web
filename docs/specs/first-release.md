@@ -91,17 +91,17 @@ share a name are shown with the start of their id.
 
 **Session reset.** The confirmation belongs to the session and the connection that it was
 opened for. The session is the one the agent was
-[last seen in](attachments.md#what-an-agent-takes), also by a live line of the transcript
-or by a completed reset. If either changes, or another reset begins, it stays invalid, and
-the person has to start again. Checked by these cases:
+[last seen in](attachments.md#what-an-agent-takes), also by a live line of the transcript;
+a completed reset leaves none known. If either changes, or another reset begins, it stays
+invalid, and the person has to start again. Checked by these cases:
 
 - after live lines of another session and then of the first one again, nothing is sent;
 - replayed lines, a `history` and lines without a session id leave it valid (where a replay
   [cannot be told](attachments.md#what-an-agent-takes), nothing is promised);
-- opened after a completed reset, it belongs to the session that the reset names, and stays
-  valid when reports and lines of that session arrive;
-- opened while the session is not known, it becomes invalid once one is seen, and the person
-  opens it again.
+- opened while no session is known, as after a completed reset, it becomes invalid once one
+  is seen, also the one that the reset named, and the person opens it again;
+- a completion that arrives late, after another session was seen, leaves none known, whether
+  it names an earlier session or none: it brings no earlier session back.
 
 The reply says only that the server accepted; it names no request, and
 the reset of another operator can be told after it. So the client never calls a run the
