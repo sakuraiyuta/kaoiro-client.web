@@ -9,20 +9,21 @@ related_specs: [desk, look, places]
 
 # Team work
 
-The operator asked on 2026-12-28 to have where the work stands and who does what on the desk early. The
-[state sheet](desk.md#the-state-sheet) needs a store in kaoiro
-([issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092)). Until then the client uses what agents write today:
-kaoiro asks each of them to begin its status line with
+The operator asked on 2026-12-28 to have where the work stands and who does what on the desk early. The [state
+sheet](desk.md#the-state-sheet) needs a store in kaoiro ([issue
+2092](https://github.com/sakuraiyuta/kaoiro/issues/2092)). This is separate from it and uses what agents write today;
+whether it goes when the sheet is there is said in the spec of the sheet. kaoiro asks each of them to begin its status
+line with
 
 `<token> | <target> | work: <director or none> | next: <next action>`
 
-The client reads these parts and shows them in the same place for every agent. Nothing new is asked of agents,
-and nothing is sent. What it is not: it belongs to the agent and not to the matter, and nobody has checked it.
+The client reads these parts and shows them in the same place for every agent. Nothing new is asked of agents, and
+nothing is sent. What it is not: it belongs to the agent and not to the matter, and nobody has checked it.
 
 ## Reading the line
 
-The first line is what comes before the first line break of the beginning (`head`) that the client has. It is read
-only if it is whole: the head has a line break, or the text is not cut.
+The first line is what comes before the first LF of the beginning (`head`) that the client has; kaoiro stores every
+line break as LF. It is read only if it is whole: the head has a line break, or the text is not cut.
 
 It has **the form** if, split at every " | ", it has exactly four parts, and
 
@@ -31,14 +32,16 @@ It has **the form** if, split at every " | ", it has exactly four parts, and
 3. the third is "work: " and a text that is not empty,
 4. the fourth is "next: " and a text that is not empty.
 
-Small and capital letters count. White space around a part is dropped after the split, and a part of white space
-alone is empty. The split does not know code or links, so a " | " inside them gives a fifth part.
+Small and capital letters count. White space around a part is dropped after the split, and a part of white space alone
+is empty. The split does not know code or links, so a " | " inside them gives a fifth part.
 
-Two things take the form away again, because the parts alone would say less than the whole:
+Three things take the form away again, because the parts alone would say less than the whole, or something else:
 
 - a part has Markdown other than a link with its address in the same part, a bare address, or code. So a reference
   link, a picture, emphasis, a heading or HTML does,
-- the text the client has defines the address of a link somewhere (`[name]: address`).
+- the text the client has defines the address of a link somewhere (`[name]: address`),
+- the line after the first one is there and is not empty. Together with it the first line could be a table, a heading
+  or the start of an emphasis. After an empty line it cannot. White space alone is empty.
 
 **A line without the form is shown as today**, in the words of the agent, all of it. So is one that is nearly right.
 
@@ -64,25 +67,24 @@ For an agent whose line has the form:
 | BLOCKED | Cannot go on | 続行できない状態 |
 | DONE | Result returned | 結果を返却済み |
 
-- The word is a label of the [look](look.md#text), without a colour, an edge or a shape. It is what the agent says about
-  its work. The marks with a colour are for what the client knows itself. What an agent says here changes no row, no
-  order and no number of what waits.
-- Links and code in a part are drawn by the same rules as in every text of an agent
-  ([connection](connection.md)): the same addresses are refused, and the same are named.
+- The word is a label of the [look](look.md#text), without a colour, an edge or a shape. It is what the agent says
+  about its work. The marks with a colour are for what the client knows itself. What an agent says here changes no row,
+  no order and no number of what waits.
+- Links and code in a part are drawn by the same rules as in every text of an agent ([connection](connection.md)): the
+  same addresses are refused, and the same are named.
 - The time of the line stays, as today.
 - **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
   because it can end inside a link, and "Show all" is there for the lead and for the others, also when nothing of the
   rest came. Nothing is folded that is not folded today.
 - **"Show all"** asks as today and puts the whole text, first line and all, as Markdown in the place of the parts and
   the rest. It takes only the version that is shown: the same agent, time and number. If the answer has no such
-  version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for
-  again. A newer line, or that the line was cleared, ends the open text, and an answer that comes later changes
-  nothing.
+  version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for again.
+  A newer line, or that the line was cleared, ends the open text, and an answer that comes later changes nothing.
 
 ## The paper with the others
 
-It keeps its place, its heading, the agents in it and their order. Its note is new: "Written by the agents
-themselves and not checked. After a move, it can be about the desk before." The lead's paper has the same note.
+It keeps its place, its heading, the agents in it and their order. Its note is new: "Written by the agents themselves
+and not checked. After a move, it can be about the desk before." The lead's paper has the same note.
 
 In a window of more than 640 pixels a row has two columns: the name with the time, and the rest. In a narrow one they
 are below each other. A row takes the height that its text needs; nothing in it is cut, and a long word breaks.
@@ -104,10 +106,13 @@ Besides the table of the tokens:
 
 - Each line of the two tables. Each rule of the form, once broken alone: three parts, five parts, also by a " | " in
   code, a small letter, an unknown token, a token with a colon and no text, an empty target, work and next, "work" and
-  "next" exchanged, a reference link, a picture, emphasis, HTML, and a definition of an address below. Each shows the
-  words of the agent as today, all of them. White space around the parts does not break the form.
-- A text cut inside the first line, directly before and directly after its line break, inside an address of the rest,
-  and one of which nothing came. The cut address is no link. The whole text can be read for the lead and an other one.
+  "next" exchanged, a reference link, a picture, emphasis, HTML, a definition of an address below, and a next line that
+  makes a table, a heading or an emphasis of both, or is only more text. Each shows the words of the agent as today,
+  all of them. White space around the parts does not break the form. A first line alone and one with a paragraph after
+  an empty line have it, and neither has "Show all".
+- A text cut inside the first line, directly before and directly after its LF, after the empty line, inside an address
+  of the rest, and one of which nothing came. The cut address is no link. The whole text can be read for the lead and
+  an other one.
 - A link in a part to an address that is allowed, one that is refused, and one to this client itself.
 - "Show all": the version that is shown; an answer with only other versions, also one with the same time and another
   number; a failure and a second try; a newer line and a cleared line while it is open and while it is asked for.
@@ -118,6 +123,6 @@ Besides the table of the tokens:
 
 ## Not included
 
-- The first line on the list of desks, an order by state, rows that are put together because they have the same
-  target, steps of a plan, and a mark for what is new since the last look.
+- The first line on the list of desks, an order by state, rows that are put together because they have the same target,
+  steps of a plan, and a mark for what is new since the last look.
 - Any rule for agents that goes beyond what kaoiro asks of them.

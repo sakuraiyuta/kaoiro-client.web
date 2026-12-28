@@ -41,9 +41,8 @@ open.
   team's work (matters, state sheet, non-waiting questions, decisions, exchanges).
 
 - [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092): the first step of the
-  state sheet, one report per agent for its room and matter. Before that,
-  the desk shows the first line of each status line in its parts
-  ([team work](../specs/team-work.md)).
+  state sheet, one report per agent for its room and matter. Separate from it,
+  [team work](../specs/team-work.md) shows the first line of each status line in its parts.
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
   room, so that every device shows the same lead.
 - Free panels in A2UI: filed after a prototype of the renderer.
