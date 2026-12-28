@@ -513,6 +513,20 @@ describe("what says that a sheet is not available", () => {
   });
 
   it.each([
+    ["state_sheet alone", { state_sheet: "v1" }],
+    ["matters alone", { matters: "v1" }],
+    ["neither", {}],
+  ])("is not kept from before a join with %s, nor after it", async (_name, capabilities) => {
+    connection.start();
+    await flush();
+    gone({});
+    join(capabilities);
+    expect(lobby().sheets).toEqual(emptyLobby().sheets);
+    gone({});
+    expect(lobby().sheets).toEqual(emptyLobby().sheets);
+  });
+
+  it.each([
     ["a room alone", { room_id: "r1" }],
     ["a request alone", { request_id: "x" }],
     ["a target alone", { target: "m1" }],

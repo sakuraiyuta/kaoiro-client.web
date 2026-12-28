@@ -29,6 +29,7 @@ export type PushReply =
 
 export interface TransportHandlers {
   joined(reply: unknown): void;
+  /** Never called within a call of the transport, so that a caller is not entered again. */
   event(name: string, payload: unknown): void;
   /** The join was refused or the transport ended. Called at most once. */
   ended(): void;
@@ -274,7 +275,8 @@ export class Connection {
   #show(attempt: Attempt, change: Partial<ConnectionView> = {}): void {
     const { lobby, reads } = hasSheets(attempt.capabilities)
       ? askSheets(attempt.lobby, () => crypto.randomUUID())
-      : { lobby: attempt.lobby, reads: [] };
+      : // Without sheets nothing of them is kept, also what came before the join.
+        { lobby: withoutSheets(attempt.lobby), reads: [] };
     attempt.lobby = lobby;
     this.#publish({ ...change, lobby });
     for (const read of reads) void this.#readSheet(attempt, read);
@@ -311,11 +313,12 @@ export class Connection {
     attempt.abort.abort();
     for (const settle of attempt.pending) settle();
     attempt.transport?.close();
+    // Not the sheets: the server can end a connection because the role was taken away,
+    // and does not say so.
+    attempt.lobby = withoutSheets(attempt.lobby);
     if (attempt.liveSince !== null) {
-      // The state stays on the page with its age, but not the sheets: the server can end
-      // a connection because the role was taken away, and does not say so.
-      const lobby = this.#view.lobby && withoutSheets(this.#view.lobby);
-      this.#view = { ...this.#view, lobby, staleSince: Date.now() };
+      // The rest of the state stays on the page with its age.
+      this.#view = { ...this.#view, lobby: attempt.lobby, staleSince: Date.now() };
     }
   }
 
