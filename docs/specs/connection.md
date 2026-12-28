@@ -210,6 +210,7 @@ there, which alone says what each of them means.
   not have happened, and shows what the server then has: for a matter the open ones
   and the closed ones of that room, for a room the memberships. A save can still
   arrive after that, so the note stays until the person closes it.
+  [Resetting a desk](resetting-a-desk.md#the-result) does this later, and in its dialog.
 
 `ok` does not mean the same everywhere:
 
