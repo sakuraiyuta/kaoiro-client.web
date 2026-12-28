@@ -1,12 +1,14 @@
 <script lang="ts">
   import type { CopyRow, TeamCopy } from "../copying.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import type { ModelReads } from "../models.svelte";
   import Face from "./Face.svelte";
   import { CLAUDE, leavesNothing, type Axis, type Choice } from "./launch";
   import LaunchFields from "./LaunchFields.svelte";
+  import ModelReading from "./ModelReading.svelte";
 
   /** One agent of a team that is copied: what would be sent, and what became of it. */
-  let { copy, row }: { copy: TeamCopy; row: CopyRow } = $props();
+  let { copy, row, reads }: { copy: TeamCopy; row: CopyRow; reads: ModelReads } = $props();
 
   const t = $derived(i18n.t.copy);
   const w = $derived(i18n.t.launch);
@@ -171,6 +173,10 @@
   {#if open.length > 0 && canChange}
     <p class="warn">{t.missing(open.join(" · "))}</p>
   {/if}
+  {#if choice.unlisted !== null && !isChanging}
+    <p class="warn">{w.unlisted(draft[choice.unlisted]!)}</p>
+    {#if canChange}<ModelReading {reads} {choice} />{/if}
+  {/if}
   {#if result !== null}
     <div role="status">
       <p><strong>{result}</strong></p>
@@ -199,7 +205,7 @@
       {/if}
     </div>
     {#if mayBeLeft}<p class="sub">{t.twice}</p>{/if}
-    {#if isChanging}<LaunchFields {choice} disabled={!canChange} />{/if}
+    {#if isChanging}<LaunchFields {choice} {reads} disabled={!canChange} />{/if}
   {/if}
 {/if}
 

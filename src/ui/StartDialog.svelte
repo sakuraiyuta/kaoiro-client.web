@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
+  import { ModelReads } from "../models.svelte";
   import { LaunchChoice } from "./choice.svelte";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
@@ -22,11 +23,14 @@
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));
   const choice = new LaunchChoice(first, () => ({ hosts, rooms }));
+  const reads = new ModelReads(untrack(() => app));
   let sending = $state(false);
   let refused = $state<string | null>(null);
   const ready = $derived(live && !sending && choice.settled);
 
   $effect(() => choice.observe());
+  $effect(() => reads.observe(choice.readable === null ? [] : [choice.readable]));
+  onDestroy(() => reads.end());
   // What was refused is not what is chosen now.
   $effect(() => {
     void JSON.stringify(choice.draft);
@@ -53,7 +57,7 @@
   {/if}
   {#if hosts?.incomplete}<p role="status">{t.hostsCut}</p>{/if}
   <form onsubmit={submit}>
-    <LaunchFields {choice} disabled={sending} />
+    <LaunchFields {choice} {reads} disabled={sending} />
     {#if refused !== null}
       <div role="alert">
         <p><strong>{t.refused(i18n.reason(refused))}</strong></p>
