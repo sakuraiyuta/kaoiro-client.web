@@ -598,3 +598,200 @@ describe("the questions that are over", () => {
     expect(screen.getByRole("button", { name: words.over(60) })).toBeTruthy();
   });
 });
+
+describe("ordered questions", () => {
+  const options = [
+    { label: "Same", description: "First" },
+    { label: "**Other**", description: "Middle" },
+    { label: "Same", description: "Last" },
+  ];
+  const content = { ...(later("q").content as Json), options, order: true };
+  const ordered = (more: Json = {}) => later("q", { content, ...more });
+  const final = (order: number[] | null) =>
+    answeredRow("q", {
+      content,
+      answer: { option: 2, order, comment: "Saved", at: at(3) },
+    });
+  const boxes = () => inside().getAllByRole<HTMLInputElement>("checkbox");
+  const pick = async (...numbers: number[]) => {
+    for (const n of numbers) await fireEvent.click(boxes()[n - 1]!);
+  };
+  const rankings = () =>
+    [...dialog().querySelectorAll("ol")].map((list) =>
+      [...list.children].map((item) => item.textContent!.trim().replace(/\s+/g, " ")),
+    );
+
+  it("closes gaps without moving the inputs and keeps a comment through reset", async () => {
+    const fake = await asked(ordered());
+    expect(button(words.startOver).disabled).toBe(true);
+    expect(button(words.send).disabled).toBe(true);
+    expect(inside().queryByRole("radio")).toBeNull();
+    expect(inside().getByText(words.hint)).toBeTruthy();
+    const first = boxes()[0]!;
+    await type(words.comment, "go");
+    expect(button(words.send).disabled).toBe(false);
+    await pick(3, 1);
+    expect(button(words.send).disabled).toBe(true);
+    expect(inside().getByText(words.placed(2, 3))).toBeTruthy();
+    expect(inside().getByRole("checkbox", { name: /Option 1.*Rank 2.*Same.*First/ })).toBe(first);
+    expect(dialog().querySelector('fieldset [role="status"]')?.textContent).toMatch(
+      /Rank 1 · Option 3.*Rank 2 · Option 1/s,
+    );
+    await pick(2, 1, 1);
+    expect(boxes()[0]).toBe(first);
+    expect(button(words.send).disabled).toBe(false);
+    expect(inside().getByRole("checkbox", { name: /Option 1.*Rank 3/ })).toBe(first);
+    await fireEvent.click(button(words.startOver));
+    expect(document.activeElement).toBe(first);
+    expect(boxes().every((box) => !box.checked)).toBe(true);
+    expect(field(words.comment).value).toBe("go");
+    expect(sent(fake)).toEqual([]);
+    await pick(3, 2, 1);
+    await fireEvent.click(button(words.send));
+    expect(sent(fake)).toEqual([
+      [
+        "answer_operator_question",
+        {
+          question_id: "q",
+          revision: 1,
+          order: [3, 2, 1],
+          knows_revisions: true,
+          knows_order: true,
+          question_comment: "go",
+        },
+      ],
+    ]);
+    expect(first.closest("fieldset")!.disabled).toBe(true);
+    expect(button(words.startOver).matches(":disabled")).toBe(true);
+  });
+
+  it("can write but cannot send without exchange support", async () => {
+    await asked(ordered(), CAPABILITIES);
+    expect(text()).toContain(words.unsupportedOrder);
+    expect(inside().queryByText(words.askBack)).toBeNull();
+    await type(words.comment, "go");
+    expect(button(words.send).disabled).toBe(true);
+    await pick(1, 2, 3);
+    expect(boxes().every((box) => box.checked)).toBe(true);
+    expect(button(words.send).disabled).toBe(true);
+  });
+
+  it("does not transfer any number between rewritten choices", async () => {
+    const fake = await asked(ordered());
+    await pick(2);
+    await push(
+      fake,
+      list(ordered({ revision: 2, content: { ...content, options: options.slice(1) } })),
+    );
+    expect(text()).toContain(words.rewritten);
+    expect(boxes().every((box) => !box.checked)).toBe(true);
+    await pick(1);
+    await push(fake, list(later("q", { revision: 3 })));
+    expect(option(words.noOption).checked).toBe(true);
+    await fireEvent.click(option(/one/));
+    await push(fake, list(ordered({ revision: 4 })));
+    expect(boxes().every((box) => !box.checked)).toBe(true);
+    expect(text()).toContain(words.rewritten);
+  });
+
+  it.each(
+    [
+      [3, 1],
+      [3, 1, 2],
+    ].map((order) => ({ order })),
+  )("shows a losing order $order before the draft", async ({ order }) => {
+    const fake = await asked(ordered());
+    await pick(...order);
+    await type(words.comment, "mine");
+    await push(fake, list(final([1, 2, 3])));
+    const one = "Same Option 1 First",
+      three = "Same Option 3 Last";
+    expect(rankings()).toEqual([
+      [one, "Other", three],
+      [three, one, "Other"].slice(0, order.length),
+    ]);
+    expect(text()).toContain(words.notRecorded);
+    expect(text().indexOf(words.notRecorded)).toBeLessThan(text().indexOf(words.youWrote));
+    expect(text()).toContain("Saved");
+    expect(inside().queryByRole("checkbox")).toBeNull();
+  });
+
+  it("shows one copy of identical orders and no option for a comment alone", async () => {
+    const fake = await asked(ordered());
+    await pick(1, 2, 3);
+    await push(fake, list(final([1, 2, 3])));
+    expect(rankings()).toHaveLength(1);
+    expect(text()).not.toContain(words.notRecorded);
+    await push(fake, list(final(null)));
+    expect(rankings()).toHaveLength(1);
+    expect(text()).toContain(words.notRecorded);
+    expect(inside().getAllByText("Other")).toHaveLength(2);
+  });
+
+  it("keeps a partial order on withdrawal, but not on a new revision", async () => {
+    const fake = await asked(ordered());
+    await pick(3);
+    await push(fake, list(ordered({ state: "withdrawn" })));
+    expect(rankings()).toEqual([["Same Option 3 Last"]]);
+    // Even an inconsistent row at the same revision must not break the dialog.
+    const shorter = ordered({
+      state: "closed",
+      content: { ...content, options: options.slice(1) },
+    });
+    await push(fake, list(shorter));
+    expect(dialog().querySelector("ol li")).toBeNull();
+    await push(fake, list(ordered({ state: "closed", revision: 2 })));
+    expect(rankings()).toEqual([]);
+  });
+
+  it.each([
+    [undefined, null],
+    [null, words.unknownMatter],
+    [{}, words.unknownMatter],
+    [{ id: "m", title: "" }, words.matter("m")],
+    [{ id: "m", title: "**Before**", extra: 1 }, words.matter("**Before**")],
+  ] as const)("shows the recorded matter %j literally in every place", async (matter, expected) => {
+    const rows = [
+      ordered({ matter }),
+      { ...askedRow("back"), matter },
+      { ...answeredRow("over"), matter },
+    ];
+    const fake = open(
+      [
+        list(...rows),
+        rooms({ a: "r2" }),
+        [
+          "matters_snapshot",
+          {
+            matters: [
+              {
+                room_id: "r1",
+                id: "m",
+                room_name: "One",
+                title: "After",
+                goal: null,
+                opened_at: at(1),
+                closed_at: null,
+              },
+            ],
+          },
+        ],
+      ],
+      "#/",
+      EXCHANGES,
+    );
+    await fireEvent.click(screen.getByText(words.over(1)));
+    for (const id of ["q", "back", "over"]) {
+      const title = screen.getByText("Decide " + id);
+      const line = title.nextElementSibling;
+      if (expected === null) expect(line?.textContent).not.toMatch(/Matter/);
+      else expect(line?.textContent).toBe(expected);
+      fake.questions.show(id);
+      await tick();
+      const heading = inside().getByRole("heading", { level: 2 });
+      expect(heading.nextElementSibling?.textContent ?? null).toBe(expected);
+      fake.questions.show(null);
+      await tick();
+    }
+  });
+});

@@ -1,5 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
+import { completeOrder } from "./protocol/parse";
 import { askedBack, isGone } from "./protocol/questions";
 import type { Json, OperatorQuestion, QuestionList } from "./protocol/types";
 
@@ -11,6 +12,7 @@ export const ASK_BACK_LIMIT = 3;
 export interface Draft {
   /** The chosen option, from 1; 0 is none. */
   option: number;
+  order: number[];
   comment: string;
   askText: string;
   /** The revision that it is about. */
@@ -30,6 +32,8 @@ export type Words =
   | "notSeen"
   | "limit"
   | "unsupported"
+  | "noOrder"
+  | "invalidAnswer"
   | "tooLarge"
   | { reason: string };
 
@@ -43,6 +47,8 @@ const BEHIND: Record<string, Words> = {
 
 /** Other refusals that have words of their own. */
 const NOT_TAKEN: Record<string, Words> = {
+  order_unsupported: "noOrder",
+  invalid_answer: "invalidAnswer",
   ask_back_limit: "limit",
   ask_back_unsupported: "unsupported",
   question_too_large: "tooLarge",
@@ -112,14 +118,14 @@ export class LaterQuestions {
   }
 
   draft({ id, revision }: OperatorQuestion): Draft {
-    const empty = { option: 0, comment: "", askText: "", revision, rewritten: false };
+    const empty = { option: 0, order: [], comment: "", askText: "", revision, rewritten: false };
     return this.#drafts.get(id) ?? empty;
   }
 
   /** A choice or an input of the person. */
   write(
     question: OperatorQuestion,
-    change: Partial<Pick<Draft, "option" | "comment" | "askText">>,
+    change: Partial<Pick<Draft, "option" | "order" | "comment" | "askText">>,
   ): void {
     const { id, revision, state } = question;
     if (this.#ended || this.held(id) || state !== "open") return;
@@ -145,19 +151,37 @@ export class LaterQuestions {
     return !askedBack(now) && now.exchanges.length < ASK_BACK_LIMIT;
   }
 
-  answer(question: OperatorQuestion): Promise<void> {
-    const { option, comment } = this.draft(question);
+  canAnswer(question: OperatorQuestion): boolean {
+    if (!this.sendable(question)) return false;
+    const { option, order, comment } = this.draft(question);
     const words = comment.trim() !== "";
-    if (!this.sendable(question) || (option === 0 && !words)) return Promise.resolve();
+    if (!question.content.order) return option > 0 || words;
+    return (
+      this.#offersExchanges &&
+      (order.length === 0 ? words : completeOrder(order, question.content.options.length))
+    );
+  }
+
+  answer(question: OperatorQuestion): Promise<void> {
+    if (!this.canAnswer(question)) return Promise.resolve();
+    const { option, order, comment } = this.draft(question);
     const payload = {
       question_id: question.id,
       revision: question.revision,
-      ...(option > 0 ? { option } : {}),
-      ...(words ? { question_comment: comment } : {}),
+      ...(question.content.order
+        ? { knows_order: true, ...(order.length ? { order } : {}) }
+        : option > 0
+          ? { option }
+          : {}),
+      ...(comment.trim() ? { question_comment: comment } : {}),
       // An older server refuses the field.
       ...(this.#offersExchanges ? { knows_revisions: true } : {}),
     };
-    return this.#press(question, "answer_operator_question", payload, { option: 0, comment: "" });
+    return this.#press(question, "answer_operator_question", payload, {
+      option: 0,
+      order: [],
+      comment: "",
+    });
   }
 
   askBack(question: OperatorQuestion): Promise<void> {
@@ -245,7 +269,13 @@ export class LaterQuestions {
     const draft = this.#drafts.get(row.id);
     if (draft !== undefined && draft.revision !== row.revision) {
       const rewritten = draft.rewritten || written(draft);
-      this.#drafts.set(row.id, { ...draft, option: 0, revision: row.revision, rewritten });
+      this.#drafts.set(row.id, {
+        ...draft,
+        option: 0,
+        order: [],
+        revision: row.revision,
+        rewritten,
+      });
     }
     const said = this.#said.get(row.id);
     if (said !== undefined && said.words !== "unknown" && said.row !== JSON.stringify(row)) {
@@ -324,5 +354,5 @@ export class LaterQuestions {
   }
 }
 
-const written = ({ option, comment, askText }: Draft): boolean =>
-  option > 0 || comment !== "" || askText !== "";
+const written = ({ option, order, comment, askText }: Draft): boolean =>
+  option > 0 || order.length > 0 || comment !== "" || askText !== "";

@@ -14,7 +14,7 @@ The server part is [kaoiro issue 2053](https://github.com/sakuraiyuta/kaoiro/iss
 questions](https://github.com/sakuraiyuta/kaoiro/blob/dba9586bb1aa7a66a22288d378eaa36ebf3caec0/docs/reference/inter-agent/operator-questions.md#clients).
 The meaning of a question is in [question card](question-card.md), its way to the agent in [question
 delivery](question-delivery.md). This document says what this client does.
-The [ordered answers draft](ordered-answers.md#changes-to-questions-for-later)
+The [ordered answers specification](ordered-answers.md#changes-to-questions-for-later)
 specifies the additions to this baseline, including the matter of a question.
 
 The bundled dashboard is the model. The operator decided on 2026-12-29 what is different here:
@@ -32,7 +32,7 @@ changes for it.
 | In the answer to the join | Here |
 |---------------------------|------|
 | No `operator_questions: "v1"`, as for a viewer | Nothing of this document is there |
-| Only this | All but asking back |
+| Only this | Ordinary answers and any recorded matter. No asking back or sending ordered answers |
 | Also `operator_question_exchanges: "v1"` | Everything |
 
 ## The list of questions
@@ -118,12 +118,13 @@ on the server with ordered answers.
 
 ## The dialog
 
-It has the head of the dialog of today: the mark, "A question of NAME", and the decision as the title. All texts of
+It has the head of the dialog of today: the mark, "A question of NAME", and the decision as the title.
+The recorded matter, if present, is plain text below the decision. The other texts of
 the question are Markdown of an agent and shown by the one reader for it ([connection](connection.md)). In this order,
 each only if it is there:
 
 1. what happened (see below); for one that is over, what became of it, and the answer as the server has it, with the
-words of the option and the comment, or the reason of the withdrawal, 2. the background, 3. the options with their
+chosen option or ranked list and any comment, or the reason of the withdrawal, 2. the background, 3. the options with their
 descriptions, 4. each asking back with its reply, 5. the recommendation, 6. "What is stopped" or "What goes on
 meanwhile", 7. "Needed by", 8. "What a different answer costs", 9. the room, if the agent was in another one when it
 asked.
@@ -137,7 +138,10 @@ capability that the connection before had ([connection](connection.md#state)).
 
 ### Answering
 
-One of the options or none, and a comment; at least one of the two. "No option" can be chosen again. The two do not
+When asked for an order, [rank all options](ordered-answers.md#put-all-options-in-order)
+or leave them all unchecked to send a comment alone.
+
+Otherwise, one of the options or none, and a comment; at least one of the two. "No option" can be chosen again. The two do not
 exclude each other, unlike in a request. The button is "Send this answer". An answer can also be given while the
 question is asked back; the dialog says so: "You can decide without waiting for the reply."
 
@@ -156,7 +160,7 @@ For each question there is one draft: the option (or [order](ordered-answers.md#
   for want of the role, and when the question is **gone**: a whole list without a
   malformed question does not have it, or `removed` names it. While the dialog shows the question, that last one waits
   until the dialog is closed. An unavailable list, or one with a malformed question, does not say that it is gone.
-- **If the list has another revision than the draft**, the texts stay, the option is taken back, and at the top it
+- **If the list has another revision than the draft**, the texts stay, the option or ranking is cleared, and at the top it
   says: "The question was rewritten. Look at it and your answer again." That goes with the next choice, input or press
   of a button. It also holds for a list after a new connection.
 - When the question is over and the draft has text, the text is there to read and copy, under "What you wrote". It is
@@ -337,8 +341,7 @@ The words of the tables above and these. The Japanese follows the words the clie
 
 ## Not included
 
-- References. For ranking and the recorded matter see
-  [ordered answers](ordered-answers.md).
+- References.
 - The earlier texts of a rewritten question. The server does not keep them.
 - A paper at the seat of the agent who asked, a search, and the questions that are over at a desk.
 - Answering a question from the conversation of the agent.

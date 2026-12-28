@@ -1,7 +1,7 @@
 ---
 title: Ordered answers and the matter of a question
 description: How to rank all options and read the matter recorded at asking.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [3, 4]
 related_specs: [later-questions, desk, connection, phone-layout]
@@ -153,11 +153,6 @@ No question list on open or closed matters. The server retains only
 a limited history across all matters. No link to a report or course step.
 
 ## Checked
-
-Estimate for implementation, reusing the existing question form and
-request handling: parsing and types +45/-5, draft and request +45/-10,
-dialog and entries +100/-20, English and Japanese +30/-0. About 400
-additional lines of tests.
 
 - Stand-in server: each table row, both join capabilities together and
   separately, viewer, unavailable list, malformed rows, removal, two

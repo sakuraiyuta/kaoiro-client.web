@@ -161,6 +161,7 @@ describe("the list of questions", () => {
       revision: 1,
       askedAt: at(1),
       content: {
+        order: false,
         decision: "Decide q",
         background: "why",
         recommendation: "the first",
@@ -190,6 +191,7 @@ describe("the list of questions", () => {
     changed(question("s", { content: bare }));
     expect(row("s").content).toEqual({
       ...bare,
+      order: false,
       neededBy: null,
       costOfChange: null,
       options: [],
@@ -378,6 +380,7 @@ describe("what was written", () => {
     rewrite();
     expect(draft()).toEqual({
       option: 0,
+      order: [],
       comment: "c",
       askText: "a",
       revision: 2,
@@ -788,6 +791,7 @@ describe("the outcome", () => {
     await ok(first);
     expect(questions().draft(row())).toEqual({
       option: 0,
+      order: [],
       comment: "for the answer",
       askText: "",
       revision: 2,
@@ -891,5 +895,200 @@ describe("the end of the login", () => {
       null,
     ]);
     again();
+  });
+});
+
+describe("ordered answers", () => {
+  const content = { ...(question("q").content as Json), order: true };
+  const ordered = (more: Json = {}) => question("q", { content, ...more });
+  const answer = { at: at(5), option: null, comment: null };
+  const sent = {
+    question_id: "q",
+    version: "0",
+    revision: 1,
+    knows_revisions: true,
+    knows_order: true,
+  };
+
+  it.each([
+    ["false", { content: { ...content, order: false } }],
+    ["text", { content: { ...content, order: "true" } }],
+    ["no options", { content: { ...content, options: [] } }],
+    ["missing options", { content: { ...content, options: undefined } }],
+    ["ordinary", { content: question("q").content, answer: { ...answer, order: [1, 2] } }],
+    ...["12", [], [1], [1, 2, 3], [1, 2, 2], [2, 2], [0, 1], [3, 1], [1.2, 2], ["1", 2]].map(
+      (order) => [JSON.stringify(order), { answer: { ...answer, order } }] as const,
+    ),
+  ] as const)("drops %s in a snapshot and ignores it in a change", async (_, bad) => {
+    await live(EXCHANGES, ordered(bad), question("r"));
+    expect(row()).toBeUndefined();
+    expect(row("r").id).toBe("r");
+    expect(lobby().questions).toMatchObject({ incomplete: true });
+    changed(ordered(bad), ["r"]);
+    expect(lobby().dropped).toBe(2);
+    expect(row("r").id).toBe("r");
+  });
+
+  it("keeps nulls, stray options, and counts outside the server's range", async () => {
+    await live(
+      EXCHANGES,
+      ordered({ content: { ...content, order: null }, answer: { ...answer, order: null } }),
+    );
+    expect(row().content.order).toBe(false);
+    expect(row().answer?.order).toBeNull();
+    for (const size of [1, 7]) {
+      const options = Array.from({ length: size }, (_, i) => ({
+        label: String(i),
+        description: "",
+      }));
+      const order = options.map((_, i) => size - i);
+      changed(ordered({ content: { ...content, options }, answer: { ...answer, order } }));
+      expect(row().answer?.order).toEqual(order);
+    }
+    changed(ordered({ state: "answered", answer: { ...answer, option: "bad", order: null } }));
+    expect(row().answer).toEqual({ ...answer, order: null });
+    expect(lobby().dropped).toBe(0);
+  });
+
+  it.each([
+    [undefined, undefined],
+    [null, null],
+    [false, null],
+    ["text", null],
+    [{}, null],
+    [{ id: "", title: "t" }, null],
+    [{ id: 1, title: "t" }, null],
+    [{ id: "m" }, "m"],
+    [{ id: "m", title: 1 }, "m"],
+    [{ id: "m", title: null }, "m"],
+    [{ id: "m", title: "" }, "m"],
+    [{ id: "m", title: "Title", extra: true }, "Title"],
+  ] as const)("keeps a question with matter %j", async (matter, expected) => {
+    await live(EXCHANGES, ordered({ matter }));
+    expect(row().matter).toBe(expected);
+    expect(lobby().dropped).toBe(0);
+  });
+
+  it.each(
+    [[], [1], [2, 2], [0, 1], [1, 3], [1.5, 2], [2, 1, 3], [1, 2, 2]].map((order) => ({ order })),
+  )("cannot submit $order, even directly", async ({ order }) => {
+    await live(EXCHANGES, ordered());
+    questions().write(row(), { order, comment: order.length ? "comment" : " " });
+    await questions().answer(row());
+    expect(pushes()).toEqual([]);
+  });
+
+  it.each([
+    { order: [], comment: " yes ", extra: { question_comment: " yes " } },
+    { order: [2, 1], comment: " ", extra: { order: [2, 1] } },
+    { order: [1, 2], comment: " ok ", extra: { order: [1, 2], question_comment: " ok " } },
+  ])("sends exactly $extra and clears only the answer", async ({ order, comment, extra }) => {
+    await live(EXCHANGES, ordered({ matter: { id: "m", title: "Title" } }));
+    questions().write(row(), { order, comment, option: 1, askText: "why" });
+    void questions().answer(row());
+    expect(pushes()[0]).toMatchObject({ event: "answer_operator_question" });
+    expect(pushes()[0]!.payload).toEqual({ ...sent, ...extra });
+    await ok(pushes()[0]!);
+    expect(questions().draft(row())).toMatchObject({ comment: "", order: [], askText: "why" });
+    expect(questions().held("q")).toBe(true);
+    changed(ordered({ state: "answered", answer: { ...answer, ...extra } }));
+    expect(questions().held("q")).toBe(false);
+  });
+
+  it("takes the pushed answer before success, without submitting twice", async () => {
+    await live(EXCHANGES, ordered());
+    const q = row();
+    questions().write(q, { order: [2, 1] });
+    const first = press();
+    await questions().answer(q);
+    expect(pushes()).toHaveLength(1);
+    changed(ordered({ state: "answered", answer: { ...answer, order: [2, 1] } }));
+    await ok(first);
+    expect(questions().held("q")).toBe(false);
+    expect(questions().draft(row()).order).toEqual([]);
+    expect(row().answer?.order).toEqual([2, 1]);
+  });
+
+  it("keeps an order through asking back, temporary loss and a reconnect", async () => {
+    await live(EXCHANGES, ordered(), question("r"));
+    const q = row();
+    questions().write(q, { order: [2], comment: "go" });
+    questions().write(row("r"), { option: 1 });
+    const push = pressAsk();
+    expect(push.payload).toEqual({
+      version: "0",
+      question_id: "q",
+      revision: 1,
+      question_comment: "why?",
+    });
+    changed(ordered({ exchanges: [exchange(null)] }));
+    await ok(push);
+    unavailable();
+    expect(questions().draft(q)).toMatchObject({ order: [2], comment: "go", askText: "" });
+    last().on.ended();
+    await next();
+    list(ordered(), question("r"));
+    expect(questions().draft(row()).order).toEqual([2]);
+    expect(questions().draft(row("r")).option).toBe(1);
+    changed(question("r"), ["q"]);
+    expect(questions().draft(q).order).toEqual([]);
+  });
+
+  it.each(["change", "snapshot", "reconnect"])(
+    "forgets only numbers on a rewrite by %s",
+    async (method) => {
+      await live(EXCHANGES, ordered());
+      questions().write(row(), { order: [2] });
+      const rewrite = async (q: Json) => {
+        if (method === "reconnect") {
+          last().on.ended();
+          await attempt();
+          join();
+        }
+        if (method === "change") changed(q);
+        else list(q);
+      };
+      await rewrite(question("q", { revision: 2 }));
+      expect(questions().draft(row())).toMatchObject({ order: [], rewritten: true });
+      questions().write(row(), { option: 1, comment: "c", askText: "a" });
+      await rewrite(ordered({ revision: 3 }));
+      expect(questions().draft(row())).toMatchObject({
+        option: 0,
+        comment: "c",
+        askText: "a",
+        rewritten: true,
+      });
+    },
+  );
+
+  it("does not send either form without exchanges", async () => {
+    await live(OPERATOR, ordered());
+    for (const order of [[], [1, 2]]) {
+      questions().write(row(), { order, comment: "go" });
+      await questions().answer(row());
+    }
+    expect(pushes()).toEqual([]);
+  });
+
+  it.each([
+    ["order_unsupported", "noOrder"],
+    ["invalid_answer", "invalidAnswer"],
+  ])("unlocks and keeps the draft after %s", async (reason, message) => {
+    await live(EXCHANGES, ordered());
+    questions().write(row(), { order: [2, 1] });
+    await refuse(press("q", "\u200b"), reason!);
+    expect(words()).toBe(message);
+    expect(questions().held("q")).toBe(false);
+    expect(questions().draft(row())).toMatchObject({ order: [2, 1], comment: "\u200b" });
+  });
+
+  it("does not repeat a timed out answer on the next connection", async () => {
+    await live(EXCHANGES, ordered());
+    questions().write(row(), { order: [2, 1] });
+    await miss(press());
+    await attempt();
+    await live(EXCHANGES, ordered());
+    expect(pushes()).toEqual([]);
+    expect(questions().draft(row()).order).toEqual([2, 1]);
   });
 });

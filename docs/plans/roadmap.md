@@ -49,8 +49,8 @@ open.
 - [Issue 2053](https://github.com/sakuraiyuta/kaoiro/issues/2053): questions that hold no
   turn open. Answering is in kaoiro `v2026.12.28.1`. Asking back,
   ordered answers and the recorded matter are on its `develop` branch.
-  This client has [answering and asking back](../specs/later-questions.md).
-  [Orders and matters](../specs/ordered-answers.md) are a draft.
+  This client has [answering and asking back](../specs/later-questions.md),
+  including [orders and matters](../specs/ordered-answers.md).
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
   room, so that every device shows the same lead.
 - [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): free panels in A2UI,

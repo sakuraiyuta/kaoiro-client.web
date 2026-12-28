@@ -3,7 +3,7 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
-  import { endedAt, overOf, overWords } from "./later";
+  import { endedAt, matterLine, overOf, overWords } from "./later";
 
   let { lobby }: { lobby: LobbyState } = $props();
 
@@ -22,6 +22,9 @@
         {#each over as question (question.id)}
           <li>
             <p class="title">{question.content.decision}</p>
+            {#if question.matter !== undefined}
+              <p class="sub" dir="auto">{matterLine(question.matter)}</p>
+            {/if}
             <p class="sub">{nameOf(lobby, question.agentId)} · {i18n.time(endedAt(question))}</p>
             <p>{overWords(question)}</p>
             <button class="btn" onclick={() => app.questions?.show(question.id)}>

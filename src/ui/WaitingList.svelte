@@ -5,6 +5,7 @@
   import { useApp } from "./context";
   import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
+  import { matterLine } from "./later";
   import { waitingLevel } from "./levels";
   import { agentOf, isStopped, waitingKey, type Waiting } from "./waiting";
 
@@ -89,6 +90,9 @@
               {@render who(agentId, at)}
             </p>
             <p class="title">{title(item)}</p>
+            {#if item.kind === "question" && item.question.matter !== undefined}
+              <p class="kind" dir="auto">{matterLine(item.question.matter)}</p>
+            {/if}
             {#if item.kind === "question" && !isStopped(item) && item.question.content.neededBy}
               <p class="kind">{t.neededBy} {item.question.content.neededBy}</p>
             {/if}
@@ -132,6 +136,9 @@
             <div>
               <p class="kind">{@render who(question.agentId, question.askedAt)}</p>
               <p class="title">{question.content.decision}</p>
+              {#if question.matter !== undefined}
+                <p class="kind" dir="auto">{matterLine(question.matter)}</p>
+              {/if}
               <div class="buttons">
                 <button class="btn" onclick={() => app.questions?.show(question.id)}>
                   {t.open}
