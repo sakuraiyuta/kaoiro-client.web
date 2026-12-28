@@ -8,6 +8,7 @@ import { Leads } from "./leads.svelte";
 import { Notifier } from "./notifier.svelte";
 import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
+import { LaterQuestions } from "./questions.svelte";
 import { channelTransport } from "./protocol/channel";
 import { Connection, type Channel, type ConnectionView, type Outcome } from "./protocol/connection";
 import type { Json } from "./protocol/types";
@@ -37,6 +38,7 @@ export class App {
   workspace = $state.raw<Workspace | null>(null);
   changes = $state.raw<Changes | null>(null);
   launches = $state.raw<Launches | null>(null);
+  questions = $state.raw<LaterQuestions | null>(null);
   /** Counts the connections that went live; answers count for one only. */
   generation = $state(0);
 
@@ -151,6 +153,7 @@ export class App {
     if (revoked && this.changes !== null) this.#renewChanges();
     if (revoked) this.workspace?.revoke();
     this.changes?.observe();
+    this.questions?.observe();
     this.workspace?.observe();
     this.launches?.observe();
     // Also at the end of the login.
@@ -180,6 +183,12 @@ export class App {
     const change = (event: string, payload: Json) => this.change(event, payload);
     this.changes = new Changes(change, () => this.link);
     this.launches = new Launches(change, () => this.link);
+    this.questions = new LaterQuestions({
+      link: () => this.link,
+      channel: () => this.#connection.channel(),
+      reconnect: () => this.#connection.replace(),
+      revoke: () => this.#connection.revoke(),
+    });
   }
 
   #endChanges(): void {
@@ -187,6 +196,8 @@ export class App {
     this.changes = null;
     this.launches?.end();
     this.launches = null;
+    this.questions?.end();
+    this.questions = null;
   }
 
   #onStorage(event: StorageEvent): void {

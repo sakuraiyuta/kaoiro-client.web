@@ -15,6 +15,8 @@ export interface Notice {
 export class News {
   /** Null before the first look, at which nothing is new. */
   #seen: Set<string> | null = null;
+  /** Whether a list of questions was looked at: the first one of a login tells nothing. */
+  #questions = false;
   /** The latest result seen of each agent, with or without an error. */
   #results = new Map<string, Envelope>();
 
@@ -31,17 +33,21 @@ export class News {
     const seen = this.#seen;
     const isNew = (item: Waiting) => {
       if (item.kind === "error") return ended.has(item.agentId);
+      if (item.kind === "question") return this.#questions && seen?.has(tagOf(item)) === false;
       return (item.kind === "card" || item.kind === "mark") && seen?.has(tagOf(item)) === false;
     };
     const fresh = seen === null ? [] : waiting.filter(isNew);
     this.#seen ??= new Set();
     for (const item of waiting) this.#seen.add(tagOf(item));
+    if (lobby.questions.kind === "known") this.#questions = true;
     return fresh;
   }
 }
 
 /** Identifies an entry, whatever it says by now. */
 function tagOf(item: Waiting): string {
+  // A question that comes back rewritten is new.
+  if (item.kind === "question") return `${waitingKey(item)} ${item.question.revision}`;
   return item.kind === "card" ? requestKey(item.card) : waitingKey(item);
 }
 

@@ -14,6 +14,7 @@
   import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
   import ResetDialog from "./ResetDialog.svelte";
+  import QuestionDialog from "./QuestionDialog.svelte";
   import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -54,6 +55,11 @@
     {#if workspace?.card && app.operator}
       {#key cardKey(workspace.card)}
         <CardDialog {lobby} {workspace} card={workspace.card} />
+      {/key}
+    {/if}
+    {#if app.questions?.shown && app.operator}
+      {#key app.questions.shown}
+        <QuestionDialog {lobby} questions={app.questions} shown={app.questions.shown} />
       {/key}
     {/if}
     {#if app.changes?.doomed && app.operator}

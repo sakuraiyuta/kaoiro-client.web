@@ -2,6 +2,9 @@
 
 export type Json = Record<string, unknown>;
 
+/** The id of the waiting room. */
+export const LOBBY = "lobby";
+
 /** A kind of file that can be attached. */
 export type Kind = "image" | "text" | "pdf" | "office";
 
@@ -48,7 +51,103 @@ export interface Matter {
 
 /** "Unknown" is never shown as "none". */
 export type Matters =
-  { kind: "unknown" } | { kind: "unavailable" } | { kind: "known"; open: readonly Matter[] };
+  | { kind: "unknown" }
+  | { kind: "unavailable" }
+  /** Incomplete if a row was left out, so that a room without one here may have one. */
+  | { kind: "known"; open: readonly Matter[]; incomplete: boolean };
+
+/** A step on the way of an agent. Its texts are those of the agent, not Markdown. */
+export interface SheetStep {
+  name: string;
+  state: "done" | "active" | "planned";
+  note: string | null;
+}
+
+/** The latest report of an agent. Its texts are those of the agent, not Markdown. */
+export interface SheetRow {
+  agentId: string;
+  /** The name it had when it reported. */
+  displayName: string;
+  reportedAt: string;
+  revision: number;
+  reached: string;
+  next: string | null;
+  course: readonly SheetStep[];
+}
+
+/** The state sheet of a room; see "What is kept" in docs/specs/state-sheets.md. */
+export type Sheet =
+  | { kind: "ready"; target: string; rows: readonly SheetRow[] }
+  | { kind: "unconfirmed" }
+  | { kind: "unavailable" };
+
+/** A room that can be asked for, and what came of asking. */
+export interface AskedRoom {
+  /** The open matter under which it was asked for; null for none. */
+  matterId: string | null;
+  /** The open request, or null once it has ended. */
+  requestId: string | null;
+  sheet: Sheet;
+}
+
+export interface Sheets {
+  /** The server said that no sheet is available, and has not sent a reset since. */
+  unavailable: boolean;
+  rooms: ReadonlyMap<string, AskedRoom>;
+}
+
+/** How far the hand-over of an answer or of a question back has come. */
+export type Delivery = "kept" | "handed_over" | "accepted" | "impossible" | "not_needed";
+
+/** The texts of a question are Markdown of an agent. */
+export interface QuestionContent {
+  decision: string;
+  background: string;
+  recommendation: string;
+  /** Whether the agent has stopped for the answer. */
+  waiting: boolean;
+  meanwhile: string;
+  neededBy: string | null;
+  costOfChange: string | null;
+  options: readonly { label: string; description: string }[];
+}
+
+/** One question back of the operator, and the reply to it if there is one. */
+export interface QuestionExchange {
+  text: string;
+  reply: string | null;
+  delivery: Delivery;
+}
+
+/** A question that holds no call of a tool open; see docs/specs/later-questions.md. */
+export interface OperatorQuestion {
+  id: string;
+  agentId: string;
+  /** The room of the agent when it asked. */
+  roomId: string;
+  roomName: string | null;
+  revision: number;
+  askedAt: string;
+  content: QuestionContent;
+  state: "open" | "answered" | "withdrawn" | "closed";
+  finalAt: string | null;
+  withdrawReason: string | null;
+  answer: { option: number | null; comment: string | null; at: string } | null;
+  delivery: Delivery | null;
+  exchanges: readonly QuestionExchange[];
+}
+
+export type QuestionList =
+  | { kind: "unknown" }
+  | { kind: "unavailable" }
+  | {
+      kind: "known";
+      rows: ReadonlyMap<string, OperatorQuestion>;
+      /** A question of the whole list was left out. */
+      incomplete: boolean;
+      /** The ids that changes have removed since that list. */
+      removed: ReadonlySet<string>;
+    };
 
 export interface StatusLine {
   seq: number;
@@ -130,6 +229,10 @@ export interface LobbyState {
   directoryIncomplete: boolean;
   rooms: Rooms | null;
   matters: Matters;
+  /** Stays unknown without the capability. */
+  questions: QuestionList;
+  /** Empty without sheets on this server, and once the connection has ended. */
+  sheets: Sheets;
   statusLines: ReadonlyMap<string, StatusLine> | null;
   /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;

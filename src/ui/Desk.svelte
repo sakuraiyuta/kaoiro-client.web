@@ -23,7 +23,7 @@
   import StartAgent from "./StartAgent.svelte";
   import StatusText from "./StatusText.svelte";
   import { watchSwipes } from "./swipe";
-  import { agentOf } from "./waiting";
+  import { agentOf, askedBackOf } from "./waiting";
   import WaitingList from "./WaitingList.svelte";
 
   let { lobby, roomId }: { lobby: LobbyState; roomId: string } = $props();
@@ -52,6 +52,12 @@
   const waiting = $derived(
     teams.waiting.filter((item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId),
   );
+  const asked = $derived(
+    app.operator
+      ? askedBackOf(lobby).filter((q) => lobby.rooms?.memberships.get(q.agentId) === roomId)
+      : [],
+  );
+  const paper = $derived(waiting.length > 0 || asked.length > 0);
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
   const choices = $derived(team?.seats.toSorted(byName) ?? []);
   /** All of the team in the order of the page, also those whose name is not known yet. */
@@ -178,9 +184,9 @@
     <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
   {/if}
   <!-- In one column what waits comes first. -->
-  <div class={["desk", { waiting: team !== undefined && waiting.length > 0 }]}>
-    {#if team !== undefined && waiting.length > 0}
-      <div class="waits"><WaitingList {lobby} items={waiting} /></div>
+  <div class={["desk", { waiting: team !== undefined && paper }]}>
+    {#if team !== undefined && paper}
+      <div class="waits"><WaitingList {lobby} items={waiting} {asked} /></div>
     {/if}
     <div class="work">
       <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
@@ -356,6 +362,7 @@
   }
   h2 {
     font-size: var(--fs-text);
+    overflow-wrap: anywhere;
   }
   h3 {
     font-size: var(--fs-text);
@@ -413,6 +420,7 @@
   }
   .talk {
     padding: 14px 26px 16px;
+    overflow-wrap: anywhere;
   }
   .talk a {
     display: inline-block;

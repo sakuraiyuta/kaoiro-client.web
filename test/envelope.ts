@@ -82,3 +82,49 @@ export const result = (agentId: string, second: number, failed: boolean) =>
     ts: at(second),
     payload: failed ? { is_error: true, error_summary: "limit" } : { text: "fine" },
   });
+
+/** A question for later, as the server writes it. */
+export const later = (id: string, more: Json = {}): Json => ({
+  id,
+  agent_id: "a",
+  room_id: "r1",
+  room_name: "One",
+  revision: 1,
+  asked_at: at(1),
+  content: {
+    decision: `Decide ${id}`,
+    background: "why",
+    recommendation: "the first",
+    waiting: false,
+    meanwhile: "the rest",
+    needed_by: "Friday",
+    cost_of_change: "small",
+    options: [
+      { label: "one", description: "1" },
+      { label: "two", description: "2" },
+    ],
+  },
+  state: "open",
+  final_at: null,
+  withdraw_reason: null,
+  answer: null,
+  delivery: null,
+  delivery_at: null,
+  ...more,
+});
+export const exchange = (reply: string | null, delivery = "kept") => ({
+  text: "why so?",
+  at: at(2),
+  delivery,
+  delivery_at: at(2),
+  reply,
+  replied_at: reply === null ? null : at(3),
+});
+export const askedRow = (id: string) => later(id, { exchanges: [exchange(null)] });
+export const answeredRow = (id: string, more: Json = {}) =>
+  later(id, {
+    state: "answered",
+    answer: { option: 1, comment: null, at: at(4) },
+    delivery: "kept",
+    ...more,
+  });

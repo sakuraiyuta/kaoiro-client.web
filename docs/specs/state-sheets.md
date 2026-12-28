@@ -15,9 +15,8 @@ seven steps ([issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092)). I
 [state sheets](https://github.com/sakuraiyuta/kaoiro/blob/dba9586bb1aa7a66a22288d378eaa36ebf3caec0/docs/reference/protocol/channels.md#state-sheets).
 
 This version of the document specifies only the lower layer: what the client asks for, what it keeps, and when what it
-has is no longer good. It is not built yet. The bundled dashboard is the model; what this client does is defined here,
-also where it is stricter. What a desk shows of it is said in
-[reports on the desk](desk-sheet.md).
+has is no longer good. This layer is built. The bundled dashboard is the model; what this client does is defined
+here, also where it is stricter. What a desk shows of it is said in [reports on the desk](desk-sheet.md).
 
 ## What is kept
 
@@ -38,7 +37,8 @@ A **row** has the id of the agent, the name it had when it reported, the time, t
 `active` and `planned`, and a note if there is one. "If there is one" means that the field is absent and not null. All
 of it is **text of an agent and not Markdown**. The rendering in `text` and unknown fields are not kept.
 
-What does not have its shape is left out and counted as dropped ([connection](connection.md)):
+What does not have its shape is left out and counted as dropped ([connection](connection.md)), also where the list
+as a whole changes nothing:
 
 - a row in a list; the other rows stay. A second row of the same agent in one list is left out too;
 - as a whole, a change whose row, target, room or list `removed` is malformed, and a list without its ids or its rows.

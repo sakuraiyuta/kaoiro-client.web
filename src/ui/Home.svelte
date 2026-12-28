@@ -7,6 +7,7 @@
   import { LOBBY, type Team, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
+  import OverQuestions from "./OverQuestions.svelte";
   import LastRow from "./LastRow.svelte";
   import Fold from "./Fold.svelte";
   import { faceLevel } from "./levels";
@@ -22,6 +23,7 @@
   import Seat from "./Seat.svelte";
   import StartAgent from "./StartAgent.svelte";
   import StatusText from "./StatusText.svelte";
+  import { askedBackOf } from "./waiting";
   import WaitingList from "./WaitingList.svelte";
 
   let { lobby }: { lobby: LobbyState } = $props();
@@ -33,10 +35,13 @@
   /** How many faces fit on a tile at full size, also on the narrowest one. */
   const faces = 4;
   const lobbyName = $derived(teams.lobby?.room.name ?? t.desks.waitingRoom);
+  const asked = $derived(app.operator ? askedBackOf(lobby) : []);
+  const unreadable = $derived(app.operator && lobby.questions.kind === "unavailable");
+  /** The paper has an entry, a question that was asked back, or the line about reading. */
+  const paper = $derived(teams.waiting.length > 0 || asked.length > 0 || unreadable);
   /** A link to all closed matters alone is not something in the first column. */
   const first = $derived(
-    teams.waiting.length > 0 ||
-      (app.link.capabilities.matters === "v1" && withoutDesk(lobby).length > 0),
+    paper || (app.link.capabilities.matters === "v1" && withoutDesk(lobby).length > 0),
   );
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
@@ -49,9 +54,11 @@
 </script>
 
 <!-- Two columns in a wide window; the order in the source is that of one column. -->
-<div class={["home", { first }, { waiting: teams.waiting.length > 0 }]}>
-  {#if teams.waiting.length > 0}
-    <div class="waits"><WaitingList {lobby} items={teams.waiting} room={roomName} /></div>
+<div class={["home", { first }, { waiting: paper }]}>
+  {#if paper}
+    <div class="waits">
+      <WaitingList {lobby} items={teams.waiting} {asked} {unreadable} room={roomName} />
+    </div>
   {/if}
 
   <div class="rest">
@@ -201,7 +208,10 @@
     {/if}
   </div>
 
-  <div class="matters"><HomeMatters {lobby} /></div>
+  <div class="matters">
+    <HomeMatters {lobby} />
+    <OverQuestions {lobby} />
+  </div>
 </div>
 <PageDialogs {page} />
 

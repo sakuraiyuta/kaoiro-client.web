@@ -1,5 +1,6 @@
 import type {
   AgentMarkers,
+  Delivery,
   DirectoryEntry,
   Envelope,
   Host,
@@ -9,9 +10,14 @@ import type {
   LaunchModel,
   Marker,
   Matter,
+  OperatorQuestion,
   OperatorRequest,
   Persona,
+  QuestionContent,
+  QuestionExchange,
   Room,
+  SheetRow,
+  SheetStep,
   StatusLine,
 } from "./types";
 
@@ -76,6 +82,132 @@ export function parseMatter(value: unknown): Matter | null {
     goal,
     openedAt: opened_at,
     closedAt: closed_at,
+  };
+}
+
+const STEP_STATES: readonly string[] = ["done", "active", "planned"] satisfies SheetStep["state"][];
+
+/** A field that is absent if there is nothing to say, never null. */
+const textOrAbsent = (value: unknown): value is string | undefined =>
+  value === undefined || text(value);
+
+function parseSheetStep(value: unknown): SheetStep | null {
+  if (!isRecord(value)) return null;
+  const { name, state, note } = value;
+  if (!text(name) || !text(state) || !STEP_STATES.includes(state) || !textOrAbsent(note)) {
+    return null;
+  }
+  return { name, state: state as SheetStep["state"], note: note ?? null };
+}
+
+/** The limits of the server are not checked again. */
+export function parseSheetRow(value: unknown): SheetRow | null {
+  if (!isRecord(value)) return null;
+  const { agent_id, display_name, reported_at, revision, reached, next, course } = value;
+  if (!filled(agent_id) || !text(display_name) || !text(reported_at) || !text(reached)) return null;
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) return null;
+  if (!textOrAbsent(next) || !Array.isArray(course)) return null;
+  const steps = course.flatMap((step) => parseSheetStep(step) ?? []);
+  if (steps.length !== course.length) return null;
+  return {
+    agentId: agent_id,
+    displayName: display_name,
+    reportedAt: reported_at,
+    revision,
+    reached,
+    next: next ?? null,
+    course: steps,
+  };
+}
+
+const DELIVERIES: readonly string[] = [
+  "kept",
+  "handed_over",
+  "accepted",
+  "impossible",
+  "not_needed",
+] satisfies Delivery[];
+const QUESTION_STATES: readonly string[] = [
+  "open",
+  "answered",
+  "withdrawn",
+  "closed",
+] satisfies OperatorQuestion["state"][];
+
+const isDelivery = (value: unknown): value is Delivery => text(value) && DELIVERIES.includes(value);
+const count = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+
+function parseContent(value: unknown): QuestionContent | null {
+  if (!isRecord(value) || typeof value.waiting !== "boolean") return null;
+  const { decision, background, recommendation, meanwhile, needed_by, cost_of_change } = value;
+  if (!text(decision) || !text(background) || !text(recommendation) || !text(meanwhile))
+    return null;
+  if (!textOrAbsent(needed_by) || !textOrAbsent(cost_of_change)) return null;
+  const rows = value.options ?? [];
+  if (!Array.isArray(rows)) return null;
+  const options = rows.flatMap((row) =>
+    isRecord(row) && text(row.label) && text(row.description)
+      ? [{ label: row.label, description: row.description }]
+      : [],
+  );
+  if (options.length !== rows.length) return null;
+  return {
+    decision,
+    background,
+    recommendation,
+    waiting: value.waiting,
+    meanwhile,
+    neededBy: needed_by ?? null,
+    costOfChange: cost_of_change ?? null,
+    options,
+  };
+}
+
+function parseExchange(value: unknown): QuestionExchange | null {
+  if (!isRecord(value)) return null;
+  const { text: asked, reply, delivery } = value;
+  if (!text(asked) || !textOrNull(reply) || !isDelivery(delivery)) return null;
+  return { text: asked, reply, delivery };
+}
+
+function parseAnswer(value: unknown): OperatorQuestion["answer"] | undefined {
+  if (value === null) return null;
+  if (!isRecord(value) || !text(value.at) || !textOrNull(value.comment)) return undefined;
+  if (value.option !== null && !count(value.option)) return undefined;
+  return { option: value.option, comment: value.comment, at: value.at };
+}
+
+export function parseOperatorQuestion(value: unknown): OperatorQuestion | null {
+  if (!isRecord(value)) return null;
+  const { id, agent_id, room_id, room_name, revision, asked_at, state } = value;
+  if (!filled(id) || !filled(agent_id) || !filled(room_id) || !textOrNull(room_name)) return null;
+  if (!count(revision) || !text(asked_at) || !text(state) || !QUESTION_STATES.includes(state)) {
+    return null;
+  }
+  const { final_at, withdraw_reason, delivery } = value;
+  if (!textOrNull(final_at) || !textOrNull(withdraw_reason)) return null;
+  if (delivery !== null && !isDelivery(delivery)) return null;
+  const content = parseContent(value.content);
+  const answer = parseAnswer(value.answer);
+  const rows = value.exchanges ?? [];
+  if (content === null || answer === undefined || !Array.isArray(rows)) return null;
+  const exchanges = rows.flatMap((row) => parseExchange(row) ?? []);
+  if (exchanges.length !== rows.length) return null;
+  return {
+    id,
+    agentId: agent_id,
+    roomId: room_id,
+    roomName: room_name,
+    revision,
+    askedAt: asked_at,
+    content,
+    state: state as OperatorQuestion["state"],
+    finalAt: final_at,
+    withdrawReason: withdraw_reason,
+    answer,
+    delivery,
+    exchanges,
   };
 }
 

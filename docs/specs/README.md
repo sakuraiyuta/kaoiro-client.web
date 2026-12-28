@@ -13,6 +13,7 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [desk-sheet](desk-sheet.md) | draft | What a desk and a closed matter show of the reports of agents |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
+| [later-questions](later-questions.md) | draft | Seeing, answering and asking back about a question that holds no turn open |
 | [moving-around](moving-around.md) | draft | Closing dialogs, order of desks and agents, going from desk to desk |
 | [look](look.md) | draft | Colours for dangerous actions and urgent states, and the sizes of text |
 | [places](places.md) | draft | Where things are on the pages, and what a narrow window folds away |

@@ -86,8 +86,11 @@ look of a login tells nothing: the person has just opened the page.
 |-------|--------------------------------------------------|
 | A question or a permission | One with the same agent, kind and id of the request |
 | A mark | One with the same agent and id |
+| A [question for later](later-questions.md) that waits for the operator | One with the same id and revision: one that comes back rewritten is new |
 | An error | This result of the agent or a later one as the last of its transcript, with or without an error. Later is what the conversation has below it: by time, then by number |
 
+- The list of the questions for later has a first look of its own: the first known list of a login tells nothing.
+  While it is not received or unavailable, questions take no part in the look, and the other kinds go on.
 - What was seen is kept for the whole login, also while there is no connection, and counts for
   the looks after the next connection as for any other. So an entry that was out of sight for a
   while is not new again. One that came and went without a connection was never seen, and is not

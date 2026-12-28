@@ -42,9 +42,13 @@ open.
 
 - [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092): the first step of the
   state sheet, one report per agent for its room and matter. It is on the `develop` branch
-  of kaoiro. The part of this client is specified in
-  [state sheets](../specs/state-sheets.md) and not built yet. Separate from it,
+  of kaoiro. This client receives and keeps the reports
+  ([state sheets](../specs/state-sheets.md)) and does not show them yet. Separate from it,
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.
+- [Issue 2053](https://github.com/sakuraiyuta/kaoiro/issues/2053): questions that hold no
+  turn open. Answering is in kaoiro `v2026.12.28.1`, asking back is on its `develop`
+  branch. This client has them
+  ([questions for later](../specs/later-questions.md)).
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
   room, so that every device shows the same lead.
 - [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): free panels in A2UI,

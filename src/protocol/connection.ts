@@ -1,5 +1,7 @@
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
+import { withoutQuestions } from "./questions";
+import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import type { Json, LobbyState } from "./types";
 
 /** Delays before the next attempt, in milliseconds. The last one repeats. */
@@ -17,6 +19,7 @@ export type Offered = "sent" | "full" | "gone";
 
 /** One transport with one joined channel. It is used once and never reconnects. */
 export interface Transport {
+  /** A reply comes in a task of its own: what waits for it runs before anything else does. */
   push(event: string, payload: Json, timeoutMs: number): Promise<PushReply>;
   /** Sends binary data, to which there is no answer. */
   offer(event: string, data: Uint8Array, limit: number): Offered;
@@ -28,6 +31,7 @@ export type PushReply =
 
 export interface TransportHandlers {
   joined(reply: unknown): void;
+  /** Each event comes in a task of its own: never within a call of the transport or of a handler. */
   event(name: string, payload: unknown): void;
   /** The join was refused or the transport ended. Called at most once. */
   ended(): void;
@@ -36,7 +40,11 @@ export interface TransportHandlers {
 export type OpenTransport = (ticket: string, handlers: TransportHandlers) => Transport;
 
 /** Errors with which the server says that a change may have happened. */
-const UNCERTAIN_REASONS = new Set(["matter_change_unconfirmed", "room_change_unconfirmed"]);
+const UNCERTAIN_REASONS = new Set([
+  "matter_change_unconfirmed",
+  "question_change_unconfirmed",
+  "room_change_unconfirmed",
+]);
 
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
@@ -130,6 +138,14 @@ export class Connection {
   /** Replaces a connection that may be dead without knowing it. */
   replace(): void {
     if (this.#view.phase !== "stopped") this.#connect();
+  }
+
+  /** The server says that the role is gone: nothing that is kept stays, and all is read again. */
+  revoke(): void {
+    if (this.#view.phase === "stopped") return;
+    this.#drop();
+    this.#publish({ phase: "connecting", lobby: null, staleSince: null, capabilities: {} });
+    this.#connect();
   }
 
   /** For requests that belong together and must not move to a new connection. */
@@ -248,7 +264,7 @@ export class Connection {
     if (name === "snapshot" && attempt.lobby.agents !== before.agents) {
       attempt.hasSnapshot = true;
     }
-    if (attempt.liveSince !== null) this.#publish({ lobby: attempt.lobby });
+    if (attempt.liveSince !== null) this.#show(attempt);
     else if (attempt.joined && attempt.hasSnapshot) this.#live(attempt);
   }
 
@@ -263,12 +279,35 @@ export class Connection {
   #live(attempt: Attempt): void {
     clearTimeout(attempt.timer);
     attempt.liveSince = Date.now();
-    this.#publish({
-      phase: "live",
-      lobby: attempt.lobby,
-      staleSince: null,
-      capabilities: attempt.capabilities,
-    });
+    this.#show(attempt, { phase: "live", staleSince: null, capabilities: attempt.capabilities });
+  }
+
+  /**
+   * Publishes the state of a live attempt, and asks for the sheets of the rooms that have
+   * come to be asked for; see "Asking" in docs/specs/state-sheets.md.
+   */
+  #show(attempt: Attempt, change: Partial<ConnectionView> = {}): void {
+    // Without the capability nothing of the questions is kept, also from before the join.
+    if (attempt.capabilities.operator_questions !== "v1") {
+      attempt.lobby = withoutQuestions(attempt.lobby);
+    }
+    const { lobby, reads } = hasSheets(attempt.capabilities)
+      ? askSheets(attempt.lobby, () => crypto.randomUUID())
+      : // Without sheets nothing of them is kept, also what came before the join.
+        { lobby: withoutSheets(attempt.lobby), reads: [] };
+    attempt.lobby = lobby;
+    this.#publish({ ...change, lobby });
+    for (const read of reads) void this.#readSheet(attempt, read);
+  }
+
+  /** Reading changes nothing on the server, so no failure makes a new connection. */
+  async #readSheet(attempt: Attempt, read: SheetRead): Promise<void> {
+    const outcome = await this.request("read_state_sheet", read);
+    if (outcome.kind === "done" || this.#attempt !== attempt) return;
+    const lobby = sheetNotTaken(attempt.lobby, read, outcome.kind === "refused");
+    if (lobby === attempt.lobby) return;
+    attempt.lobby = lobby;
+    this.#publish({ lobby });
   }
 
   #fail(attempt: Attempt): void {
@@ -292,7 +331,13 @@ export class Connection {
     attempt.abort.abort();
     for (const settle of attempt.pending) settle();
     attempt.transport?.close();
-    if (attempt.liveSince !== null) this.#view = { ...this.#view, staleSince: Date.now() };
+    // Not the sheets: the server can end a connection because the role was taken away,
+    // and does not say so.
+    attempt.lobby = withoutSheets(attempt.lobby);
+    if (attempt.liveSince !== null) {
+      // The rest of the state stays on the page with its age.
+      this.#view = { ...this.#view, lobby: attempt.lobby, staleSince: Date.now() };
+    }
   }
 
   #publish(change: Partial<ConnectionView>): void {

@@ -30,7 +30,7 @@ export function faceLevel(state: string): Level | null {
 
 export function waitingLevel(item: Waiting): Level {
   if (isStopped(item)) return "stopped";
-  return item.kind === "mark" ? "attention" : "fault";
+  return item.kind === "mark" || item.kind === "question" ? "attention" : "fault";
 }
 
 /** The level of a limit that has a mark. */

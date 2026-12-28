@@ -53,6 +53,14 @@ export function renderMarkdown(text: string): string | null {
   }
 }
 
+/** The text of one paragraph without it, for inside a heading; null for any other. */
+export function inlineMarkdown(text: string): string | null {
+  const holder = document.createElement("template");
+  holder.innerHTML = renderMarkdown(text) ?? "";
+  const { childElementCount, firstElementChild: first } = holder.content;
+  return childElementCount === 1 && first?.localName === "p" ? first.innerHTML : null;
+}
+
 function escape(text: string): string {
   return text
     .replaceAll("&", "&amp;")

@@ -287,7 +287,7 @@ describe("the rows of the desk", () => {
     expect(shown("BLOCKED: the operator")).toEqual(idle);
   });
 
-  it("tells the three cases without a line apart", () => {
+  it("tells a cleared line from lines that are not known", () => {
     const cleared = { seq: 2, cleared: true, updated_at: at(2) };
     const fake = open({ b: cleared });
     expect(within(row()).getByText(en.desk.noLine)).toBeTruthy();
@@ -380,5 +380,12 @@ describe("the links of a part", () => {
       "| work: none | next: y";
     open({ b: line(text) });
     expect(links(row())).toEqual(["https://example.org"]);
+    const link = row().querySelector(".part a")!;
+    expect([link.getAttribute("target"), link.getAttribute("rel")]).toEqual([
+      "_blank",
+      "noopener noreferrer",
+    ]);
+    const where = row().querySelector(".part .where")!;
+    expect([where.textContent, where.getAttribute("dir")]).toEqual(["(example.org)", "ltr"]);
   });
 });

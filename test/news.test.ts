@@ -5,7 +5,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import type { Json, LobbyState } from "../src/protocol/types";
 import { News, noticeOf } from "../src/ui/news";
 import { waitingOf } from "../src/ui/waiting";
-import { at, permission, question, result, wire } from "./envelope";
+import { at, later, permission, question, result, wire } from "./envelope";
 import { state, type Events } from "./fake-app.svelte";
 
 const t = en.notices;
@@ -202,5 +202,56 @@ describe("what is told", () => {
       title: ja.notices.title("A", ja.notices.kinds.question!),
       body: ja.notices.body(4),
     });
+  });
+});
+
+describe("questions for later", () => {
+  const list = (...rows: Json[]): Events[number] => [
+    "operator_questions_snapshot",
+    { questions: rows },
+  ];
+  const put = (row: Json): Events[number] => [
+    "operator_question_changed",
+    { question: row, removed: [] },
+  ];
+  const UNAVAILABLE: Events[number] = ["operator_questions_snapshot", { unavailable: true }];
+  const titles = (lobby: LobbyState, ...events: Events) => follow(lobby, ...events).map((t) => t);
+  const ask = t.title("A", t.kinds.question!);
+
+  it("tells nothing of the first known list of a login, whenever it comes", () => {
+    const lobby = state([HISTORY, agents(wire("a"))]);
+    expect(look(lobby)).toEqual([]);
+    expect(titles(lobby, list(later("q")))).toEqual([[]]);
+  });
+
+  it("tells a new one, and one that comes back rewritten, with no text of it", () => {
+    const lobby = state([HISTORY, agents(wire("a")), list()]);
+    expect(look(lobby)).toEqual([]);
+    expect(
+      titles(
+        lobby,
+        put(later("q")),
+        put(later("q", { delivery: "handed_over" })),
+        put(later("q", { revision: 2 })),
+      ),
+    ).toEqual([[ask], [], [ask]]);
+    const item = waitingOf(state([put(later("z"))], lobby), new Set()).find(
+      ({ kind }) => kind === "question",
+    )!;
+    expect(JSON.stringify(noticeOf(lobby, item, 1))).not.toContain("Decide");
+  });
+
+  it("keeps what it saw through a list that cannot be read, while other kinds go on", () => {
+    const lobby = state([HISTORY, agents(wire("a")), list(later("q"))]);
+    look(lobby);
+    expect(
+      titles(
+        lobby,
+        UNAVAILABLE,
+        envelope(permission("a", "p1")),
+        list(later("q")),
+        list(later("q"), later("r")),
+      ),
+    ).toEqual([[], [t.title("A", t.kinds.permission!)], [], [ask]]);
   });
 });
