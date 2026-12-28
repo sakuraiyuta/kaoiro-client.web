@@ -29,6 +29,8 @@
 
 <style>
   ul {
+    display: grid;
+    gap: 4px;
     list-style: none;
   }
   li {
