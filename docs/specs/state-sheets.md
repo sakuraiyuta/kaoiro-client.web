@@ -142,7 +142,8 @@ written to the console.
 - A list of matters with a malformed row: a room with a matter in it, one without, and one without that had rows; then a
   whole list.
 - "Unavailable" for all: before the matters, with open requests, then matters that become unavailable and known again,
-  then a new room, then a reset. Rows of an old request after it and after the reset.
+  then a new room, then a reset: exactly one request for each room at that moment. Rows of an old request after it and
+  after the reset.
 - A reset while the matters are unavailable: no request, then one for each room when they are known. A reset while it
   is known for some rooms only: these alone.
 - A change before the rows; one that replaces a row, adds one, removes some, also with the author among the removed; one
