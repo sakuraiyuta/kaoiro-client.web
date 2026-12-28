@@ -10,6 +10,8 @@
   import { faceLevel } from "./levels";
   import { membersOf } from "./members";
   import { listingOf } from "./order";
+  import { PageState } from "./page.svelte";
+  import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import ResetDesk from "./ResetDesk.svelte";
   import RoomControls from "./RoomControls.svelte";
@@ -25,6 +27,7 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(listingOf(app, lobby));
+  const page = new PageState();
   /** How many faces fit on a tile. */
   const faces = $derived(narrow.current ? 4 : 5);
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
@@ -46,7 +49,7 @@
   <h1>{t.desks.title}</h1>
 {/if}
 <div class="above">
-  <RoomControls action="create" />
+  <RoomControls {page} action="create" />
   {#if lobby.rooms !== null}
     <OrderChoice of="desks" answers={teams.answers} />
     <OrderChoice of="agents" answers={teams.answers} />
@@ -133,7 +136,7 @@
   <AwayAgents {lobby} seats={teams.lobby.seats} />
   <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
   <div class="start">
-    <StartAgent room={LOBBY} />
+    <StartAgent {page} room={LOBBY} />
     <ResetDesk roomId={LOBBY} />
   </div>
 {/if}
@@ -141,6 +144,7 @@
   {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}
 {/if}
 <HomeMatters {lobby} />
+<PageDialogs {page} />
 
 <style>
   h1 {

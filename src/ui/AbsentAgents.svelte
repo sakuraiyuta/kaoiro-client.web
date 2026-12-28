@@ -18,8 +18,8 @@
     {#each ids as id (id)}
       <span>
         <a href={placeLink({ desk, agent: id })}>{nameOf(lobby, id)}</a>
-        <RestoreAgent {lobby} agentId={id} />
-        <DeleteAgent {lobby} agentId={id} />
+        <RestoreAgent {lobby} agentId={id} control="restore {id}" />
+        <DeleteAgent {lobby} agentId={id} control="delete {id}" />
       </span>
     {/each}
   </div>

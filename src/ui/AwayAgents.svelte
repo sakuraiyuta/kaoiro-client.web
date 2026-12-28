@@ -15,8 +15,9 @@
 {#if app.operator && away.length > 0}
   <div class="away">
     {#each away as agent (agent.agentId)}
-      <RestoreAgent {lobby} agentId={agent.agentId} named />
-      <DeleteAgent {lobby} agentId={agent.agentId} named />
+      {const id = $derived(agent.agentId)}
+      <RestoreAgent {lobby} agentId={id} named control="restore {id}" />
+      <DeleteAgent {lobby} agentId={id} named control="delete {id}" />
     {/each}
   </div>
 {/if}

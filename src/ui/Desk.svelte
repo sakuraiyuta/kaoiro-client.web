@@ -10,6 +10,8 @@
   import { focusOn } from "./focus";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
+  import { PageState } from "./page.svelte";
+  import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
   import ResetDesk from "./ResetDesk.svelte";
@@ -26,6 +28,11 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const id = $props.id();
+  // A desk is a page of its own: what was open on another one ends with it.
+  const page = $derived.by(() => {
+    void roomId;
+    return new PageState();
+  });
   const teams = $derived(listingOf(app, lobby));
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
   const leadId = $derived(app.leads.of(roomId));
@@ -117,9 +124,9 @@
   {#if team !== undefined}
     <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
   {/if}
-  {#key roomId}<RoomControls {roomId} action="rename" />{/key}
-  {#key roomId}<StartAgent room={roomId} />{/key}
-  {#key roomId}<CopyTeam desk={teamLabel} agentIds={roster} />{/key}
+  {#key roomId}<RoomControls {page} {roomId} action="rename" />{/key}
+  {#key roomId}<StartAgent {page} room={roomId} />{/key}
+  {#key roomId}<CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />{/key}
   {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
 </div>
 {#if team !== undefined}
@@ -197,9 +204,11 @@
 {#key roomId}
   <div class="room">
     <ResetDesk {roomId} />
-    <RoomControls {roomId} action="remove" />
+    <RoomControls {page} {roomId} action="remove" />
   </div>
 {/key}
+<!-- Apart from the buttons: a fold or a new connection may take those away. -->
+{#key page}<PageDialogs {page} />{/key}
 
 <style>
   nav,

@@ -1,19 +1,22 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import { useApp } from "./context";
-  import StartDialog from "./StartDialog.svelte";
+  import type { PageState } from "./page.svelte";
 
   /** The button that starts an agent at a desk or in the waiting room. */
-  let { room }: { room: string } = $props();
+  let { page, room }: { page: PageState; room: string } = $props();
 
   const app = useApp();
-  // Where the dialog was opened stays its first choice.
-  let opened = $state<string | null>(null);
 </script>
 
 {#if app.operator && app.link.lobby?.rooms != null}
-  <button class="btn" disabled={app.link.phase !== "live"} onclick={() => (opened = room)}>
+  <!-- Where the dialog is opened stays its first choice. -->
+  <button
+    class="btn"
+    data-control="start {room}"
+    disabled={app.link.phase !== "live"}
+    onclick={() => page.open({ kind: "start", room })}
+  >
     {i18n.t.launch.open}
   </button>
 {/if}
-{#if opened !== null}<StartDialog room={opened} onclose={() => (opened = null)} />{/if}

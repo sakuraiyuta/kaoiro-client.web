@@ -15,7 +15,15 @@
     agentId,
     full = false,
     named = false,
-  }: { lobby: LobbyState; agentId: string; full?: boolean; named?: boolean } = $props();
+    control,
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    full?: boolean;
+    named?: boolean;
+    /** The name of this button in both layouts, for the focus; see `focus.ts`. */
+    control?: string;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.launch);
@@ -30,6 +38,7 @@
   {#if reachable}
     <button
       class="btn"
+      data-control={control}
       disabled={app.launches?.canAsk(agentId) !== true}
       aria-label={full || named ? undefined : t.restoreNamed(name)}
       aria-describedby={full ? id : undefined}

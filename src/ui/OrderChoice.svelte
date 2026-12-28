@@ -21,6 +21,7 @@
 <label>
   <span>{t[of]}</span>
   <select
+    data-control="order {of}"
     value={(offered as readonly string[]).includes(chosen) ? chosen : all[0]}
     onchange={(event) => choose(event.currentTarget.value)}
   >
