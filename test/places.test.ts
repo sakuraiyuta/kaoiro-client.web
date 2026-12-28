@@ -433,7 +433,10 @@ const REPLIES: Record<string, Json> = {
 /** What was asked for that changes something; what a dialog only reads is left out. */
 const changes = (fake: FakeApp) =>
   fake.request.mock.calls.filter(
-    ([event]) => !event.startsWith("preview_") && event !== "get_restore_cwd",
+    ([event]) =>
+      !event.startsWith("preview_") &&
+      event !== "get_restore_cwd" &&
+      event !== "refresh_engine_catalog",
   );
 /** One start at the desk, with what names the agent and where it goes. */
 const started = (name: string, room_id: string) => [
