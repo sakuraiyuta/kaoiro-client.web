@@ -21,7 +21,8 @@
   .last {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 32px;
+    /* Also between lines: what ends something is 32px from any other button. */
+    gap: 32px;
     align-items: center;
     padding: 10px 14px;
     border: 1px dashed var(--mat-sub);
@@ -35,7 +36,7 @@
   .end {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 32px;
+    gap: 32px;
     margin-left: auto;
   }
 </style>
