@@ -152,6 +152,13 @@ describe("the list of what waits", () => {
     expect(fake.questions.shown).toBe("older-asked");
   });
 
+  it("has the paper and the column at a desk with an asked back question alone", () => {
+    open([list(askedRow("x"))], "#/desk/r1");
+    expect(titles()).toEqual(["Decide x"]);
+    expect(columns()).toBe(true);
+    expect(document.title).toBe(en.appName);
+  });
+
   it("has one line while the list cannot be read, on the list of desks only", async () => {
     open([UNAVAILABLE]);
     expect(screen.getByText(t.questionsUnreadable)).toBeTruthy();
