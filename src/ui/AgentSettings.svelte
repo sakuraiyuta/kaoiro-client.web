@@ -271,24 +271,27 @@
 
         {#if permits}<AgentPermission {lobby} {agentId} open={isOpen} />{/if}
 
-        {#if modes.length > 0}
-          <p class="label">{t.session}</p>
-          <div class="pick">
-            {#each modes as mode (mode)}
-              <button
-                class="btn gone"
-                disabled={!live || sending || resetting}
-                onclick={() => (confirming = asksFor(mode))}
-              >
-                {mode === "new" ? t.newSession : t.clearSession}
-              </button>
-            {/each}
-          </div>
-          {#if own?.state === "refused"}
-            <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
+        <!-- What ends something, apart from what only changes it. -->
+        <div class="ends">
+          {#if modes.length > 0}
+            <p class="label">{t.session}</p>
+            <div class="pick">
+              {#each modes as mode (mode)}
+                <button
+                  class="btn gone"
+                  disabled={!live || sending || resetting}
+                  onclick={() => (confirming = asksFor(mode))}
+                >
+                  {mode === "new" ? t.newSession : t.clearSession}
+                </button>
+              {/each}
+            </div>
+            {#if own?.state === "refused"}
+              <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
+            {/if}
           {/if}
-        {/if}
-        <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
+          <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
+        </div>
       </div>
     </details>
   {/if}
@@ -343,8 +346,24 @@
   }
   .fields {
     display: grid;
-    gap: 6px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 14px;
+    align-items: center;
     padding-bottom: 10px;
+  }
+  /* What is not a name or its choice takes the whole row. */
+  .fields > :global(:not(label, .pick)) {
+    grid-column: 1 / -1;
+  }
+  .ends {
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+    border: 1px dashed var(--edge);
+    border-radius: 6px;
+  }
+  .ends:not(:has(button, p)) {
+    display: none;
   }
   label,
   .label {
@@ -377,6 +396,9 @@
     .settings {
       flex: 0 1 auto;
       padding: 0;
+    }
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
     }
     /* With something to say or to choose it takes the whole row. */
     .settings:has(> details[open]),

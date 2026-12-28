@@ -2,19 +2,38 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Envelope } from "../protocol/types";
   import { now } from "./clock.svelte";
+  import { CONTEXT_WARNING } from "./levels";
   import { barOf, usageOf } from "./usage";
   import { lineWords, windowName } from "./usage-words";
 
-  /** A line for each window of the limits of an agent that is connected. */
-  let { agent }: { agent: Envelope } = $props();
+  /**
+   * A line for each window of the limits of an agent that is connected. With a `context` its
+   * use is a line too, and the lines stand two beside each other.
+   */
+  let {
+    agent,
+    limits = true,
+    context = null,
+  }: { agent: Envelope; limits?: boolean; context?: number | null } = $props();
 
   const id = $props.id();
   const windows = $derived(usageOf(agent.ext.rate_limits, now()));
 </script>
 
-<p {id}>{i18n.t.limits.title}</p>
-<ul aria-labelledby={id}>
-  {#each windows as line (line.key)}
+{#if limits}<p {id}>{i18n.t.limits.title}</p>{/if}
+<ul class={{ beside: context !== null }} aria-labelledby={limits ? id : undefined}>
+  {#if context !== null}
+    {const nearly = $derived(context >= CONTEXT_WARNING)}
+    <li>
+      <span class={{ mark: nearly }} data-level={nearly ? "attention" : undefined}>
+        {i18n.t.agent.context(context)}
+      </span>
+      <span class="bar" data-state={nearly ? "nearly" : "normal"} aria-hidden="true">
+        <span style:width="{context}%"></span>
+      </span>
+    </li>
+  {/if}
+  {#each limits ? windows : [] as line (line.key)}
     {const bar = $derived(barOf(line))}
     <li>
       <span>{windowName(line.key)}</span>
@@ -34,6 +53,10 @@
     display: grid;
     gap: 4px;
     list-style: none;
+  }
+  ul.beside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 24px;
   }
   li {
     display: flex;

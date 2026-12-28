@@ -12,7 +12,14 @@
     lobby,
     agentId,
     limits = true,
-  }: { lobby: LobbyState; agentId: string; limits?: boolean } = $props();
+    use = true,
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    limits?: boolean;
+    /** Says the use of the context, unless it stands below the head. */
+    use?: boolean;
+  } = $props();
 
   const agent = $derived(lobby.agents.get(agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
@@ -42,7 +49,7 @@
       : [
           { words: modelOf(agent), isWarning: false },
           {
-            words: context === null ? null : i18n.t.agent.context(context),
+            words: context === null || !use ? null : i18n.t.agent.context(context),
             isWarning: context !== null && context >= CONTEXT_WARNING,
           },
         ]

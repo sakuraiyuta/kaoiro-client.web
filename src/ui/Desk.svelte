@@ -8,6 +8,7 @@
   import CopyTeam from "./CopyTeam.svelte";
   import { byName, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import { focusOn } from "./focus";
+  import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
   import { PageState } from "./page.svelte";
@@ -16,6 +17,7 @@
   import RoomControls from "./RoomControls.svelte";
   import ResetDesk from "./ResetDesk.svelte";
   import { placeLink } from "./router.svelte";
+  import { narrow } from "./screen";
   import Seat from "./Seat.svelte";
   import StartAgent from "./StartAgent.svelte";
   import StatusText from "./StatusText.svelte";
@@ -97,120 +99,154 @@
   });
 </script>
 
-<nav>
-  <a href={placeLink({})}>← {t.desks.back}</a>
-  {#if before !== null || after !== null}
-    <span class="beside" role="group" aria-label={t.desks.beside}>
-      {#if before !== null}
-        {const { id } = $derived(before)}
-        <a href={placeLink({ desk: id })} onclick={(event) => follow(event, id)}>
-          ‹ {label(before)}
-        </a>
+<div class="far wall">
+  <div class="column">
+    <nav>
+      <a href={placeLink({})}>← {t.desks.back}</a>
+      {#if before !== null || after !== null}
+        <span class="beside" role="group" aria-label={t.desks.beside}>
+          {#if before !== null}
+            {const { id } = $derived(before)}
+            <a href={placeLink({ desk: id })} onclick={(event) => follow(event, id)}>
+              ‹ {label(before)}
+            </a>
+          {/if}
+          {#if after !== null}
+            {const { id } = $derived(after)}
+            <a href={placeLink({ desk: id })} onclick={(event) => follow(event, id)}>
+              {label(after)} ›
+            </a>
+          {/if}
+        </span>
       {/if}
-      {#if after !== null}
-        {const { id } = $derived(after)}
-        <a href={placeLink({ desk: id })} onclick={(event) => follow(event, id)}>
-          {label(after)} ›
-        </a>
+    </nav>
+    {#if team === undefined}
+      <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
+    {/if}
+    <!-- Outside the desk, as the matter below. -->
+    <div class="head">
+      {#if team !== undefined}
+        <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
       {/if}
-    </span>
-  {/if}
-</nav>
-{#if team === undefined}
-  <p>{lobby.rooms === null ? t.rooms.unknown : t.desk.gone}</p>
-{/if}
-<!-- Outside the desk, as the matter below. -->
-<div class="head">
-  {#if team !== undefined}
-    <h1 bind:this={heading}>{team.room.name ?? team.room.id}</h1>
-  {/if}
-  {#key roomId}<RoomControls {page} {roomId} action="rename" />{/key}
-  {#key roomId}<StartAgent {page} room={roomId} />{/key}
-  {#key roomId}<CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />{/key}
-  {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
+      {#key roomId}<RoomControls {page} {roomId} action="rename" />{/key}
+      {#if narrow.current}
+        {#key roomId}<StartAgent {page} room={roomId} />{/key}
+        {#key roomId}<CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />{/key}
+      {/if}
+      {#if team !== undefined}<OrderChoice of="agents" answers={teams.answers} />{/if}
+    </div>
+    {#if team !== undefined}
+      <div class="seats">
+        {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
+        {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
+        {#if team.seats.length === 0 && team.absent.length === 0}
+          <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
+        {/if}
+        {#if !narrow.current}
+          {#key roomId}<StartAgent {page} room={roomId} seat />{/key}
+        {/if}
+      </div>
+    {/if}
+  </div>
 </div>
-{#if team !== undefined}
-  <div class="far wall">
-    {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
-    {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
-    {#if team.seats.length === 0 && team.absent.length === 0}
-      <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
+<div class="column board">
+  {#if team !== undefined}
+    <AwayAgents {lobby} seats={team.seats} />
+    <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
+  {/if}
+  <!-- In one column what waits comes first. -->
+  <div class={["desk", { waiting: team !== undefined && waiting.length > 0 }]}>
+    {#if team !== undefined && waiting.length > 0}
+      <div class="waits"><WaitingList {lobby} items={waiting} /></div>
     {/if}
-  </div>
-  <AwayAgents {lobby} seats={team.seats} />
-  <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
-{/if}
-<!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
-{#key roomId}<MatterSheet {lobby} {roomId} />{/key}
-{#if team !== undefined}
-  {#if waiting.length > 0}<div class="waits"><WaitingList {lobby} items={waiting} /></div>{/if}
+    <div class="work">
+      <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
+      {#key roomId}<MatterSheet {lobby} {roomId} />{/key}
+      {#if team !== undefined}
+        <section class="paper">
+          {#if lead !== undefined}
+            <h2>{t.desk.says(lead.displayName)}</h2>
+            <p class="sub">{t.desk.ownWords}</p>
+            <div class="words"><StatusText {lobby} agentId={lead.agentId} /></div>
+          {/if}
+          {#if app.operator}
+            <label for={id}>{t.desk.chooseLead}</label>
+            <select
+              {id}
+              value={lead?.agentId ?? ""}
+              onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
+            >
+              <option value="">{t.desk.noLead}</option>
+              {#each choices as agent (agent.agentId)}
+                <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
+              {/each}
+            </select>
+            <p class="sub">{t.desk.leadNote}</p>
+          {/if}
+          {#if lead === undefined}<p>{app.operator ? t.desk.addressee : t.desk.noLead}</p>{/if}
+        </section>
 
-  <div class="desk">
-    <section class="paper">
-      {#if lead !== undefined}
-        <h2>{t.desk.says(lead.displayName)}</h2>
-        <p class="sub">{t.desk.ownWords}</p>
-        <div class="words"><StatusText {lobby} agentId={lead.agentId} /></div>
-      {/if}
-      {#if app.operator}
-        <label for={id}>{t.desk.chooseLead}</label>
-        <select
-          {id}
-          value={lead?.agentId ?? ""}
-          onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
-        >
-          <option value="">{t.desk.noLead}</option>
-          {#each choices as agent (agent.agentId)}
-            <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
-          {/each}
-        </select>
-        <p class="sub">{t.desk.leadNote}</p>
-      {/if}
-      {#if lead === undefined}<p>{app.operator ? t.desk.addressee : t.desk.noLead}</p>{/if}
-    </section>
+        {#if others.length > 0}
+          <section class="paper">
+            <h2>{t.desk.others}</h2>
+            <ul>
+              {#each others as agent (agent.agentId)}
+                <li>
+                  <h3>{agent.displayName}</h3>
+                  <StatusText {lobby} agentId={agent.agentId} />
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
 
-    {#if others.length > 0}
-      <section class="paper">
-        <h2>{t.desk.others}</h2>
-        <ul>
-          {#each others as agent (agent.agentId)}
-            <li>
-              <h3>{agent.displayName}</h3>
-              <StatusText {lobby} agentId={agent.agentId} />
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/if}
-  </div>
-
-  {#if app.operator && (lead !== undefined || heldBy !== null)}
-    <div class="talk paper">
-      {#if lead !== undefined}
-        {#if leadHere}
-          <Composer agentId={lead.agentId} name={lead.displayName} />
-        {:else}
-          <p>{t.desk.leadAway(lead.displayName)}</p>
+        {#if app.operator && (lead !== undefined || heldBy !== null)}
+          <div class="talk paper">
+            {#if lead !== undefined}
+              {#if leadHere}
+                <Composer agentId={lead.agentId} name={lead.displayName} />
+              {:else}
+                <p>{t.desk.leadAway(lead.displayName)}</p>
+              {/if}
+            {/if}
+            {#if heldBy !== null}
+              <a href={placeLink({ desk: roomId, agent: heldBy })}>
+                {t.attach.held(nameOf(lobby, heldBy))}
+              </a>
+            {/if}
+          </div>
         {/if}
       {/if}
-      {#if heldBy !== null}
-        <a href={placeLink({ desk: roomId, agent: heldBy })}>
-          {t.attach.held(nameOf(lobby, heldBy))}
-        </a>
+      {#if app.operator && team !== undefined}
+        {#key roomId}
+          <LastRow name={teamLabel}>
+            {#if !narrow.current}
+              <CopyTeam {page} {roomId} desk={teamLabel} agentIds={roster} />
+            {/if}
+            {#snippet end()}
+              <ResetDesk {roomId} />
+              <RoomControls {page} {roomId} action="remove" />
+            {/snippet}
+          </LastRow>
+        {/key}
       {/if}
     </div>
-  {/if}
-{/if}
-{#key roomId}
-  <div class="room">
-    <ResetDesk {roomId} />
-    <RoomControls {page} {roomId} action="remove" />
   </div>
-{/key}
+</div>
 <!-- Apart from the buttons: a fold or a new connection may take those away. -->
 {#key page}<PageDialogs {page} />{/key}
 
 <style>
+  .far {
+    overflow-x: clip;
+    border-bottom: 14px solid var(--mat-edge);
+  }
+  .far .column {
+    padding-top: 12px;
+  }
+  .far p {
+    padding-bottom: 12px;
+  }
   nav,
   .beside {
     display: flex;
@@ -220,7 +256,7 @@
   }
   nav a {
     padding: 6px 0;
-    color: var(--mat-ink);
+    color: inherit;
     overflow-wrap: anywhere;
   }
   .head {
@@ -238,26 +274,54 @@
     font-size: var(--fs-subject);
     overflow-wrap: anywhere;
   }
-  .far {
+  .seats {
     display: flex;
-    gap: 14px 26px;
-    align-items: flex-end;
-    padding: 12px 20px 0;
-    overflow-x: auto;
-    border-bottom: 12px solid var(--mat-edge);
+    flex-wrap: wrap;
+    gap: 14px 20px;
   }
-  .far p {
-    padding-bottom: 12px;
+  /* Each row stands on an edge of the board. That of the last one is on the edge of the wall. */
+  .seats > :global(*) {
+    position: relative;
   }
-  .waits {
-    margin-top: 22px;
+  .seats > :global(*)::after {
+    position: absolute;
+    right: -100vw;
+    bottom: -8px;
+    left: -100vw;
+    height: 8px;
+    background: var(--mat-edge);
+    content: "";
+  }
+  .seats > p::after {
+    display: none;
+  }
+  .board {
+    padding-top: 24px;
   }
   .desk {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 24px;
     align-items: start;
-    margin-top: 22px;
+    margin-top: 6px;
+  }
+  .desk.waiting {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+  .waiting .waits {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .waiting .work {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .work {
+    display: grid;
+    gap: 20px;
+  }
+  .work > :global(section) {
+    margin-top: 0;
   }
   section {
     padding: 20px 26px 22px;
@@ -298,15 +362,7 @@
   li:first-child {
     border-top: 0;
   }
-  .room {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    margin-top: 22px;
-  }
   .talk {
-    margin-top: 22px;
     padding: 14px 26px 16px;
   }
   .talk a {
@@ -316,12 +372,28 @@
     overflow-wrap: anywhere;
   }
   @media (max-width: 900px) {
-    .desk {
+    .desk.waiting {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .waiting .waits,
+    .waiting .work {
+      grid-column: 1;
+      grid-row: auto;
     }
     section,
     .talk {
       padding: 16px;
+    }
+  }
+  /* One row that scrolls sideways, so that ten agents take the height of three. */
+  @media (max-width: 640px) {
+    .seats {
+      flex-wrap: nowrap;
+      padding: 6px 4px 0;
+      overflow-x: auto;
+    }
+    .seats > :global(*)::after {
+      display: none;
     }
   }
 </style>

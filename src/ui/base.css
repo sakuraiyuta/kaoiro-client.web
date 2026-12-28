@@ -339,6 +339,17 @@ a.btn {
 .mark:is([data-level="quiet"], [data-level="away"])::before {
   height: 2px;
 }
+/* The width of the content, also where the surface behind it takes the whole window. */
+.column {
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+@media (max-width: 640px) {
+  .column {
+    padding-inline: 14px;
+  }
+}
 /* Words for screen readers, which the eye has no use for. */
 .unseen {
   position: absolute;

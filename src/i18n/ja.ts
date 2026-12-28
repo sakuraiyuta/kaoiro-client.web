@@ -83,6 +83,7 @@ export const ja: Messages = {
     stateUnknown: (count) => `状態不明 ${count} 人`,
     back: "机の一覧",
     open: (name) => `${name} の机を開く`,
+    actionsFor: (name) => `${name} の操作`,
   },
   desk: {
     lead: "まとめ役",

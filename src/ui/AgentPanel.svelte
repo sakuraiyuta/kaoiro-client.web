@@ -8,7 +8,7 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import { contextUse, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
+  import { contextUse, isPresent, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { modal } from "./focus";
   import HeldFiles from "./HeldFiles.svelte";
@@ -17,6 +17,7 @@
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
+  import UsageLines from "./UsageLines.svelte";
   import { seatMark } from "./usage-words";
   import { waitingOf } from "./waiting";
 
@@ -31,6 +32,8 @@
   const name = $derived(nameOf(lobby, agentId));
   const context = $derived(agent === undefined ? null : contextUse(agent));
   const limit = $derived(seatMark(agent, app.operator));
+  /** In a wide window the context and the limits are below the head; a viewer has no limits. */
+  const limited = $derived(app.operator && agent !== undefined && isPresent(agent));
   /** A cut list left the agent out, so it may well be connected. */
   const unlisted = $derived(agent === undefined && lobby.agentsIncomplete);
   const present = $derived(mayBeConnected(lobby, agentId));
@@ -108,12 +111,19 @@
             </span>
           </p>
         {/if}
-        {#if !narrow.current || !app.operator}<AgentFacts {lobby} {agentId} />{/if}
+        {#if !narrow.current}
+          <AgentFacts {lobby} {agentId} limits={false} use={false} />
+        {:else if !app.operator}
+          <AgentFacts {lobby} {agentId} />
+        {/if}
       </div>
       <form method="dialog">
         <button class="btn" bind:this={closer}>{t.agent.close}</button>
       </form>
     </header>
+    {#if !narrow.current && agent !== undefined && (context !== null || limited)}
+      <div class="use"><UsageLines {agent} limits={limited} context={context ?? null} /></div>
+    {/if}
     {#if app.operator}
       <Transcript {lobby} {agentId}>
         {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
@@ -207,6 +217,12 @@
     flex-wrap: wrap;
     gap: 2px 8px;
     align-items: center;
+  }
+  .use {
+    padding: 8px 20px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-small);
+    line-height: 1.5;
   }
   .write {
     display: grid;

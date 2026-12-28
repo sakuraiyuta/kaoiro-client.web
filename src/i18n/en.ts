@@ -83,6 +83,7 @@ export const en = {
     stateUnknown: (count: number) => `${count} whose state is not known`,
     back: "All desks",
     open: (name: string) => `Open the desk of ${name}`,
+    actionsFor: (name: string) => `Actions for ${name}`,
   },
   desk: {
     lead: "Lead",

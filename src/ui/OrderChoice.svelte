@@ -35,7 +35,7 @@
     flex-wrap: wrap;
     gap: 2px 8px;
     align-items: center;
-    color: var(--mat-sub);
+    color: var(--dim);
     font-weight: 700;
     font-size: var(--fs-small);
   }

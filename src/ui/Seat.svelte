@@ -48,7 +48,7 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    width: 168px;
+    width: 190px;
     color: inherit;
     text-align: center;
     text-decoration: none;
@@ -56,8 +56,11 @@
   .waits {
     background: radial-gradient(closest-side, var(--lamp), transparent);
   }
+  /* The plates of one row end on one line. */
   .plate {
     display: grid;
+    flex: 1;
+    align-content: start;
     gap: 2px;
     justify-items: center;
     padding: 5px 12px 8px;
