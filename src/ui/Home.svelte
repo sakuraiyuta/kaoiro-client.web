@@ -48,9 +48,7 @@
 </script>
 
 <!-- Two columns in a wide window; the order in the source is that of one column. -->
-<div
-  class={["home", { first }, { waiting: teams.waiting.length > 0 }]}
->
+<div class={["home", { first }, { waiting: teams.waiting.length > 0 }]}>
   {#if teams.waiting.length > 0}
     <div class="waits"><WaitingList {lobby} items={teams.waiting} room={roomName} /></div>
   {/if}
