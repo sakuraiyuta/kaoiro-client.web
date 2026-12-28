@@ -381,6 +381,14 @@ describe("the run", () => {
     });
   });
 
+  it("asks for no agent after forbidden for the last conversation", async () => {
+    const server = await confirmed();
+    await server.answer();
+    await server.answer(no("forbidden"));
+    expect(changes(server.fake)).toEqual(["close k1", "close k2"]);
+    expect([server.reset.phase, server.reset.stopped]).toEqual(["over", "role"]);
+  });
+
   it("stops at forbidden, for a conversation and for an agent", async () => {
     const talking = await confirmed();
     await talking.answer(no("forbidden"));
@@ -796,6 +804,16 @@ describe("closing a matter", () => {
     expect(within(dialog()).getByRole("heading").textContent).toBe(t.title("Team"));
     await reply(server, listed());
     expect(sent(server.fake)).toEqual(["close_matter undefined undefined", "list room_cleanup"]);
+  });
+
+  it("leaves an open reset alone when its own answer comes later", async () => {
+    const server = await closing();
+    await fireEvent.click(button(t.open));
+    const first = server.fake.changes.deskReset;
+    await reply(server);
+    expect(server.fake.changes.deskReset).toBe(first);
+    await reply(server, listed());
+    expect(screen.getAllByRole("heading", { name: t.title("Team") })).toHaveLength(1);
   });
 
   it.each([
