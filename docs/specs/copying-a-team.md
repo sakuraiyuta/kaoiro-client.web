@@ -2,7 +2,7 @@
 title: Copying a team
 description: Starting a new team with the same composition as one that exists.
 status: draft
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [starting-agents, connection, desk]
 ---
@@ -50,7 +50,7 @@ can be sent. Every value also has to be one that the chosen host offers now; els
 | Directory | The one that is **saved for restoring** it, see below. Where the agent is now (`ext.cwd`) is not used | Open |
 | Engine | `ext.engine` | Open |
 | Model | `ext.effective.model` if its source is `launch`: chosen for this agent at its start. This is the choice also while the engine runs another one as a fallback | "Default of the engine". If another model is known to run or was set later, the row names it and says that it is not copied |
-| Effort | `ext.effective.effort` in the same way, if the model of the row offers it | "Default of the engine", with the same words |
+| Effort | `ext.effective.effort` in the same way, if the model is copied as well | "Default of the engine", with the same words |
 | First message | Never | Empty |
 
 **The saved directory.** It normally is the one the agent was started in; for an agent whose
@@ -66,6 +66,21 @@ connection it is not asked for again; what was filled stays.
 
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
+
+**The models.** The hosts of the rows are asked for them as for a
+[start](starting-agents.md#the-models-of-an-engine): when the dialog opens once for each host and
+engine that the rows have, however many rows share them, and in the same way for what is chosen
+later.
+
+| What is known | The model and the effort of the agent |
+|---------------|---------------------------------------|
+| They are listed | Taken over, also while the host is asked and after a failure |
+| Not listed, and the host is being asked | In sight. The row says that the models are being read. If it is taken, nothing can be started yet |
+| Not listed, and the host could not be asked or did not read them | In sight. The row says why, and that it is not known whether the host offers them, and has the button to read again. If it is taken, nothing can be started before that is settled, by reading again, by another choice or by leaving the row out |
+| Not listed, and the host has read its models | Open: not offered any more |
+
+A result changes no value by itself, and rows that need nothing of it do not wait for it. After
+"Start" a host is asked anew only for rows that can still be asked for.
 
 **Another host opens everything below it**, also if there is only one directory or engine there
 and if something was started there before from this browser. Another engine opens its permission.
@@ -185,6 +200,9 @@ was not deleted, and every value of the row is still offered.
     desk that is made and deleted before it;
   - a row that was sent, and a list of hosts without its directory after that;
   - an agent whose name arrives after the hosts;
+  - an agent with a chosen model and effort at a host that has only a stand-in for its models:
+    while it is asked, after each result, after a failure and a second try; and two rows with the
+    same host and engine, for which one request is sent;
   - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
     hosts before the next row; `ok` without an id; `unknown_room` and an older list with the desk
     after it;

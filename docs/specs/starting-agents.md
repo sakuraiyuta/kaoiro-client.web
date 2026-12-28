@@ -2,7 +2,7 @@
 title: Starting agents
 description: Starting, stopping and restoring one agent from its desk.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [connection, desk, first-release]
 ---
@@ -30,7 +30,6 @@ Only operators see any of this.
   permission, see [agent permissions](agent-permissions.md).
 - Choosing an older session, for a new agent or an existing one. Restoring continues the last
   one.
-- Asking a host to read its models again. The list it sent is used.
 - How messages are delivered while an agent works. The default of the host applies.
 
 ## Start an agent
@@ -56,10 +55,55 @@ Only operators see any of this.
 - **A choice never changes to another one by itself.** If the person changes a field, those that
   depend on it start again with their first value, in sight. If a new list from the server
   no longer has what was chosen, that field becomes empty with a word about it, and has to be
-  chosen again before anything can be sent. This goes for the permission as well. If it cannot be chosen any more at all, the page shows what applies
-  instead, and nothing can be sent before the person says to go on with that.
+  chosen again before anything can be sent. This goes for the permission as well. If it cannot
+  be chosen any more at all, the page shows what applies instead, and nothing can be sent before
+  the person says to go on with that. When a list says so of a model or an effort is told in
+  [the models of an engine](#the-models-of-an-engine).
 - The host is asked for if there was not exactly one when the dialog opened, also if only one
   is there now.
+
+### The models of an engine
+
+A host that was just started may know only a stand-in for the models of an engine, and learns
+the real ones when it is asked (`refresh_engine_catalog`). The list itself comes with `hosts`,
+before the result (`catalog_result`).
+
+- **It is asked by itself once the host and the engine are chosen**, without `force`: for
+  Claude Code, Codex, and an engine that this client does not know if its operations say
+  `refresh_engine_catalog`. For the others there is only the list that was sent, and nothing of
+  this section is shown.
+- It is asked once for each host and engine in a dialog. It is asked anew on a new connection,
+  and after a full list without the host, since the host may have been started again.
+- "Read the models again" asks with `force`. It is below the model, and cannot be pressed while
+  that host is being asked about that engine or while the connection is not live.
+- **Only the result with the `request_id` of the own request counts**, on the connection it was
+  sent on and while the dialog is open. It says something about that host and engine and nothing
+  about others that were chosen since. A refusal, no reply to the request, no result 45 seconds
+  after it was sent, and the end of the connection are failures. None of them makes a new
+  connection, because nothing is changed on the server.
+- While the host is asked, and after a failure, everything that is listed can be chosen and
+  started with, and so can the default of the engine. A failure is said with its reason until
+  the host is asked again.
+- **Only a list that the host has read says that a model is gone**: after a result with `ok`
+  for this host and engine, on this connection and without the host missing since. Until then a
+  chosen model or effort that is not listed stays in sight as not known, and nothing can be sent
+  with it. If a list has it later, it is offered as before.
+
+| Said | English | Japanese |
+|------|---------|----------|
+| The button | Read the models again | モデルの一覧を再取得 |
+| While it is asked | Reading the models… | モデルの一覧を取得中… |
+| A failure | The models could not be read. (reason) The list may be out of date. You can still start with it or with the default of the engine. | モデルの一覧を取得できませんでした。(理由) 表示中の一覧は古い可能性があります。一覧のモデルかエンジンの既定値で起動できます。 |
+| A choice that is not known | It is not known whether the host offers “(value)”. | このホストで「(値)」を選択できるか、まだ確認できていません。 |
+| `auth_failed` | The sign-in of the engine on the host is not valid. | ホスト側のエンジンのログインが有効ではありません。 |
+| `spawn_failed` | The engine could not be started on the host. | ホスト側でエンジンを起動できませんでした。 |
+| `cli_error` | The engine reported an error. | エンジンがエラーを返しました。 |
+| `invalid_output` | The answer of the engine could not be understood. | エンジンの応答を読み取れませんでした。 |
+| `unsupported_engine` | The host cannot read the models of this engine. | このエンジンのモデルの一覧は、ホスト側で取得できません。 |
+| `upstream_unavailable` | The engine has only its built-in list. It may be signed out or offline. | エンジンに内蔵の一覧しか得られませんでした。未ログインかオフラインの可能性があります。 |
+
+`timeout`, no result in time, the end of the connection and the refusals of the server have the
+words they have everywhere.
 
 ### Permission
 
@@ -235,9 +279,19 @@ The button starts a new one.
 To stop the work of an agent (an interrupt) keeps its longer name "stop what it is doing", and
 the confirmation of "stop" names the difference.
 
-## Checked with a real runner
+## Checked
+
+With a stand-in server, for the models: the first list has only a stand-in and the real one
+arrives with the result; a failure of each kind, and a start after it; a result of another
+request, of an engine that was left, of an earlier connection and after the dialog closed; no
+result for 45 seconds; a new connection, and a host that goes and comes back; a chosen model that
+is missing before and after the host has read its list; an engine that is not asked; and that a
+viewer sees and sends nothing.
+
+### With a real runner
 
 After the implementation and before it lands, on a server and a runner made for this: a start
 with each kind of permission field and what the agent then reports, a failure of the host, a
-stop, a stop of a process that lost its connection, a restore with and without a saved session, `already_running`, and a viewer who sees
-none of it.
+stop, a stop of a process that lost its connection, a restore with and without a saved session,
+`already_running`, a runner that was just started and has not read its models, and a viewer who
+sees none of it.
