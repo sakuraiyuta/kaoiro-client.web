@@ -29,7 +29,7 @@ export type PushReply =
 
 export interface TransportHandlers {
   joined(reply: unknown): void;
-  /** Never called within a call of the transport, so that a caller is not entered again. */
+  /** Each event comes in a task of its own: never within a call of the transport or of a handler. */
   event(name: string, payload: unknown): void;
   /** The join was refused or the transport ended. Called at most once. */
   ended(): void;
