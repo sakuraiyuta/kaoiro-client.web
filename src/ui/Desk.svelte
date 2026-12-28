@@ -12,7 +12,6 @@
   import { listingOf } from "./order";
   import OrderChoice from "./OrderChoice.svelte";
   import RoomControls from "./RoomControls.svelte";
-  import ResetDesk from "./ResetDesk.svelte";
   import { placeLink } from "./router.svelte";
   import Seat from "./Seat.svelte";
   import StartAgent from "./StartAgent.svelte";
@@ -57,8 +56,6 @@
   const after = $derived(at >= 0 ? (teams.desks[at + 1]?.room ?? null) : null);
   const label = (room: Room) => roomLabel(room, t.desks.waitingRoom, lobby.rooms?.rooms);
   const teamLabel = $derived(team === undefined ? roomId : label(team.room));
-
-  let resetDesk = $state<ResetDesk>();
 
   /** The heading of a desk that was reached from another one. */
   let heading = $state<HTMLElement>();
@@ -136,9 +133,7 @@
   <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
 {/if}
 <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
-{#key roomId}
-  <MatterSheet {lobby} {roomId} onreset={(room) => resetDesk?.ask(room)} />
-{/key}
+{#key roomId}<MatterSheet {lobby} {roomId} />{/key}
 {#if team !== undefined}
   {#if waiting.length > 0}<div class="waits"><WaitingList {lobby} items={waiting} /></div>{/if}
 
@@ -198,12 +193,7 @@
     </div>
   {/if}
 {/if}
-{#key roomId}
-  <div class="room">
-    <ResetDesk bind:this={resetDesk} {roomId} />
-    <RoomControls {roomId} action="remove" />
-  </div>
-{/key}
+{#key roomId}<div class="room"><RoomControls {roomId} action="remove" /></div>{/key}
 
 <style>
   nav,
@@ -296,9 +286,6 @@
     border-top: 0;
   }
   .room {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
     margin-top: 22px;
   }
   .talk {

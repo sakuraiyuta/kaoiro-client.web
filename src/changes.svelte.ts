@@ -6,8 +6,6 @@ import type { Json, ResetRun } from "./protocol/types";
 export type Note =
   | { kind: "matter"; roomId: string; tried: string | null }
   | { kind: "room" }
-  /** A conversation between agents that may or may not have been closed. */
-  | { kind: "conversation" }
   | { kind: "membership"; agentId: string | null }
   | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" | "permission" }
   /** A session reset that was accepted and whose result did not arrive. */
@@ -181,19 +179,16 @@ export class Changes {
     return isAbout && note.kind !== "deleted";
   }
 
-  /**
-   * Asks for a new session. The reply says only that it was accepted. Nothing is sent, and
-   * the result is null, while an earlier one of this agent is open.
-   */
-  async reset(agentId: string, mode: string): Promise<Outcome | null> {
-    if (this.#isPending(agentId)) return null;
+  /** Asks for a new session. The reply says only that it was accepted. */
+  async reset(agentId: string, mode: string): Promise<void> {
+    if (this.#isPending(agentId)) return;
     const before = this.#runs(agentId).map(({ id }) => id);
     const own = { mode, reason: null };
     this.resets.set(agentId, { ...own, state: "sending" });
     const body = { agent_id: agentId, mode };
     const note = { kind: "setting", agentId, setting: "session" } as const;
     const outcome = await this.send("session_reset", body, note);
-    if (this.#ended) return outcome;
+    if (this.#ended) return;
     if (outcome.kind === "unconfirmed") this.resets.delete(agentId);
     else if (outcome.kind === "refused") {
       this.resets.set(agentId, { ...own, state: "refused", reason: outcome.reason });
@@ -203,7 +198,6 @@ export class Changes {
       this.resets.set(agentId, { ...own, state: "accepted" });
       this.observe();
     }
-    return outcome;
   }
 
   /**

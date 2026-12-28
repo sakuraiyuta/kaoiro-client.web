@@ -10,11 +10,7 @@
   import TitleForm from "./TitleForm.svelte";
 
   /** The matter of a desk. Shown only to those the server tells about matters. */
-  let {
-    lobby,
-    roomId,
-    onreset,
-  }: { lobby: LobbyState; roomId: string; onreset: (roomId: string) => void } = $props();
+  let { lobby, roomId }: { lobby: LobbyState; roomId: string } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.matters);
@@ -70,10 +66,7 @@
           <button class="btn" disabled={!live} onclick={() => (form = { matter: current })}>
             {t.edit}
           </button>
-          <CloseMatter
-            matter={current}
-            onreset={app.operator && lobby.rooms !== null ? onreset : undefined}
-          />
+          <CloseMatter matter={current} />
         </div>
       {/if}
       <button class="link" aria-expanded={closedShown} onclick={() => (closedShown = !closedShown)}>
