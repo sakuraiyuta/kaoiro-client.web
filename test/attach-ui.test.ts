@@ -311,6 +311,24 @@ describe("at a desk", () => {
     expect(screen.getByText("p.png")).toBeTruthy();
   });
 
+  it("gives the files to a former lead that moved to another desk meanwhile", async () => {
+    const r = atDesk();
+    await fireEvent.click(r.button());
+    await pick("b");
+    const rooms = [
+      { id: "r1", name: "Team" },
+      { id: "r2", name: "Other" },
+    ];
+    r.app.push(["rooms_snapshot", { rooms, memberships: { a: "r2", b: "r1" } }]);
+    await tick();
+    await fireEvent.change(r.input(), { target: { files: [image("moved.png")] } });
+    const { trays } = r.app.workspace.attachments;
+    expect(trays.get("a")?.map(({ file }) => file.name)).toEqual(["moved.png"]);
+    expect(trays.has("b")).toBe(false);
+    expect(screen.queryByText("moved.png")).toBeNull();
+    expect(instructions(r)).toHaveLength(0);
+  });
+
   it("loses a choice for a former lead that disconnects meanwhile", async () => {
     const r = atDesk();
     await fireEvent.click(r.button());

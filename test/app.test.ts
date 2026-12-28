@@ -207,3 +207,21 @@ it("keeps nothing about starts after a logout, also if the answer comes later", 
   expect(before.notes).toEqual([]);
   expect(directories.read("pc")).toBeNull();
 });
+
+it("ends everything of the input when only the ok to the own deletion arrives", async () => {
+  await refusedFile();
+  app.workspace!.attachments.add("a", [picture()]);
+  app.workspace!.write("a", "draft");
+  last().on.event("envelope", wire("a", { state: "disconnected" }));
+  expect(app.workspace!.attachments.notes.size).toBe(1);
+  const deleting = app.changes!.delete("a", "A");
+  await vi.waitFor(() => expect(last().pushes.at(-1)!.event).toBe("delete_agent"));
+  // No agent_deleted is pushed: the reply is all the client hears.
+  last().pushes.at(-1)!.answer({ kind: "ok", reply: {} });
+  await deleting;
+  const { drafts, sends, attachments } = app.workspace!;
+  expect([attachments.trays.size, attachments.notes.size, drafts.size, sends.size]).toEqual([
+    0, 0, 0, 0,
+  ]);
+  expect(app.workspace!.gone.has("a")).toBe(true);
+});
