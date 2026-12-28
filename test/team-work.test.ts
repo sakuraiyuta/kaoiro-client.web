@@ -99,6 +99,8 @@ describe("nothing is torn", () => {
     ["a no-break space between them", `${LINE}\n\u00a0\nmore`],
     ["two spaces before a separator", "WORKING  | a | work: b | next: x"],
     ["a space at the end of the line", `${LINE} `],
+    ["a target that is a heading alone", "WORKING | # a | work: b | next: x"],
+    ["a target that is a list alone", "WORKING | - a | work: b | next: x"],
     ["an emphasis over two parts", "WORKING | **a | work: b** | next: x"],
     ["a code over two parts", "WORKING | `a | work: b` | next: x"],
     ["a link over two parts", "WORKING | [a | work: b](https://example.org) | next: x"],
