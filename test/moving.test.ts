@@ -7,6 +7,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { Orders } from "../src/orders.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
+import { modal } from "../src/ui/focus";
 import Login from "../src/ui/Login.svelte";
 import { lastAnswer, listingOf } from "../src/ui/order";
 import Root from "../src/ui/Root.svelte";
@@ -213,6 +214,85 @@ async function clickBeside(dialog: Element, more: object = {}): Promise<void> {
 
 const dialogs = () => screen.queryAllByRole<HTMLDialogElement>("dialog");
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+/** Whether the page keeps this Escape from the browser, which would close a dialog with it. */
+function refusesEscape(target: Element = document.body, more: object = {}): boolean {
+  const init = { key: "Escape", bubbles: true, cancelable: true, ...more };
+  return !target.dispatchEvent(new KeyboardEvent("keydown", init));
+}
+
+describe("Escape at a dialog", () => {
+  const RESETS = snapshot(
+    wire("a", {
+      ext: {
+        session_capabilities: {
+          supports_session_reset: true,
+          session_reset_modes: ["new", "clear"],
+        },
+      },
+    }),
+  );
+
+  it("does nothing while a request is under way, however often it is pressed", async () => {
+    let answer!: (outcome: Outcome) => void;
+    open("#/desk/r1/agent/a", [RESETS, ROOMS], () => new Promise((done) => (answer = done)));
+    // It closes the conversation, and a confirmation that did not send anything yet.
+    expect(refusesEscape()).toBe(false);
+    await press(en.settings.newSession);
+    expect(refusesEscape()).toBe(false);
+    const confirm = within(dialogs()[1]!).getAllByRole("button").at(-1)!;
+    await fireEvent.click(confirm);
+    // The button that was pressed is off now, and the focus can be on the page.
+    for (let i = 0; i < 4; i += 1) expect(refusesEscape()).toBe(true);
+    expect(refusesEscape(confirm)).toBe(true);
+    // The list of a select closes first.
+    const select = dialogs()[1]!.appendChild(document.createElement("select"));
+    expect(refusesEscape(select)).toBe(true);
+    vi.spyOn(select, "matches").mockImplementation((selector) => selector === "select:open");
+    expect(refusesEscape(select)).toBe(false);
+    expect(refusesEscape(document.body, { key: "a" })).toBe(false);
+    expect(refusesEscape(document.body, { isComposing: true })).toBe(false);
+    answer({ kind: "refused", reason: "busy" });
+    await vi.waitFor(() => expect(refusesEscape()).toBe(false));
+  });
+
+  it("goes by the dialog on top alone", () => {
+    const [below, top] = [0, 1].map(() =>
+      document.body.appendChild(document.createElement("dialog")),
+    );
+    const dropBelow = modal(
+      () => false,
+      () => true,
+    )(below!);
+    expect(refusesEscape()).toBe(true);
+    const dropTop = modal(() => false)(top!);
+    expect(refusesEscape()).toBe(false);
+    dropTop();
+    expect(refusesEscape()).toBe(true);
+    dropBelow();
+    expect(refusesEscape()).toBe(false);
+    below!.remove();
+    top!.remove();
+  });
+
+  it("is over with the dialog, also if the browser tells of its end later", async () => {
+    open("#/desk/r1", [ALL, ROOMS], () => new Promise(() => {}));
+    await press(en.roomActions.rename);
+    const field = screen.getByRole("textbox", { name: en.roomActions.nameLabel });
+    await fireEvent.input(field, { target: { value: "Zebras" } });
+    await press(en.matters.save);
+    expect(refusesEscape()).toBe(true);
+    const dialog = dialogs()[0]!;
+    const showModal = vi.spyOn(dialog, "showModal");
+    dialog.dispatchEvent(new Event("close"));
+    expect(showModal).toHaveBeenCalledOnce();
+    dialog.remove();
+    dialog.dispatchEvent(new Event("close"));
+    expect(showModal).toHaveBeenCalledOnce();
+    cleanup();
+    expect(refusesEscape()).toBe(false);
+  });
+});
 
 describe("a click beside a dialog", () => {
   it("closes a conversation and keeps the text", async () => {

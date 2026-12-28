@@ -23,18 +23,21 @@
 
   const id = $props.id();
 
+  const held = () => busy || hold?.() === true;
+
   function closed(event: Event): void {
-    // The browser lets a repeated Escape through; a request under way keeps its dialog.
-    if (busy || hold?.()) (event.currentTarget as HTMLDialogElement).showModal();
-    else onclose();
+    const dialog = event.currentTarget as HTMLDialogElement;
+    // The browser can close it in spite of all; a request under way keeps its dialog.
+    if (!held()) onclose();
+    else if (dialog.isConnected) dialog.showModal();
   }
 </script>
 
 <dialog
   class="paper"
   aria-labelledby={id}
-  {@attach modal(() => light && !busy)}
-  oncancel={(event) => (busy || hold?.()) && event.preventDefault()}
+  {@attach modal(() => light && !busy, held)}
+  oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
 >
   <h2 {id}>{title}</h2>
