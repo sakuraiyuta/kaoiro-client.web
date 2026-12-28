@@ -31,9 +31,16 @@ It has **the form** if, split at every " | ", it has exactly four parts, and
 3. the third is "work: " and a text that is not empty,
 4. the fourth is "next: " and a text that is not empty.
 
-Small and capital letters count. White space around a part is dropped after the split. Any other line, also one
-that is nearly right, is shown as today, in the words of the agent. On 2026-12-28, 16 of 35 lines on the server of
-the operator had the form, 6 of 8 in the team of this client.
+Small and capital letters count. White space around a part is dropped after the split, and a part of white space
+alone is empty. The split does not know code or links, so a " | " inside them gives a fifth part.
+
+Two things take the form away again, because the parts alone would say less than the whole:
+
+- a part has Markdown other than a link with its address in the same part, a bare address, or code. So a reference
+  link, a picture, emphasis, a heading or HTML does,
+- the text the client has defines the address of a link somewhere (`[name]: address`).
+
+**A line without the form is shown as today**, in the words of the agent, all of it. So is one that is nearly right.
 
 ## What is shown
 
@@ -42,10 +49,10 @@ For an agent whose line has the form:
 | Part | Shown as |
 |------|----------|
 | Token | A word from the table below, and the text after the colon if there is one that the word does not say |
-| Target | In the words of the agent, with its links |
+| Target | In the words of the agent |
 | Work | "For NAME". Left out for "none" |
 | Next | "Next:" and the words of the agent. Left out for "none" |
-| The rest of the text | At the lead: below, as Markdown. At the others: behind "Show all" |
+| The rest of the text | Below the parts, for the lead and for the others |
 
 | Token | English | Japanese |
 |-------|---------|----------|
@@ -58,25 +65,30 @@ For an agent whose line has the form:
 | DONE | Result returned | 結果を返却済み |
 
 - The word is a label of the [look](look.md#text), without a colour, an edge or a shape. It is what the agent says about
-  its work. The marks with a colour are for what the client knows itself, and only these count as something that
-  waits.
-- Target, work and next can have links and code in Markdown; anything else in them, such as a heading or a picture,
-  is shown as the characters that were written. Links follow the same rules as everywhere else.
+  its work. The marks with a colour are for what the client knows itself. What an agent says here changes no row, no
+  order and no number of what waits.
+- Links and code in a part are drawn by the same rules as in every text of an agent
+  ([connection](connection.md)): the same addresses are refused, and the same are named.
 - The time of the line stays, as today.
-- "Show all" is there if the text has more than the first line. If the client has the whole text, it opens at once;
-  if not, it is asked for, as today. A new version of the line closes it.
-- For the lead, the parts are in the paper "What NAME reports", and the rest of the text below them. If the text is
-  cut, the rest is shown as far as it came, as today.
+- **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
+  because it can end inside a link, and "Show all" is there for the lead and for the others, also when nothing of the
+  rest came. Nothing is folded that is not folded today.
+- **"Show all"** asks as today and puts the whole text, first line and all, as Markdown in the place of the parts and
+  the rest. It takes only the version that is shown: the same agent, time and number. If the answer has no such
+  version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for
+  again. A newer line, or that the line was cleared, ends the open text, and an answer that comes later changes
+  nothing.
 
 ## The paper with the others
 
 It keeps its place, its heading, the agents in it and their order. Its note is new: "Written by the agents
 themselves and not checked. After a move, it can be about the desk before." The lead's paper has the same note.
 
-In a wide window a row has two columns: the name with the time, and the rest. In a narrow one they are below each
-other. A row takes the height that its text needs; nothing in it is cut, and a long word breaks.
+In a window of more than 640 pixels a row has two columns: the name with the time, and the rest. In a narrow one they
+are below each other. A row takes the height that its text needs; nothing in it is cut, and a long word breaks.
 
-A line that has not arrived, a list that came incomplete and an agent that wrote nothing are told apart, as today.
+As today, three cases are told apart: the list has not arrived; the list is incomplete and has no line of this agent;
+there is no line now, because it was cleared or a complete list has none.
 
 ## New words
 
@@ -90,15 +102,19 @@ Besides the table of the tokens:
 
 ## Checked
 
-- Each line of the two tables. Each rule of the form, once broken alone: three parts, five parts, a small letter, an
-  unknown token, a token followed by a colon without a text, an empty target, "work" and "next" exchanged. Each of
-  these shows the words of the agent, all of them.
-- A head that is cut inside the first line, and one that is cut after it.
-- A target with a link, with code, with a picture, with HTML and with a link of a kind that is not allowed.
-- A new version while the whole text is open or is being asked for.
-- An agent that says it waits for the operator does not change the number of what waits.
-- Long words, 360 and 1440 pixels, English and Japanese, light and dark: nothing overlaps, and the page does not
-  scroll sideways.
+- Each line of the two tables. Each rule of the form, once broken alone: three parts, five parts, also by a " | " in
+  code, a small letter, an unknown token, a token with a colon and no text, an empty target, work and next, "work" and
+  "next" exchanged, a reference link, a picture, emphasis, HTML, and a definition of an address below. Each shows the
+  words of the agent as today, all of them. White space around the parts does not break the form.
+- A text cut inside the first line, directly before and directly after its line break, inside an address of the rest,
+  and one of which nothing came. The cut address is no link. The whole text can be read for the lead and an other one.
+- A link in a part to an address that is allowed, one that is refused, and one to this client itself.
+- "Show all": the version that is shown; an answer with only other versions, also one with the same time and another
+  number; a failure and a second try; a newer line and a cleared line while it is open and while it is asked for.
+- The three cases without a line.
+- An agent that says it waits for the operator changes no row, order or number of what waits.
+- Long words, 360, 640, 641 and 1440 pixels, with and without something that waits, English and Japanese, light and
+  dark: nothing overlaps, and the page does not scroll sideways.
 
 ## Not included
 
