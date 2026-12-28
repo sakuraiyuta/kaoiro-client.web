@@ -191,7 +191,7 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|---------|
 | Done | The server replied `ok` |
 | Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `action_marker_unavailable` when clearing a mark, `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `action_marker_unavailable` when clearing a mark, `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
 
 The refusals of the [deletion of an agent](changing-agents.md#delete) have a table of their own
 there, which alone says what each of them means.

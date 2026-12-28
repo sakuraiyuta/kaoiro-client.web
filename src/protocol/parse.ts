@@ -1,5 +1,6 @@
 import type {
   AgentMarkers,
+  Delivery,
   DirectoryEntry,
   Envelope,
   Host,
@@ -9,8 +10,11 @@ import type {
   LaunchModel,
   Marker,
   Matter,
+  OperatorQuestion,
   OperatorRequest,
   Persona,
+  QuestionContent,
+  QuestionExchange,
   Room,
   SheetRow,
   SheetStep,
@@ -113,6 +117,97 @@ export function parseSheetRow(value: unknown): SheetRow | null {
     reached,
     next: next ?? null,
     course: steps,
+  };
+}
+
+const DELIVERIES: readonly string[] = [
+  "kept",
+  "handed_over",
+  "accepted",
+  "impossible",
+  "not_needed",
+] satisfies Delivery[];
+const QUESTION_STATES: readonly string[] = [
+  "open",
+  "answered",
+  "withdrawn",
+  "closed",
+] satisfies OperatorQuestion["state"][];
+
+const isDelivery = (value: unknown): value is Delivery => text(value) && DELIVERIES.includes(value);
+const count = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+
+function parseContent(value: unknown): QuestionContent | null {
+  if (!isRecord(value) || typeof value.waiting !== "boolean") return null;
+  const { decision, background, recommendation, meanwhile, needed_by, cost_of_change } = value;
+  if (!text(decision) || !text(background) || !text(recommendation) || !text(meanwhile))
+    return null;
+  if (!textOrAbsent(needed_by) || !textOrAbsent(cost_of_change)) return null;
+  const rows = value.options ?? [];
+  if (!Array.isArray(rows)) return null;
+  const options = rows.flatMap((row) =>
+    isRecord(row) && text(row.label) && text(row.description)
+      ? [{ label: row.label, description: row.description }]
+      : [],
+  );
+  if (options.length !== rows.length) return null;
+  return {
+    decision,
+    background,
+    recommendation,
+    waiting: value.waiting,
+    meanwhile,
+    neededBy: needed_by ?? null,
+    costOfChange: cost_of_change ?? null,
+    options,
+  };
+}
+
+function parseExchange(value: unknown): QuestionExchange | null {
+  if (!isRecord(value)) return null;
+  const { text: asked, reply, delivery } = value;
+  if (!text(asked) || !textOrNull(reply) || !isDelivery(delivery)) return null;
+  return { text: asked, reply, delivery };
+}
+
+function parseAnswer(value: unknown): OperatorQuestion["answer"] | undefined {
+  if (value === null) return null;
+  if (!isRecord(value) || !text(value.at) || !textOrNull(value.comment)) return undefined;
+  if (value.option !== null && !count(value.option)) return undefined;
+  return { option: value.option, comment: value.comment, at: value.at };
+}
+
+export function parseOperatorQuestion(value: unknown): OperatorQuestion | null {
+  if (!isRecord(value)) return null;
+  const { id, agent_id, room_id, room_name, revision, asked_at, state } = value;
+  if (!filled(id) || !filled(agent_id) || !filled(room_id) || !textOrNull(room_name)) return null;
+  if (!count(revision) || !text(asked_at) || !text(state) || !QUESTION_STATES.includes(state)) {
+    return null;
+  }
+  const { final_at, withdraw_reason, delivery } = value;
+  if (!textOrNull(final_at) || !textOrNull(withdraw_reason)) return null;
+  if (delivery !== null && !isDelivery(delivery)) return null;
+  const content = parseContent(value.content);
+  const answer = parseAnswer(value.answer);
+  const rows = value.exchanges ?? [];
+  if (content === null || answer === undefined || !Array.isArray(rows)) return null;
+  const exchanges = rows.flatMap((row) => parseExchange(row) ?? []);
+  if (exchanges.length !== rows.length) return null;
+  return {
+    id,
+    agentId: agent_id,
+    roomId: room_id,
+    roomName: room_name,
+    revision,
+    askedAt: asked_at,
+    content,
+    state: state as OperatorQuestion["state"],
+    finalAt: final_at,
+    withdrawReason: withdraw_reason,
+    answer,
+    delivery,
+    exchanges,
   };
 }
 

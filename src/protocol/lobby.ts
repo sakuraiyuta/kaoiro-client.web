@@ -11,6 +11,7 @@ import {
   parseRoom,
   parseStatusLine,
 } from "./parse";
+import { QUESTION_REDUCERS } from "./questions";
 import { noSheets, SHEET_REDUCERS } from "./sheets";
 import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
@@ -51,6 +52,7 @@ export function emptyLobby(): LobbyState {
     directoryIncomplete: false,
     rooms: null,
     matters: { kind: "unknown" },
+    questions: { kind: "unknown" },
     sheets: noSheets(),
     statusLines: null,
     statusLinesIncomplete: true,
@@ -112,6 +114,7 @@ function withoutDeleted(state: LobbyState): LobbyState {
 
 const REDUCERS: Record<string, Reducer> = {
   ...SHEET_REDUCERS,
+  ...QUESTION_REDUCERS,
 
   snapshot(state, payload) {
     if (!isRecord(payload.agents)) return null;

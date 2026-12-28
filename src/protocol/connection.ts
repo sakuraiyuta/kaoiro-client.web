@@ -37,7 +37,11 @@ export interface TransportHandlers {
 export type OpenTransport = (ticket: string, handlers: TransportHandlers) => Transport;
 
 /** Errors with which the server says that a change may have happened. */
-const UNCERTAIN_REASONS = new Set(["matter_change_unconfirmed", "room_change_unconfirmed"]);
+const UNCERTAIN_REASONS = new Set([
+  "matter_change_unconfirmed",
+  "question_change_unconfirmed",
+  "room_change_unconfirmed",
+]);
 
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
@@ -131,6 +135,14 @@ export class Connection {
   /** Replaces a connection that may be dead without knowing it. */
   replace(): void {
     if (this.#view.phase !== "stopped") this.#connect();
+  }
+
+  /** The server says that the role is gone: nothing that is kept stays, and all is read again. */
+  revoke(): void {
+    if (this.#view.phase === "stopped") return;
+    this.#drop();
+    this.#publish({ phase: "connecting", lobby: null, staleSince: null, capabilities: {} });
+    this.#connect();
   }
 
   /** For requests that belong together and must not move to a new connection. */
