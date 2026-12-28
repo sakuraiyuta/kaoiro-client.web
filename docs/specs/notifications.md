@@ -1,8 +1,8 @@
 ---
 title: Notifications
 description: How the client tells a person who looks elsewhere that something new waits for them.
-status: draft
-last_updated: 2026-12-28
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [7]
 related_specs: [first-release, connection, phone-layout]
 ---
@@ -211,6 +211,3 @@ was a page that a phone has paused.
   that it handles no request.
 - The built client in Chromium with a stand-in for the server: two tabs, and 360 pixels.
 - On a real computer and a real Android phone by the operator: the alert and the click.
-
-When this is built, the [first release](first-release.md) points here for when an error counts
-as looked at.

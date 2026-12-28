@@ -1,7 +1,7 @@
 ---
 title: Look
 description: Colours for what is dangerous and what is urgent, five kinds of text, and the contrast they have to keep.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [places, phone-layout, usage-limits, agent-permissions]
@@ -33,7 +33,7 @@ The first line that fits decides:
 
 | Button | Level |
 |--------|-------|
-| "Allow once" and "Do not allow" of a permission card | Plain, both. Neither is pushed |
+| "Allow this once" and "Deny" of a permission card | Plain, both. Neither is pushed |
 | Delete a desk, delete an agent, reset a desk, start a new session with or without clearing the screen: the button that opens the dialog and the one in it that carries it out | Gone |
 | Stop the current work, end an agent, end its process: the same two, or the only one | Careful, ■ |
 | Close a matter: the same two | Careful, ◆ |

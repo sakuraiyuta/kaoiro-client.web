@@ -1,16 +1,16 @@
 ---
 title: Agent permissions
 description: Changing what a connected agent may do.
-status: draft
-last_updated: 2026-12-28
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [starting-agents, changing-agents, connection, first-release]
 ---
 
 # Agent permissions
 
-An agent that runs sometimes needs another permission. Today that is done in the bundled
-dashboard. This brings it to the settings of its conversation.
+An agent that runs sometimes needs another permission. It is changed in the settings of its
+conversation.
 
 The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f54433ca7db`:
 [permission changes](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/permission-requests.md#permission-changes-at-an-execution-boundary)

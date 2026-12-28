@@ -1,0 +1,160 @@
+---
+title: Features
+description: What a person can do with the client today, who can do it, what it needs from the server, and which spec has the details.
+status: draft
+last_updated: 2026-12-29
+---
+
+# Features
+
+This page lists the functions of the client by the place where a person meets them. It says what is built now. The
+linked spec is the source of truth and has the details: rules, limits, wording and what is not included. Some specs
+also describe targets; what is missing of those is under [Not built](#not-built).
+
+## How to read the tables
+
+- **Who.** An *operator* is a person to whom the server gives the role `operator` or `admin`. A *viewer* only looks.
+  The server decides in any case ([roles and capabilities](specs/connection.md#roles-and-capabilities)).
+- **Needs from the server.** "-" means the baseline: a server that meets the
+  [deployment guide](guides/deployment.md#the-kaoiro-server), from kaoiro `v2026.12.27.1` on. A word in code is the
+  capability that the server has to announce. Without it the function is not shown, unless the table says otherwise.
+- **Capabilities.** `matters`, `action_marker_clear` and `restore_cwd` are part of the baseline.
+  `operator_questions` is in kaoiro from `v2026.12.28.1` on. `operator_question_exchanges` and `state_sheet` are on its
+  `develop` branch and in no release yet.
+
+Some functions for one agent also depend on what the agent reports about itself: model, effort, new session,
+permission and files. What it does not offer is left out, or the page says so.
+
+## Login and connection
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| Log in with a code that is approved in the bundled dashboard | Both | - | [Login](specs/connection.md#login) |
+| Stay logged in on this browser, or only in this tab | Both | - | [The life of a login](specs/connection.md#the-life-of-a-login) |
+| Log out, which removes the login from this browser and not from the server | Both | - | [What a logout does](specs/connection.md#what-a-logout-does-and-what-it-does-not) |
+| Go on reading the last state while the connection is lost; the client connects again by itself, or at once by a button | Both | - | [Connection](specs/connection.md#connection) |
+
+## The list of desks
+
+A desk is the place of a team, which is a room of kaoiro. Agents without a team are in the waiting room.
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| See all desks with their agents and the status line of a chosen lead, and the waiting room | Both | - | [Pages](specs/places.md#pages), [phone](specs/phone-layout.md#list-of-desks) |
+| See how much waits at each desk, and how much of it has stopped an agent | Operator | - | [States](specs/look.md#states) |
+| Order the desks by what waits first or by name, and the agents by name; an operator also by the latest answer. Nothing waits for a viewer, so the first choice is the order of the server there | Both | - | [Order](specs/moving-around.md#order-of-desks-and-agents) |
+| Read and close open matters that have no desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
+| Read the closed matters of all desks; those of one team are at its desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
+
+## A desk
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
+| See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
+| Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
+| Read what each agent says about its work, in the same parts for everyone, and open a shortened text in full | Both | - | [Team work](specs/team-work.md) |
+| Choose the lead of the team; only this browser remembers it | Operator | - | [First release](specs/first-release.md#what-stands-in-for-missing-features) |
+| Write to the lead, with files | Operator | - | [Attachments at a desk](specs/attachments.md#at-a-desk) |
+| Open a matter with a title and a goal, edit it and close it | Operator | `matters` | [What a matter is](specs/desk.md#what-a-matter-is) |
+| Read where the lead stands, its course, and the reports of the others | Operator | `state_sheet` and `matters` | [Reports on the desk](specs/desk-sheet.md) |
+| Read the last reports of a closed matter | Operator | `state_sheet` and `matters` | [A closed matter](specs/desk-sheet.md#a-closed-matter) |
+
+## What waits for you
+
+One list over all desks is on the list of desks; each desk shows its own part of it. The number is in the bar on every
+page.
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| See what waits, first the agents that cannot go on | Operator | - | [What waits](specs/later-questions.md#what-waits) |
+| Allow a tool once or deny it, after reading what the tool would do | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
+| Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
+| Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
+| Ask back about such a question before deciding | Operator | also `operator_question_exchanges` | [Asking back](specs/later-questions.md#asking-back) |
+| Look up such questions that are over, and whether the answer arrived | Operator | `operator_questions` | [Questions that are over](specs/later-questions.md#questions-that-are-over) |
+| See that an agent asks for you, and mark that as done | Operator | `action_marker_clear`, for "done" only | [Clearing a mark](specs/first-release.md#rules-for-the-parts) |
+| See that the last turn of an agent ended with an error, until you have looked at it | Operator | - | [Errors](specs/notifications.md#errors-and-the-focus) |
+
+## A conversation with an agent
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| Open an agent and see its name, state and id | Both | - | [Conversation](specs/phone-layout.md#conversation) |
+| Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |
+| Show or hide the messages between agents, and the tools and system entries | Operator | - | [Conversation](specs/phone-layout.md#conversation) |
+| Write to the agent directly; an unsent text stays while the page is open | Operator | - | [Field for a message](specs/phone-layout.md#field-for-a-message) |
+| Attach files by choosing, pasting or dropping, cancel the upload, and get files back that were not taken | Operator | - | [Attachments](specs/attachments.md) |
+| Stop the current work of the agent | Operator | - | [Requests](specs/connection.md#requests) |
+| See its model, permission, use of the context and usage limits | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |
+
+## Managing an agent
+
+Most of this is in the settings of its conversation.
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent) |
+| Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
+| End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
+| Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
+| Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
+| Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
+| Change its model and its effort | Operator | - | [Requests](specs/connection.md#requests) |
+| Ask for another permission | Operator | - | [Agent permissions](specs/agent-permissions.md) |
+| Start a new session, with or without clearing the screen | Operator | - | [Session reset](specs/first-release.md#rules-for-the-parts) |
+
+## Managing desks and teams
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
+| Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
+| Make a new desk with agents like those of another one | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
+| Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
+
+## Notifications
+
+They work while a page of the client is open.
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| See in the title of the page how many things wait | Operator | - | [The title](specs/notifications.md#the-title) |
+| Turn on notifications of the browser for new things that wait | Operator | - | [The switch](specs/notifications.md#the-switch) |
+
+## Everywhere
+
+| Function | Who | Needs from the server | Spec |
+|----------|-----|-----------------------|------|
+| Use the client in English or Japanese | Both | - | [Conditions](specs/first-release.md#conditions-for-all-units) |
+| See it in light or dark, as the system is set | Both | - | [Colours](specs/look.md#colours) |
+| Use it on a phone, where a narrow window folds controls away | Both | - | [Phone layout](specs/phone-layout.md), [folds](specs/places.md#folds) |
+| Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |
+| Be asked, and told what is lost, before something is closed, moved, reset, ended or deleted; stopping the current work does not ask | Operator | - | [Actions](specs/look.md#actions) |
+| Be told when it is not known whether a change was made | Operator | - | [Requests](specs/connection.md#requests) |
+
+## Not built
+
+**Left to the bundled dashboard.** The client links to it from what waits, from a permission it cannot allow, and
+from the note after an unconfirmed move.
+
+| Function | More |
+|----------|------|
+| Applying the permission again for an agent that is blocked by it | [First release](specs/first-release.md#not-in-the-first-release) |
+| Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
+| User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
+| Listing conversations between agents and closing single ones | [Moving and deleting](specs/first-release.md#rules-for-the-parts) |
+| Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
+
+**Planned or described, and not built.**
+
+| Function | More |
+|----------|------|
+| Interactive UI from agents in A2UI: free panels, work report cards, review cards | [Roadmap](plans/roadmap.md), [kaoiro issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094) |
+| The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
+| Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |
+| Putting options in order as an answer, and references on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
+| The same lead on every device | [kaoiro issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093) |
+| Notifications while no page of the client is open | [Notifications](specs/notifications.md#what-is-built), [kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077) |
+| Files that an agent sends, and a list of earlier attachments | [Attachments](specs/attachments.md#built-and-not-built) |
+| A richer presentation of the personas | [Roadmap](plans/roadmap.md#experiences) |

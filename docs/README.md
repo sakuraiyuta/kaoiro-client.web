@@ -4,6 +4,8 @@ Project documentation. Each subdirectory has its own README index.
 
 | Folder | Contents |
 |--------|----------|
+| [features.md](features.md) | What the client can do today, with the spec of each function |
+| [guides/](guides/) | Design principles, development, deployment |
 | [specs/](specs/) | Functional specs by topic |
 | [plans/](plans/) | Phase-by-phase implementation plans and status |
 | [open-questions/](open-questions/) | Undecided items and blocking questions |
@@ -11,14 +13,11 @@ Project documentation. Each subdirectory has its own README index.
 
 ## Read first
 
-1. [adr/0001-a2ui-wire-format-own-catalog.md](adr/0001-a2ui-wire-format-own-catalog.md)
-   — why A2UI and an own catalog
-2. [adr/0002-separate-next-generation-dashboard.md](adr/0002-separate-next-generation-dashboard.md)
-   — relationship to the bundled dashboard
-3. [specs/desk.md](specs/desk.md) — the main screen
-4. [plans/roadmap.md](plans/roadmap.md) — what comes first
-5. [open-questions/README.md](open-questions/README.md) — decisions needed
-   before the first spec
+1. [features.md](features.md) — what is built
+2. [adr/0005-matter-desk-as-main-screen.md](adr/0005-matter-desk-as-main-screen.md)
+   — why the desk is the main screen
+3. [guides/design.md](guides/design.md) — the principles of the pages
+4. [plans/roadmap.md](plans/roadmap.md) — what comes next
 
 ## ADR index
 

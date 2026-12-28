@@ -1,7 +1,7 @@
 ---
 title: Team work
 description: What each agent of a desk works on, read from the first line of its status line and shown as rows with the same parts.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, look, places]
@@ -49,7 +49,7 @@ heading of the first need no rule of their own.
 
 **If the text is cut**, the same is asked of the first line alone, because the client does not have the rest. What
 stands behind the cut can change how the first line reads. So the parts have **no links then**: of a link they show its
-words, as text. Links are there after "Show all", which reads the whole. That a code or an emphasis can still read
+words, as text. Links are there after "Read all of it", which reads the whole. That a code or an emphasis can still read
 otherwise in the whole is accepted.
 
 **A line without the form is shown as today**, in the words of the agent, all of it. So is one that is nearly right.
@@ -84,9 +84,9 @@ For an agent whose line has the form:
   ([connection](connection.md)).
 - The time of the line stays, as today.
 - **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
-  because it can end inside a link, and "Show all" is there for the lead and for the others, also when nothing of the
+  because it can end inside a link, and "Read all of it" is there for the lead and for the others, also when nothing of the
   rest came. Nothing is folded that is not folded today.
-- **"Show all"** asks as today and puts the whole text, first line and all, as Markdown in the place of the parts and
+- **"Read all of it"** asks as today and puts the whole text, first line and all, as Markdown in the place of the parts and
   the rest. It takes only the version that is shown: the same agent, time and number. If the answer has no such
   version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for again.
   A newer line, or that the line was cleared, ends the open text, and an answer that comes later changes nothing.
@@ -123,16 +123,16 @@ Besides the table of the tokens:
   space alone between them; two spaces before a " | ", and a space at the end of the line; an emphasis, code and a link
   over two parts, and an emphasis into a later line; a link
   whose address stands below. In parts: a first line alone, one with a paragraph and one with a list below, a link and
-  code inside a part, "next: # x" with "# x" as words. A whole text in parts has no "Show all".
+  code inside a part, "next: # x" with "# x" as words. A whole text in parts has no "Read all of it".
 - A cut text with a link in its first line, with an address in brackets that is given another address behind the cut,
   and with a code that is opened in the first line and closed behind the cut: in parts, without a link, and the words
-  of the link are there as text; "Show all" has the link, the other address and the code.
+  of the link are there as text; "Read all of it" has the link, the other address and the code.
 - A part that the reader gives up on: shown as today.
 - A text cut inside the first line, directly before and directly after its LF, inside an address
   of the rest, and one of which nothing came. The cut address is no link. The whole text can be read for the lead and
   an other one.
 - A link in a part to an address that is allowed, one that is refused, and one to this client itself.
-- "Show all": the version that is shown; an answer with only other versions, also one with the same time and another
+- "Read all of it": the version that is shown; an answer with only other versions, also one with the same time and another
   number; a failure and a second try; a newer line and a cleared line while it is open and while it is asked for.
 - The three cases without a line.
 - An agent that says it waits for the operator changes no row, order or number of what waits.

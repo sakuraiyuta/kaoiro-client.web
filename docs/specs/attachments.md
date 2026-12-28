@@ -1,8 +1,8 @@
 ---
 title: Attachments
 description: Sending images and files to an agent from the input of its conversation, and what happens when that fails.
-status: draft
-last_updated: 2026-12-28
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [2, 7]
 related_specs: [connection, first-release]
 ---

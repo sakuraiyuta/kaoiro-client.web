@@ -55,6 +55,12 @@ open.
 - [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): free panels in A2UI,
   display only, with a small catalog. It waits for issue 2092.
 
+## Documentation for users
+
+The operator decided on 2026-12-29 that the documents for users, arranged by function, get a
+website of this project later. Until then [features](../features.md) lists what is built, and
+the [specs](../specs/README.md) stay as they are: one for each subject, with the details.
+
 ## Proposals, not decided
 
 - Full coverage of the bundled dashboard is the final goal, not a condition for

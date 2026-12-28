@@ -1,7 +1,7 @@
 ---
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens, and how to go from one desk to the next.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, first-release]
