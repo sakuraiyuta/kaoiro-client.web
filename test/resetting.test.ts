@@ -780,7 +780,7 @@ describe("the dialog", () => {
     const complete =
       locale === "en"
         ? "Heard of a reset of this agent: complete. It is not known whose request it was."
-        : "このエージェントのリセットの知らせ: 完了。どの依頼のものかは分かりません。";
+        : "このエージェントのリセットの報告: 完了。どの依頼によるものかは分かりません。";
     expect(said("A")[1]).toBe(complete);
   });
 

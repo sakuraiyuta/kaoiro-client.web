@@ -55,7 +55,6 @@ export const en = {
   },
   account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
   rooms: {
-    lobby: "Lobby",
     unknown: "The list of desks has not arrived.",
     unknownRoom: "Desk not known",
     incomplete: "Not everything fitted into the server's message. Some agents are missing.",
@@ -112,7 +111,7 @@ export const en = {
       refused: "The stop was not sent.",
       unconfirmed: "No answer. The stop may have arrived.",
     },
-    context: (percent: number) => `Context ${percent} % full`,
+    context: (percent: number) => `Context ${percent}% full`,
     unknown: "This agent is not known here.",
     stateUnknown: "State not known",
     noImage: "No image",
@@ -499,7 +498,8 @@ export const en = {
       connection: "Not asked for: the connection was lost.",
       role: "Not asked for: you may not do this any more.",
       desk: "Not asked for: the desk is gone.",
-      choice: "Not asked for: something of it is not offered now, or not known to be.",
+      choice:
+        "Not asked for: one of its choices is not offered now, or it is not known whether it is.",
       before: "Not asked for: there was no clear answer about another agent.",
     },
     ask: (name: string) => `Start the one like ${name}`,
@@ -631,7 +631,8 @@ export const en = {
     unsupported_session_reset: "This agent cannot switch sessions.",
     runner_unavailable: "The agent's computer cannot be reached.",
     spawn_failed: "The new session could not be started.",
-    rollback_failed: "The new session could not be started, and the old one not brought back.",
+    rollback_failed:
+      "The new session could not be started, and the old one could not be brought back.",
     timeout: "No answer in time.",
     unknown_host: "The host is not connected.",
     not_disconnected: "The agent is connected already.",
