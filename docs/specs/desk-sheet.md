@@ -40,7 +40,7 @@ Each report of the sheet is at exactly one place, the first that fits:
 3. else a row of its own after those, by the name in the report and then by id. The paper is there as soon as one such
    row is.
 
-A missing seat does not say that the agent left. For a row of the third kind it is found out so:
+A missing seat does not say that the agent left. For a row of the third kind the first line that fits says it:
 
 | What the client knows | Mark |
 |-----------------------|------|
@@ -48,7 +48,8 @@ A missing seat does not say that the agent left. For a row of the third kind it 
 | Its room is not known, but the list of agents and the list of names have both arrived complete, and neither has it | "Not at this desk any more" |
 | It is in this room and only its state is missing; or its room is not known, and a list is missing, is incomplete or has it | None |
 
-The first line holds also if a list is incomplete. The mark is a label without a colour.
+The first line holds also if a list is incomplete, and for a deleted agent also while the list of rooms still has it in
+this room. The mark is a label without a colour.
 
 **Names.** With a seat, the name is that of the seat, as everywhere on the desk, also if the agent had another one when
 it reported. Without a seat, and in a closed matter, it is the name in the report.
@@ -137,7 +138,7 @@ counts for this part.
 | No answer yet | "The reports are being read." |
 | Rows for this matter, at least one of them good | The good rows by name, as those of the others without a seat but without the mark, and once the note that the agents wrote it and nobody checked it |
 | An answer for this matter whose list of rows is empty | "There are no reports for this matter." |
-| Rows, but none of them good; no list; another target or another room than that of the matter; a refusal, whatever its reason; no answer in time | "The reports could not be read." |
+| Rows, but none of them good; no list; another target or another room than that of the matter; any refusal but [`forbidden`](#want-of-the-role); no answer in time | "The reports could not be read." |
 
 - An answer is for this matter if its `target` is the id and its `room_id` the room of the matter in the list. A
   malformed row is left out and counted, as in a sheet.
@@ -147,6 +148,15 @@ counts for this part.
   the connection is not live any more or the server does not offer sheets any more. What comes for a reading that
   ended, rows or a failure, changes nothing. "Show more" adds matters and ends no reading.
 - A failure starts no new connection.
+
+## Want of the role
+
+**If the server says `forbidden`** to a request for reports on the present connection, be it for a closed matter or for
+the sheet of a room, the person does not have the role any more. From that moment until the next join the client acts as
+if [sheets were not offered](state-sheets.md#what-is-kept): all reports, at the desk and in every open part, their
+lines and the buttons go at once, every reading ends, and nothing is asked for. It does not reconnect by itself: the
+server ends the connection of a person whose role changed. A `forbidden` of a connection that was replaced changes
+nothing.
 
 ## New words
 
@@ -175,9 +185,11 @@ counts for this part.
 
 - Each line of each table. A viewer, and a server without sheets: the desk is as before but for "Status line of NAME".
 - The lead with and without a report, next step and course; another lead chosen while it is open; no lead.
-- One agent with a report through these: a seat, a seat that is not connected, no seat but in the room, its room not
-  known, another room, deleted; as the lead and not. The report is at exactly one place each time, and the mark is there
-  only for the last two. An agent that no list has, with complete lists and with each of the two incomplete or missing.
+- One agent with a report through these: a seat, a seat that is not connected, no seat but in the room and in the list
+  of names, its room not known but in the list of names, another room, deleted while the list of rooms still has it
+  here; as the lead and not. The report is at exactly one place each time, and of these only the last two have the mark.
+- An agent whose room is not known and that no list has: the mark with two complete lists, none with one of them
+  incomplete or missing. An agent in another room with an incomplete list: the mark.
 - An agent whose name changed after its report, with a seat and without.
 - "Not confirmed" while an answer is on its way, and while the matters are unavailable, so that nothing is asked; "not
   available"; ready and empty; ready with a report of another agent but none of the lead.
@@ -195,6 +207,9 @@ counts for this part.
 - What a screen reader gets of the course: a list with the word of the state for each step.
 - The measures of [phone layout](phone-layout.md#measure) still hold.
 - A closed matter: each line of its table, and each cause in the last line once alone; some rows good and some not.
+- `forbidden` for one closed matter while another part is open and the desk has reports, before the connection ends; and
+  for the sheet of a room: everything named above is gone at once, a later answer brings nothing back, no request goes
+  out and no new connection is made. After the next join as an operator the reports are there.
 - Closed while the answer is on its way and opened again: the first answer, rows or failure, changes nothing. The same
   for the list started again, the connection lost before the next one is there, and the role lost. "Show more" with
   a part open; two parts open; the matter of a deleted room in the list of all.
