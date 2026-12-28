@@ -282,7 +282,6 @@ export class Connection {
 
   /** Reading changes nothing on the server, so no failure makes a new connection. */
   async #readSheet(attempt: Attempt, read: SheetRead): Promise<void> {
-    if (this.#attempt !== attempt) return;
     const outcome = await this.request("read_state_sheet", read);
     if (outcome.kind === "done" || this.#attempt !== attempt) return;
     const lobby = sheetNotTaken(attempt.lobby, read, outcome.kind === "refused");
