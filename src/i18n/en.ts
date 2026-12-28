@@ -729,7 +729,7 @@ export const en = {
     over: "Has been reset",
     noData: "No data yet",
     notKnown: "Not known",
-    share: (percent: number) => `${percent} %`,
+    share: (percent: number) => `${percent}%`,
     resets: (moment: string) => `resets ${moment}`,
     mark: (name: string, what: string) => `${name}: ${what}`,
     markUsed: "used up",

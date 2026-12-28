@@ -193,11 +193,11 @@ describe("the bar and the words of a line", () => {
 
   it("say the state, the share and the reset of a used up window", () => {
     expect(line(five({ status: "rejected" }))).toEqual([0, "Used up"]);
-    expect(line(five({ ...spent, resets_at: AT }))).toEqual([95, `Used up · 95 % · ${reset}`]);
+    expect(line(five({ ...spent, resets_at: AT }))).toEqual([95, `Used up · 95% · ${reset}`]);
   });
 
   it("say the state, the share and the reset of a nearly used up window", () => {
-    expect(line(five({ utilization: 0.85 }))).toEqual([85, "Nearly used up · 85 %"]);
+    expect(line(five({ utilization: 0.85 }))).toEqual([85, "Nearly used up · 85%"]);
     expect(line(five({ status: "allowed_warning" }))).toEqual([0, "Nearly used up"]);
     expect(line(five({ status: "allowed_warning", resets_at: AT }))).toEqual([
       0,
@@ -206,15 +206,15 @@ describe("the bar and the words of a line", () => {
   });
 
   it("say what is known of a normal window", () => {
-    expect(line(five({ utilization: 40 }))).toEqual([40, "40 %"]);
+    expect(line(five({ utilization: 40 }))).toEqual([40, "40%"]);
     expect(line(five({ resets_at: AT }))).toEqual([0, reset]);
-    expect(line(five({ utilization: 40, resets_at: AT }))).toEqual([40, `40 % · ${reset}`]);
+    expect(line(five({ utilization: 40, resets_at: AT }))).toEqual([40, `40% · ${reset}`]);
   });
 
   it("tell apart a week without data, with a reset only, and at 0", () => {
     expect(line(week({}))).toEqual([null, "No data yet"]);
     expect(line(week({ resets_at: AT }))).toEqual([0, reset]);
-    expect(line(week({ utilization: 0 }))).toEqual([0, "0 %"]);
+    expect(line(week({ utilization: 0 }))).toEqual([0, "0%"]);
   });
 
   it("say that another window without data is not known", () => {

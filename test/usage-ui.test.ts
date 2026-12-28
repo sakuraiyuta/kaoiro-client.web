@@ -126,9 +126,9 @@ describe("the lines of the page of an agent", () => {
     open(AGENT, [agent("a", limits)]);
     await tick();
     expect(rows()).toEqual([
-      "5 hours | Used up · 100 %",
+      "5 hours | Used up · 100%",
       "7 days | No data yet",
-      "7 days (Fable) | 40 %",
+      "7 days (Fable) | 40%",
       "Extra usage | Not known",
     ]);
     expect(bars()).toEqual(["100%", undefined, "40%", "0%"]);
@@ -186,7 +186,7 @@ describe("who sees them", () => {
       cleanup();
       const fake = open(AGENT, [agent("a", limits)], true, phone);
       await tick();
-      expect(marks()).toEqual(["5 hours: 95 %"]);
+      expect(marks()).toEqual(["5 hours: 95%"]);
       await change(fake, agent("a", undefined, { state: "disconnected" }));
       nothing();
     });
@@ -202,7 +202,7 @@ describe("who sees them", () => {
   it("forgets the numbers with a state that has none, as a new page does", async () => {
     const fake = open(AGENT, [agent("a", limits)]);
     await tick();
-    expect(marks()).toEqual(["5 hours: 95 %"]);
+    expect(marks()).toEqual(["5 hours: 95%"]);
     await change(fake, agent("a"));
     const open_ = [rows(), marks()];
     expect(open_).toEqual([["7 days | No data yet"], []]);
@@ -221,8 +221,8 @@ describe("the mark", () => {
     };
     open(AGENT, [wire("a", { ext })], true, true);
     await tick();
-    expect(marks()).toEqual(["Context 85 % full", "5 hours: used up"]);
-    expect(head()).toBe("Idle · Context 85 % full · 5 hours: used up");
+    expect(marks()).toEqual([en.agent.context(85), "5 hours: used up"]);
+    expect(head()).toBe(`Idle · ${en.agent.context(85)} · 5 hours: used up`);
   });
 
   it("is not in the head of a wide page, which has the lines", async () => {
@@ -246,7 +246,7 @@ describe("the mark", () => {
     const fake = new FakeApp("#/", waiting, {});
     render(Root, { app: fake.app });
     await tick();
-    expect(marks()).toEqual(["7 days: 90 %"]);
+    expect(marks()).toEqual(["7 days: 90%"]);
   });
 });
 
@@ -259,9 +259,9 @@ describe("the time", () => {
   it("passes on the seat of a desk with no agent open, to the next window", async () => {
     open(DESK, [agent("a", two)]);
     await tick();
-    expect(marks()).toEqual(["5 hours: 95 %"]);
+    expect(marks()).toEqual(["5 hours: 95%"]);
     await later(MINUTE);
-    expect(marks()).toEqual(["7 days: 90 %"]);
+    expect(marks()).toEqual(["7 days: 90%"]);
     await later(10 * MINUTE);
     expect(marks()).toEqual([]);
   });
@@ -269,7 +269,7 @@ describe("the time", () => {
   it("passes on a line without a new report", async () => {
     open(AGENT, [agent("a", { five_hour: nearly(95, 30_000) })]);
     await tick();
-    expect(rows()[0]).toContain("Nearly used up · 95 %");
+    expect(rows()[0]).toContain("Nearly used up · 95%");
     await later(MINUTE);
     expect(rows()[0]).toBe("5 hours | Has been reset");
     expect(bars()[0]).toBe("0%");
@@ -278,7 +278,7 @@ describe("the time", () => {
   it("passes in the head of a phone with closed settings", async () => {
     open(AGENT, [agent("a", { five_hour: nearly(95, 30_000) })], true, true);
     await tick();
-    expect(head()).toBe("Idle · 5 hours: 95 %");
+    expect(head()).toBe("Idle · 5 hours: 95%");
     await later(MINUTE);
     expect(head()).toBe("Idle");
   });
@@ -287,7 +287,7 @@ describe("the time", () => {
     const fake = open(DESK, [agent("a", { five_hour: nearly(95, 5_000) })]);
     await tick();
     await later(10_000);
-    expect(marks()).toEqual(["5 hours: 95 %"]);
+    expect(marks()).toEqual(["5 hours: 95%"]);
     await goTo(fake, AGENT);
     expect(rows()[0]).toBe("5 hours | Has been reset");
   });
@@ -297,7 +297,7 @@ describe("the time", () => {
     const fake = open(AGENT, [agent("a", limits)]);
     await tick();
     await later(10_000);
-    expect(marks()).toEqual(["5 hours: 95 %"]);
+    expect(marks()).toEqual(["5 hours: 95%"]);
     await change(fake, agent("a", limits, { seq: 2 }));
     expect(marks()).toEqual([]);
     expect(rows()[0]).toBe("5 hours | Has been reset");
@@ -317,7 +317,7 @@ describe("the time", () => {
     await tick();
     vi.setSystemTime(NOW + 10_000);
     await hide("hidden");
-    expect(marks()).toEqual(["5 hours: 95 %"]);
+    expect(marks()).toEqual(["5 hours: 95%"]);
     await hide("visible");
     expect(marks()).toEqual([]);
   });
@@ -384,7 +384,7 @@ describe("the client as it is started", () => {
     }
     render(Root, { app });
     await later(0);
-    expect(marks()).toEqual(["5 hours: 95 %"]);
+    expect(marks()).toEqual(["5 hours: 95%"]);
     await later(MINUTE);
     expect(marks()).toEqual([]);
   });
