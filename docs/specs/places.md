@@ -36,6 +36,8 @@ first, then the others in this order.
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
 take the height of three. A seat is wide enough for "Context 91%" and "5 hours: used up" in one line.
+The empty seat is drawn as an outline with a plus and its words. If it cannot be pressed, its words and outline are
+grey.
 
 **A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
 other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
