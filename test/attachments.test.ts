@@ -4,7 +4,8 @@ import type { PersonaImages } from "../src/personas.svelte";
 import { PIECE_BYTES, UPLOAD_LIMIT_MS } from "../src/protocol/attach";
 import type { Channel, ConnectionView, Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
-import { Workspace } from "../src/workspace.svelte";
+import { atStake } from "../src/attachments.svelte";
+import { Workspace, type SendState } from "../src/workspace.svelte";
 import { wire } from "./envelope";
 import { state, type Events } from "./fake-app.svelte";
 
@@ -255,6 +256,23 @@ describe("a send that works", () => {
     expect(r.tray()).toEqual(["p.png"]);
     expect(r.files.takes("a")).toBeNull();
     expect(r.workspace.canSend("a")).toBe(false);
+  });
+
+  // The line about a send: "under way, was refused, was not sent, was not taken, or got
+  // no answer", with files or without. While files go up, a lost link or a reset ends
+  // the send at once, so no page shows that one beside them.
+  it.each([
+    [{ kind: "uploading", file: 1, of: 1, sent: 0, total: 1 }, true],
+    [{ kind: "sending" }, true],
+    [{ kind: "refused", reason: "agent_unavailable" }, true],
+    [{ kind: "not_sent", why: { from: "client", code: "slow", name: null } }, true],
+    [{ kind: "not_taken", why: { from: "agent", code: "timeout", name: null } }, true],
+    [{ kind: "unconfirmed" }, true],
+    [{ kind: "passed_on" }, false],
+    [{ kind: "passed_on", files: 1 }, false],
+    [undefined, false],
+  ] as [SendState | undefined, boolean][])("counts %o as at stake: %s", (state, counts) => {
+    expect(atStake(state)).toBe(counts);
   });
 
   it("sends once while it is under way", async () => {

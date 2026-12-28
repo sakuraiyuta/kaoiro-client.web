@@ -673,6 +673,20 @@ describe("the line about a send", () => {
     expect(line()).toBe(words.sending());
   });
 
+  // Control: as before this change.
+  it.each([
+    ["a lost link", lost],
+    ["a reset", reset],
+  ])("keeps a message that was not taken in front of %s", async (_, change) => {
+    const r = open();
+    await refusedSend(r, "p.png");
+    const words = en.attach.refused(en.attach.agent.timeout!);
+    expect(line()).toBe(words);
+    change(r);
+    await tick();
+    expect(line()).toBe(words);
+  });
+
   // Control: what was passed on gives way.
   it.each([
     ["a lost link", lost, () => en.composer.offline],
