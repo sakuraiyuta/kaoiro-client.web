@@ -78,6 +78,10 @@ A fact about an agent, a thing that waits or the connection has one of six level
 - On the tile of a desk the shape of the agent's own state is at its face if the level is stopped, fault or
   attention. Context and [limits](usage-limits.md#not-included) have no shape there. The line below says the states
   in words, as today.
+- **A mark does not look like a button.** Both can have an edge in the same colour, so their form differs a little, as
+  the operator asked on 2026-12-28: a button has an edge of 1.5 pixels and round corners of 8 pixels, a mark an edge
+  of 1 pixel and corners of 3 pixels. A mark is lower than a button and does not change under the pointer. This holds
+  for every level, also for the filled ones.
 - Which limits are shown, when, and with what words, is said only in [usage limits](usage-limits.md); this spec gives
   the marks and bars their colours.
 - Every other notice, for example that a list is cut, that a request has no known end, or that a setting is being
@@ -132,6 +136,7 @@ The thin lines inside a paper are no edges of this kind. What lies under the sha
 - That no name of a button or a state for a screen reader has a shape in it, and that the band is read with the
   heading.
 - The example of the three facts, on the seat, in the list and on the tile.
+- The edge and the corners of a button and of a mark, for each level that both have.
 - The contrast table in a browser, from what is drawn: light and dark, at 1440 and 360 pixels, on the login, the
   list of desks, a desk with and without something stopped, a conversation with its settings closed and open, and
   the dialogs for a question, a permission, a start, a copy, a deletion, a reset, a closing and an ending; with a
