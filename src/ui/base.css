@@ -154,6 +154,10 @@ button {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+/* A dialog is framed by the shade, not by the page. */
+dialog:focus-visible {
+  outline-color: var(--mat-ink);
+}
 .paper {
   --dim: var(--sub);
   --edge: var(--paper-edge);
