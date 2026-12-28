@@ -90,8 +90,10 @@ open, and links to the bundled dashboard, where they are listed and closed. Room
 share a name are shown with the start of their id.
 
 **Session reset.** The confirmation belongs to the session and the connection that it was
-opened for. If either changes, or another reset begins, it stays invalid, and the person
-has to start again. The reply says only that the server accepted; it names no request, and
+opened for. The session is the one the agent was
+[last seen in](attachments.md#what-an-agent-takes), also by a live line of the transcript.
+If either changes, or another reset begins, it stays invalid, and the person has to start
+again. The reply says only that the server accepted; it names no request, and
 the reset of another operator can be told after it. So the client never calls a run the
 own one. It shows that a reset was accepted, whether one runs, and how the last one
 ended that was seen in this login, whoever asked for it. If the connection is lost after

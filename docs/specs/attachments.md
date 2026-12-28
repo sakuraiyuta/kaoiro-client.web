@@ -163,6 +163,20 @@ Every send again is made by the person, with new ids. A send ends when it ends b
 dispatch, when the server refuses it, when the next send with files to the agent is
 dispatched, or when the agent is deleted.
 
+## The line of the last message
+
+Under the input, one line says what became of the last message to the agent, with files or
+without. One rule holds **while it says anything but "passed on"**: the message is on its
+way, was refused, was not sent, was not taken, or got no answer.
+
+- The line does not give way to the one about a lost link or a session reset.
+- Where there is [no input](#while-the-agent-is-not-connected), it is read in the
+  conversation.
+- It counts as something the input holds, so a [desk](#at-a-desk) links to it.
+
+"Passed on" gives way to those two lines, and is not kept in view for an agent without an
+input.
+
 ## While the agent is not connected
 
 The input, with its text field, "Attach" and "Send", is there only for an agent that may
@@ -177,9 +191,9 @@ agent has no state, a message without files is sent as always, and a refusal of 
 shows its reason. A message with files waits, since
 [what the agent takes](#what-an-agent-takes) is unknown without a report of its state.
 
-For any other agent, the conversation shows in that place what the input holds of files,
-to be read: the line about a message with files that is not known to have been passed on,
-the list, and the notes. A note can be closed; after that the focus goes to the "Close" of
+For any other agent, the conversation shows in that place what the input holds, to be read:
+[the line](#the-line-of-the-last-message) unless it says "passed on", the list, and the
+notes. A note can be closed; after that the focus goes to the "Close" of
 the next note, and if there is none, to the button that closes the conversation. Nothing
 else can be done with what is shown: there is no "Put back" and no remove button, and no
 file is taken. The draft, the list and the notes stay, and are in the input again when it
@@ -200,8 +214,9 @@ the desk shows the lead connected. What it holds belongs to an agent, not to the
 
 A desk shows nothing of what an input holds for a lead that it does not show connected;
 that is shown in the conversation. While the client does not see the chosen lead connected
-and its input holds something of files, the desk has one link to that conversation. This
-goes by the id of the chosen lead alone, also if the desk does not show that agent.
+and its input holds something (a line other than "passed on", a file or a note), the desk
+has one link to that conversation. This goes by the id of the chosen lead alone, also if the
+desk does not show that agent.
 
 ## A deleted agent
 
@@ -221,8 +236,8 @@ of any agent that is not connected.
 
 On "passed on" the sent files that are still in the list leave it. The text leaves the
 field only if words were sent and the field holds exactly what it held at "Send", blanks
-included. The message carries the words without the blanks around them; blanks alone are
-not sent and stay. `ok` means relayed, not taken.
+included; this holds for a message without files too. The message carries the words without
+the blanks around them; blanks alone are not sent and stay. `ok` means relayed, not taken.
 
 The agent's computer says later that it did not take them: `attach_rejected` for a file,
 `instruction_rejected` for the message. A rejection belongs to a send only if it comes from
@@ -256,9 +271,9 @@ Nothing is ever sent again by itself. Before dispatch the text and the list stay
 are, except at logout, when the page goes, and when the agent is
 [deleted](#a-deleted-agent).
 
-The line about a message with files that is not known to have been passed on, the list and
-a note stay, also when the agent disconnects or the link is lost; where there is no input,
-they are [read in the conversation](#while-the-agent-is-not-connected). A deletion that the
+[The line](#the-line-of-the-last-message) unless it says "passed on", the list and a note
+stay, also when the agent disconnects or the link is lost; where there is no input, they are
+[read in the conversation](#while-the-agent-is-not-connected). A deletion that the
 client learns of ends them.
 
 | Before dispatch | What the person sees | Send again |
