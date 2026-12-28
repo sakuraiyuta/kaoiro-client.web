@@ -23,8 +23,10 @@ Only operators see it.
 
 - Interrupting an agent that works. The server resets only an agent that is idle or waits for
   input. Who is to be stopped is stopped first, in its own conversation.
-- Conversations with an agent of another desk. They stay open.
-- Agents that are not connected. They have nothing that could be reset.
+- Emptying the shown log. The new session is the kind `new`: what was shown stays. The other
+  kind is in the settings of each agent.
+- Conversations with an agent of another desk. This does not close them.
+- Agents that are not connected. A session saved for restoring them stays as it is.
 - The waiting room, and all desks at once. The bundled dashboard has both.
 - Trying again by itself, and taking back what was done.
 - The matter. It stays as it is, and so do the desk, the lead, drafts and the status lines.
@@ -38,95 +40,110 @@ Only operators see it.
   has happened by then, whatever the person does next. The choice is not there for a matter
   whose desk is gone or that is in the waiting room.
 
-## What the dialog shows
+## What it is about
 
-**What it is about is fixed when it opens**, on the connection that is live then: the agents
-that are at the desk, and the conversations inside it. An agent or a conversation that comes
-later is not added, and the dialog says so.
+The dialog asks for the conversations once when it opens, with the scope `room_cleanup`. **When the
+reply arrives, everything is fixed**: the conversations in that reply, and the agents that are at the
+desk in what the server told last at that moment. Until then the dialog says that it is getting
+ready. What comes later is not added, and the dialog says so.
 
-### Conversations
+It says why, leads to the bundled dashboard, and can only be closed, if the request is refused or has
+no answer, if the reply says that it is not complete (`conversations_incomplete`), or if at that moment
+the list of the desks or of the agents is cut, or does not have the desk.
 
-The list is asked for once, with the scope `room_cleanup`. A conversation is **inside the desk**
-if it is open and every participant is at this desk in the list of the desks. The dialog says
-how many are inside and will be closed, and how many more are open with somebody at this desk and
-stay open, because somebody else in them is elsewhere or it is not known where.
+- **A conversation is closed** if it is open in the reply and every participant is at this desk.
+- Open conversations with somebody at this desk and somebody who is elsewhere, or of whom that is
+  not known, are counted: they are not closed by this.
+- **There is a row for each connected agent of the desk**, with its face, its name, its state and
+  whether it is the lead. Those that are not connected are counted in one line.
 
-Until the reply is there, and if it is refused, does not come, or says that it is not complete
-(`conversations_incomplete`), nothing can be started. In the last three cases the dialog says
-why and leads to the bundled dashboard.
+| The agent, the first line that is true | Its row at first |
+|----------------------------------------|------------------|
+| Does not offer the kind `new` | Left out, and cannot be taken. It says that this agent cannot switch sessions |
+| Is idle or waits for input | Taken |
+| Is in any other state | Left out, with its state and "cannot be reset now". The person can take it, for the case that it is done when its turn comes |
 
-### Agents
+After that only the person changes what is taken. The state in a row is the one of now.
 
-One row for each connected agent of the desk, with its face, its name, its state and whether it
-is the lead. A row can be left out.
+## What the person confirms
 
-| The agent | Its row at first |
-|-----------|------------------|
-| Is idle or waits for input, and offers the chosen kind of reset | Taken |
-| Is in any other state | Left out. It says that it is at work, or waits for the person, and that the server refuses a reset now. The person can take it |
-| Does not offer the chosen kind of reset | Left out, and cannot be taken. It says so |
+Next to the button stands, with the name of the desk: how many conversations will be closed, and how
+many agents get a new session, with their names. The dialog says that
 
-The state that a row shows is the one of now. What is taken changes only by the person, or when
-the kind is changed: then the table is applied again to all rows. Agents of the desk that are not
-connected are counted in one line. If the server cut its list of agents or of desks, the dialog
-says that there may be more than these, and nothing can be started.
+- **the agents forget what was said to them. What they need for their next work has to be written
+  down before**, by the lead as well, if its row is taken;
+- the conversations are closed for good, also those of agents whose rows are left out;
+- none of it can be taken back, also if only a part of it is done in the end;
+- it is looked at again before each request who is at the desk, but somebody who changes that at the
+  same moment can be faster.
 
-The kind of reset is chosen once for all rows: a new session, which is chosen at first, or a new
-session with the shown log emptied, as in the settings of one agent.
-
-The dialog says what is lost: **the agents forget what was said to them. What they need for their
-next work has to be written down before**, by the lead as well, if its row is taken. It says that
-the conversations are closed for good, also for those whose rows are left out.
-
-"Reset" is possible if the connection is still the one the dialog was opened on and is live, the
-list of the conversations is there, and there is a conversation to close or a row that is taken.
-On another connection the dialog says that it has to be opened again.
+"Reset" is possible if the connection is the one the dialog was opened on and is live, and there is a
+conversation to close or a row that is taken. On another connection the dialog says that it has to be
+opened again.
 
 ## What happens
 
-First the conversations, then the rows from top to bottom: one request at a time, the next one
+First the conversations, then the taken rows from top to bottom: one request at a time, the next one
 when the one before has its answer. From the first request on, nothing can be chosen any more.
 
-**Before each request this is looked at again**, in what the server told last:
+**A request is sent only if all of this is known to be so, in what the server told last**, and never a
+second time:
 
-| What is found | Then |
-|---------------|------|
-| The connection is another one or not live, the person is no operator any more, or a complete list of the desks does not have the desk | Nothing more is sent |
-| A participant of this conversation is not at the desk any more | It is not closed, and counts as staying open |
-| This agent is not at the desk or not connected any more, or was seen in another session than when the dialog opened, or a reset of it began since then | It is not reset. The row says which |
-| None of these | The request is sent, and never a second time |
+| For | It is known that | Else |
+|-----|------------------|------|
+| All | The connection is that one and live, the person is an operator, and the list of the desks has the desk | **The run stops.** Nothing more is sent |
+| A conversation | Every participant is at the desk | Skipped, and the next one follows |
+| A row | The agent is at the desk and connected, offers the kind `new`, and is idle or waits for input. Since everything was fixed it was seen in no other session, and no reset of it began | Skipped with the reason, and the next one follows |
 
-"Another session" is told as for [one reset](first-release.md#rules-for-the-parts).
+"Not known" is not enough: an agent that is missing in a list that is cut is skipped. The last line
+holds for good: what was seen once is not undone by a line of the earlier session or by the end of
+that reset. Which session an agent is in is told as for [one reset](first-release.md#rules-for-the-parts).
 
-| Answer | A conversation | A row |
-|--------|----------------|-------|
-| `ok` | Closed | "Accepted", then as for one reset: whether a run goes on, and how the last one ended |
-| `conversation_closed`, `unknown_conversation_id` | Counts as closed: it is not open any more | |
-| Another refusal | Counts as not closed, with the reason | The reason. For `agent_busy`: that the agent is at work |
-| No answer in time | It is not known whether it was closed | It is not known whether it was reset |
+These are checks of the client. The server is asked by the id of a conversation or of an agent alone, so
+a move or another reset that it handles just before the request, and that the client has not heard of,
+does not hold the request back.
 
-- A refusal does not stop the others, unless its reason is `forbidden`. **After a request without an
-  answer nothing more is sent**: the client connects again then, as after every unconfirmed change.
-- What was not asked for is said to be so.
-- An accepted reset ends later, often after the last request. If the connection is lost before that,
-  the [note of one reset](first-release.md#rules-for-the-parts) says that its result is not known.
-- At the end the dialog says how many conversations were closed, stayed open or are not known,
-  and has each row with its result. It stays until the person closes it. What is left to do is
-  done by opening it again: it then shows what is open and who is there at that time.
-- The dialog cannot be closed from the first request until the last answer. If the page is left,
-  nothing more is sent. Closing it afterwards ends nothing: an accepted reset is followed as for one
-  reset, and a request without an answer has its note above the page.
-- If the role is taken away, the dialog closes, and nothing more is sent.
+### Answers
+
+| Answer | A conversation | A row | The run |
+|--------|----------------|-------|---------|
+| `ok` | Closed | Accepted | Goes on |
+| `conversation_closed`, `unknown_conversation_id` | Was not open any more | | Goes on |
+| Any other refusal | Not closed, with the reason | Not reset, with the reason. `agent_busy` reads "cannot be reset now" | Goes on, unless it is `forbidden` |
+| None in time, or the connection ended | Not known | Not known | Stops |
+
+**A refusal does not stop the others. A request without an answer does**: as after every unconfirmed
+change the client connects again, and what the person confirmed belonged to the connection before.
+
+An accepted reset ends later, often after the run. The row then follows it as the settings of the
+agent do for [one reset](first-release.md#rules-for-the-parts): whether one runs, and how the last one
+ended, whoever asked for it. If the connection is lost before that, the note of one reset says that its
+result is not known.
+
+### The result
+
+When the last answer is there, or the run has stopped, the dialog says why it stopped, and
+
+- how many conversations were closed, were not open any more, were not closed, are not known, and were
+  not asked for. A conversation that was skipped counts as not closed by this;
+- for each row: accepted and how it goes on, not reset and why, not known, or not asked for.
+
+It stays until the person closes it. It says that opening it again shows what is there then, and that
+what is not known should be looked at before: an agent that was reset a moment ago would lose what it
+was told since.
+
+The dialog cannot be closed during the run. If the page is left, nothing more is sent. A request without
+an answer also has its note above the page. If the role is taken away, the dialog closes.
 
 ## Checked
 
 - With a stand-in server:
-  - the three tables, each line for a conversation and for the first, a middle and the last row;
+  - each line of the three tables, for a conversation and for the first, a middle and the last row;
   - a conversation with an agent of another desk, with one whose desk is not known, and one that
-    is closed by somebody else after the dialog opened;
-  - an agent that moves away, starts to work, ends, or is reset by somebody else while the
-    others are being asked;
-  - a list that is cut, refused, or late: after the dialog was closed, and after a new connection;
+    somebody else closes after everything was fixed; one that begins before the reply, and one after it;
+  - an agent that moves away, starts to work, ends, or is reset by somebody else while the others are
+    being asked, and a late line of its earlier session after that; a list that is cut during the run;
+  - a reply that is cut, refused, or late: after the dialog was closed, and after a new connection;
   - that nothing is sent before "Reset", nothing twice, and nothing after a stop;
   - closing a matter with and without the choice, and one whose closing is refused or not
     confirmed: then no reset is offered;
