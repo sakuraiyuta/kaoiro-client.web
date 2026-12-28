@@ -154,7 +154,7 @@ export const ja: Messages = {
     notTaken: "このエージェントはファイルを受け付けません。",
     notSaid: "ファイルを受け付けるかを、エージェントがまだ知らせていません。",
     remove: (name) => `${name} を外す`,
-    held: (name) => `${name} へのメッセージは会話にあります`,
+    held: (name) => `送るファイルや送信の結果は、${name} との会話で確かめられます`,
     size: (bytes) =>
       bytes < 1024
         ? `${bytes} B`

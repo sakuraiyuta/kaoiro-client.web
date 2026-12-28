@@ -16,11 +16,11 @@ import {
 } from "./ui/waiting";
 import { mayBeConnected } from "./ui/desks";
 
-/** `files` is the number of files of the message, if it had some. */
+/** `files` is the number of files of a message that was passed on, if it had some. */
 export type SendState =
-  | { kind: "sending" | "unconfirmed"; files?: number }
+  | { kind: "sending" | "unconfirmed" }
   | { kind: "passed_on"; files?: number }
-  | { kind: "refused"; reason: string; files?: number }
+  | { kind: "refused"; reason: string }
   | { kind: "uploading"; file: number; of: number; sent: number; total: number }
   | { kind: "not_sent" | "not_taken"; why: Why };
 
@@ -50,7 +50,7 @@ export class Workspace {
   readonly gone = new Set<string>();
   /** Unsent messages by agent. */
   readonly drafts = new SvelteMap<string, string>();
-  /** How the last message to an agent went. */
+  /** What became of an attempt to send to an agent. */
   readonly sends = new SvelteMap<string, SendState>();
   /** The open card. It keeps the request that it was opened for. */
   card = $state.raw<Card | null>(null);

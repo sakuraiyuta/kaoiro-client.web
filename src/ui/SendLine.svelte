@@ -3,7 +3,7 @@
   import type { SendState } from "../workspace.svelte";
   import { whyWords } from "./why";
 
-  /** What became of the last message, in words. */
+  /** What became of an attempt to send, in words. */
   let { sent }: { sent: SendState } = $props();
   const t = $derived(i18n.t.composer);
   const files = $derived(i18n.t.attach);

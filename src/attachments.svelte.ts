@@ -208,7 +208,7 @@ export class Attachments {
     clearTimeout(send.deadline);
     this.#pending.delete(agentId);
     this.#sent.set(agentId, send);
-    this.#show(send, { kind: "sending", files: files.length });
+    this.#show(send, { kind: "sending" });
     const instruction = { agent_id: agentId, text: send.text, attachment_ids: send.ids };
     this.#settle(send, await channel.request("instruction", instruction));
   }
@@ -421,8 +421,8 @@ export class Attachments {
       this.#show(send, { kind: "passed_on", files });
     } else if (outcome.kind === "refused") {
       this.#sent.delete(agentId);
-      this.#show(send, { kind: "refused", reason: outcome.reason, files });
-    } else this.#show(send, { kind: "unconfirmed", files });
+      this.#show(send, { kind: "refused", reason: outcome.reason });
+    } else this.#show(send, { kind: "unconfirmed" });
   }
 }
 

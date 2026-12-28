@@ -677,7 +677,7 @@ describe("after the dispatch", () => {
     await vi.advanceTimersByTimeAsync(UPLOAD_LIMIT_MS + 1);
     r.socket.current = false;
     r.link({ phase: "waiting" });
-    expect(r.sent()).toEqual({ kind: "sending", files: 1 });
+    expect(r.sent()).toEqual({ kind: "sending" });
     r.of("instruction")[0]!.answer(done);
     await sending;
     expect(r.sent()).toEqual({ kind: "passed_on", files: 1 });
@@ -835,7 +835,7 @@ describe("after the dispatch", () => {
     await r.answer({ kind: "refused", reason: "agent_unavailable" });
     const [id] = r.ids();
     r.push(refused("attach_rejected", { upload_id: id, reason: "timeout" }));
-    expect(r.sent()).toEqual({ kind: "refused", reason: "agent_unavailable", files: 1 });
+    expect(r.sent()).toEqual({ kind: "refused", reason: "agent_unavailable" });
     expect(r.notes()).toEqual([]);
   });
 
