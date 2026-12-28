@@ -115,8 +115,8 @@ session is being reset; the text stays.
 An agent that loses its connection keeps its seat. Agents that the server knows only
 by name are listed below the seats of their desk or of the waiting room, so that they
 can be opened and moved. They count as not connected only if the list of agents is
-complete; otherwise their state is not known. A room is
-renamed next to its name and deleted at the end of its desk. The waiting room cannot be renamed;
+complete; otherwise their state is not known. Where a room is
+renamed and deleted is said in [places](places.md#controls-of-a-desk). The waiting room cannot be renamed;
 a matter opened there by another client is listed with the matters without a desk.
 
 **Notes about changes.** The numbers of a move or deletion, and every change whose
