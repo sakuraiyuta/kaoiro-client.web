@@ -70,8 +70,15 @@ the others the page says that only the host, the persona, the name and the direc
 **The models.** For the copy, the sources in the table count as choices for this agent,
 whether set at its start or later. Each field has its own source. A source of `default` or
 `env`, a missing source, or any other source leaves that field at the engine default.
+An engine that reports no `ext.effective` (currently Muse) leaves both at engine defaults.
+An effort the engine adjusts after a model switch also counts if reported as `config`.
 While the engine runs a fallback, the row uses the choice in `ext.effective` under the same
-rules. If a value is known and left out, the row names it and says that it is not copied.
+rules. For a known value left out, the note names the value from `ext.effective`, or from
+`ext.model` or `ext.effort` if absent there. The same words apply to either field and reason.
+
+| English | Japanese |
+|---------|----------|
+| (Model / Effort): this agent has “X”. It is not copied. | (モデル / 推論レベル): 現在は「X」です。コピーには引き継ぎません。 |
 
 The model and the effort that the table gives are kept, whatever the host lists at
 that time. From then on [the rules of a start](starting-agents.md#the-models-of-an-engine) apply
@@ -224,9 +231,11 @@ was not deleted, and every value of the row is still offered.
 
 For the copy of model and effort choices, check before landing:
 
-- With a stand-in server: `launch` and `config` for each field; `default`, `env`, a
-  missing or unknown source; the chosen values during fallback; and an effort chosen on its
-  own, which stays at the engine default in the copy.
+- With a stand-in server: `launch` and `config` for each field, including mixed sources;
+  `default`, `env`, a missing or unknown source; the choices in `ext.effective` when
+  `ext.model_source` is `fallback`; and the same note for omitted values, including an
+  effort chosen on its own, which stays at the engine default in the copy.
 - With a real server and runner at v2026.12.28.1: start Claude Code and Codex with a chosen
   model and effort. Copy that desk and check that the runner starts the new agents with
-  those same choices.
+  those same choices. Switch choices in the original agents and copy again to check that
+  the runner receives the updated values.

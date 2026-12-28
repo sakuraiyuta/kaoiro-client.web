@@ -111,7 +111,7 @@ Most of this is in the settings of its conversation.
 |----------|-----|-----------------------|------|
 | Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
 | Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
-| Make a new desk with agents like those of another one, including their model and effort choices | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
+| Make a new desk with agents like those of another one, with their model and effort choices as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
 
 ## Notifications
