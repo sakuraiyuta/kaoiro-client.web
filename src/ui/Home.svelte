@@ -4,7 +4,7 @@
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
   import { useApp } from "./context";
-  import { LOBBY, type Team, emptiness } from "./desks";
+  import { LOBBY, type Team, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import LastRow from "./LastRow.svelte";
@@ -32,6 +32,11 @@
   /** How many faces fit on a tile. */
   const faces = $derived(narrow.current ? 4 : 5);
   const lobbyName = $derived(teams.lobby?.room.name ?? t.desks.waitingRoom);
+  /** A link to all closed matters alone is not something in the first column. */
+  const first = $derived(
+    teams.waiting.length > 0 ||
+      (app.link.capabilities.matters === "v1" && withoutDesk(lobby).length > 0),
+  );
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
@@ -44,11 +49,7 @@
 
 <!-- Two columns in a wide window; the order in the source is that of one column. -->
 <div
-  class={[
-    "home",
-    { first: teams.waiting.length > 0 || app.link.capabilities.matters === "v1" },
-    { waiting: teams.waiting.length > 0 },
-  ]}
+  class={["home", { first }, { waiting: teams.waiting.length > 0 }]}
 >
   {#if teams.waiting.length > 0}
     <div class="waits"><WaitingList {lobby} items={teams.waiting} room={roomName} /></div>

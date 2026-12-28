@@ -6,7 +6,7 @@ import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
-import { wire } from "./envelope";
+import { at, permission, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
 import { matching } from "./setup";
 
@@ -44,11 +44,34 @@ const ROOMS: [string, unknown] = [
 ];
 const EVENTS: Events = [AGENTS, ROOMS, ["hosts", { hosts: { pc: HOST } }]];
 
-function open(hash: string, events: Events = EVENTS) {
-  const fake = new FakeApp(hash, events, {});
+function open(hash: string, events: Events = EVENTS, capabilities: Json = {}) {
+  const fake = new FakeApp(hash, events, capabilities);
   render(Root, { app: fake.app });
   return fake;
 }
+
+const matters = (...rows: Json[]): [string, unknown] => ["matters_snapshot", { matters: rows }];
+const LEFT_OVER: Json = {
+  id: "m2",
+  room_id: "zz",
+  room_name: "Old",
+  title: "Left over",
+  goal: null,
+  opened_at: at(1),
+  closed_at: null,
+};
+const WAITING: [string, unknown] = ["envelope", permission("pc.a", "p1")];
+const columns = () => (document.querySelector(".home")!.classList.contains("first") ? 2 : 1);
+const row = (name: string) => screen.getByRole("group", { name: en.desks.actionsFor(name) });
+const offered = (root: HTMLElement = document.body) =>
+  [
+    en.roomActions.rename,
+    en.roomActions.remove,
+    en.launch.open,
+    en.copy.open,
+    en.deskReset.open,
+    en.roomActions.create,
+  ].filter((name) => within(root).queryByRole("button", { name }) !== null);
 
 const button = (name: string, root: HTMLElement = document.body) =>
   within(root).getByRole<HTMLButtonElement>("button", { name });
@@ -120,5 +143,78 @@ describe("the dialogs of the controls", () => {
     fake.operator = true;
     await tick();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the columns of the list of desks", () => {
+  const link = () => screen.getByRole("button", { name: en.matters.closedAll });
+
+  it("are one with nothing that waits and no open matter, and two with either", () => {
+    for (const [events, expected] of [
+      [[...EVENTS, matters()], 1],
+      [[...EVENTS, matters(), WAITING], 2],
+      [[...EVENTS, matters(LEFT_OVER)], 2],
+    ] as const) {
+      open("#/", events, { matters: "v1" });
+      expect(columns()).toBe(expected);
+      // The link stays, at the end of what the page reads.
+      const main = document.querySelector("main")!;
+      expect(main.textContent!.trimEnd().endsWith(en.matters.closedAll)).toBe(true);
+      expect(link()).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("keeps the dialog and the focus when their number changes", async () => {
+    const fake = open("#/", [...EVENTS, matters()], { matters: "v1" });
+    await press(en.roomActions.create);
+    const name = () => within(dialog()).getByLabelText<HTMLInputElement>(en.roomActions.nameLabel);
+    await fireEvent.input(name(), { target: { value: "Blue" } });
+    name().focus();
+    for (const next of [WAITING, ["envelope", wire("pc.a")] as [string, unknown]]) {
+      fake.push(next);
+      await tick();
+      expect(name().value).toBe("Blue");
+      expect(document.activeElement).toBe(name());
+    }
+    expect(columns()).toBe(1);
+  });
+});
+
+describe("a desk and the lobby in a wide window", () => {
+  it("has the empty seat after the last one and the rest in the last row", () => {
+    open("#/desk/r1");
+    const seats = document.querySelector(".seats")!;
+    expect(seats.lastElementChild).toBe(button(en.launch.open));
+    expect(offered(row("Team"))).toEqual([en.roomActions.remove, en.copy.open, en.deskReset.open]);
+    // What ends something stands apart at the end, behind the copy of the team.
+    const names = within(row("Team"))
+      .getAllByRole("button")
+      .map((b) => b.textContent!.trim());
+    expect(names).toEqual([en.copy.open, en.deskReset.open, en.roomActions.remove]);
+    expect(document.querySelector(".head")!.textContent).toContain(en.roomActions.rename);
+    cleanup();
+    open("#/");
+    const lobby = en.desks.waitingRoom;
+    expect(document.querySelector(".row")!.lastElementChild).toBe(button(en.launch.open));
+    expect(offered(row(lobby))).toEqual([en.deskReset.open]);
+  });
+
+  it("offers a viewer none of them", () => {
+    for (const hash of ["#/desk/r1", "#/"]) {
+      const fake = new FakeApp(hash, EVENTS, {});
+      fake.operator = false;
+      render(Root, { app: fake.app });
+      expect(offered()).toEqual([]);
+      expect(screen.queryByRole("group", { name: en.desks.actionsFor("Team") })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("has no last row on a desk that no list names", async () => {
+    const fake = open("#/desk/r1");
+    fake.reconnected([AGENTS]);
+    await tick();
+    expect(screen.queryByRole("group", { name: en.desks.actionsFor("r1") })).toBeNull();
   });
 });

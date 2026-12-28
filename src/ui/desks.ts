@@ -1,5 +1,5 @@
 import { isRecord } from "../protocol/parse";
-import type { Envelope, LobbyState, Persona, Room } from "../protocol/types";
+import type { Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
 
 export const LOBBY = "lobby";
 
@@ -53,6 +53,15 @@ export function teamsOf(lobby: LobbyState): Teams {
 }
 
 /** What to say of a desk at which nobody is shown. Only the list of the desks knows it empty. */
+/** The open matters that no desk shows; all of them while the rooms are not known. */
+export function withoutDesk({ matters, rooms }: LobbyState): readonly Matter[] {
+  if (matters.kind !== "known") return [];
+  if (rooms === null) return matters.open;
+  const ids = new Set(rooms.rooms.map((room) => room.id));
+  // The waiting room has no desk, and another client can open a matter there.
+  return matters.open.filter((matter) => matter.roomId === LOBBY || !ids.has(matter.roomId));
+}
+
 export function emptiness({ members }: Team, incomplete: boolean) {
   if (incomplete) return "nobodyKnown";
   return members.length === 0 ? "nobody" : "nobodyYet";

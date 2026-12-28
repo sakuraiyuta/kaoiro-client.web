@@ -4,7 +4,7 @@
   import CloseMatter from "./CloseMatter.svelte";
   import ClosedMatters from "./ClosedMatters.svelte";
   import { useApp } from "./context";
-  import { LOBBY } from "./desks";
+  import { withoutDesk } from "./desks";
   import Markdown from "./Markdown.svelte";
 
   /** Open matters without a desk, and the closed ones of all rooms. */
@@ -12,15 +12,7 @@
 
   const app = useApp();
   const t = $derived(i18n.t.matters);
-  // Without a list of rooms nothing can be said about where a matter belongs.
-  const listed = $derived.by(() => {
-    const { matters, rooms } = lobby;
-    if (matters.kind !== "known") return [];
-    if (rooms === null) return matters.open;
-    const ids = new Set(rooms.rooms.map((room) => room.id));
-    // The waiting room has no desk, and another client can open a matter there.
-    return matters.open.filter((matter) => matter.roomId === LOBBY || !ids.has(matter.roomId));
-  });
+  const listed = $derived(withoutDesk(lobby));
   let closedShown = $state(false);
 </script>
 
