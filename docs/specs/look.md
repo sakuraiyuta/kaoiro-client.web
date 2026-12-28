@@ -2,7 +2,7 @@
 title: Look
 description: Colours for what is dangerous and what is urgent, five kinds of text, and the contrast they have to keep.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [places, phone-layout, usage-limits, agent-permissions]
 ---
@@ -104,7 +104,7 @@ A fact about an agent, a thing that waits or the connection has one of six level
 | Kind | Size | For |
 |------|------|-----|
 | Subject | 26 px bold, 22 on a narrow window | The heading of a desk, of the conversation with an agent, and of a dialog |
-| Statement | 20 px bold | What a row of the list says if it is stopped, a question, the name on a tile, the title of a matter, the headings on the board |
+| Statement | 20 px bold | What a row of the list says if it is stopped, what the lead reached, a question, the name on a tile, the title of a matter, the headings on the board |
 | Text | 16 px, bold for headings on a paper and names on a seat | Text, buttons, fields, the other rows of the list, the content of a permission |
 | Label | 14 px bold | Names of fields, states and marks, the band, the name on a seat on a narrow window |
 | Source | 14 px, grey | Who, where and when, notes, ids, the reset of a limit |
@@ -119,7 +119,7 @@ In a question card the question is a statement and the word "question" a label.
 ## Colours
 
 The green of the board, the wall and the paper keep their role. New are an edge for buttons and fields, amber, a
-green for text, and two reds: one to fill, one for edges and text. All of them, and the sizes of text, are names in
+green for text, a lighter green for the bar of a step that is in progress, and two reds: one to fill, one for edges and text. All of them, and the sizes of text, are names in
 one style sheet, colours with a value for the light and one for the dark display. No other place has a value of its
 own. The board has thin lines for decoration; they are not part of the table below.
 
