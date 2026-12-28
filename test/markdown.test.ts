@@ -127,17 +127,26 @@ describe("links of agents", () => {
   });
 
   it.each([
-    ["[to a@b.example](mailto:a@b.example)", "link", "a@b.example"],
+    ["[to:a@b.example](mailto:a@b.example)", "link", "a@b.example"],
     ["[x](MAILTO:a@b.example)", "link", "a@b.example"],
     ["[x](mailto:A+1.b_c~@d-e.example)", "link", "A+1.b_c~@d-e.example"],
     ["[x](mailto:a@b_c.example)", "text", "nothing"],
     ["[x](mailto:a#b@c.example)", "text", "nothing"],
+    ["[x](mailto:a,b@c.example)", "text", "nothing"],
+    ["[x](mailto:a;b@c.example)", "text", "nothing"],
+    ["[https://evil.example/https://docs.example](https://docs.example/)", "link", "docs.example"],
     ["[x](tel:mailto:a@b.example)", "text", "nothing"],
     ["[https://docs.example.other.example/](https://docs.example/)", "link", "docs.example"],
     ["[https://docs.example?q](https://docs.example/)", "link", "nothing"],
     ["[https://docs.example#q](https://docs.example/)", "link", "nothing"],
   ])("%s: %s, then %s", (input, shown, after) => {
     expect(seen(input)).toEqual({ shown, after });
+  });
+
+  it("costs an address that cannot be read only its own link", () => {
+    const result = dom("**bold** [x](https://[2001:db8::1]/)");
+    expect(result.querySelector("strong")?.textContent).toBe("bold");
+    expect(result.querySelector("a")).toBeNull();
   });
 
   it("keeps the words of a link that is none, and says nothing after it", () => {
