@@ -304,10 +304,12 @@ The words of the tables above and these. The Japanese follows the words the clie
   in a held field. For Done and for each refusal of the second kind: the event before the reply, after it, and never; an
   event about another question, and one that changes only the delivery.
 - What does not end the holding: *unavailable*, and a whole list, also on the next connection, from which this question
-  was left out as malformed. Then the list has it again, unchanged: the holding ends.
+  was left out as malformed. Then the list has it again, unchanged: the holding ends. A list of the next connection
+  that has this question and leaves out another one as malformed ends it too.
 - The number of new connections, each time exactly one: an event that never comes; two questions whose 5 seconds end one
   after the other while the new connection has no list yet; one question in its 5 seconds and another "not known"; the
-  connection lost by itself in the 5 seconds (then no other than the usual one). None if the event comes.
+  connection lost by itself in the 5 seconds (then no other than the usual one). After Done and the refusals of the
+  second kind: none if the event comes in time.
 - `forbidden` before and after the change was stored, while the next joins fail: no text of a question is on the page,
   nothing more is sent. Then a join as an operator, and one as a viewer. A `forbidden` of a connection that was
   replaced.
