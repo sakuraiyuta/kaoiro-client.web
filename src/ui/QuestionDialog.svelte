@@ -114,16 +114,18 @@
       {#if askedBack(question)}<p>{t.withoutWaiting}</p>{/if}
     </div>
     {#if over}
-      <p><strong>{overWords(question)}</strong></p>
-      {#if question.answer !== null}
-        {const picked = $derived(content.options[(question.answer.option ?? 0) - 1])}
-        {#if picked !== undefined}<p>{@render inline(picked.label)}</p>{/if}
-        {#if question.answer.comment !== null}<Markdown text={question.answer.comment} />{/if}
-      {/if}
-      {#if question.withdrawReason !== null}<Markdown text={question.withdrawReason} />{/if}
-      {#if question.state === "answered" && question.delivery === "handed_over"}
-        <p>{t.askAgent}</p>
-      {/if}
+      <section>
+        <p><strong>{overWords(question)}</strong></p>
+        {#if question.answer !== null}
+          {const picked = $derived(content.options[(question.answer.option ?? 0) - 1])}
+          {#if picked !== undefined}<p>{@render inline(picked.label)}</p>{/if}
+          {#if question.answer.comment !== null}<Markdown text={question.answer.comment} />{/if}
+        {/if}
+        {#if question.withdrawReason !== null}<Markdown text={question.withdrawReason} />{/if}
+        {#if question.state === "answered" && question.delivery === "handed_over"}
+          <p>{t.askAgent}</p>
+        {/if}
+      </section>
     {/if}
 
     <form onsubmit={answer}>
@@ -232,7 +234,7 @@
 
     <footer>
       <a href={app.router.link({ agent: question.agentId })} onclick={() => questions.show(null)}>
-        {i18n.t.cards.write(nameOf(lobby, question.agentId))}
+        {over ? i18n.t.waiting.talk : i18n.t.cards.write(nameOf(lobby, question.agentId))}
       </a>
       <button type="button" class="btn" onclick={() => questions.show(null)}>
         {i18n.t.agent.close}
@@ -272,8 +274,17 @@
     font-size: var(--fs-subject);
     line-height: 1.5;
   }
-  h3 {
+  h3,
+  legend,
+  form > label {
     font-size: var(--fs-text);
+    font-weight: 700;
+  }
+  legend {
+    padding: 0;
+  }
+  form > label {
+    display: block;
   }
   .status p,
   form,
