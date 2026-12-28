@@ -2,7 +2,7 @@
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens, and how to go from one desk to the next.
 status: draft
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -25,7 +25,7 @@ A click beside a dialog closes it if nothing is lost by that.
 | Question, tool permission | Only if all of this is true: the connection is live, the agent waits for this request with the content that the card shows, and no answer was given or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays, also when it is not known whether an answer arrived |
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | Start of an agent | Only while everything is as it was at the start and no request is under way |
-| Confirmation of a move, a deletion, a session reset, closing a matter, ending an agent | Never |
+| Confirmation of a move, a deletion, a session reset, closing a matter, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
 
 - "Outside" is the darkened area around the dialog on top. Dialogs below and the page
   take no clicks at that time.
