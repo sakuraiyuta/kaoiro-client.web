@@ -22,8 +22,8 @@ nothing is sent. What it is not: it belongs to the agent and not to the matter, 
 
 ## Reading the line
 
-The first line is what comes before the first LF of the beginning (`head`) that the client has; kaoiro stores every
-line break as LF. It is read only if it is whole: the head has a line break, or the text is not cut.
+The first line is what comes before the first LF of the beginning (`head`) that the client has. It is read only if it
+is whole: the head has an LF, or the text is not cut.
 
 It has **the form** if, split at every " | ", it has exactly four parts, and
 
@@ -35,13 +35,12 @@ It has **the form** if, split at every " | ", it has exactly four parts, and
 Small and capital letters count. White space around a part is dropped after the split, and a part of white space alone
 is empty. The split does not know code or links, so a " | " inside them gives a fifth part.
 
-Three things take the form away again, because the parts alone would say less than the whole, or something else:
-
-- a part has Markdown other than a link with its address in the same part, a bare address, or code. So a reference
-  link, a picture, emphasis, a heading or HTML does,
-- the text the client has defines the address of a link somewhere (`[name]: address`),
-- the line after the first one is there and is not empty. Together with it the first line could be a table, a heading
-  or the start of an emphasis. After an empty line it cannot. White space alone is empty.
+**The parts are used only if nothing is torn.** The client reads Markdown with the one reader it has for every text of
+an agent. It reads the text as a whole, as today, and it reads the parts and the rest one by one. If the parts, put
+together again with " | " between them as one paragraph, and the rest after it give the same as the whole, the parts are
+used. If not, the line has no form. So a link whose address stands below, an emphasis over two parts, and a next line
+that makes a table or a heading of the first need no rule of their own. If the text is cut, the rest is not read as
+Markdown, and the same is asked of the first line alone.
 
 **A line without the form is shown as today**, in the words of the agent, all of it. So is one that is nearly right.
 
@@ -70,8 +69,9 @@ For an agent whose line has the form:
 - The word is a label of the [look](look.md#text), without a colour, an edge or a shape. It is what the agent says
   about its work. The marks with a colour are for what the client knows itself. What an agent says here changes no row,
   no order and no number of what waits.
-- Links and code in a part are drawn by the same rules as in every text of an agent ([connection](connection.md)): the
-  same addresses are refused, and the same are named.
+- The words of a part are what the reader made of it, without "work: " or "next: " in front, which are cut off after
+  the reading. So links lead where they lead today, and the same addresses are refused
+  ([connection](connection.md)).
 - The time of the line stays, as today.
 - **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
   because it can end inside a link, and "Show all" is there for the lead and for the others, also when nothing of the
@@ -105,12 +105,14 @@ Besides the table of the tokens:
 ## Checked
 
 - Each line of the two tables. Each rule of the form, once broken alone: three parts, five parts, also by a " | " in
-  code, a small letter, an unknown token, a token with a colon and no text, an empty target, work and next, "work" and
-  "next" exchanged, a reference link, a picture, emphasis, HTML, a definition of an address below, and a next line that
-  makes a table, a heading or an emphasis of both, or is only more text. Each shows the words of the agent as today,
-  all of them. White space around the parts does not break the form. A first line alone and one with a paragraph after
-  an empty line have it, and neither has "Show all".
-- A text cut inside the first line, directly before and directly after its LF, after the empty line, inside an address
+  code, a small letter, an unknown token, a token with a colon and no text, an empty target, work and next, and "work"
+  and "next" exchanged. Each shows the words of the agent as today, all of them.
+- Nothing is torn: with the reader of the client itself, a text that has the form gives the same in parts as whole. Not
+  in parts, but as today: a next line that makes a table or a heading of both or is only more text, also with a no-break
+  space alone between them; an emphasis, code and a link over two parts, and an emphasis into a later line; a link
+  whose address stands below. In parts: a first line alone, one with a paragraph and one with a list below, a link and
+  code inside a part, "next: # x" with "# x" as words. A whole text in parts has no "Show all".
+- A text cut inside the first line, directly before and directly after its LF, inside an address
   of the rest, and one of which nothing came. The cut address is no link. The whole text can be read for the lead and
   an other one.
 - A link in a part to an address that is allowed, one that is refused, and one to this client itself.
