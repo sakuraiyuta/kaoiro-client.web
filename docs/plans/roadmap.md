@@ -45,7 +45,8 @@ open.
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
   room, so that every device shows the same lead.
-- Free panels in A2UI: filed after a prototype of the renderer.
+- [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): free panels in A2UI,
+  display only, with a small catalog. It waits for issue 2092.
 
 ## Proposals, not decided
 
