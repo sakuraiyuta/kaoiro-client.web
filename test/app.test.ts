@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
-import type { PushReply, TransportHandlers } from "../src/protocol/connection";
+import { Launches } from "../src/launches.svelte";
+import type { Outcome, PushReply, TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import { directories, firstDraft } from "../src/ui/launch";
 import { wire } from "./envelope";
@@ -206,6 +207,85 @@ it("keeps nothing about starts after a logout, also if the answer comes later", 
   await starting;
   expect(before.notes).toEqual([]);
   expect(directories.read("pc")).toBeNull();
+});
+
+const DIRECTORIES = "kaoiro-client-ng.directories";
+const CHOICES = ["leads", "orders", "locale", "notifications"];
+const draftFor = (host: string, directory: string) => ({
+  ...firstDraft(null, "lobby", () => null),
+  host,
+  directory,
+});
+
+it("forgets the directories when the person logs out, and keeps the choices", () => {
+  directories.keep("pc", "/work/a");
+  directories.keep("far", "/far");
+  for (const name of CHOICES) localStorage.setItem(`kaoiro-client-ng.${name}`, "kept");
+  app.logOut();
+  expect(localStorage.getItem(DIRECTORIES)).toBeNull();
+  for (const name of CHOICES) {
+    expect(localStorage.getItem(`kaoiro-client-ng.${name}`)).toBe("kept");
+  }
+});
+
+it("forgets them also when a login of the tab is logged out", async () => {
+  stop();
+  localStorage.clear();
+  sessionStorage.setItem(`${LOGIN}2`, JSON.stringify(login("2")));
+  app = new App();
+  stop = app.start();
+  await flush();
+  expect(app.session).toMatchObject({ kind: "logged_in", kept: false });
+  directories.keep("pc", "/work/a");
+  app.logOut();
+  expect(localStorage.getItem(DIRECTORIES)).toBeNull();
+});
+
+it("keeps them when the server refuses the token", async () => {
+  directories.keep("pc", "/work/a");
+  const refused = { "www-authenticate": 'Bearer error="invalid_token"' };
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 401, headers: refused }));
+  last().on.ended();
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(app.session).toMatchObject({ kind: "logged_out", ended: true });
+  expect(directories.read("pc")).toBe("/work/a");
+});
+
+it("keeps them when another tab ends the login", () => {
+  directories.keep("pc", "/work/a");
+  const key = "kaoiro-client-ng.ended.1";
+  const event = new StorageEvent("storage", { key, newValue: "1", storageArea: localStorage });
+  window.dispatchEvent(event);
+  expect(app.session.kind).toBe("logged_out");
+  expect(directories.read("pc")).toBe("/work/a");
+});
+
+it("remembers again what a start of another login brings back after the logout", async () => {
+  directories.keep("old", "/old");
+  let answer!: (outcome: Outcome) => void;
+  const other = new Launches(
+    () => new Promise<Outcome>((resolve) => (answer = resolve)),
+    () => app.link,
+  );
+  const starting = other.start(draftFor("pc", "/work/a"));
+  app.logOut();
+  expect(directories.read("old")).toBeNull();
+  answer({ kind: "unconfirmed" });
+  await starting;
+  expect(directories.read("pc")).toBe("/work/a");
+  expect(directories.read("old")).toBeNull();
+  other.end();
+});
+
+it("logs out although the browser refuses to forget", () => {
+  directories.keep("pc", "/work/a");
+  const remove = Storage.prototype.removeItem;
+  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (this: Storage, key) {
+    if (key === DIRECTORIES) throw new DOMException("no", "SecurityError");
+    remove.call(this, key);
+  });
+  expect(() => app.logOut()).not.toThrow();
+  expect(app.session.kind).toBe("logged_out");
 });
 
 it("ends everything of the input when only the ok to the own deletion arrives", async () => {

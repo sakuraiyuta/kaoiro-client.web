@@ -1,5 +1,6 @@
 import DOMPurify from "dompurify";
 import { Marked, type Token } from "marked";
+import { SERVER } from "../config";
 
 /** Longer texts and deeper nesting are shown as plain text: parsing them can stall the page. */
 const MAX_LENGTH = 100_000;
@@ -20,9 +21,15 @@ const ALLOWED_TAGS =
     " ",
   );
 
+/** Only a complete address: a relative one would lead into this client. */
+const WEB = /^https?:\/\/[^/]/i;
+/** A mail link by its shape alone; whether the address exists is not judged. */
+const MAIL = /^mailto:([a-z0-9.!$&'*+\-/=^_`{|}~]+@[a-z0-9.-]+)$/i;
+
 /**
  * Markdown of an agent as safe HTML, or null if it has to be shown as plain text.
- * The text is untrusted: only the tags above survive, and only links have an attribute.
+ * The text is untrusted: only the tags above survive, only links have an attribute,
+ * and what stands after a link to say where it leads is made here.
  */
 export function renderMarkdown(text: string): string | null {
   if (text.length > MAX_LENGTH) return null;
@@ -54,16 +61,49 @@ function escape(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
+/** See "Links in agent text" in docs/specs/connection.md. */
 function secure(link: HTMLAnchorElement): void {
-  const href = link.getAttribute("href") ?? "";
-  // Only a complete address. A relative one would lead into this client, and "https:x"
-  // is relative on a page that is served over https.
-  if (!/^(https?:\/\/[^/]|mailto:[^@?#\s]+@[^@?#\s]+(\?|$))/i.test(href) || !URL.canParse(href)) {
+  const target = destination(link.getAttribute("href") ?? "");
+  // A link without a visible character cannot be seen, so it is none.
+  if (target === null || link.textContent.trim() === "") {
     link.replaceWith(...link.childNodes);
     return;
   }
   link.target = "_blank";
   link.rel = "noopener noreferrer";
+  // The destination may go unsaid only where the text is one plain piece that says it.
+  const [first, ...more] = link.childNodes;
+  const plain = first?.nodeType === Node.TEXT_NODE && more.length === 0 ? first.textContent : null;
+  if (plain !== null && /^[!-~]+$/.test(plain) && target.isSaidBy(plain)) return;
+  const where = document.createElement("span");
+  where.className = "where";
+  where.dir = "ltr";
+  where.textContent = `(${target.where})`;
+  link.after(" ", where);
+}
+
+interface Destination {
+  where: string;
+  isSaidBy: (text: string) => boolean;
+}
+
+/** Where an address leads, or null if it gets no link. */
+function destination(href: string): Destination | null {
+  const address = MAIL.exec(href)?.[1];
+  if (address !== undefined) return { where: address, isSaidBy: (text) => text === address };
+  if (!WEB.test(href) || !URL.canParse(href)) return null;
+  const url = new URL(href);
+  // The page that approves a login is on the server. Scheme and port do not count.
+  const own = [SERVER, location.origin].map((origin) => hostOf(new URL(origin)));
+  if (own.includes(hostOf(url))) return null;
+  const start = `${url.protocol}//${url.host}`;
+  const isSaidBy = (text: string) =>
+    text.startsWith(start) && /^([/?#]|$)/.test(text.slice(start.length));
+  return { where: url.host, isSaidBy };
+}
+
+function hostOf(url: URL): string {
+  return url.hostname.replace(/\.$/, "");
 }
 
 function depth(tokens: readonly Token[]): number {

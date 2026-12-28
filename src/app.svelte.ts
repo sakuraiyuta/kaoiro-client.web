@@ -11,6 +11,7 @@ import { PersonaImages } from "./personas.svelte";
 import { channelTransport } from "./protocol/channel";
 import { Connection, type ConnectionView, type Outcome } from "./protocol/connection";
 import type { Json } from "./protocol/types";
+import { directories } from "./ui/launch";
 import { News, noticeOf } from "./ui/news";
 import { Router } from "./ui/router.svelte";
 import { waitingOf } from "./ui/waiting";
@@ -97,8 +98,10 @@ export class App {
     this.#session.cancel();
   }
 
+  /** The person logs out. A login that ends in another way goes through `Session`. */
   logOut(): void {
     this.#session.logOut();
+    directories.forget();
   }
 
   retry(): void {
