@@ -149,13 +149,24 @@ describe("the lines of the page of an agent", () => {
     expect(lists()[0]!.closest("header")).not.toBeNull();
   });
 
+  it("has a shorter word on the seat than on the line, in Japanese", async () => {
+    i18n.locale = "ja";
+    open(AGENT, [agent("a", { five_hour: { status: "rejected" } })]);
+    await tick();
+    const list = screen.getByRole("list", { name: ja.limits.title, hidden: true });
+    expect(text(list)).toContain("5 時間 使い切りました");
+    const link = screen.getByRole("link", { name: ja.agent.openTalk("A"), hidden: true });
+    expect(text(link)).toContain("5 時間: 使い切り");
+    expect(text(link)).not.toContain("使い切りました");
+  });
+
   it("are written in Japanese", async () => {
     i18n.locale = "ja";
     open(AGENT, [agent("a", { five_hour: { utilization: 85 } })]);
     await tick();
     const list = screen.getByRole("list", { name: ja.limits.title, hidden: true });
     expect(text(list)).toContain("5 時間 残りわずか · 85%");
-    expect(text(list)).toContain("7 日 まだ情報がありません");
+    expect(text(list)).toContain("7 日 まだ報告がありません");
   });
 });
 
