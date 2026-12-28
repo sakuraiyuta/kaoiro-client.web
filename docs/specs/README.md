@@ -14,6 +14,7 @@ built, or that it is not built or not reviewed yet.
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
+| [panels](panels.md) | draft | Read-only panels on live and closed state sheets |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |

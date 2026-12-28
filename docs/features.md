@@ -150,7 +150,8 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Interactive UI from agents in A2UI: free panels, work report cards, review cards | [Roadmap](plans/roadmap.md), [kaoiro issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094) |
+| Read-only panels from agents | [Panels](specs/panels.md) |
+| Interactive UI from agents in A2UI: work report cards, review cards | [Roadmap](plans/roadmap.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |
 | Putting options in order as an answer, and references on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |

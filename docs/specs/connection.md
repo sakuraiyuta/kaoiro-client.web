@@ -137,6 +137,8 @@ stateDiagram-v2
 - Events of an attempt that was given up are ignored.
 - The join declares the client's name and version
   ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
+  The [panels draft](panels.md#connection) specifies when to declare
+  support for drawing panels.
 
 ## State
 

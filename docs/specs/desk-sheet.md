@@ -30,6 +30,9 @@ matters.
 A report and a status line are two texts of an agent that can be of different times and say different things. **Both
 are shown, each with its own time**, and neither replaces a part of the other.
 
+The [panels draft](panels.md) uses the same places for a second,
+independent contribution from each author.
+
 ## Where each report goes
 
 A **seat** is what the desk shows today: an agent of this room of which the client has a state, also "not connected".
