@@ -11,6 +11,9 @@ server.
 > **Status**: research prototype, in use next to the bundled dashboard. A few functions are only in that one; the
 > client links to it where they are needed.
 
+![A desk: four agents sit behind it with their state, one of them waits for a permission. On the board are the matter,
+where the work stands with its course, and what waits](docs/images/desk.png)
+
 ## What it does
 
 - **One desk for one team.** The agents sit behind it with their state. In front are the matter they work on, the words
@@ -21,6 +24,16 @@ server.
 - **Conversations** with each agent, with attachments, settings, the use of its context and its limits.
 - **Teams.** Create desks, start agents, copy a team, move agents, or give a whole desk new sessions.
 - **Phone and desktop**, light and dark, English and Japanese.
+
+<p>
+  <img src="docs/images/desks.png" height="400"
+       alt="The list of desks: what waits over all of them on the left, the desks with their agents on the right">
+  <img src="docs/images/phone.png" height="400"
+       alt="The same desk on a phone in dark colours">
+</p>
+
+The pictures show made-up work with the personas of kaoiro. "Where it stands" and the course need the reports of agents,
+which are on kaoiro's `develop` branch and in no release yet.
 
 [Features](docs/features.md) has the whole list, with what each one needs from the server.
 
