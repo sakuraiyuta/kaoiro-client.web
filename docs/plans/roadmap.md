@@ -51,7 +51,7 @@ open.
   branch. This client has them
   ([questions for later](../specs/later-questions.md)).
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
-  room, so that every device shows the same lead.
+  room, on kaoiro's `develop` branch. See [one lead per room](../specs/desk-lead.md).
 - [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): free panels in A2UI,
   display only, with a small catalog. It waits for issue 2092.
 

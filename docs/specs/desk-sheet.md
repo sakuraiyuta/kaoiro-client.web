@@ -219,4 +219,4 @@ counts for this part.
 - Marks of what changed since the last look, changes of direction, concerns, results and evidence.
 - What stops the lead, in red, next to where it stands: it needs a tie between a question and a report, which the
   server does not have.
-- The lead that every device shows: [kaoiro issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093).
+- How the lead is chosen across devices: see [one lead per room](desk-lead.md).
