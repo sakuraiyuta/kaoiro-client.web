@@ -28,7 +28,7 @@
     margin-top: 0.6em;
   }
   .md :global(:is(h1, h2, h3, h4, h5, h6)) {
-    font-size: 1.05em;
+    font-size: var(--fs-text);
   }
   .md :global(:is(ul, ol)) {
     padding-left: 1.5em;
@@ -43,7 +43,7 @@
     background: var(--code);
   }
   .md :global(code) {
-    font-size: 0.92em;
+    font-size: var(--fs-small);
   }
   .md :global(blockquote) {
     margin-left: 0;

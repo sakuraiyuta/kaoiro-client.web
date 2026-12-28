@@ -35,7 +35,8 @@
     gap: 2px 8px;
     align-items: center;
     color: var(--mat-sub);
-    font-size: 13px;
+    font-weight: 700;
+    font-size: var(--fs-small);
   }
   select {
     min-height: 40px;

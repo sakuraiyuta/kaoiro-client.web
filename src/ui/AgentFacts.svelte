@@ -67,7 +67,7 @@
 
 <style>
   .id {
-    font-size: 12px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
 </style>

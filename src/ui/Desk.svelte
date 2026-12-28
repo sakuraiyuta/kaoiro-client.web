@@ -226,7 +226,7 @@
   }
   h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--fs-subject);
     overflow-wrap: anywhere;
   }
   .far {
@@ -254,14 +254,14 @@
     padding: 20px 26px 22px;
   }
   h2 {
-    font-size: 17px;
+    font-size: var(--fs-text);
   }
   h3 {
-    font-size: 14px;
+    font-size: var(--fs-text);
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .words {
     margin: 10px 0 18px;
@@ -270,7 +270,7 @@
   }
   label {
     display: block;
-    font-size: 14px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   select {

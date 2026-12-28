@@ -141,7 +141,7 @@
     background: var(--mat-edge);
   }
   h1 {
-    font-size: 18px;
+    font-size: var(--fs-text);
   }
   .status {
     display: flex;
@@ -169,7 +169,6 @@
     flex-wrap: wrap;
     gap: 2px 8px;
     align-items: center;
-    font-size: 13px;
   }
   .user {
     color: var(--mat-sub);
@@ -194,7 +193,6 @@
     .status {
       flex: 1 1 60%;
       order: 1;
-      font-size: 13px;
     }
     .status:empty {
       display: none;

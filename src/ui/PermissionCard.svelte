@@ -61,7 +61,7 @@
   label {
     display: block;
     margin-top: 14px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   pre {
@@ -73,6 +73,7 @@
     background: var(--code);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    font-size: var(--fs-text);
   }
   .warn {
     margin-top: 10px;

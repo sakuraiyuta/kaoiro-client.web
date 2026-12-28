@@ -75,7 +75,6 @@
   form {
     display: grid;
     gap: 10px;
-    font-size: 14px;
   }
   .actions {
     display: flex;

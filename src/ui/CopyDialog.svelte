@@ -130,10 +130,9 @@
   form {
     display: grid;
     gap: 6px;
-    font-size: 14px;
   }
   label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   input {
@@ -148,7 +147,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   ul {
     display: grid;

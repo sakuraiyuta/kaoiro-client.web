@@ -110,12 +110,12 @@
     padding: 16px 26px 18px;
   }
   h2 {
-    font-size: 19px;
+    font-size: var(--fs-statement);
     overflow-wrap: anywhere;
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .goal {
     max-width: 100%;

@@ -334,7 +334,6 @@
     max-height: 45dvh;
     padding: 0 20px;
     overflow-y: auto;
-    font-size: 13.5px;
   }
   summary {
     min-height: 40px;
@@ -349,7 +348,7 @@
   }
   label,
   .label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   .sub {

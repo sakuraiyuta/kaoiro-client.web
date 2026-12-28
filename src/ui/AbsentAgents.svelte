@@ -36,7 +36,7 @@
   .absent {
     margin-top: 6px;
     color: var(--mat-sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   a {
     color: var(--mat-ink);

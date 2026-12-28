@@ -155,7 +155,6 @@
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 10px 14px;
     align-items: center;
-    font-size: 14px;
   }
   .wide {
     grid-column: 1 / -1;
@@ -163,7 +162,7 @@
   label,
   .label,
   h3 {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   h3 {
@@ -195,11 +194,10 @@
   }
   .lost {
     margin-top: 4px;
-    font-size: 13px;
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   @media (max-width: 640px) {
     .fields {

@@ -63,7 +63,7 @@
     place-items: center;
     background: var(--paper-2);
     color: var(--sub);
-    font-size: 24px;
+    font-size: var(--fs-initial);
     font-weight: 700;
   }
 </style>

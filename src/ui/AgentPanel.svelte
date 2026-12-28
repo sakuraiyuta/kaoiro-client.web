@@ -182,11 +182,12 @@
     flex: 1;
     min-width: 0;
     padding-bottom: 10px;
-    font-size: 13.5px;
+    color: var(--dim);
+    font-size: var(--fs-small);
     line-height: 1.5;
   }
   h2 {
-    font-size: 19px;
+    font-size: var(--fs-subject);
     overflow-wrap: anywhere;
   }
   .name {
@@ -216,7 +217,6 @@
     flex-wrap: wrap;
     gap: 6px 12px;
     align-items: center;
-    font-size: 13px;
   }
   @media (max-width: 640px) {
     dialog {
@@ -239,7 +239,6 @@
       padding-bottom: 6px;
     }
     h2 {
-      font-size: 17px;
       line-height: 1.3;
     }
     .write {

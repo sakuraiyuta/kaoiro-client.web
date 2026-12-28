@@ -96,7 +96,7 @@
     overflow-wrap: anywhere;
   }
   h2 {
-    font-size: 17px;
+    font-size: var(--fs-text);
   }
   li {
     display: flex;
@@ -116,7 +116,7 @@
   }
   .kind {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .kind strong {
     margin-right: 6px;
@@ -127,6 +127,10 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;
+    font-weight: 700;
+  }
+  .stopped .title {
+    font-size: var(--fs-statement);
   }
   a.btn {
     text-decoration: none;

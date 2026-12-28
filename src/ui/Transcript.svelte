@@ -231,7 +231,7 @@
     flex-wrap: wrap;
     gap: 2px 18px;
     padding: 8px 20px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .filter label {
     display: flex;
@@ -283,14 +283,14 @@
   }
   .line {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     text-align: center;
   }
   .note,
   small,
   time {
     color: var(--sub);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   small,
   time {
@@ -299,7 +299,7 @@
   .tool summary {
     cursor: pointer;
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   pre {
@@ -309,7 +309,6 @@
     overflow: auto;
     border-radius: 4px;
     background: var(--code);
-    font-size: 12.5px;
   }
   @media (max-width: 640px) {
     .tools {

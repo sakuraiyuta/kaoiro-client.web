@@ -112,12 +112,15 @@
     font-weight: 700;
   }
   h2 {
-    font-size: 20px;
+    font-size: var(--fs-subject);
     line-height: 1.5;
+  }
+  h2.question {
+    font-size: var(--fs-small);
   }
   .sub {
     color: var(--sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .status p {
     margin-top: 10px;

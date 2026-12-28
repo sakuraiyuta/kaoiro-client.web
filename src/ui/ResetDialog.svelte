@@ -156,7 +156,6 @@
   }
   .notes {
     padding-left: 20px;
-    font-size: 13.5px;
     list-style: disc;
   }
   label {

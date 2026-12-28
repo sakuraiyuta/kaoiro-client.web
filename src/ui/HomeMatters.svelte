@@ -57,10 +57,10 @@
     margin-top: 32px;
   }
   h2 {
-    font-size: 18px;
+    font-size: var(--fs-statement);
   }
   h3 {
-    font-size: 15px;
+    font-size: var(--fs-statement);
     overflow-wrap: anywhere;
   }
   ul {
@@ -76,7 +76,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   .link {

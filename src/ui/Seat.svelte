@@ -63,12 +63,12 @@
     padding: 5px 12px 8px;
     background: var(--paper);
     color: var(--ink);
-    font-size: 13px;
+    font-size: var(--fs-seat);
     line-height: 1.5;
     clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
   }
   b {
-    font-size: 14px;
+    font-size: var(--fs-text);
     overflow-wrap: anywhere;
   }
   small {
@@ -86,9 +86,12 @@
     .seat {
       width: 116px;
     }
+    b,
+    .plate .mark {
+      font-size: var(--fs-seat);
+    }
     .plate {
       padding: 4px 6px 6px;
-      font-size: 12px;
     }
   }
 </style>

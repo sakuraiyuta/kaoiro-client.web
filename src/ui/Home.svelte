@@ -145,7 +145,7 @@
 <style>
   h1 {
     margin-bottom: 14px;
-    font-size: 22px;
+    font-size: var(--fs-statement);
   }
   .above {
     display: flex;
@@ -182,7 +182,6 @@
   .hidden {
     flex: none;
     align-self: center;
-    font-size: 15px;
   }
   @media (max-width: 640px) {
     .heads {
@@ -196,7 +195,7 @@
     padding: 14px 20px 18px;
   }
   .body h2 {
-    font-size: 19px;
+    font-size: var(--fs-statement);
     overflow-wrap: anywhere;
   }
   h2 a {
@@ -215,7 +214,6 @@
   }
   h3 {
     color: var(--sub);
-    font-size: 13px;
   }
   .counts {
     display: flex;
@@ -225,7 +223,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .line {
     max-height: 7.2em;
@@ -242,11 +240,11 @@
     margin-top: 10px;
   }
   section h2 {
-    font-size: 18px;
+    font-size: var(--fs-statement);
   }
   .matsub {
     color: var(--mat-sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .row {
     display: flex;

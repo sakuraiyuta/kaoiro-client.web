@@ -226,7 +226,6 @@
     flex-wrap: wrap;
     gap: 2px 14px;
     margin: 4px 0;
-    font-size: 13.5px;
   }
   dl div {
     display: flex;
@@ -235,6 +234,8 @@
   }
   dt {
     flex: none;
+    font-weight: 700;
+    font-size: var(--fs-small);
     color: var(--sub);
   }
   dd {
@@ -244,10 +245,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13px;
-  }
-  .warn {
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .actions {
     display: flex;

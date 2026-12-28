@@ -114,7 +114,7 @@
   .left p,
   .size {
     color: var(--sub);
-    font-size: 13px;
+    font-size: var(--fs-small);
     line-height: 1.5;
   }
   ul {
@@ -153,7 +153,6 @@
     overflow-y: auto;
     border-left: 4px solid var(--stop-text);
     background: var(--paper-2);
-    font-size: 13px;
   }
   .said,
   .names {

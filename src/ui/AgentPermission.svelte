@@ -193,7 +193,7 @@
   }
   h3,
   label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   p {

@@ -104,14 +104,13 @@
   }
   legend {
     padding: 0;
-    font-size: 17px;
+    font-size: var(--fs-statement);
     font-weight: 700;
     line-height: 1.6;
   }
   small {
     display: block;
     color: var(--sub);
-    font-size: 13px;
   }
   .text {
     white-space: pre-wrap;
@@ -147,7 +146,6 @@
   }
   details {
     margin: 4px 14px 0;
-    font-size: 13.5px;
   }
   pre {
     max-height: 320px;
@@ -160,7 +158,7 @@
   .own {
     display: block;
     margin-top: 12px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   textarea {
@@ -175,7 +173,7 @@
   }
   .sub {
     color: var(--sub);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .acts {
     display: flex;
