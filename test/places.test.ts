@@ -1,7 +1,7 @@
 // Where things are on the pages, and what stays with a page; see docs/specs/places.md.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import { ja } from "../src/i18n/ja";
@@ -664,6 +664,17 @@ describe("the dialogs that were opened from a fold", () => {
 describe("the focus after a dialog that the browser closed", () => {
   // As a browser does it for Escape: the dialog itself gives the focus back when it closes,
   // before the page takes it away.
+  const { prototype } = HTMLDialogElement;
+  let kept: PropertyDescriptorMap;
+  beforeAll(() => {
+    kept = Object.getOwnPropertyDescriptors(prototype);
+  });
+  // The two that are put in their place go again with this part.
+  afterAll(() => {
+    Reflect.deleteProperty(prototype, "showModal");
+    Reflect.deleteProperty(prototype, "close");
+    Object.defineProperties(prototype, kept);
+  });
   beforeEach(() => {
     const before = new WeakMap<HTMLDialogElement, HTMLElement>();
     HTMLDialogElement.prototype.showModal = function () {
