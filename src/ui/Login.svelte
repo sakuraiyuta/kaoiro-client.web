@@ -61,7 +61,6 @@
     letter-spacing: 0.06em;
   }
   a.btn {
-    display: inline-block;
     text-decoration: none;
   }
   label {

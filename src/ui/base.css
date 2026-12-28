@@ -5,6 +5,7 @@
   --mat-sub: #c9d6ce;
   --mat-edge: #1c2b25;
   --mat-run: #9ccbb7;
+  --board-line: rgb(255 255 255 / 0.045);
   --paper: #fcfdfb;
   --paper-2: #eef2ee;
   --paper-edge: #75857d;
@@ -51,6 +52,7 @@
     --mat-ink: #e8f0ec;
     --mat-sub: #adc0b7;
     --mat-edge: #0b1310;
+    --board-line: rgb(255 255 255 / 0.035);
     --paper: #2c3632;
     --paper-2: #38433f;
     --paper-edge: #8a9a93;
@@ -89,8 +91,13 @@
 * {
   box-sizing: border-box;
 }
+/* The board has thin lines, for decoration. */
 html {
-  background: var(--mat);
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--board-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 /* Pulling the page sideways goes to the next desk, not back in the history. */
 @media (pointer: coarse) {
@@ -149,6 +156,9 @@ textarea {
 }
 button {
   cursor: pointer;
+}
+select {
+  padding-inline: 10px;
 }
 :focus-visible {
   outline: 3px solid var(--ring);
@@ -226,6 +236,16 @@ dialog:focus-visible {
   color: var(--dim);
   font-weight: 500;
   cursor: default;
+}
+/* A link that has the shape of a button stands as one. */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* On paper a link has its colour; the titles of tiles stay words. */
+.paper :is(a:not(.btn, h2 *), .link) {
+  color: var(--link);
 }
 /* A mark does not look like a button: it is lower, its edge thinner, its corners less round. */
 .mark {

@@ -116,7 +116,7 @@ In a question card the question is a statement and the word "question" a label.
 The green of the board, the wall and the paper keep their role. New are an edge for buttons and fields, amber, a
 green for text, and two reds: one to fill, one for edges and text. All of them, and the sizes of text, are names in
 one style sheet, colours with a value for the light and one for the dark display. No other place has a value of its
-own.
+own. The board has thin lines for decoration; they are not part of the table below.
 
 | What is drawn | Against | At least |
 |---------------|---------|----------|

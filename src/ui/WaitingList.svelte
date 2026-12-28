@@ -96,6 +96,7 @@
     overflow-wrap: anywhere;
   }
   h2 {
+    margin-bottom: 12px;
     font-size: var(--fs-text);
   }
   li {
