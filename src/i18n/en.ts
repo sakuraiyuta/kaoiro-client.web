@@ -539,10 +539,12 @@ export const en = {
     unasked: (count: number, names: string) =>
       `Not asked for: conversations: ${count}${names === "" ? "" : `; agents: ${names}`}`,
     waiting: "Waiting for the server…",
-    accepted: "Accepted.",
-    running: "A reset of it is running.",
-    complete: "A reset of it is complete.",
-    failed: (why: string) => `A reset of it failed. ${why}`,
+    accepted: "The request was accepted.",
+    seen: (how: string) =>
+      `Heard of a reset of this agent: ${how} It is not known whose request it was.`,
+    running: "running.",
+    complete: "complete.",
+    failed: (why: string) => `failed. ${why}`,
     endUnknown: "The end is not known.",
     unknown: "Not known whether it was reset.",
     away: "Not asked: it is not connected.",

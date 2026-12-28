@@ -50,7 +50,8 @@ the late reply is dropped and touches no dialog that was opened since. So is a r
 from the lists of desks and agents as they are when it arrives. They are three lists of ids, each in ascending
 order:
 
-- the members of the desk, connected or not;
+- the members of the desk, connected or not. A deleted agent is none, here and below, also while the list
+  of the desks still has it: the server sends no new list after a deletion;
 - the open conversations whose participants are all at this desk;
 - the connected agents of this desk.
 
@@ -59,7 +60,7 @@ There are none, and nothing can be reset, if
 - the request is refused or has no answer, or its reply is cut (`conversations_incomplete`);
 - the list of the desks or of the agents is cut, or does not have the desk;
 - the desk of any agent in the list, or of any participant of an open conversation, is not known, or such a
-  conversation names no participant.
+  conversation names no participant or cannot be read (its id or its participants).
 
 They are worked out **twice**: when the dialog opens, and again when the person presses "Reset". When it
 opens, the ids of all desks, and the desk of every agent, must also be the same before and after the request;

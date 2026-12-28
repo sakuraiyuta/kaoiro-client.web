@@ -12,11 +12,19 @@ export interface Targets {
   agents: readonly string[];
 }
 
+/**
+ * Who is at which desk, without the deleted agents: after a deletion the server sends no
+ * new list of the desks.
+ */
+function placesOf({ rooms, deleted }: LobbyState): ReadonlyMap<string, string> {
+  return new Map([...(rooms?.memberships ?? [])].filter(([id]) => !deleted.has(id)));
+}
+
 /** The ids of all desks and the desk of every agent, or null if that list is not whole. */
 export function desksOf(lobby: LobbyState | null): string | null {
-  const rooms = lobby?.rooms;
-  if (rooms == null || rooms.incomplete) return null;
-  return JSON.stringify([rooms.rooms.map(({ id }) => id).sort(), [...rooms.memberships].sort()]);
+  if (lobby?.rooms == null || lobby.rooms.incomplete) return null;
+  const desks = lobby.rooms.rooms.map(({ id }) => id);
+  return JSON.stringify([desks.sort(), [...placesOf(lobby)].sort()]);
 }
 
 interface OpenRow {
@@ -38,8 +46,9 @@ export function targetsOf(roomId: string, lobby: LobbyState | null, reply: Json)
   if (isCut === true || !Array.isArray(conversations)) return null;
   if (lobby === null || rooms == null || rooms.incomplete || lobby.agentsIncomplete) return null;
   const desks = new Set(rooms.rooms.map(({ id }) => id));
-  const isPlaced = (id: string) => desks.has(rooms.memberships.get(id) ?? "");
-  const isHere = (id: string) => rooms.memberships.get(id) === roomId;
+  const places = placesOf(lobby);
+  const isPlaced = (id: string) => desks.has(places.get(id) ?? "");
+  const isHere = (id: string) => places.get(id) === roomId;
   const open = conversations.filter(isOpen);
   if (!open.every(isReadable)) return null;
   const isUnsure = open.some(
@@ -48,7 +57,7 @@ export function targetsOf(roomId: string, lobby: LobbyState | null, reply: Json)
   if (!desks.has(roomId) || isUnsure || ![...lobby.agents.keys()].every(isPlaced)) return null;
   const agents = [...lobby.agents.values()].filter((a) => isPresent(a) && isHere(a.agentId));
   return {
-    members: [...rooms.memberships.keys()].filter(isHere).sort(),
+    members: [...places.keys()].filter(isHere).sort(),
     conversations: open
       .filter(({ participants }) => participants.every(isHere))
       .map((row) => row.conversation_id)
@@ -201,6 +210,8 @@ export class DeskReset {
         break;
       }
     }
+    // The look that follows the last answer.
+    this.stopped ??= this.stop();
     this.phase = "over";
   }
 

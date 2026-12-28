@@ -51,18 +51,23 @@
       .join(", "),
   });
 
-  /** What is said below a row. */
-  function told({ answer, run, taken }: ResetRow): string | null {
-    if (answer === null) return reset.phase === "over" && taken ? t.notAsked : null;
-    if (answer.kind === "refused") return t.refused(i18n.reason(answer.reason));
-    if (answer.kind !== "ok") return t[answer.kind];
+  /**
+   * The lines below a row. The acceptance of the request and what is seen of the resets of
+   * the agent are said apart, since a reset is not known to be the one that was asked for.
+   */
+  function told({ answer, run, taken }: ResetRow): string[] {
+    if (answer === null) return reset.phase === "over" && taken ? [t.notAsked] : [];
+    if (answer.kind === "refused") return [t.refused(i18n.reason(answer.reason))];
+    if (answer.kind !== "ok") return [t[answer.kind]];
     const end = run?.end ?? null;
-    let seen = run !== null && end === null ? t.running : "";
+    const lines = [t.accepted];
+    if (run !== null && end === null) lines.push(t.seen(t.running));
     if (end !== null) {
-      seen = end.failure === null ? t.complete : t.failed(i18n.reason(end.failure));
+      const how = end.failure === null ? t.complete : t.failed(i18n.reason(end.failure));
+      lines.push(t.seen(how));
     }
-    const lost = end === null && !reset.live() ? t.endUnknown : "";
-    return [t.accepted, seen, lost].filter(Boolean).join(" ");
+    if (end === null && !reset.live()) lines.push(t.endUnknown);
+    return lines;
   }
 
   function close(): void {
@@ -95,7 +100,11 @@
               {/if}
             </span>
           </label>
-          {#if said !== null}<p role="status">{said}</p>{/if}
+          {#if said.length > 0}
+            <div role="status">
+              {#each said as line (line)}<p>{line}</p>{/each}
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
