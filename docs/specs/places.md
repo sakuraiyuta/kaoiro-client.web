@@ -1,0 +1,133 @@
+---
+title: Places
+description: Where things are on the pages, and which controls a narrow window folds away.
+status: draft
+last_updated: 2026-12-28
+related_adrs: [5]
+related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]
+---
+
+# Places
+
+The page is a room seen from the desk of the operator: the wall with the people behind, the board in front with
+papers on it. The operator chose this on 2026-12-28 together with the [look](look.md), wanted the name of a desk next
+to its dangerous buttons, and wanted the controls of a desk and the choices of an order folded away on a phone.
+
+**What does not change.** Every control is there for the same people and under the same conditions as today, and
+does the same. The lead stays first, and the orders are those of [moving around](moving-around.md). Nothing is folded
+in a wide window, and nothing is left out in a narrow one.
+
+"Narrow" is up to 640 pixels, as in [phone layout](phone-layout.md). Two columns need more than 900 pixels.
+
+## Pages
+
+**The list of desks.** Two columns: what waits and below it the matters without a desk; the desks, the lobby and the
+agents without a known room. If the first column has nothing, the second takes the whole width. One column: what
+waits, the desks, the lobby, the agents without a known room, the matters.
+
+**A row of what waits** has the face, the state with who, where and when, what it says, and its buttons directly
+below that.
+
+**A desk.** The wall goes over the whole width and has the way back, the desks beside, the name of the desk with
+its controls, and the people. On the board, two columns: the matter, the lead, what the others are doing, the
+message to the lead; and what waits. If nothing waits, the first takes the whole width. One column: what waits comes
+first, then the others in this order.
+
+**The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
+thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
+take the height of three. A seat is wide enough for "Context 91%" and "5 hours: used up" in one line.
+
+**A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
+other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
+In the settings, a field has its name, its choice and its button in one row if they fit. The buttons for a new
+session and to end the agent are in an edge of their own at the end of the settings. The button to stop the current
+work stays above the field for a message.
+
+## Controls of a desk
+
+| Control | Wide | Narrow |
+|---------|------|--------|
+| Rename a desk | Next to its name | Fold of the desk |
+| Order of the agents, at a desk | At the end of the line of the name | Fold of the desk |
+| Start an agent | At a desk and in the lobby: an empty seat after the last one | Fold of the desk, fold of the lobby |
+| Copy the team | Start of the last row of the desk | Fold of the desk |
+| Reset, delete a desk | End of the last row | Fold of the desk, at the end |
+| Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
+| Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
+| Restore and delete an agent that is not connected | Below the seats, as today | Fold of those not connected |
+
+**The last row** is at the end of a desk and below the seats of the lobby, with an edge around it. It begins with
+the name: "Actions for ai-settings". So the name is next to the buttons that end something, also when the head of
+the desk is out of sight. A long name wraps. The buttons to reset and delete are at least 32 pixels away from any
+other. The lobby has no button to copy or delete, as today.
+
+## Folds
+
+| Fold | Its button | Where the button is |
+|------|------------|---------------------|
+| Of a desk | "Actions and order" | At the end of the line of its name |
+| Of the list | "Create and order" | At the end of the line of its heading |
+| Of the lobby | "Start and reset" | At the end of the line of its heading |
+| Of those not connected | "2 not connected" | Below the seats |
+
+- The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
+  delete come last, after a line and the name of the desk.
+- The fold of those not connected has what the page has there today for the agents with a seat who are not connected:
+  the name, restore and delete. Agents known only by name stay outside, with the link that opens them, and with
+  "not connected" or "state not known" as today; their buttons to restore and delete stay next to them.
+- What waits, the people, the matter, the work of the others and a conversation are never folded.
+- **A fold has a button only if the person has at least one control in it.** A viewer has the orders and so the
+  button of the list and of the desk, with only the orders behind it.
+- A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is
+  open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
+  desk is another page.
+- The button says whether it is open, also to a screen reader, and its controls follow it in the order of the Tab
+  key. Escape does not close it, because it covers nothing.
+- The outcome of an action is told where it is told today, outside the fold.
+
+## Dialogs of these controls
+
+A dialog belongs to the page and not to the place of its button. Closing a fold, a change of the width, a list that
+is gone during a new connection, and a button that moves or goes away do not end it and lose neither what was typed
+nor its result. It ends as today: by the person, by its own rules after a new connection, when the role is lost, and
+when the page is left. For the reset of a desk, [its spec](resetting-a-desk.md) holds unchanged.
+
+When it closes, the focus goes to the first of these that can be seen and take the focus:
+
+1. the button that does the same in the layout of that moment,
+2. the button of the fold that has it,
+3. the next place by the [rule for the focus](moving-around.md#where-the-focus-goes).
+
+If the width changes while a control has the focus, the same rule holds.
+
+## New words
+
+| English | Japanese |
+|---------|----------|
+| Actions for NAME | NAME の操作 |
+| Actions and order | 操作と並び順 |
+| Create and order | 作成と並び順 |
+| Start and reset | 起動とリセット |
+| N not connected | 未接続 N 人 |
+
+## Checked
+
+- Each line of the table of the controls, wide and narrow, for an operator and a viewer: there, or not there, as
+  before. The lobby without copy and delete.
+- One column and two at 900 and 901 pixels; folds at 640 and 641.
+- At 360 by 575 pixels, with three and with ten agents, folds closed, connected, names of up to ten characters:
+  the heading of what waits and the state of its first row are seen on a desk without scrolling.
+- The folds: closed at first; open after a new state, after a new connection during which the list of desks was not
+  there, and after narrow, wide, narrow; closed at the next desk; the order of the Tab key.
+- For renaming, starting, copying, creating and deleting: the dialog is opened from a fold, then the window gets
+  wide, then the connection is new. The dialog, its target and the typed text are still there. It is cancelled, and
+  nothing was sent; it is confirmed, and the request of today was sent once. Then the focus is where the rule says,
+  for each of its three cases.
+- A reset that runs while the fold closes and the width changes: its result stays until it is closed.
+- Names of 64 characters, 20 things that wait, no agent, English and Japanese: nothing overlaps, and the page does
+  not scroll sideways.
+- The [measures](phone-layout.md#measure) of a narrow window still hold.
+
+## Not included
+
+- An order or a place that the person chooses, and anything that the client does not know today.
