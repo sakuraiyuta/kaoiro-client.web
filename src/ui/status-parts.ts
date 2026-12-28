@@ -22,12 +22,10 @@ export function partsOf(text: string, cut: boolean): Parts | null {
   if (end < 0 && cut) return null;
   const line = end < 0 ? text : text.slice(0, end);
   const rest = end < 0 ? "" : text.slice(end + 1);
-  const written = line.split(" | ").map((part) => part.trim());
-  if (written.length !== 4) return null;
-  const [state, target, work, next] = written as [string, string, string, string];
-  const token = TOKEN.exec(state)?.[1];
-  if (token === undefined || target === "") return null;
-  if (!work.startsWith("work: ") || !next.startsWith("next: ")) return null;
+  const written = formOf(line);
+  if (written === null) return null;
+  const [state, , work, next] = written;
+  const token = TOKEN.exec(state)![1]!;
 
   // What stands behind a cut is not known, so only the first line is read as a whole.
   const whole = read(cut ? line : text);
@@ -52,6 +50,16 @@ export function partsOf(text: string, cut: boolean): Parts | null {
     next: next === "next: none" ? null : then,
     rest,
   };
+}
+
+/** The four parts of a first line that has the form, before any of them is read. */
+export function formOf(line: string): [string, string, string, string] | null {
+  const written = line.split(" | ").map((part) => part.trim());
+  if (written.length !== 4) return null;
+  const [state, target, work, next] = written as [string, string, string, string];
+  if (!TOKEN.test(state) || target === "") return null;
+  if (!work.startsWith("work: ") || !next.startsWith("next: ")) return null;
+  return [state, target, work, next];
 }
 
 type Read = DocumentFragment;

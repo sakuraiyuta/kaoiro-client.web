@@ -8,7 +8,7 @@ import type { Outcome } from "../src/protocol/connection";
 import { applyEvent } from "../src/protocol/lobby";
 import { renderMarkdown } from "../src/ui/markdown";
 import Root from "../src/ui/Root.svelte";
-import { partsOf } from "../src/ui/status-parts";
+import { formOf, partsOf } from "../src/ui/status-parts";
 import { at, permission, wire } from "./envelope";
 import { FakeApp } from "./fake-app.svelte";
 
@@ -72,6 +72,8 @@ describe("the form of a first line", () => {
     ["an empty next", "WORKING | the page | work: Kay | next:"],
     ["work and next exchanged", "WORKING | the page | next: read it | work: Kay"],
   ])("is not met with %s", (_, line) => {
+    // The rule itself holds, before anything is read and compared.
+    expect(formOf(line)).toBeNull();
     expect(partsOf(line, false)).toBeNull();
   });
 });
@@ -236,8 +238,8 @@ describe("the rows of the desk", () => {
     // The paper of the lead shows the same parts, without what is "none".
     expect(screen.getByText("page").tagName).toBe("STRONG");
     const lead = screen.getByRole("heading", { name: en.desk.says("A") }).closest("section")!;
-    expect(lead.textContent).not.toContain(en.desk.forWhom);
-    expect(lead.textContent).not.toContain(en.desk.next);
+    const leads = [...lead.querySelectorAll(".part")].map((part) => part.textContent!.trim());
+    expect(leads).toEqual(["Working", "the page"]);
     expect(screen.getAllByText(en.desk.ownWords)).toHaveLength(2);
     i18n.locale = "ja";
     await tick();
@@ -362,6 +364,8 @@ describe("a cut line on the desk", () => {
     fake.link = { ...fake.link, lobby };
     await tick();
     settle({ kind: "done", reply: { entries: [{ seq: 1, updated_at: at(1), text: "old" }] } });
+    // Until everything that the answer starts has run.
+    await new Promise((done) => setTimeout(done));
     await tick();
     expect(row().textContent).toContain(shown);
     expect(row().textContent).not.toContain("old");
