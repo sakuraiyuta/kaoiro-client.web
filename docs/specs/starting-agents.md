@@ -57,44 +57,48 @@ Only operators see any of this.
   no longer has what was chosen, that field becomes empty with a word about it, and has to be
   chosen again before anything can be sent. This goes for the permission as well. If it cannot
   be chosen any more at all, the page shows what applies instead, and nothing can be sent before
-  the person says to go on with that. When a list says so of a model or an effort is told in
+  the person says to go on with that. A model and an effort are not emptied, see
   [the models of an engine](#the-models-of-an-engine).
 - The host is asked for if there was not exactly one when the dialog opened, also if only one
   is there now.
 
 ### The models of an engine
 
-A host that was just started may know only a stand-in for the models of an engine, and learns
-the real ones when it is asked (`refresh_engine_catalog`). The list itself comes with `hosts`,
-before the result (`catalog_result`).
+A host that was just started may list only a stand-in for the models of an engine, and learns
+the real ones when it is asked (`refresh_engine_catalog`).
 
-- **It is asked by itself once the host and the engine are chosen**, without `force`: for
-  Claude Code, Codex, and an engine that this client does not know if its operations say
-  `refresh_engine_catalog`. For the others there is only the list that was sent, and nothing of
-  this section is shown.
-- It is asked once for each host and engine in a dialog. It is asked anew on a new connection,
-  and after a full list without the host, since the host may have been started again.
-- "Read the models again" asks with `force`. It is below the model, and cannot be pressed while
-  that host is being asked about that engine or while the connection is not live.
-- **Only the result with the `request_id` of the own request counts**, on the connection it was
-  sent on and while the dialog is open. It says something about that host and engine and nothing
-  about others that were chosen since. A refusal, no reply to the request, no result 45 seconds
-  after it was sent, and the end of the connection are failures. None of them makes a new
-  connection, because nothing is changed on the server.
-- While the host is asked, and after a failure, everything that is listed can be chosen and
-  started with, and so can the default of the engine. A failure is said with its reason until
-  the host is asked again.
-- **Only a list that the host has read says that a model is gone**: after a result with `ok`
-  for this host and engine, on this connection and without the host missing since. Until then a
-  chosen model or effort that is not listed stays in sight as not known, and nothing can be sent
-  with it. If a list has it later, it is offered as before.
+**Whether a model can be sent is told by the list that is there now, and by nothing else.** As
+long as the host and the engine are listed, and whatever the reason, a chosen model that the host does not list for the engine stays in sight, with words
+about it, and nothing can be sent with it. If a later list has it, it can be sent without being
+chosen again. The page never says that a model is gone, since no result proves that. The same
+goes for an effort that is not listed for its model; while the model itself is not listed,
+nothing is said about the effort. The default of the engine needs no list.
+
+**Asking is separate from that.** The models arrive with `hosts`. The result (`catalog_result`)
+only ends "reading" and may bring a reason; it changes no choice.
+
+- A host is asked for Claude Code, for Codex, and for an engine that this client does not know if
+  its operations say `refresh_engine_catalog`. For any other engine there is no request, no
+  button and no word about reading.
+- It is asked by itself, without `force`, once the host and the engine are chosen and the
+  connection is live: **one time for each host and engine in a dialog on a connection**. No change of a list makes it ask again.
+- "Read the models again", below the model, asks with `force`. It cannot be pressed while the own
+  request about this host and engine waits, or while the connection is not live.
+- Only the result with the `request_id` of the own request counts, on the connection it was sent
+  on and while the dialog is open. It is about the host and the engine that were asked, also if
+  others are chosen by then.
+- A refusal, no reply to the request, no result 45 seconds after it was sent, and the end of the
+  connection are failures. The reason is shown until the host is asked again. None of them makes
+  a new connection, because no start and nothing that was saved has to be looked up again.
+- While it waits, and after a failure, the start is possible with what is listed and with the
+  default of the engine.
 
 | Said | English | Japanese |
 |------|---------|----------|
 | The button | Read the models again | モデルの一覧を再取得 |
-| While it is asked | Reading the models… | モデルの一覧を取得中… |
-| A failure | The models could not be read. (reason) The list may be out of date. You can still start with it or with the default of the engine. | モデルの一覧を取得できませんでした。(理由) 表示中の一覧は古い可能性があります。一覧のモデルかエンジンの既定値で起動できます。 |
-| A choice that is not known | It is not known whether the host offers “(value)”. | このホストで「(値)」を選択できるか、まだ確認できていません。 |
+| While it waits | Reading the models… | モデルの一覧を取得中… |
+| A failure | The models could not be read. (reason) The list shown may be out of date. | モデルの一覧を取得できませんでした。(理由) 表示中の一覧は古い可能性があります。 |
+| A model or an effort that is not listed | This host does not list “(value)” now. | 「(値)」は、このホストの今の一覧にありません。 |
 | `auth_failed` | The sign-in of the engine on the host is not valid. | ホスト側のエンジンのログインが有効ではありません。 |
 | `spawn_failed` | The engine could not be started on the host. | ホスト側でエンジンを起動できませんでした。 |
 | `cli_error` | The engine reported an error. | エンジンがエラーを返しました。 |
@@ -281,12 +285,18 @@ the confirmation of "stop" names the difference.
 
 ## Checked
 
-With a stand-in server, for the models: the first list has only a stand-in and the real one
-arrives with the result; a failure of each kind, and a start after it; a result of another
-request, of an engine that was left, of an earlier connection and after the dialog closed; no
-result for 45 seconds; a new connection, and a host that goes and comes back; a chosen model that
-is missing before and after the host has read its list; an engine that is not asked; and that a
-viewer sees and sends nothing.
+With a stand-in server, for the models:
+
+- a first list with only a stand-in, and the real one after it; a list that goes back to the
+  stand-in while the host stays;
+- a chosen model that is not listed, only its effort not listed, and both listed later: while the
+  host is asked, after `ok` without a new list, after each failure, and for an engine that is not
+  asked;
+- a result after another choice, for another request, of an earlier connection, and after the
+  dialog closed; none for 45 seconds;
+- how often a host is asked: with new lists, a host that goes and comes back, a return to an
+  engine that was chosen before, a new connection, and the button;
+- a viewer, who sees and sends nothing of it.
 
 ### With a real runner
 

@@ -40,7 +40,8 @@ they were known at that time. **What the agents report later changes nothing in 
 what is sent is what was read.
 
 "Open" below means: the field is empty, says so, and the person has to choose before anything
-can be sent. Every value also has to be one that the chosen host offers now; else it is open.
+can be sent. Every value also has to be one that the chosen host offers now; else it is open. Only
+a model and an effort stay in sight then, see below.
 
 | Field | Filled with | Otherwise |
 |-------|-------------|-----------|
@@ -67,20 +68,12 @@ connection it is not asked for again; what was filled stays.
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
 
-**The models.** The hosts of the rows are asked for them as for a
-[start](starting-agents.md#the-models-of-an-engine): when the dialog opens once for each host and
-engine that the rows have, however many rows share them, and in the same way for what is chosen
-later.
-
-| What is known | The model and the effort of the agent |
-|---------------|---------------------------------------|
-| They are listed | Taken over, also while the host is asked and after a failure |
-| Not listed, and the host is being asked | In sight. The row says that the models are being read. If it is taken, nothing can be started yet |
-| Not listed, and the host could not be asked or did not read them | In sight. The row says why, and that it is not known whether the host offers them, and has the button to read again. If it is taken, nothing can be started before that is settled, by reading again, by another choice or by leaving the row out |
-| Not listed, and the host has read its models | Open: not offered any more |
-
-A result changes no value by itself, and rows that need nothing of it do not wait for it. After
-"Start" a host is asked anew only for rows that can still be asked for.
+**The models.** The model and the effort of the agent are taken as they are, whatever its host
+lists at that time. From then on [the rules of a start](starting-agents.md#the-models-of-an-engine)
+apply to them, and to asking the hosts: once for all rows with the same host and engine, as long
+as one of them can still be changed. A row whose model or effort is not listed says so, and what
+is known about reading, without being opened, and has the button there. Nothing can be sent for
+it until a list has the value or the person chooses another one.
 
 **Another host opens everything below it**, also if there is only one directory or engine there
 and if something was started there before from this browser. Another engine opens its permission.
@@ -124,7 +117,7 @@ name and the persona are not known yet, and is left out at first.
   at this desk than these.
 - An agent that joins or leaves the desk while the dialog is open is not added or removed.
 - "Start" is possible when the connection is live, the desk has a name, at least one row is
-  taken, and nothing in a taken row is open.
+  taken, and in a taken row nothing is open and the model and the effort are listed.
 - `bypassPermissions`, `danger-full-access` and a sandbox that is not chosen here carry their
   warning in the row.
 - A new list of the hosts opens what is no longer offered, in the same way as for one start. The
@@ -157,7 +150,7 @@ was not deleted, and every value of the row is still offered.
 | What is found | Then |
 |---------------|------|
 | All is so | The row counts as asked for, before its request is sent, and is never sent by itself again |
-| A value is no longer offered | This row is not sent. It says what is open. The others go on |
+| A value is not offered, or its model or effort is not listed | This row is not sent. It says which. The others go on. Models that are being read are not waited for, and their arrival sends nothing |
 | The connection, the role or the desk is gone | Nothing more is sent, also if the connection is back already |
 
 | Result of a row | Said | Can it be asked for again |
@@ -200,9 +193,11 @@ was not deleted, and every value of the row is still offered.
     desk that is made and deleted before it;
   - a row that was sent, and a list of hosts without its directory after that;
   - an agent whose name arrives after the hosts;
-  - an agent with a chosen model and effort at a host that has only a stand-in for its models:
-    while it is asked, after each result, after a failure and a second try; and two rows with the
-    same host and engine, for which one request is sent;
+  - an agent with a chosen model and effort at a host that lists only a stand-in: before and after
+    the real list, after a failure, and after the person chose another model; one with an engine
+    that is not asked; and two rows with the same host and engine, for which one request is sent;
+  - a model that is no longer listed when its row comes up, the real list after that, and a new
+    connection after some rows were sent;
   - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
     hosts before the next row; `ok` without an id; `unknown_room` and an older list with the desk
     after it;
