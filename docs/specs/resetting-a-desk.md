@@ -60,6 +60,7 @@ the list of the desks or of the agents is cut, or does not have the desk.
 | The agent, the first line that is true | Its row at first |
 |----------------------------------------|------------------|
 | Does not offer the kind `new` | Left out, and cannot be taken. It says that this agent cannot switch sessions |
+| Is in the middle of a reset, whoever asked for it | Left out, and cannot be taken in this dialog, also after that reset has ended. It says so |
 | Is idle or waits for input | Taken |
 | Is in any other state | Left out, with its state and "cannot be reset now". The person can take it, for the case that it is done when its turn comes |
 
@@ -67,15 +68,15 @@ After that only the person changes what is taken. The state in a row is the one 
 
 ## What the person confirms
 
-Next to the button stands, with the name of the desk: how many conversations will be closed, and how
-many agents get a new session, with their names. The dialog says that
+Next to the button stands, with the name of the desk: how many conversations are to be closed, and how
+many agents are to get a new session, with their names. The dialog says that
 
 - **the agents forget what was said to them. What they need for their next work has to be written
   down before**, by the lead as well, if its row is taken;
 - the conversations are closed for good, also those of agents whose rows are left out;
 - none of it can be taken back, also if only a part of it is done in the end;
-- it is looked at again before each request who is at the desk, but somebody who changes that at the
-  same moment can be faster.
+- before each request it is looked at again who is at the desk and in which session. If somebody moves an
+  agent or gives it a new session and this page has not heard of it yet, the request still reaches it.
 
 "Reset" is possible if the connection is the one the dialog was opened on and is live, and there is a
 conversation to close or a row that is taken. On another connection the dialog says that it has to be
@@ -93,7 +94,7 @@ second time:
 |-----|------------------|------|
 | All | The connection is that one and live, the person is an operator, and the list of the desks has the desk | **The run stops.** Nothing more is sent |
 | A conversation | Every participant is at the desk | Skipped, and the next one follows |
-| A row | The agent is at the desk and connected, offers the kind `new`, and is idle or waits for input. Since everything was fixed it was seen in no other session, and no reset of it began | Skipped with the reason, and the next one follows |
+| A row | The agent is at the desk and connected, offers the kind `new`, and is idle or waits for input. When everything was fixed no reset of it was going on; since then none began, and it was seen in no other session | Skipped with the reason, and the next one follows |
 
 "Not known" is not enough: an agent that is missing in a list that is cut is skipped. The last line
 holds for good: what was seen once is not undone by a line of the earlier session or by the end of
@@ -112,8 +113,9 @@ does not hold the request back.
 | Any other refusal | Not closed, with the reason | Not reset, with the reason. `agent_busy` reads "cannot be reset now" | Goes on, unless it is `forbidden` |
 | None in time, or the connection ended | Not known | Not known | Stops |
 
-**A refusal does not stop the others. A request without an answer does**: as after every unconfirmed
-change the client connects again, and what the person confirmed belonged to the connection before.
+So two answers stop the run. `forbidden` does, since the person may not do any of this any more. No answer
+does: as after every unconfirmed change the client connects again, and what the person confirmed belonged
+to the connection before. After any other refusal the next one follows.
 
 An accepted reset ends later, often after the run. The row then follows it as the settings of the
 agent do for [one reset](first-release.md#rules-for-the-parts): whether one runs, and how the last one
@@ -124,9 +126,10 @@ result is not known.
 
 When the last answer is there, or the run has stopped, the dialog says why it stopped, and
 
-- how many conversations were closed, were not open any more, were not closed, are not known, and were
-  not asked for. A conversation that was skipped counts as not closed by this;
-- for each row: accepted and how it goes on, not reset and why, not known, or not asked for.
+- how many conversations were closed, were not open any more, were refused or skipped, are not known, and
+  were not reached before the run stopped;
+- for each row that was taken: accepted and how it goes on, refused or skipped and why, not known, or not
+  reached before the run stopped.
 
 It stays until the person closes it. It says that opening it again shows what is there then, and that
 what is not known should be looked at before: an agent that was reset a moment ago would lose what it
@@ -141,8 +144,9 @@ an answer also has its note above the page. If the role is taken away, the dialo
   - each line of the three tables, for a conversation and for the first, a middle and the last row;
   - a conversation with an agent of another desk, with one whose desk is not known, and one that
     somebody else closes after everything was fixed; one that begins before the reply, and one after it;
-  - an agent that moves away, starts to work, ends, or is reset by somebody else while the others are
-    being asked, and a late line of its earlier session after that; a list that is cut during the run;
+  - an agent that is being reset when everything is fixed, and whose reset ends before its turn without a
+    session that is known; one that moves away, starts to work, ends, or is reset by somebody else while the
+    others are being asked, and a late line of its earlier session after that; a list that is cut during the run;
   - a reply that is cut, refused, or late: after the dialog was closed, and after a new connection;
   - that nothing is sent before "Reset", nothing twice, and nothing after a stop;
   - closing a matter with and without the choice, and one whose closing is refused or not
