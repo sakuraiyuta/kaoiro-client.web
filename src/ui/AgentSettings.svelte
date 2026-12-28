@@ -112,7 +112,7 @@
   let confirming = $state.raw<Confirming | null>(null);
   const asksFor = (mode: ResetMode): Confirming => ({
     mode,
-    sessionId: present?.sessionId ?? null,
+    sessionId: lobby.sessions.get(agentId) ?? null,
     generation: app.generation,
     lastRun: lastRun?.id ?? null,
     over: false,

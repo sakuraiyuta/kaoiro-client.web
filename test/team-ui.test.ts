@@ -6,7 +6,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
-import { at, wire } from "./envelope";
+import { at, log, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
 
 beforeEach(() => {
@@ -1054,6 +1054,15 @@ describe("the settings of an agent", () => {
 
   it.each([
     ["a new session", (fake: FakeApp) => fake.push(["envelope", capable({ session_id: "s2" })])],
+    [
+      "a live line of another session",
+      (fake: FakeApp) => fake.push(["envelope", log("a", 3, { session_id: "s2" })]),
+    ],
+    [
+      "a cleared history of another session",
+      (fake: FakeApp) =>
+        fake.push(["history_cleared", { agent_id: "a", session_id: "s2", clear_watermark: at(2) }]),
+    ],
     ["a reset", (fake: FakeApp) => fake.push(reset("started", "r1"))],
     ["a new connection", (fake: FakeApp) => fake.reconnected(settingsEvents())],
     ["the end of the ability", (fake: FakeApp) => fake.push(["envelope", wire("a")])],
@@ -1072,6 +1081,105 @@ describe("the settings of an agent", () => {
     expect(within(dialog()).getByText(en.settings.askAgain)).toBeTruthy();
     expect(button(en.settings.start, dialog()).disabled).toBe(true);
   });
+
+  it("asks again after lines of another session and then of the first one", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    await fireEvent.click(button(en.settings.clearSession));
+    fake.push(["envelope", log("a", 3, { session_id: "s2" })]);
+    await tick();
+    fake.push(["envelope", log("a", 4, { session_id: "s1" })]);
+    await tick();
+    button(en.settings.start, dialog()).click();
+    expect(sent(fake, "session_reset")).toEqual([]);
+    expect(within(dialog()).getByText(en.settings.askAgain)).toBeTruthy();
+  });
+
+  // Controls: these say nothing about the session.
+  it.each([
+    [
+      "a replayed line of another session",
+      [
+        ["history_reset", { agent_id: "a", replay_id: "p1", preserve_inter_agent: false }],
+        ["envelope", log("a", 3, { session_id: "s2" })],
+      ],
+    ],
+    ["a history", [["history", { agents: { a: [log("a", 3, { session_id: "s2" })] } }]]],
+    ["a line without a session id", [["envelope", log("a", 3, { session_id: null })]]],
+    ["a line of the same session", [["envelope", log("a", 3)]]],
+  ] as [string, Events][])("keeps the question before a reset after %s", async (_, events) => {
+    const fake = open("#/agent/a", settingsEvents());
+    await fireEvent.click(button(en.settings.clearSession));
+    fake.push(...events);
+    await tick();
+    expect(within(dialog()).queryByText(en.settings.askAgain)).toBeNull();
+    button(en.settings.start, dialog()).click();
+    expect(sent(fake, "session_reset")).toEqual([{ agent_id: "a", mode: "clear" }]);
+  });
+
+  const over = (to: string | null) => [
+    reset("started", "r1"),
+    reset("completed", "r1", { to_session_id: to }),
+  ];
+  const unreported = () => [agents(CAPABLE), rooms()].map(([name, body]) => [name, body]) as Events;
+
+  /** Opens the question, then lets the line of a session be seen. */
+  async function seenAfterAsking(fake: FakeApp, session: string) {
+    await fireEvent.click(button(en.settings.clearSession));
+    const start = button(en.settings.start, dialog());
+    expect(start.disabled).toBe(false);
+    fake.push(["envelope", log("a", 5, { session_id: session })]);
+    await tick();
+    start.click();
+    expect(sent(fake, "session_reset")).toEqual([]);
+    expect(within(dialog()).getByText(en.settings.askAgain)).toBeTruthy();
+    // Opened again, it is about the session that is known now.
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await fireEvent.click(button(en.settings.clearSession));
+    await fireEvent.click(button(en.settings.start, dialog()));
+    expect(sent(fake, "session_reset")).toEqual([{ agent_id: "a", mode: "clear" }]);
+  }
+
+  it.each(["s2", "s3"])(
+    "asks again once %s is seen after a completed reset that named s2",
+    async (session) => {
+      const fake = open("#/agent/a", settingsEvents());
+      fake.push(...over("s2"));
+      await tick();
+      await seenAfterAsking(fake, session);
+    },
+  );
+
+  it("asks again once a session is seen where none was known", async () => {
+    const events: Events = [
+      ["snapshot", { agents: { a: capable({ session_id: null }) } }],
+      ...unreported().slice(1),
+    ];
+    const fake = open("#/agent/a", events);
+    await seenAfterAsking(fake, "s1");
+  });
+
+  // Control: the question may be opened and answered while no session is known.
+  it("sends a reset that is asked about right after a completed one", async () => {
+    const fake = open("#/agent/a", settingsEvents());
+    fake.push(...over("s2"));
+    await tick();
+    await fireEvent.click(button(en.settings.clearSession));
+    await fireEvent.click(button(en.settings.start, dialog()));
+    expect(sent(fake, "session_reset")).toEqual([{ agent_id: "a", mode: "clear" }]);
+  });
+
+  it.each([["s2"], [null]])(
+    "does not bind to an earlier session after a late completion that names %s",
+    async (to) => {
+      const fake = open("#/agent/a", settingsEvents());
+      fake.push(
+        ["envelope", log("a", 3, { session_id: "s3" })],
+        reset("completed", "r0", { to_session_id: to }),
+      );
+      await tick();
+      await seenAfterAsking(fake, "s3");
+    },
+  );
 
   it("sends no message while the session is being reset, and keeps the text", async () => {
     const fake = open("#/agent/a", settingsEvents());

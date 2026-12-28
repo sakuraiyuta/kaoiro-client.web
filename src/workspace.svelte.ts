@@ -115,13 +115,14 @@ export class Workspace {
   async send(agentId: string): Promise<void> {
     if (!this.canSend(agentId)) return;
     if (this.attachments.trays.has(agentId)) return this.attachments.send(agentId);
-    const text = this.drafts.get(agentId)!.trim();
+    const draft = this.drafts.get(agentId)!;
+    const text = draft.trim();
     this.sends.set(agentId, { kind: "sending" });
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
     if (this.#ended || this.gone.has(agentId)) return;
     this.sends.set(agentId, stateOf(outcome));
-    // What the person typed meanwhile is a new message.
-    if (outcome.kind === "done" && this.drafts.get(agentId)?.trim() === text) {
+    // What the person typed meanwhile is a new message, blanks included.
+    if (outcome.kind === "done" && this.drafts.get(agentId) === draft) {
       this.drafts.delete(agentId);
     }
   }

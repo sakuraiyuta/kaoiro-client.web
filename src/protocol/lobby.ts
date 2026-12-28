@@ -227,9 +227,11 @@ const REDUCERS: Record<string, Reducer> = {
     const agentId = payload.agent_id;
     let next = withRunEnd(state, payload, null);
     if (next === null || typeof agentId !== "string") return next;
-    // The new wrapper is not heard yet: what came before belongs to the old one.
+    // The new wrapper is not heard yet: what came before belongs to the old one. The session
+    // that the reset names is where it went, not where the agent is now.
     next = {
       ...next,
+      sessions: without(next.sessions, agentId),
       takes: without(next.takes, agentId),
       replays: without(next.replays, agentId),
     };

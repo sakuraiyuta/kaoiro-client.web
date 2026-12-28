@@ -200,6 +200,25 @@ describe("transcripts", () => {
     expect(isResetting(talk([...rows, ["session_reset_failed", end]]), "a")).toBe(false);
   });
 
+  it.each([["s2"], [null], ["s1"]])(
+    "knows no session of an agent after a completed reset that names %s",
+    (to) => {
+      const report = (session: string): [string, unknown] => [
+        "envelope",
+        wire("a", { session_id: session }),
+      ];
+      const done: [string, unknown] = [
+        "session_reset_completed",
+        { agent_id: "a", mode: "new", request_id: "r1", to_session_id: to },
+      ];
+      expect(run([report("s1")]).sessions.get("a")).toBe("s1");
+      expect(run([report("s1"), done]).sessions.has("a")).toBe(false);
+      const line: [string, unknown] = ["envelope", log("a", 2, { session_id: "s3" })];
+      expect(run([report("s1"), line, done]).sessions.has("a")).toBe(false);
+      expect(run([report("s1"), done, line]).sessions.get("a")).toBe("s3");
+    },
+  );
+
   it("tells the resets of an agent apart by their request", () => {
     const reset = (event: string, id: unknown, more: object = {}): [string, unknown] => [
       `session_reset_${event}`,

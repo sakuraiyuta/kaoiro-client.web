@@ -606,3 +606,142 @@ it("has Japanese words for every reason", () => {
   expect(Object.keys(ja.attach.agent)).toEqual(Object.keys(en.attach.agent));
   expect(Object.keys(ja.attach.here)).toEqual(Object.keys(en.attach.here));
 });
+
+/** docs/specs/attachments.md, "The line about a send". */
+describe("the line about a send", () => {
+  type Set = ReturnType<typeof setUp>;
+  const line = () =>
+    screen
+      .getByRole("textbox")
+      .closest("form")!
+      .querySelector(".status > [role=status]")!
+      .textContent!.trim();
+  const lost = (r: Set) => (r.app.link = { ...r.app.link, phase: "waiting" });
+  const reset = (r: Set) =>
+    r.app.push(["session_reset_started", { agent_id: "a", request_id: "r1", mode: "new" }]);
+  const refused: Outcome = { kind: "refused", reason: "agent_unavailable" };
+  const words = {
+    refused: () => en.composer.refused(i18n.reason("agent_unavailable")),
+    unconfirmed: () => en.composer.unconfirmed,
+    sending: () => en.composer.sending,
+  };
+
+  /** Sends a text alone and holds the answer. */
+  async function pending(r: Set = open()) {
+    r.held.add("instruction");
+    await fireEvent.input(r.field(), { target: { value: "look" } });
+    await r.send();
+    return r;
+  }
+  async function answer(r: Set, outcome: Outcome) {
+    r.answers.instruction!(outcome);
+    await tick();
+    await tick();
+  }
+
+  it.each([
+    ["a lost link", lost],
+    ["a reset", reset],
+  ])("keeps a refusal in front of %s", async (_, change) => {
+    const r = await pending();
+    await answer(r, refused);
+    change(r);
+    await tick();
+    expect(line()).toBe(words.refused());
+  });
+
+  // A connection that ends answers what is open with "unconfirmed".
+  it("keeps no answer in front of a lost link", async () => {
+    const r = await pending();
+    lost(r);
+    await answer(r, { kind: "unconfirmed" });
+    expect(line()).toBe(words.unconfirmed());
+  });
+
+  it("keeps no answer in front of a reset", async () => {
+    const r = await pending();
+    await answer(r, { kind: "unconfirmed" });
+    reset(r);
+    await tick();
+    expect(line()).toBe(words.unconfirmed());
+  });
+
+  it("keeps Sending in front of a reset", async () => {
+    const r = await pending();
+    reset(r);
+    await tick();
+    expect(line()).toBe(words.sending());
+  });
+
+  // Control: what was passed on gives way.
+  it.each([
+    ["a lost link", lost, () => en.composer.offline],
+    ["a reset", reset, () => i18n.t.settings.resetting],
+  ])("gives way to %s once passed on", async (_, change, instead) => {
+    const r = await pending();
+    await answer(r, done);
+    change(r);
+    await tick();
+    expect(line()).toBe(instead());
+  });
+
+  it.each(["refused", "unconfirmed", "sending"] as const)(
+    "is read in the conversation of an agent that went away: %s",
+    async (kind) => {
+      const r = await pending();
+      if (kind === "refused") await answer(r, refused);
+      r.app.push(gone("a"));
+      await tick();
+      if (kind === "unconfirmed") await answer(r, { kind: "unconfirmed" });
+      noInput();
+      expect(r.say()).toContain(words[kind]());
+    },
+  );
+
+  // Control.
+  it("is not kept for an agent that went away once passed on", async () => {
+    const r = await pending();
+    await answer(r, done);
+    r.app.push(gone("a"));
+    await tick();
+    noInput();
+    expect(r.say()).not.toContain(en.composer.passed_on);
+  });
+
+  const link = () => screen.queryByRole("link", { name: en.attach.held("A") });
+
+  it.each(["refused", "unconfirmed", "sending"] as const)(
+    "has the desk link to a lead that is away: %s",
+    async (kind) => {
+      const r = await pending(atDesk());
+      if (kind !== "sending") await answer(r, kind === "refused" ? refused : { kind });
+      expect(link()).toBeNull();
+      r.app.push(gone("a"));
+      await tick();
+      expect(link()).toBeTruthy();
+    },
+  );
+
+  // Control.
+  it("has no desk link for a text that was passed on", async () => {
+    const r = await pending(atDesk());
+    await answer(r, done);
+    r.app.push(gone("a"));
+    await tick();
+    expect(link()).toBeNull();
+  });
+
+  it("keeps blanks typed over the words while they were on their way", async () => {
+    const r = await pending();
+    await fireEvent.input(r.field(), { target: { value: "    look" } });
+    await answer(r, done);
+    expect(r.field().value).toBe("    look");
+  });
+
+  // Control.
+  it("takes the words out of the field once passed on", async () => {
+    const r = await pending();
+    await answer(r, done);
+    expect(r.field().value).toBe("");
+  });
+});

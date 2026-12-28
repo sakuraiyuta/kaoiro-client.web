@@ -239,6 +239,24 @@ describe("a send that works", () => {
     expect(one).not.toBe(two);
   });
 
+  // Control: as before this change.
+  it("ends an upload for a completion that comes late, and dispatches nothing", async () => {
+    const r = ready();
+    r.push(report({ session_id: "s2" }));
+    r.held.add("attach_close");
+    void r.workspace.send("a");
+    const close = await r.asked("attach_close");
+    const reset = { agent_id: "a", mode: "new", request_id: "r0", to_session_id: "s2" };
+    r.push(["session_reset_completed", reset]);
+    close.answer(done);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(r.of("instruction")).toEqual([]);
+    expect(r.sent()?.kind).toBe("not_sent");
+    expect(r.tray()).toEqual(["p.png"]);
+    expect(r.files.takes("a")).toBeNull();
+    expect(r.workspace.canSend("a")).toBe(false);
+  });
+
   it("sends once while it is under way", async () => {
     const r = ready();
     r.held.add("attach_open");

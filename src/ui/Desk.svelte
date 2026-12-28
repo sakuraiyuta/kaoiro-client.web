@@ -30,7 +30,7 @@
   const leadId = $derived(app.leads.of(roomId));
   const lead = $derived(team?.seats.find((agent) => agent.agentId === leadId));
   const leadHere = $derived(isPresent(lead));
-  /** The chosen lead whose input holds files that this desk has no input for. */
+  /** The chosen lead whose input holds something that this desk has no input for. */
   const heldBy = $derived(
     leadId !== null &&
       !isPresent(lobby.agents.get(leadId)) &&

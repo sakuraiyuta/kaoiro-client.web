@@ -80,12 +80,12 @@ const ROOM_MS = 20;
 const here = (code: string, name: string | null = null): Why => ({ from: "client", code, name });
 
 /**
- * Whether the line is about a message with files that is not known to have been passed
- * on. Such a line is shown also when the agent or the link has gone away.
+ * Whether the line about a send says anything but "passed on". Such a line does not give way
+ * to the one about the link or a reset, is shown also where there is no input, and counts
+ * as something the input holds.
  */
 export function atStake(state: SendState | undefined): boolean {
-  if (state === undefined || state.kind === "passed_on") return false;
-  return "why" in state || state.kind === "uploading" || state.files !== undefined;
+  return state !== undefined && state.kind !== "passed_on";
 }
 
 export class Attachments {
@@ -121,7 +121,7 @@ export class Attachments {
     return takesOf(this.#link().lobby, agentId);
   }
 
-  /** Whether the input has something about files to show, also while the agent is away. */
+  /** Whether the input has something to show, also while the agent is away. */
   holds(agentId: string): boolean {
     if (this.trays.has(agentId) || atStake(this.#sends.get(agentId))) return true;
     return [...this.notes.values()].some((note) => note.agentId === agentId);

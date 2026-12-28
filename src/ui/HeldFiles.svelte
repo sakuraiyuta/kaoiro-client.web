@@ -7,7 +7,7 @@
   import SendLine from "./SendLine.svelte";
 
   /**
-   * What the input of an agent that is not connected holds of files, to be read.
+   * What the input of an agent that is not connected holds, to be read.
    * `onlast` if no note is left to take the focus after one was closed.
    */
   let { agentId, onlast }: { agentId: string; onlast: () => void } = $props();
