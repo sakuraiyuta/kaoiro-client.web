@@ -7,9 +7,11 @@ export const ja: Messages = {
     intro: "kaoiro のダッシュボードで、このクライアントを承認します。",
     start: "コードを取得",
     keep: "このブラウザでログインしたままにする",
-    keepNote: "選ばないと、タブを閉じたときにログインが終わります。",
+    keepNote:
+      "選ぶと、最長 30 日ログインしたままになります。選ばないと、タブを閉じたときに終わります。端末を失くしたら、サーバーの管理者に連絡してください。",
     requesting: "コードを取得しています…",
-    compare: "開いた画面に同じコードが出ているときだけ、承認してください。",
+    compare:
+      "自分で今始めたログインで、開いた画面に同じコードが出ているときだけ、承認してください。",
     open: "承認の画面を開く",
     left: (minutes) => `あと ${minutes} 分有効です`,
     cancel: "やめる",
@@ -52,7 +54,7 @@ export const ja: Messages = {
       error: "エラーで終わりました",
     },
   },
-  account: { logOut: "ログアウト", logOutBrowser: "このブラウザの全タブでログアウト" },
+  account: { logOut: "ログアウト", logOutBrowser: "このブラウザに保存したログインを終了" },
   rooms: {
     lobby: "ロビー",
     unknown: "机の一覧がまだ届いていません。",

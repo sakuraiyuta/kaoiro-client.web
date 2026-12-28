@@ -284,6 +284,14 @@ export const directories = {
       // It is chosen again next time.
     }
   },
+  /** For all hosts: the paths are of those machines. */
+  forget(): void {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // Nothing more can be done where the browser refuses its storage.
+    }
+  },
 };
 
 function stored(): Json {

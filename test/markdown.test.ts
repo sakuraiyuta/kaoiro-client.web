@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderMarkdown } from "../src/ui/markdown";
 
@@ -56,9 +57,8 @@ describe("text of agents", () => {
   });
 
   it("opens a complete mail address", () => {
-    for (const href of ["mailto:a.b@example.org", "mailto:a@example.org?subject=x"]) {
-      expect(dom(`[x](${href})`).querySelector("a")?.getAttribute("href")).toBe(href);
-    }
+    const href = "mailto:a.b@example.org";
+    expect(dom(`[x](${href})`).querySelector("a")?.getAttribute("href")).toBe(href);
   });
 
   it("keeps no id, class or other attribute", () => {
@@ -72,5 +72,92 @@ describe("text of agents", () => {
     expect(renderMarkdown("a".repeat(100_001))).toBeNull();
     expect(renderMarkdown(">".repeat(33) + " deep")).toBeNull();
     expect(renderMarkdown("> ".repeat(5) + "fine")).not.toBeNull();
+  });
+});
+
+/**
+ * The table of "Links in agent text" in docs/specs/connection.md. Its two hosts are
+ * here the server and the page of the tests.
+ */
+function table(): { input: string; shown: string; after: string }[] {
+  const spec = readFileSync("docs/specs/connection.md", "utf8");
+  const rows = spec.split("| In the text of an agent |")[1]!.split("\n\n")[0]!.split("\n");
+  return rows.slice(2).flatMap((row) => {
+    const cells = row.split(" | ").map((cell) => cell.replace(/^\| | \|$/g, "").trim());
+    const [first, shown, after] = cells as [string, string, string];
+    const inputs = [...first.matchAll(/`([^`]+)`/g)].map((found) =>
+      found[1]!
+        .replaceAll("kaoiro.example.org", "kaoiro.test")
+        .replaceAll("KAOIRO.example.org", "KAOIRO.test")
+        .replaceAll("desk.example.org", location.hostname),
+    );
+    // A row without code spans would otherwise be left out and nothing would fail.
+    if (inputs.length === 0) throw new Error(`No input in this row of the table: ${row}`);
+    // The one input that a cell of a table cannot hold.
+    if (first.includes("a line break")) {
+      inputs.push("[https://docs.example/\nmore](https://docs.example/)");
+    }
+    return inputs.map((input) => ({ input, shown, after: after.replaceAll("`", "") }));
+  });
+}
+
+/** What the text shows of its first link, in the words of the table. */
+function seen(text: string): { shown: string; after: string } {
+  const result = dom(text);
+  const link = result.querySelector("a");
+  const where = result.querySelector(".where");
+  if (link === null) expect(where).toBeNull();
+  if (where !== null) {
+    expect(link!.nextSibling?.textContent).toBe(" ");
+    expect(link!.nextSibling?.nextSibling).toBe(where);
+    expect(where.getAttribute("dir")).toBe("ltr");
+    expect(where.textContent).toMatch(/^\(.+\)$/);
+  }
+  return {
+    shown: link === null ? "text" : "link",
+    after: where === null ? "nothing" : where.textContent!.slice(1, -1),
+  };
+}
+
+describe("links of agents", () => {
+  const cases = table();
+
+  it("has every row of the table", () => expect(cases).toHaveLength(31));
+
+  // The name of a test is one line, so the input with a break is written out in it.
+  const named = cases.map((each) => ({ ...each, name: JSON.stringify(each.input) }));
+  it.each(named)("$name: $shown, then $after", ({ input, shown, after }) => {
+    expect(seen(input)).toEqual({ shown, after });
+  });
+
+  it.each([
+    ["[to:a@b.example](mailto:a@b.example)", "link", "a@b.example"],
+    ["[x](https://docs.example:8443/ref)", "link", "docs.example:8443"],
+    ["[x](MAILTO:a@b.example)", "link", "a@b.example"],
+    ["[x](mailto:A+1.b_c~@d-e.example)", "link", "A+1.b_c~@d-e.example"],
+    ["[x](mailto:a@b_c.example)", "text", "nothing"],
+    ["[x](mailto:a#b@c.example)", "text", "nothing"],
+    ["[x](mailto:a,b@c.example)", "text", "nothing"],
+    ["[x](mailto:a;b@c.example)", "text", "nothing"],
+    ["[https://evil.example/https://docs.example](https://docs.example/)", "link", "docs.example"],
+    ["[x](tel:mailto:a@b.example)", "text", "nothing"],
+    ["[https://docs.example.other.example/](https://docs.example/)", "link", "docs.example"],
+    ["[https://docs.example?q](https://docs.example/)", "link", "nothing"],
+    ["[https://docs.example#q](https://docs.example/)", "link", "nothing"],
+  ])("%s: %s, then %s", (input, shown, after) => {
+    expect(seen(input)).toEqual({ shown, after });
+  });
+
+  it("costs an address that cannot be read only its own link", () => {
+    const result = dom("**bold** [x](https://[2001:db8::1]/)");
+    expect(result.querySelector("strong")?.textContent).toBe("bold");
+    expect(result.querySelector("a")).toBeNull();
+  });
+
+  it("keeps the words of a link that is none, and says nothing after it", () => {
+    const result = dom("see [**the** page](https://kaoiro.test/device) now");
+    expect(result.querySelector("a, .where")).toBeNull();
+    expect(result.querySelector("strong")?.textContent).toBe("the");
+    expect(result.textContent?.trim()).toBe("see the page now");
   });
 });

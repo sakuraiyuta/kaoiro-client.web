@@ -60,7 +60,12 @@
     border: 1px solid var(--line);
     text-align: left;
   }
+  /* A character in the text of a link must not reorder what stands after it. */
   .md :global(a) {
     color: var(--link);
+    unicode-bidi: isolate;
+  }
+  .md :global(.where) {
+    color: var(--sub);
   }
 </style>

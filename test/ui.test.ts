@@ -35,8 +35,9 @@ describe("login", () => {
       expiresAt: Date.now() + 600_000,
     });
     expect(screen.getByText("BCD-FGH-JKL")).toBeTruthy();
-    expect(screen.getByText(en.login.compare)).toBeTruthy();
+    const warning = screen.getByText(en.login.compare);
     const link = screen.getByRole("link", { name: en.login.open });
+    expect(warning.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(link.getAttribute("href")).toBe("https://kaoiro.test/device#code=BCD-FGH-JKL");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });

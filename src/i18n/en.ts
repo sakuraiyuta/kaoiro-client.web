@@ -5,9 +5,11 @@ export const en = {
     intro: "You approve this client in the kaoiro dashboard.",
     start: "Get a code",
     keep: "Stay logged in on this browser",
-    keepNote: "Without this, the login ends when you close the tab.",
+    keepNote:
+      "With this, the login can last up to 30 days. Without it, it ends when you close the tab. If you lose the device, tell the server's operator.",
     requesting: "Asking for a code…",
-    compare: "Approve only if the page shows the same code.",
+    compare:
+      "Approve only a login that you started just now yourself, and only if the page shows the same code.",
     open: "Open the approval page",
     left: (minutes: number) =>
       minutes === 1 ? "Valid for 1 more minute" : `Valid for ${minutes} more minutes`,
@@ -51,7 +53,7 @@ export const en = {
       error: "ended with an error",
     } as Record<string, string>,
   },
-  account: { logOut: "Log out", logOutBrowser: "Log out in all tabs of this browser" },
+  account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
   rooms: {
     lobby: "Lobby",
     unknown: "The list of desks has not arrived.",

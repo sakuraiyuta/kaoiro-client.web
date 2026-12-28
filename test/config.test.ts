@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contentPolicy, serverOrigin } from "../vite.config";
 
@@ -29,4 +30,11 @@ it("allows connections to the server only", () => {
   expect(policy).toContain("default-src 'none'");
   expect(policy).toContain("connect-src https://kaoiro.example wss://kaoiro.example;");
   expect(policy).not.toMatch(/unsafe|\*/);
+});
+
+it("is what the guide tells the host to send, with frame-ancestors added", () => {
+  const guide = readFileSync("docs/guides/deployment.md", "utf8");
+  const sent = /^\| `Content-Security-Policy` +\| `([^`]+)`/m.exec(guide)?.[1];
+  const built = contentPolicy("https://kaoiro.example.org");
+  expect(sent).toBe(`${built}; frame-ancestors 'none'`);
 });

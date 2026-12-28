@@ -2,7 +2,7 @@
 title: Connection
 description: Login, the connection to the kaoiro server, the state built from its events, and how requests report their outcome.
 status: draft
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 related_adrs: [2, 7]
 ---
 
@@ -20,12 +20,14 @@ with `client_id` `kaoiro-client-ng`.
 | State | What the person sees | Next |
 |-------|----------------------|------|
 | Logged out | A button, and the choice to stay logged in on this browser | Requesting |
-| Waiting | The user code, a link to the approval page, the remaining time, and the sentence "Approve only if the page shows the same code" | Logged in, denied, expired |
+| Waiting | The user code, the remaining time, and the link to the approval page with this before it: "Approve only a login that you started just now yourself, and only if the page shows the same code" | Logged in, denied, expired |
 | Failed | The reason in words, and the button again | Requesting |
 | Logged in | The desks, and `provider:uid` | Logged out |
 
 - The client never opens the approval page by itself. The link has to lead to the
   kaoiro server the build names.
+- The choice to stay logged in says that such a login can last up to 30 days, and
+  that the server's operator has to be asked if the device is lost.
 - The two `POST` requests are plain forms without added headers. Requests with the
   token are `GET` with `Authorization`. None sends credentials of the browser.
 - Polling waits `interval` seconds, and five more after each `slow_down`. A network
@@ -75,6 +77,30 @@ depends on something read before**:
   of the other tabs is not certain.
 - A page that was logged out by a 401 leaves the kept record as it is. A reload tries
   the record again.
+- The logout button says which login it ends. For a login of the tab it says that it
+  logs out. For a kept one it says that it ends the login saved in this browser: a
+  login that only another tab holds goes on.
+
+### What a logout does, and what it does not
+
+**A logout removes this browser's copy of the login and nothing on the server.** The
+client sends no request, and the server keeps no list of tokens. A copy of a token
+stays valid for three days after it was issued or last refreshed, and refreshing it
+keeps that up until thirty days after the first token of the login was issued. One
+token cannot be revoked by itself. What can be done instead is in the guide:
+[a lost device](../guides/deployment.md#a-lost-device).
+
+The tab in which the person presses the logout button also removes, at once, the
+directories remembered for all hosts, which name paths on those machines. It does so
+for a login of the tab too. Other tabs remove nothing, and neither does a login that
+ends in another way, such as a refused token. Another login that goes on in this
+browser remembers the directory of a start of its own when that [request](#requests)
+ends as done or unconfirmed: if that is after this removal, the directory is
+remembered again, even if it was chosen and sent before. Nothing is promised where
+the browser refuses its storage, or against a write of another tab at the same
+moment. The choices about how things are shown stay (who leads each desk, the two
+orders, the language, the notification switch), and so does the `ended` record, which
+the logout itself needs.
 
 ## Connection
 
@@ -216,18 +242,77 @@ login and released with it, with the parameters the contract asks for. If an ima
 
 - The build writes a content security policy into the page: nothing by default,
   own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
-  `wss:` origin of the kaoiro server.
-- Text from agents is untrusted. Markdown is turned into HTML and sanitised; links
-  open only `http`, `https` and `mailto`, in a new page without opener or referrer.
-  No image, frame, form, style or script comes from such a text.
+  `wss:` origin of the kaoiro server. The host sends the same policy as a header, with
+  `frame-ancestors 'none'` added.
+- Text from agents is untrusted. Markdown is turned into HTML and sanitised. No image,
+  frame, form, style or script comes from such a text, and its links follow the rules
+  below. The links that the client makes itself are not concerned.
+
+### Links in agent text
+
+- **Which links stay.** What counts is the `href` as the sanitised HTML holds it. A web
+  link is `http://` or `https://` followed by something other than `/`, readable as a
+  URL without a base. A mail link is, as a whole, `mailto:` (upper or lower case), a
+  local part, `@` and a host, each of one character or more: ASCII letters, digits, `.`
+  and `-` in the host; in the local part ASCII letters, digits, `.` and
+  ``!$&'*+-/=^_`{|}~`` (the renderer percent-encodes ``^`{|}``, so an address with one
+  of these is text). Whether the address is well formed or exists is not judged, and no
+  URL parser is asked. Anything else is shown as text, and so is a link that holds no
+  character other than white space, with nothing after it. A link that stays opens in a
+  new page without opener or referrer.
+- **None leads to the kaoiro server or to this client**, since the page that approves a
+  login is there. An `http` or `https` address whose `hostname` is that of the server
+  or of the page is shown as text. Both names are compared without a final dot, and
+  scheme and port do not count, because `http:` leads on to `https:`.
+- **After a link stands where it leads**, in an element of its own: the URL's `host`
+  (ASCII, lower case, with a port that is not the default, never a user name), or the
+  mail address. It is shown in parentheses in the quieter colour, is read as ordinary
+  text and is never cut off. The link and this element are each isolated in direction,
+  the element left to right, so that no character in the text reorders what it says.
+- **It is left out only** if the link holds one piece of plain text and nothing else,
+  all of it printable ASCII without spaces (`!` to `~`), and that text begins with
+  `scheme://host` as above, followed by nothing, `/`, `?` or `#`; for mail, if that
+  text is the address. Whatever is in doubt is shown.
+- Neither rule stops a page elsewhere, or a look-alike entry, from leading the person
+  to the approval page; against that there are only
+  [rules for the person](../guides/deployment.md#rules-for-the-person). Nor does the
+  client know other names that lead to the same server.
+
+The server is `kaoiro.example.org` here and the client `desk.example.org`:
+
+| In the text of an agent | Shown | After it |
+|-------------------------|-------|----------|
+| `[docs](https://docs.example/ref)` | link | `docs.example` |
+| `https://docs.example/ref`, `https://docs.example:8443/ref` | link | nothing |
+| `https://docs.example:443/ref` | link | `docs.example` |
+| `HTTPS://Docs.example./ref` | link | `docs.example.` |
+| `https://name@docs.example/ref` | link | `docs.example` |
+| `https://bücher.example/` | link | `xn--bcher-kva.example` |
+| `https://docs.example/ü` | link | `docs.example` |
+| `[https://docs.example/](https://other.example/)` | link | `other.example` |
+| `[https://docs.example/ more](https://docs.example/)` | link | `docs.example` |
+| `[**https://docs.example/**](https://docs.example/)`, a line break in the link | link | `docs.example` |
+| `[](https://docs.example/)`, `[ ](https://docs.example/)` | text | nothing |
+| `[x](https://kaoiro.example.org@other.example/)` | link | `other.example` |
+| `[x](https://KAOIRO.example.org./device)`, `[x](http://kaoiro.example.org:8080/)` | text | nothing |
+| `https://desk.example.org/` | text | nothing |
+| `[x](//docs.example/ref)`, `[x](/ref)`, `[x](https:ref)` | text | nothing |
+| `[x](https://[2001:db8::1]/)`, `[x](https://docs.example\a)` | text | nothing |
+| `a@b.example` | link | nothing |
+| `[mail](mailto:a@b.example)` | link | `a@b.example` |
+| `[mail](mailto:a..b@c.example)` | link | `a..b@c.example` |
+| `[x](<mailto:"a b"@c.example>)` | text | nothing |
+| `[x](mailto:a@b.example?subject=hi)`, `[x](mailto:a@b.example,c@b.example)` | text | nothing |
+| `[x](mailto:?to=a@b.example)`, `[x](mailto:a%40b.example)` | text | nothing |
 
 ## Deployment
 
 The kaoiro server has to run as a single backend behind https, with an OAuth provider,
 with its own dashboard enabled (the approval happens there), and with the origin of
 this client in `KAOIRO_TRUSTED_WEB_ORIGINS`. The client's origin hosts nothing else and
-adds the headers that a page cannot set itself: `frame-ancestors 'none'`,
-`X-Content-Type-Options` and `Strict-Transport-Security`.
+sends the [headers of the guide](../guides/deployment.md#host): the page's policy with
+`frame-ancestors 'none'`, which a page cannot set for itself, and those that keep
+other pages and unused features of the browser away.
 
 ## Protocol revision
 
