@@ -672,6 +672,13 @@ describe("the end of the connection", () => {
     expect(lobby().sheets).toEqual(emptyLobby().sheets);
   });
 
+  it("also takes the word that no sheet is available", async () => {
+    await live();
+    gone({});
+    last().on.ended();
+    expect(lobby().sheets).toEqual(emptyLobby().sheets);
+  });
+
   it.each([
     ["a replaced connection", () => connection.replace()],
     [
