@@ -718,6 +718,12 @@ export const en = {
     error: "Error",
     disconnected: "Not connected",
   } as Record<string, string>,
+  /* Why a dialog has a band, by the level of its button. */
+  band: {
+    gone: "Cannot be undone",
+    halt: "Interrupts the work",
+    careful: "Cannot be opened again",
+  },
   language: "Language",
   limits: {
     title: "Limits at the last report",

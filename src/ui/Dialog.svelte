@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { i18n } from "../i18n/index.svelte";
   import { modal } from "./focus";
 
   let {
     title,
     busy = false,
     light = false,
+    band = null,
     hold,
     onclose,
     children,
@@ -15,6 +17,8 @@
     busy?: boolean;
     /** A click beside the dialog closes it, because nothing would be lost. */
     light?: boolean;
+    /** The level of the button that carries it out, if that is careful or gone. */
+    band?: "gone" | "halt" | "careful" | null;
     /** Asks the person something first if it returns true. The dialog stays then. */
     hold?: () => boolean;
     onclose: () => void;
@@ -34,12 +38,14 @@
 </script>
 
 <dialog
-  class="paper"
+  class={["paper", band !== null && "banded"]}
   aria-labelledby={id}
+  aria-describedby={band === null ? undefined : `${id}-band`}
   {@attach modal(() => light && !busy, held)}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
 >
+  {#if band !== null}<p class={["band", band]} id="{id}-band">{i18n.t.band[band]}</p>{/if}
   <h2 {id}>{title}</h2>
   {@render children()}
 </dialog>
@@ -58,10 +64,41 @@
     display: none;
   }
   dialog::backdrop {
-    background: rgb(10 24 18 / 0.55);
+    background: var(--veil);
   }
   h2 {
-    font-size: 17px;
+    font-size: var(--fs-subject);
     overflow-wrap: anywhere;
+  }
+  .band {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: -18px -20px 0;
+    padding: 7px 20px;
+    font-size: var(--fs-small);
+    font-weight: 700;
+  }
+  .band.gone {
+    background: var(--stop);
+    color: var(--stop-ink);
+  }
+  .band:is(.halt, .careful) {
+    background: var(--warn);
+    color: var(--warn-ink);
+  }
+  /* Far from each other: what carries it out and what leaves it. */
+  .banded :global(.actions > :first-child:not(:only-child)) {
+    margin-right: auto;
+  }
+  @media (max-width: 640px) {
+    .banded :global(.actions) {
+      flex-direction: column-reverse;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .banded :global(.actions > :first-child:not(:only-child)) {
+      margin-right: 0;
+    }
   }
 </style>

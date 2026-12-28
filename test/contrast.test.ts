@@ -10,15 +10,18 @@ const [light, dark] = [...css.matchAll(/:root \{(.*?)\}/gs)].map(
 
 /** Which colours carry text on which surface. */
 const TEXT: Record<string, string[]> = {
-  paper: ["ink", "sub", "red", "link"],
-  "paper-2": ["ink", "sub", "red", "link"],
-  mine: ["ink", "sub", "red", "link"],
+  paper: ["ink", "sub", "stop-text", "warn-text", "go-text", "link"],
+  "paper-2": ["ink", "sub", "stop-text", "warn-text", "go-text", "link"],
+  mine: ["ink", "sub", "link"],
   code: ["ink"],
-  wall: ["wall-ink"],
+  wall: ["wall-ink", "wall-sub", "go-text"],
   lamp: ["wall-ink"],
-  mat: ["mat-ink", "mat-sub"],
-  "mat-edge": ["mat-ink", "mat-sub"],
+  mat: ["mat-ink", "mat-sub", "mat-run"],
+  "mat-edge": ["mat-ink", "mat-sub", "mat-run"],
   act: ["act-ink"],
+  stop: ["stop-ink"],
+  warn: ["warn-ink"],
+  "warn-soft": ["warn-text"],
 };
 
 function luminance(hex: string): number {

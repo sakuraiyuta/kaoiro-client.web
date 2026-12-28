@@ -700,6 +700,12 @@ export const ja: Messages = {
     error: "エラー",
     disconnected: "未接続",
   },
+  /* Why a dialog has a band, by the level of its button. */
+  band: {
+    gone: "取り消せません",
+    halt: "作業が中断されます",
+    careful: "開き直せません",
+  },
   language: "言語",
   limits: {
     title: "使用量の上限 (最後の報告の時点)",
