@@ -86,10 +86,15 @@ slot; they do not append. An update that exceeds a slot is returned to the agent
 - **Stopped work comes from the system**, never from the text of an agent. Two
   kinds are kept apart:
   - *Stopped for the operator*: an open waiting question, a tool permission, or
-    an error or limit that only the operator can clear. Only this kind is filled
-    red ([look](look.md#states)) and moves a desk to the front of the list.
+    an error or limit that only the operator can clear. Only this kind is to be
+    filled red and to move a desk to the front of the list.
   - *Waiting for others*: another agent, a CI run, a limit that ends by itself.
     It is shown as a normal state of the unit.
+
+  This is the classification of the state sheet, which is not built. What is red
+  and what is counted today follows [look](look.md#states) and what today's list
+  of what waits counts as stopped: an error is a fault there, and a limit by
+  itself makes no row.
 
   After an answer the work is "answered, not yet resumed" until
   the agent reports that it resumed.

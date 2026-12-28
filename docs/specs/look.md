@@ -55,6 +55,7 @@ be so. "Change" knows only the first. This spec adds no warning.
 - In a dialog with a band, "Cancel" is at the start of the row and the button that carries it out at its end. On a
   [narrow](phone-layout.md) window they are below each other, "Cancel" last, at least 20 pixels apart. When only a
   button to close is left, for example after a reset, there is nothing to separate, and the band stays.
+  This is the order on the screen only: the first focus stays on "Cancel", and Tab keeps its order.
 
 ## States
 
@@ -64,7 +65,7 @@ A fact about an agent, a thing that waits or the connection has one of six level
 |-------|------|-------|---------------------------|-----------|
 | Stopped | Filled red, ■ | Waits for permission, waits for an answer | A question or permission, permission settings to be applied again, a request that cannot be shown: all that the client counts as stopped | — |
 | Fault | Red edge and text, ▲ | Error | Ended with an error | The connection is lost. A limit that is used up. In a conversation: a turn that ended with an error, and a message that was not taken |
-| Attention | Light amber, amber edge and text, ◆ | A state that is not known, or a word the client does not know | A request for action | The login ends soon. The warnings about a permission. Context of 80 percent or more. A limit that is nearly used up |
+| Attention | Light amber, amber edge and text, ◆ | A state that is not known, or a word the client does not know | A request for action | The login ends soon. The two warnings about a choice of permission ([above](#actions)). Context of 80 percent or more. A limit that is nearly used up |
 | Your turn | Bold ink, ○ | Waits for instructions, done | — | — |
 | At work | Bold green, ▶ | Sending, thinking, running a tool | — | Connecting |
 | Quiet | Grey, – | Idle. Not connected, with a dashed edge and a grey face | — | — |
@@ -93,7 +94,9 @@ A fact about an agent, a thing that waits or the connection has one of six level
   the marks and bars their colours.
 - Every other notice, for example that a list is cut, that a request has no known end, or that a setting is being
   applied, stays ordinary text.
-- A filled red on a page, outside a dialog, means "stopped" and nothing else.
+- On a page, outside a dialog, a mark, the red edge of a row, a seat or a tile, and a button that are filled red mean
+  "stopped" and nothing else. The filled part of a bar is none of these: a limit that is used up is drawn there in the
+  red of a fault.
 
 ## Text
 
@@ -107,7 +110,8 @@ A fact about an agent, a thing that waits or the connection has one of six level
 
 On a narrow window the state and the marks on a seat may have 13 pixels. Nothing else is smaller than 14. In
 Markdown the text is 16 and its code 14 pixels. The code of the login has 32 pixels. Letters that stand for a picture
-are not text here. The titles in the list of closed matters are text, in bold.
+are not text here. The titles in the list of closed matters are text, in bold. The heading of what waits is a heading
+on a paper.
 
 In a question card the question is a statement and the word "question" a label.
 
