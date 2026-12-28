@@ -35,11 +35,15 @@ ordinary answers work as before. The additional join reply capability
 `operator_question_exchanges: "v1"` covers asking back and ordered
 answers. Decide the kind from the row. A server with this capability
 can send ordinary questions too. If an order question arrives without
-exchange support, show it as such but disable answering and explain why.
+exchange support, keep the inputs editable but disable Send, even for a comment alone.
+Say "This kaoiro server does not take an order as an answer yet."
+(この kaoiro のサーバーは、順番での回答にまだ対応していません。)
+As usual, omit Ask back without that capability.
 
 ## Put all options in order
 
-Only `content.order: true` requests an order, with two to six options.
+Only `content.order: true` requests an order. The server supplies two
+to six options. The client does not enforce those bounds.
 Show "Put all options in order" (全部の選択肢に順番を付ける).
 Keep the list in place with each label and description. Replace the
 radios and No option with initially empty checkboxes.
@@ -75,8 +79,9 @@ Keep the draft on refusal. Send nonblank text intact.
 
 ## Draft and request
 
-Keep ordered numbers in the draft by question ID and revision. An
-order alone counts as writing. Keep even a partial order through
+Keep ordered numbers in the draft by question ID and revision.
+An order alone counts as writing for the rewrite warning.
+Keep even a partial order through
 closing, asking back, refusals, temporary loss and a reconnect at the
 same revision, subject to the [usual lifetime](later-questions.md#what-was-written).
 On any different revision, including a snapshot, clear both the single
@@ -91,8 +96,9 @@ Include `order` only for a complete ranking, `question_comment` only for
 nonblank text. Omit both `order` and `knows_order` for ordinary answers
 and asking back. Never send `matter`. No retry or downgrade to one choice.
 
-Lock the order and Start over with the other fields. A successful answer
-clears the sent ranking and comment. Asking back leaves them alone.
+Check exchange support again before sending any order question answer.
+Lock the order and Start over with the other fields.
+Success clears the sent order and comment. Asking back clears neither.
 Treat `order_unsupported` and `invalid_answer` as "Not taken": unlock,
 keep the draft and say respectively that the server refused ordered
 answers or that the answer was invalid and should be checked. A stale
@@ -102,34 +108,40 @@ revision or competing answer still waits for the list to catch up.
 
 Use the pushed row. Show `answer.order` as a numbered list of labels
 in saved order, then any comment. A comment alone has no list.
-If the same revision ends with a different order or none, show the
-nonempty draft order below, even if partial, as "Order not recorded"
-(確定しなかった順番). This includes withdrawal and closure. Do not
-duplicate an identical order. In both lists add the original option
-number and description for every repeated label (exact text match).
-Use the existing untrusted Markdown reader.
+Before "What you wrote", show "Order not recorded" (確定しなかった順番)
+only for a question no longer open with a nonempty draft order of the
+same revision that differs from the saved order (or none). Include
+partial drafts. In both lists add the original option number and
+description for repeated labels (exact match). Use the usual untrusted
+Markdown reader.
 
-A present order flag other than true, missing required options, an
-answer order outside an order question, an invalid permutation, or
-a non-null answer option on an order question is malformed. An answered
-order question requires an answer with null option and either a complete
-order or a comment. Apply the existing malformed row and change rules.
-Never interpret a broken ranking as a choice or just its comment.
+Read null as absent for both `content.order` and `answer.order`.
+Only these cases add to the existing malformed row and change rules:
+
+- A non-null `content.order` is not true, or it is true without at
+  least one option.
+- A non-null `answer.order` is on an ordinary question or is not a
+  complete permutation.
+
+For an ordered question ignore any answer option. Show what is present
+even if neither an order nor a comment was recorded.
 
 ## Matter at the time of asking
 
 Read `matter` from the question even without a current list of matters.
-Show it as plain text by the decision on each entry and in the dialog.
+Show it as plain text just below the decision in each entry and the
+dialog, the size of the room and time line.
 
 | On the question | Shown |
 |-----------------|-------|
 | Absent | No line. There may have been no matter or the question may predate this field |
 | Null | Matter unknown (案件は分かりませんでした) |
 | ID and title | Matter at asking (質問時の案件) and that title |
-| ID and null title | Same heading and the ID |
+| ID and null or empty title | Same heading and the ID |
 
-An object needs a nonempty string `id` and a string or null `title`.
-Other shapes follow the malformed row rule. Never infer a link by
+Ignore extra keys. Show Matter unknown for non-objects or an absent,
+empty or non-string `id`. Use a valid ID for any unusable title.
+Keep the question in all cases. Never infer a link by
 room, time or title. The server reads room and matter separately.
 A move or close can race that read. Keep the recorded value through
 moves, renames, rewrites, answers and room deletion. Closing the matter
@@ -153,6 +165,10 @@ additional lines of tests.
   fields for both kinds, asking back, both refusals, timeout and no
   replay. Rewrite in both directions with the dialog closed, open or
   reconnecting. Cross the final push and reply in both orders.
+- Check both null orders, zero, one and seven options, empty answer
+  text without an order and a stray option. Check missing, null and
+  malformed matters, empty title and extra keys in waiting, asked back,
+  over and dialog views.
 - Real server and bundled dashboard: answer from each client and read
   from the other, including revision 2, a comment alone, competing
   answers, a renamed and closed matter and a moved agent. Check plain

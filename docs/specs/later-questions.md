@@ -149,7 +149,7 @@ question was asked back three times. That is the limit." Without the capability 
 
 ### What was written
 
-For each question there is one draft: the option, the comment, the text to ask back, and the revision it is about.
+For each question there is one draft: the option (or [order](ordered-answers.md#draft-and-request)), the comment, the text to ask back, and the revision it is about.
 
 - It lives also while the dialog is closed and the connection is lost. It ends with the login, with a join that lacks
   questions or any other capability that the connection before had ([connection](connection.md#state)), with a refusal
@@ -166,7 +166,7 @@ For each question there is one draft: the option, the comment, the text to ask b
 
 | Request | Fields |
 |---------|--------|
-| `answer_operator_question` | `question_id`, `revision`, `option` (from 1) if one is chosen, `question_comment` if it is not blank, and `knows_revisions: true` if the server offers asking back. An older server refuses that field |
+| `answer_operator_question` | `question_id`, `revision`, `option` (from 1) if one is chosen (for an order see [the order fields](ordered-answers.md#draft-and-request)), `question_comment` if it is not blank, and `knows_revisions: true` if the server offers asking back. An older server refuses that field |
 | `ask_back_operator_question` | `question_id`, `revision`, `question_comment` |
 
 **Something can be sent only if** the connection is live, the list is *known*, it has the question, and the question
