@@ -29,8 +29,8 @@
   const t = $derived(i18n.t);
   const teams = $derived(listingOf(app, lobby));
   const page = new PageState();
-  /** How many faces fit on a tile. */
-  const faces = $derived(narrow.current ? 4 : 5);
+  /** How many faces fit on a tile at full size, also on the narrowest one. */
+  const faces = 4;
   const lobbyName = $derived(teams.lobby?.room.name ?? t.desks.waitingRoom);
   /** A link to all closed matters alone is not something in the first column. */
   const first = $derived(

@@ -83,7 +83,8 @@ export const ja: Messages = {
     stateUnknown: (count) => `状態不明 ${count} 人`,
     back: "机の一覧",
     open: (name) => `${name} の机を開く`,
-    actionsFor: (name) => `${name} の操作`,
+    // The word for the unnamed room takes no space before "の".
+    actionsFor: (name) => `${name}${name === "ロビー" ? "" : " "}の操作`,
   },
   desk: {
     lead: "まとめ役",

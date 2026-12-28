@@ -312,6 +312,9 @@
     grid-column: 2;
     grid-row: 1;
   }
+  .waits > :global(section) {
+    margin-bottom: 0;
+  }
   .waiting .work {
     grid-column: 1;
     grid-row: 1;
