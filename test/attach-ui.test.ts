@@ -739,6 +739,16 @@ describe("the line about a send", () => {
   });
 
   // Control.
+  it("takes words with blanks around them out of an unchanged field", async () => {
+    const r = open();
+    r.held.add("instruction");
+    await fireEvent.input(r.field(), { target: { value: "  look " } });
+    await r.send();
+    await answer(r, done);
+    expect(r.field().value).toBe("");
+  });
+
+  // Control.
   it("takes the words out of the field once passed on", async () => {
     const r = await pending();
     await answer(r, done);
