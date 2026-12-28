@@ -11,6 +11,7 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [moving-around](moving-around.md) | draft | Closing dialogs, order of desks and agents, going from desk to desk |
+| [look](look.md) | draft | Colours for urgent and dangerous things, sizes of text, and where things are on the pages |
 | [phone-layout](phone-layout.md) | draft | The small window of a phone |
 | [attachments](attachments.md) | draft | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |

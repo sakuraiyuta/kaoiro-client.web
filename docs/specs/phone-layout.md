@@ -15,7 +15,8 @@ was left for the log, and with a long name less than a fifth.
 
 "Narrow" below means a window of up to 640 pixels of width. In a wider window the
 conversation has at most 560 pixels and keeps the layout it has today. No function and
-no information is removed; the text says where it moves.
+no information is removed; the text says where it moves. The controls of a desk and the
+choices of an order are [folded](look.md#folded-on-a-narrow-window).
 
 ## Measure
 
