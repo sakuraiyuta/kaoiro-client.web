@@ -162,26 +162,34 @@ describe("the lines of the page of an agent", () => {
 describe("who sees them", () => {
   const limits = { five_hour: { utilization: 95 } };
 
-  it("is an operator, not a viewer", async () => {
-    open(AGENT, [agent("a", limits)], false);
-    await tick();
-    expect(lists()).toEqual([]);
-    expect(marks()).toEqual([]);
-  });
+  describe.each([
+    ["a wide page", false],
+    ["a phone", true],
+  ])("on %s", (_, phone) => {
+    const nothing = () => {
+      expect(lists()).toEqual([]);
+      expect(marks()).toEqual([]);
+      expect(head()).not.toContain("5 hours");
+    };
 
-  it("is nobody for an agent that went away, also one that had them", async () => {
-    const gone = agent("a", limits, { state: "disconnected" });
-    open(AGENT, [gone]);
-    await tick();
-    expect(lists()).toEqual([]);
-    expect(marks()).toEqual([]);
-    cleanup();
-    const fake = open(AGENT, [agent("a", limits)]);
-    await tick();
-    expect(marks()).toEqual(["5 hours: 95 %"]);
-    await change(fake, agent("a", undefined, { state: "disconnected" }));
-    expect(lists()).toEqual([]);
-    expect(marks()).toEqual([]);
+    it("is an operator, not a viewer", async () => {
+      open(AGENT, [agent("a", limits)], false, phone);
+      await tick();
+      nothing();
+    });
+
+    it("is nobody for an agent that went away, also one that had them", async () => {
+      const gone = agent("a", limits, { state: "disconnected" });
+      open(AGENT, [gone], true, phone);
+      await tick();
+      nothing();
+      cleanup();
+      const fake = open(AGENT, [agent("a", limits)], true, phone);
+      await tick();
+      expect(marks()).toEqual(["5 hours: 95 %"]);
+      await change(fake, agent("a", undefined, { state: "disconnected" }));
+      nothing();
+    });
   });
 
   it("has only the week for an agent that never reported limits", async () => {
@@ -322,6 +330,9 @@ describe("the time", () => {
     await goTo(fake, DESK);
     await goTo(fake, AGENT);
     expect(interval.mock.calls.filter(([, ms]) => ms === MINUTE)).toHaveLength(1);
+    cleanup();
+    await tick();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("also tells that the login ends soon", async () => {
