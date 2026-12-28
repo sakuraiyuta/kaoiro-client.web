@@ -159,6 +159,18 @@ describe("what is asked for", () => {
     ["state_sheet", { matters: "v1" }],
     ["matters", { state_sheet: "v1" }],
     ["both", {}],
+    [
+      "the reply of the production server at fc71b06c",
+      {
+        action_marker: "v1",
+        action_marker_clear: "v1",
+        client_list: "v1",
+        delivery_policy_control: "v1",
+        matters: "v1",
+        operator_questions: "v1",
+        restore_cwd: "v1",
+      },
+    ],
   ])("is nothing without %s", async (_name, capabilities) => {
     connection.start();
     await flush();
