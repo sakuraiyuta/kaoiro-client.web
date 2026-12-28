@@ -78,14 +78,15 @@ connected agent with its face, its name, its state of now, and whether it is the
 of the seats. **Every row is taken at first**, whatever the agent does, and the person can leave it out. Leaving agents out changes nothing
 about the conversations and nothing about the second check. The dialog also says that
 
-- the agents that are taken forget what was said to them, and their logs are removed from the screen;
+- an agent whose reset succeeds forgets what was said to it, also what was said after this check, and its log
+  is removed from the screen;
 - an agent that is at work when its turn comes is refused by the server and keeps its session;
 - none of it can be taken back;
 - who is at the desk is checked once more after "Reset" is pressed, by what this page has heard until then. If
   somebody moves an agent after that check, or this page has not heard of it, the requests can still reach it
-  at its new desk;
-- a reset that the server accepts ends the session that the agent has at that moment: if somebody else gave it
-  a new one in the meantime, that one is lost, with what was said in it.
+  at its new desk.
+
+It promises nothing about a reset that was accepted: how it ends is said by [the result](#the-result).
 
 "Reset" is possible if there is a conversation to close or a row that is taken. If the dialog
 [has no footing any more](#when-it-has-no-footing-any-more) before the person presses it, it says that it has to
