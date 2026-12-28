@@ -196,7 +196,7 @@
               {t.placed(draft.order.length, content.options.length)}
               <span class="unseen">
                 {#each draft.order as number, index}
-                  {t.rank(index + 1)} · {t.optionNumber(number)}.
+                  {" · "}{t.rank(index + 1)} · {t.optionNumber(number)}
                 {/each}
               </span>
             </p>

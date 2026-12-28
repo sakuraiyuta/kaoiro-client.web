@@ -635,7 +635,7 @@ describe("ordered questions", () => {
     expect(inside().getByText(words.placed(2, 3))).toBeTruthy();
     expect(inside().getByRole("checkbox", { name: /Option 1.*Rank 2.*Same.*First/ })).toBe(first);
     expect(dialog().querySelector('fieldset [role="status"]')?.textContent).toMatch(
-      /Rank 1 · Option 3.*Rank 2 · Option 1/s,
+      /remaining\s+· Rank 1 · Option 3\s+· Rank 2 · Option 1/,
     );
     await pick(2, 1, 1);
     expect(boxes()[0]).toBe(first);
