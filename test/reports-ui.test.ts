@@ -158,6 +158,19 @@ describe("the paper of the lead", () => {
     expect(headings.map(text)).toEqual([en.reports.where, says("A")]);
   });
 
+  it("computes nothing from the course: no percentage and no count", async () => {
+    const fake = open();
+    const steps = ["done", "done", "done", "active", "planned"].map((state, index) => ({
+      name: `Step ${index}`,
+      state,
+    }));
+    await show(fake, [report("a", { course: steps }), report("b", { course: steps })]);
+    for (const shown of [leadPaper(), othersPaper()]) {
+      expect(text(shown)).toContain("Step 4");
+      expect(text(shown)).not.toMatch(/%|\d\s*\/\s*\d|\d+ of \d+/);
+    }
+  });
+
   it("has no next step and no course where the report has none", async () => {
     const fake = open();
     await show(fake, [report("a")]);
