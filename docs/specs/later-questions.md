@@ -221,6 +221,8 @@ shown before its join has told what the person may see. From an older connection
 |--------------------|-------|
 | `ask_back_limit` | The line about the limit |
 | `ask_back_unsupported` | "This question cannot be asked back at the moment. You can answer it." |
+| `order_unsupported` | "The server refused an ordered answer." |
+| `invalid_answer` | "The answer was invalid. Check it and try again." |
 | `question_too_large` | "The text is too long." |
 | Any other | As for other requests, with the reason |
 
@@ -283,6 +285,8 @@ The words of the tables above and these. The Japanese follows the words the clie
 | The question was rewritten in the meantime. | 送信までの間に、質問が書き直されました。 |
 | Somebody has already asked back. | すでに聞き返し済みです。 |
 | This question cannot be asked back at the moment. You can answer it. | 現在、この質問は聞き返せません。回答することはできます。 |
+| The server refused an ordered answer. | サーバーが順番での回答を受け付けませんでした。 |
+| The answer was invalid. Check it and try again. | 回答が無効です。内容を確認してもう一度送ってください。 |
 | The text is too long. | 文が長すぎます。 |
 | No answer from the server. It may have arrived. | 応答がありません。送信した内容が届いている可能性があります。 |
 | The list does not show what you sent. It can still arrive. | 送信した内容は、一覧ではまだ確認できません。後から届くことがあります。 |
