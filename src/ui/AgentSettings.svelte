@@ -193,7 +193,8 @@
       <summary>{t.title}</summary>
       <div class="fields">
         {#if narrow.current}
-          <div class="sub"><AgentFacts {lobby} {agentId} /></div>
+          <!-- A line is of the moment it is drawn, so not while it cannot be seen. -->
+          <div class="sub"><AgentFacts {lobby} {agentId} limits={isOpen} /></div>
           <div><RenameAgent {lobby} {agentId} /></div>
         {/if}
         {#if rooms !== null && known}

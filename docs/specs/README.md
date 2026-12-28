@@ -18,6 +18,7 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [starting-agents](starting-agents.md) | draft | Starting, stopping and restoring one agent |
 | [copying-a-team](copying-a-team.md) | draft | A new desk with agents like those of another one |
 | [resetting-a-desk](resetting-a-desk.md) | draft | Closing the conversations of a team and giving its agents new sessions |
+| [usage-limits](usage-limits.md) | draft | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | draft | Name and deletion of one agent |
 | [agent-permissions](agent-permissions.md) | draft | Changing what a connected agent may do |
 | [notifications](notifications.md) | draft | Telling a person who looks elsewhere that something new waits |

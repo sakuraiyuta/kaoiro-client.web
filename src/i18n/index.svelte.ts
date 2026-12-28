@@ -40,6 +40,15 @@ export const i18n = {
   time(at: number | string): string {
     return format(at, { hour: "2-digit", minute: "2-digit" });
   },
+  /** A time with its month and day, also today. */
+  dayTime(at: number): string {
+    return format(at, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  },
   /** The time, with the day unless it is today. */
   moment(at: number | string): string {
     const today = new Date(at).toDateString() === new Date().toDateString();

@@ -719,6 +719,23 @@ export const en = {
     disconnected: "Not connected",
   } as Record<string, string>,
   language: "Language",
+  limits: {
+    title: "Limits at the last report",
+    fiveHour: "5 hours",
+    week: "7 days",
+    weekOf: (model: string) => `7 days (${model})`,
+    extra: "Extra usage",
+    used: "Used up",
+    nearly: "Nearly used up",
+    over: "Has been reset",
+    noData: "No data yet",
+    notKnown: "Not known",
+    share: (percent: number) => `${percent}%`,
+    resets: (moment: string) => `resets ${moment}`,
+    mark: (name: string, what: string) => `${name}: ${what}`,
+    markUsed: "used up",
+    markNearly: "nearly used up",
+  },
 };
 
 export type Messages = typeof en;
