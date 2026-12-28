@@ -44,9 +44,9 @@ on every response:
 | `Strict-Transport-Security` | `max-age=31536000` |
 
 The policy is the one the build wrote into the page, followed by
-`frame-ancestors 'none'`: copy it from the `meta` element of `dist/index.html`. The
-browser applies both, so a header that allows less than the page needs breaks the
-client. With a new build, compare them again.
+`frame-ancestors 'none'`: copy it from the `meta` element of `dist/index.html`, where
+each `'` is written `&#39;`. The browser applies both, so a header that allows less
+than the page needs breaks the client. With a new build, compare them again.
 
 Files under `assets/` have their hash in the name and can be cached for a year.
 `index.html` and `notifications.js`, the service worker for the
