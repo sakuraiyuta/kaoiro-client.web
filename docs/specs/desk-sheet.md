@@ -49,7 +49,8 @@ A missing seat does not say that the agent left. For a row of the third kind the
 | It is in this room and only its state is missing; or its room is not known, and a list is missing, is incomplete or has it | None |
 
 The first line holds also if a list is incomplete, and for a deleted agent also while the list of rooms still has it in
-this room. The mark is a label without a colour.
+this room. "Its room is not known" means that the list of rooms does not have the agent: the server lists every agent
+that it shows, also those in the waiting room. The mark is a label without a colour.
 
 **Names.** With a seat, the name is that of the seat, as everywhere on the desk, also if the agent had another one when
 it reported. Without a seat, and in a closed matter, it is the name in the report.
@@ -68,7 +69,8 @@ The paper of the lead keeps its place. If it has a report, it begins with it:
 
 Below it follows what the paper has today, but the heading over the status line is "Status line of NAME" (see [new
 words](#new-words)), because "report" now means the other text. The note is on the paper once. Without a report, or
-without a lead, the paper is as today but for these words.
+without a lead, the paper is as today but for these words. The list of desks has the same heading over the line of a
+lead, and it gets the same new words there; no report is shown on that page.
 
 ## The others
 
@@ -141,7 +143,7 @@ counts for this part.
 | Rows, but none of them good; no list; another target or another room than that of the matter; a refusal, whatever its reason; no answer in time | "The reports could not be read." |
 
 - An answer is for this matter if its `target` is the id and its `room_id` the room of the matter in the list. A
-  malformed row is left out and counted, as in a sheet.
+  malformed row is left out, as in the list of the closed matters.
 - The button closes the part at any time, also before the answer. To ask again, it is closed and opened. So one part
   never has two readings, and two matters can be open beside each other.
 - **A reading ends, and what it brought goes**, when the part is closed, when the list starts again, and at once when
