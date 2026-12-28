@@ -76,7 +76,7 @@ many agents are to get a new session, with their names. The dialog says that
 - the conversations are closed for good, also those of agents whose rows are left out;
 - none of it can be taken back, also if only a part of it is done in the end;
 - before each request it is looked at again who is at the desk and in which session. If somebody moves an
-  agent or gives it a new session and this page has not heard of it yet, the request still reaches it.
+  agent or gives it a new session and this page has not heard of it yet, the request can still be sent.
 
 "Reset" is possible if the connection is the one the dialog was opened on and is live, and there is a
 conversation to close or a row that is taken. On another connection the dialog says that it has to be
