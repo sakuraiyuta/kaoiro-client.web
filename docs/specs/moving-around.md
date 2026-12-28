@@ -54,6 +54,9 @@ focus goes to the first of these that is there:
 2. the heading of the dialog on top,
 3. the heading of the page.
 
+For a control of a page that is in another place in the other layout, what does the same
+comes first ([places](places.md#dialogs-of-these-controls)).
+
 The log has a name and can be scrolled with the keyboard.
 
 ## Order of desks and agents
@@ -114,8 +117,8 @@ browser does.
 - It starts more than 24 pixels from the left and right edges of the window, which
   belong to the "back" gesture of some systems.
 - It does not start on a link, a button, a field or anything else that can be operated,
-  nor in something that can scroll sideways, such as the row of seats or a wide code
-  block, also when that is at its end.
+  nor in something that can scroll sideways, such as the row of seats of a narrow window
+  or a wide code block, also when that is at its end.
 - No dialog is open, no text is selected, and the page is not zoomed in.
 - The neighbour is the one from the start of the touch. If its desk is gone at the end,
   nothing happens.
@@ -146,7 +149,9 @@ the window changes its size.
 ## Name of a desk
 
 The button to rename a desk is next to its name, for the same people and under the same
-conditions as before. It is not shown twice. Deleting stays at the end of the page.
+conditions as before; in a narrow window it is in the fold of the desk. It is not shown
+twice. Where the other controls of a desk are, such as the one to delete it, is said in
+[places](places.md#controls-of-a-desk).
 
 ## Time left for a login code
 

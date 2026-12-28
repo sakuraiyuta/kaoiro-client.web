@@ -114,6 +114,9 @@ If the width changes while a control has the focus, the same rule holds.
 | Start and reset | 起動とリセット |
 | N not connected | 未接続 N 人 |
 
+A waiting room without a name of its own is "ロビー" in Japanese, and there its last row says "ロビーの操作", without a
+space before の.
+
 ## Checked
 
 - Each line of the table of the controls, wide and narrow, for an operator and a viewer: there, or not there, as
