@@ -6,7 +6,7 @@ export const en = {
     start: "Get a code",
     keep: "Stay logged in on this browser",
     keepNote:
-      "With this, the login can last up to 30 days. Without it, it ends when you close the tab. If you lose the device, ask the server's operator to revoke it.",
+      "With this, the login can last up to 30 days. Without it, it ends when you close the tab. If you lose the device, tell the server's operator.",
     requesting: "Asking for a code…",
     compare:
       "Approve only a login that you started just now yourself, and only if the page shows the same code.",

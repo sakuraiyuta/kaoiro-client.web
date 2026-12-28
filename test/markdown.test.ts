@@ -91,6 +91,8 @@ function table(): { input: string; shown: string; after: string }[] {
         .replaceAll("KAOIRO.example.org", "KAOIRO.test")
         .replaceAll("desk.example.org", location.hostname),
     );
+    // A row without code spans would otherwise be left out and nothing would fail.
+    if (inputs.length === 0) throw new Error(`No input in this row of the table: ${row}`);
     // The one input that a cell of a table cannot hold.
     if (first.includes("a line break")) {
       inputs.push("[https://docs.example/\nmore](https://docs.example/)");
