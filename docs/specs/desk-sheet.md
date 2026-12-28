@@ -138,7 +138,7 @@ counts for this part.
 | No answer yet | "The reports are being read." |
 | Rows for this matter, at least one of them good | The good rows by name, as those of the others without a seat but without the mark, and once the note that the agents wrote it and nobody checked it |
 | An answer for this matter whose list of rows is empty | "There are no reports for this matter." |
-| Rows, but none of them good; no list; another target or another room than that of the matter; any refusal but [`forbidden`](#want-of-the-role); no answer in time | "The reports could not be read." |
+| Rows, but none of them good; no list; another target or another room than that of the matter; a refusal, whatever its reason; no answer in time | "The reports could not be read." |
 
 - An answer is for this matter if its `target` is the id and its `room_id` the room of the matter in the list. A
   malformed row is left out and counted, as in a sheet.
@@ -148,15 +148,9 @@ counts for this part.
   the connection is not live any more or the server does not offer sheets any more. What comes for a reading that
   ended, rows or a failure, changes nothing. "Show more" adds matters and ends no reading.
 - A failure starts no new connection.
-
-## Want of the role
-
-**If the server says `forbidden`** to a request for reports on the present connection, be it for a closed matter or for
-the sheet of a room, the person does not have the role any more. From that moment until the next join the client acts as
-if [sheets were not offered](state-sheets.md#what-is-kept): all reports, at the desk and in every open part, their
-lines and the buttons go at once, every reading ends, and nothing is asked for. It does not reconnect by itself: the
-server ends the connection of a person whose role changed. A `forbidden` of a connection that was replaced changes
-nothing.
+- `forbidden` is a failure like any other. The server refuses with it when the role of the person has changed, and it
+  ends the connection of that person itself, before it sends the refusal. The end of the connection takes all reports
+  away, those at the desk and those in every open part.
 
 ## New words
 
@@ -207,9 +201,7 @@ nothing.
 - What a screen reader gets of the course: a list with the word of the state for each step.
 - The measures of [phone layout](phone-layout.md#measure) still hold.
 - A closed matter: each line of its table, and each cause in the last line once alone; some rows good and some not.
-- `forbidden` for one closed matter while another part is open and the desk has reports, before the connection ends; and
-  for the sheet of a room: everything named above is gone at once, a later answer brings nothing back, no request goes
-  out and no new connection is made. After the next join as an operator the reports are there.
+- The end of the connection after a `forbidden`, with another part open and reports at the desk: all of them are gone.
 - Closed while the answer is on its way and opened again: the first answer, rows or failure, changes nothing. The same
   for the list started again, the connection lost before the next one is there, and the role lost. "Show more" with
   a part open; two parts open; the matter of a deleted room in the list of all.
