@@ -48,9 +48,7 @@ export function targetsOf(roomId: string, lobby: LobbyState | null, reply: Json)
   if (!desks.has(roomId) || isUnsure || ![...lobby.agents.keys()].every(isPlaced)) return null;
   const agents = [...lobby.agents.values()].filter((a) => isPresent(a) && isHere(a.agentId));
   return {
-    members: [...rooms.memberships.keys()]
-      .filter((id) => isHere(id) && !lobby.deleted.has(id))
-      .sort(),
+    members: [...rooms.memberships.keys()].filter(isHere).sort(),
     conversations: open
       .filter(({ participants }) => participants.every(isHere))
       .map((row) => row.conversation_id)
@@ -259,7 +257,6 @@ export class DeskReset {
     const outcome = await this.#request("session_reset", body);
     row.answer = answerOf(outcome);
     this.#timedOut ||= outcome.kind === "unconfirmed";
-    this.observe();
     return outcome;
   }
 }

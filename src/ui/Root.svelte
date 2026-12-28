@@ -59,9 +59,7 @@
       {/key}
     {/if}
     {#if app.changes?.deskReset && app.operator}
-      {#key app.changes.deskReset}
-        <ResetDialog roomId={app.changes.deskReset.roomId} changes={app.changes} />
-      {/key}
+      <ResetDialog roomId={app.changes.deskReset.roomId} changes={app.changes} />
     {/if}
   {/if}
 </main>

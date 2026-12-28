@@ -606,6 +606,9 @@ describe("the dialog", () => {
     const all = within(dialog()).getAllByRole<HTMLInputElement>("checkbox");
     expect(all.every((box) => box.disabled)).toBe(true);
     expect(within(dialog()).queryByRole("button", { name: t.go })).toBeNull();
+    const escape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    document.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
     await reply(server);
     await reply(server, no("conversation_closed"));
     await reply(server, no("agent_busy"));
