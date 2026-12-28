@@ -19,7 +19,7 @@ export type Offered = "sent" | "full" | "gone";
 
 /** One transport with one joined channel. It is used once and never reconnects. */
 export interface Transport {
-  /** A reply comes in a task of its own: what waits for it runs before the next task. */
+  /** A server reply comes in a task of its own: what waits for it runs before the next task. */
   push(event: string, payload: Json, timeoutMs: number): Promise<PushReply>;
   /** Sends binary data, to which there is no answer. */
   offer(event: string, data: Uint8Array, limit: number): Offered;

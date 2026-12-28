@@ -2,7 +2,7 @@
 title: Places
 description: Where things are on the pages, and which controls a narrow window folds away.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]
 ---
@@ -35,8 +35,9 @@ below that.
 
 **A desk.** The wall goes over the whole width and has the way back, the desks beside, the name of the desk with
 its controls, and the people. On the board, two columns: the matter, the lead, what the others are doing, the
-message to the lead; and what waits. If nothing waits, the first takes the whole width. One column: what waits comes
-first, then the others in this order.
+message to the lead; and what waits. The [reports](desk-sheet.md) of the agents stand in the paper of the lead and in
+that of the others. If nothing waits, the first takes the whole width. One column: what waits comes first, then the
+others in this order.
 
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents

@@ -2,7 +2,7 @@
 title: Roadmap
 description: The order in which the client gains its new experiences and its first agent-driven components.
 status: draft
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 ---
 
 # Roadmap
@@ -43,7 +43,8 @@ open.
 - [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092): the first step of the
   state sheet, one report per agent for its room and matter. It is on the `develop` branch
   of kaoiro. This client receives and keeps the reports
-  ([state sheets](../specs/state-sheets.md)) and does not show them yet. Separate from it,
+  ([state sheets](../specs/state-sheets.md)) and shows them at the desk and for closed
+  matters ([reports on the desk](../specs/desk-sheet.md)). Separate from them,
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.
 - [Issue 2053](https://github.com/sakuraiyuta/kaoiro/issues/2053): questions that hold no
   turn open. Answering is in kaoiro `v2026.12.28.1`, asking back is on its `develop`

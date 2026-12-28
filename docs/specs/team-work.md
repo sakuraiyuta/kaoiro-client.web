@@ -12,7 +12,7 @@ related_specs: [desk, look, places]
 The operator asked on 2026-12-28 to have where the work stands and who does what on the desk early. The [state
 sheet](desk.md#the-state-sheet) needs a store in kaoiro ([issue
 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092)). This is separate from it and uses what agents write today;
-whether it goes when the sheet is there is said in the spec of the sheet. kaoiro asks each of them to begin its status
+it stays beside the [reports](desk-sheet.md) that the store brought. kaoiro asks each of them to begin its status
 line with
 
 `<token> | <target> | work: <director or none> | next: <next action>`
@@ -94,7 +94,8 @@ For an agent whose line has the form:
 ## The paper with the others
 
 It keeps its place, its heading, the agents in it and their order. Its note is new: "Written by the agents themselves
-and not checked. After a move, it can be about the desk before." The lead's paper has the same note.
+and not checked. After a move, a status line can be about the desk before." The lead's paper has the same note, once
+also when it has a [report](desk-sheet.md#the-lead).
 
 In a window of more than 640 pixels a row has two columns: the name with the time, and the rest. In a narrow one they
 are below each other. A row takes the height that its text needs; nothing in it is cut, and a long word breaks.

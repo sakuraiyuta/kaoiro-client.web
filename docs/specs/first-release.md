@@ -19,8 +19,8 @@ built now.
 | Team, desk | — | A room. The lobby is the waiting room |
 | Matter | Exists | Open, edit, close, read closed ones, also when the room is gone |
 | Lead | No such role | Chosen by the operator per room and kept in the browser. Without one, the input asks for an addressee |
-| Where it stands | Typed report | Title and goal of the matter, and the status line of the lead, marked as the agent's own words with its time |
-| Course, concerns, results, changes of direction | Typed report | Not shown. The status lines of the other agents are listed as "what each one says it does" |
+| Where it stands | Typed report | Title and goal of the matter, and the status line of the lead, marked as the agent's own words with its time. [Reports on the desk](desk-sheet.md) came later |
+| Course, concerns, results, changes of direction | Typed report | Not shown. The status lines of the other agents are listed as "what each one says it does". The course came later with the [reports on the desk](desk-sheet.md) |
 | Stopped for the operator | Exists | Open tool permissions, waiting questions, permission recovery, marks raised by agents, and the last error of an agent |
 | Waiting question | Exists as the question dialog | A question card with the fields the dialog has |
 | Non-waiting question, revision, asking back | Missing | Not built. "Write to the agent" is next to the card |

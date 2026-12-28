@@ -28,6 +28,8 @@
   --act: #2f5c4b;
   --act-ink: #fff;
   --go-text: #27644e;
+  /* The bar of a step that is in progress: a weaker green than that of one that is done. */
+  --bar-active: #5f9c80;
   --focus: #1f5fbf;
   --link: #1f5fbf;
   --code: #e4eae5;
@@ -74,6 +76,7 @@
     --act: #9ccbb7;
     --act-ink: #10231b;
     --go-text: #9ccbb7;
+    --bar-active: #5e9a7f;
     --focus: #8fbcff;
     --link: #a8caff;
     --code: #222b27;
@@ -98,6 +101,8 @@ html {
     linear-gradient(var(--board-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
   background-size: 36px 36px;
+  /* Always there: a layout chosen by a width must not change that width by needing a scrollbar. */
+  overflow-y: scroll;
 }
 /* Pulling the page sideways goes to the next desk, not back in the history. */
 @media (pointer: coarse) {

@@ -1,0 +1,592 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
+import type { Outcome } from "../src/protocol/connection";
+import { applyEvent } from "../src/protocol/lobby";
+import { askSheets } from "../src/protocol/sheets";
+import type { Json } from "../src/protocol/types";
+import Root from "../src/ui/Root.svelte";
+import { at, permission, wire } from "./envelope";
+import { FakeApp, type Events } from "./fake-app.svelte";
+import { changeMedia } from "./setup";
+
+/** jsdom has no layout: every element that is watched is told that it is as wide as this. */
+let width = 1000;
+const observed = new Map<Element, ResizeObserverCallback>();
+globalThis.ResizeObserver = class {
+  constructor(private callback: ResizeObserverCallback) {}
+  observe(target: Element): void {
+    observed.set(target, this.callback);
+  }
+  unobserve(): void {}
+  disconnect(): void {}
+};
+async function widen(to: number): Promise<void> {
+  width = to;
+  for (const [target, callback] of observed) {
+    const entry = { target, contentRect: { width } } as unknown as ResizeObserverEntry;
+    callback([entry], {} as ResizeObserver);
+  }
+  await tick();
+}
+
+beforeEach(() => {
+  i18n.locale = "en";
+  localStorage.clear();
+  width = 1000;
+  changeMedia();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(() => {
+  cleanup();
+  observed.clear();
+});
+
+const SHEETS = { matters: "v1", state_sheet: "v1" };
+
+const matter = (more: Json = {}): Json => ({
+  id: "m1",
+  room_id: "r1",
+  room_name: "Team",
+  title: "Ship it",
+  goal: null,
+  opened_at: at(1),
+  closed_at: null,
+  ...more,
+});
+const line = (text: string, more: Json = {}): Json => ({
+  head: text,
+  truncated: false,
+  seq: 1,
+  updated_at: at(5),
+  ...more,
+});
+const lines = (agents: Json): [string, unknown] => ["status_line_snapshot", { agents }];
+const rooms = (memberships: Json = { a: "r1", b: "r1", w: "lobby" }): [string, unknown] => [
+  "rooms_snapshot",
+  {
+    rooms: [
+      { id: "lobby", name: null },
+      { id: "r1", name: "Team" },
+      { id: "r2", name: "Other" },
+    ],
+    memberships,
+  },
+];
+const EVENTS: Events = [
+  ["snapshot", { agents: { a: wire("a"), b: wire("b"), w: wire("w") } }],
+  ["directory", { entries: {} }],
+  rooms(),
+  ["matters_snapshot", { matters: [matter()] }],
+  lines({ a: line("WORKING | the thing | work: none | next: more"), b: line("IDLE") }),
+];
+
+function open(hash = "#/desk/r1", events = EVENTS, capabilities: Json = SHEETS) {
+  const fake = new FakeApp(hash, events, capabilities);
+  render(Root, { app: fake.app });
+  return fake;
+}
+
+const report = (agentId: string, more: Json = {}): Json => ({
+  agent_id: agentId,
+  display_name: agentId.toUpperCase(),
+  reported_at: at(2),
+  revision: 1,
+  reached: `reached by ${agentId}`,
+  course: [],
+  ...more,
+});
+const course = (count: number): Json[] =>
+  Array.from({ length: count }, (_, index) => ({ name: `Step ${index}`, state: "planned" }));
+
+let asked = 0;
+/** The rows of a room arrive, as the connection would have asked for them. */
+function sheet(fake: FakeApp, rows: Json[], roomId = "r1", target = "m1"): void {
+  const { lobby } = askSheets(fake.link.lobby!, () => `q${++asked}`);
+  const { requestId } = lobby.sheets.rooms.get(roomId)!;
+  const payload = { room_id: roomId, request_id: requestId, target, rows };
+  fake.link = { ...fake.link, lobby: applyEvent(lobby, "state_sheet_snapshot", payload) };
+}
+async function lead(fake: FakeApp, agentId: string): Promise<void> {
+  fake.leads.choose("r1", agentId);
+  await tick();
+}
+async function show(fake: FakeApp, rows: Json[], chosen = "a"): Promise<void> {
+  await lead(fake, chosen);
+  sheet(fake, rows);
+  await tick();
+  await widen(width);
+}
+
+const heading = (name: string) => screen.queryByRole("heading", { name });
+const paper = (name: string) => screen.getByRole("heading", { name }).closest("section")!;
+/** The paper of the lead has the choice of who leads. */
+const leadPaper = () => screen.getByLabelText(en.desk.chooseLead).closest("section")!;
+const othersPaper = () => paper(en.desk.others);
+const courseList = (root: HTMLElement = document.body) =>
+  within(root).getByRole("list", { name: en.reports.course });
+const rowOf = (root: HTMLElement, name: string) =>
+  within(root).getByRole("heading", { name, level: 3 }).closest("li")!;
+const says = (name: string) => en.desk.says(name);
+const text = (root: Element) => root.textContent!.replace(/\s+/g, " ").trim();
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+describe("the paper of the lead", () => {
+  it("begins with where the lead stands, and keeps the status line below", async () => {
+    const fake = open();
+    const steps = [
+      { name: "Design", state: "done" },
+      { name: "Build", state: "active", note: "two weeks" },
+      { name: "Ship", state: "planned" },
+    ];
+    await show(fake, [report("a", { next: "test it", course: steps })]);
+    const top = leadPaper();
+    expect(text(top)).toContain("A (lead), reported at");
+    expect(within(top).getAllByText(en.desk.ownWords)).toHaveLength(1);
+    expect(within(top).getByText("reached by a")).toBeTruthy();
+    expect(text(top)).toContain("Next: test it");
+    expect(within(top).getByRole("heading", { name: en.reports.course, level: 3 })).toBeTruthy();
+    const items = within(courseList(top)).getAllByRole("listitem");
+    expect(items.map(text)).toEqual(["Done Design", "In progress Build two weeks", "Planned Ship"]);
+    const headings = within(top).getAllByRole("heading", { level: 2 });
+    expect(headings.map(text)).toEqual([en.reports.where, says("A")]);
+  });
+
+  it("computes nothing from the course: no percentage and no count", async () => {
+    const fake = open();
+    const steps = ["done", "done", "done", "active", "planned"].map((state, index) => ({
+      name: `Step ${index}`,
+      state,
+    }));
+    await show(fake, [report("a", { course: steps }), report("b", { course: steps })]);
+    for (const shown of [leadPaper(), othersPaper()]) {
+      expect(text(shown)).toContain("Step 4");
+      expect(text(shown)).not.toMatch(/%|\d\s*\/\s*\d|\d+ of \d+/);
+    }
+  });
+
+  it("has no next step and no course where the report has none", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    // What follows the report is the status line.
+    expect(screen.getByText("reached by a").nextElementSibling!.textContent).toBe(says("A"));
+    expect(screen.queryByRole("list", { name: en.reports.course })).toBeNull();
+    expect(heading(en.reports.course)).toBeNull();
+  });
+
+  it("is as before without a report, and without a lead", async () => {
+    const fake = open();
+    await show(fake, [report("b")]);
+    expect(heading(en.reports.where)).toBeNull();
+    expect(within(leadPaper()).getAllByText(en.desk.ownWords)).toHaveLength(1);
+    expect(heading(says("A"))).toBeTruthy();
+    await lead(fake, "");
+    expect(heading(en.reports.where)).toBeNull();
+    expect(heading(says("A"))).toBeNull();
+  });
+
+  it("follows the lead that is chosen", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    expect(within(leadPaper()).getByText("reached by a")).toBeTruthy();
+    await fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: "b" } });
+    expect(within(leadPaper()).getByText("reached by b")).toBeTruthy();
+    expect(within(rowOf(othersPaper(), "A")).getByText("reached by a")).toBeTruthy();
+  });
+});
+
+describe("the rows of the others", () => {
+  it("add a report below the status line, with its time", async () => {
+    const fake = open();
+    await show(fake, [report("b", { next: "rest", course: course(2) })]);
+    const row = rowOf(othersPaper(), "B");
+    expect(text(row)).toContain("reached by b");
+    expect(text(row)).toContain("Reported at");
+    expect(text(row)).toContain("Next: rest");
+    expect(courseList(row).className).toContain("line");
+    expect(row.querySelector("time:not(.when time)")!.getAttribute("datetime")).toBe(at(2));
+    expect(text(row)).toContain("IDLE");
+    expect(text(row).indexOf("IDLE")).toBeLessThan(text(row).indexOf("reached by b"));
+  });
+
+  it("tell the state of each step also to a screen reader, once", async () => {
+    const fake = open();
+    await show(fake, [report("b", { course: [{ name: "Design", state: "done", note: "n" }] })]);
+    const [step] = within(courseList(othersPaper())).getAllByRole("listitem");
+    expect(text(step!)).toBe("Done Design (n)");
+    expect(within(step!).getByText("Done").classList.contains("unseen")).toBe(true);
+    expect(step!.querySelector(".shape")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("give a report without a seat a row of its own, marked if it has left", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, rooms({ a: "r1", b: "r1", w: "lobby", c: "r1" })]);
+    await show(fake, [report("z", { display_name: "Zed" }), report("c"), report("a")]);
+    const card = othersPaper();
+    expect(within(card).queryByRole("heading", { name: "A", level: 3 })).toBeNull();
+    const names = within(card).getAllByRole("heading", { level: 3 }).map(text);
+    expect(names).toEqual(["B", "C", "Zed"]);
+    expect(within(rowOf(card, "C")).queryByText(en.reports.left)).toBeNull();
+    expect(within(rowOf(card, "Zed")).getByText(en.reports.left)).toBeTruthy();
+    expect(within(rowOf(card, "Zed")).queryByText(says("Zed"))).toBeNull();
+  });
+
+  it("show the paper also if the only row is one without a seat", async () => {
+    const fake = open("#/desk/r1", [
+      ["snapshot", { agents: { a: wire("a") } }],
+      rooms({ a: "r1" }),
+      EVENTS[3]!,
+    ]);
+    await lead(fake, "a");
+    expect(heading(en.desk.others)).toBeNull();
+    await show(fake, [report("c")]);
+    expect(rowOf(othersPaper(), "C")).toBeTruthy();
+  });
+
+  it("have each report at one place, whatever the seat of its agent", async () => {
+    for (const chosen of ["a", "b"]) {
+      const fake = open();
+      await show(fake, [report("b")], chosen);
+      expect(screen.getAllByText("reached by b")).toHaveLength(1);
+      cleanup();
+    }
+    // Not connected: still a seat.
+    const away = open("#/desk/r1", [
+      ["snapshot", { agents: { a: wire("a"), b: wire("b", { state: "disconnected" }) } }],
+      ...EVENTS.slice(1),
+    ]);
+    await show(away, [report("b")]);
+    expect(within(rowOf(othersPaper(), "B")).getByText("reached by b")).toBeTruthy();
+    expect(screen.queryByText(en.reports.left)).toBeNull();
+    cleanup();
+    for (const events of [
+      [...EVENTS, rooms({ a: "r1", b: "r2" })],
+      [...EVENTS, ["agent_deleted", { agent_id: "b" }]] as Events,
+    ]) {
+      const fake = open("#/desk/r1", events);
+      await show(fake, [report("b")]);
+      expect(within(rowOf(othersPaper(), "B")).getByText(en.reports.left)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("use the name of the seat, and without one the name in the report", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, rooms({ a: "r1", b: "r2" })]);
+    await show(fake, [
+      report("a", { display_name: "Before" }),
+      report("b", { display_name: "Then" }),
+    ]);
+    expect(text(leadPaper())).toContain("A (lead), reported at");
+    expect(screen.queryByText("Before")).toBeNull();
+    expect(rowOf(othersPaper(), "Then")).toBeTruthy();
+  });
+});
+
+describe("when there are no rows", () => {
+  const lineOf = () =>
+    [en.reports.unconfirmed, en.reports.unavailable].filter((words) => screen.queryByText(words));
+
+  it("says that they are not confirmed, or cannot be read, and nothing otherwise", async () => {
+    const fake = open();
+    await lead(fake, "a");
+    expect(lineOf()).toEqual([en.reports.unconfirmed]);
+    sheet(fake, []);
+    await tick();
+    expect(lineOf()).toEqual([]);
+    fake.push(["state_sheet_snapshot", { unavailable: true }]);
+    await tick();
+    expect(lineOf()).toEqual([en.reports.unavailable]);
+    expect(leadPaper().firstElementChild!.textContent).toBe(en.reports.unavailable);
+  });
+
+  it("says they are not confirmed while the matters are unavailable", () => {
+    const fake = open("#/desk/r1", [...EVENTS, ["matters_snapshot", { unavailable: true }]]);
+    expect(fake.link.lobby!.sheets.rooms.size).toBe(0);
+    expect(lineOf()).toEqual([en.reports.unconfirmed]);
+  });
+
+  it("says nothing with rows of others and none of the lead", async () => {
+    const fake = open();
+    await show(fake, [report("b")]);
+    expect(lineOf()).toEqual([]);
+  });
+
+  it("says nothing without sheets on this server, and shows no report", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    // A viewer, or an older server: the answer to the join has not offered them.
+    fake.link = { ...fake.link, capabilities: { matters: "v1" } };
+    await tick();
+    expect(lineOf()).toEqual([]);
+    expect(screen.queryByText("reached by a")).toBeNull();
+    expect(screen.queryByText("reached by b")).toBeNull();
+    expect(heading(says("A"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.reports.last })).toBeNull();
+  });
+});
+
+describe("while the page is open", () => {
+  it("changes a report, and loses all with the connection", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    fake.push([
+      "state_sheet_changed",
+      { room_id: "r1", target: "m1", removed: [], row: report("a", { reached: "further" }) },
+    ]);
+    await tick();
+    expect(within(leadPaper()).getByText("further")).toBeTruthy();
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(screen.queryByText("further")).toBeNull();
+    expect(screen.queryByText(en.reports.unconfirmed)).toBeNull();
+    fake.reconnected(EVENTS);
+    await tick();
+    expect(screen.queryByText("further")).toBeNull();
+    expect(screen.getByText(en.reports.unconfirmed)).toBeTruthy();
+  });
+
+  it("shows nothing of the old matter after a new one", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    fake.push(["matters_snapshot", { matters: [matter({ id: "m9" })] }]);
+    const { lobby } = askSheets(fake.link.lobby!, () => `q${++asked}`);
+    fake.link = { ...fake.link, lobby };
+    await tick();
+    expect(screen.queryByText("reached by a")).toBeNull();
+    expect(screen.getByText(en.reports.unconfirmed)).toBeTruthy();
+  });
+
+  it("keeps the report beside the status line, also when all of the line is read", async () => {
+    const status = line("IDLE", { truncated: true });
+    const fake = open("#/desk/r1", [...EVENTS, lines({ a: status })]);
+    fake.request.mockResolvedValue({
+      kind: "done",
+      reply: { entries: [{ seq: 1, updated_at: at(5), text: "the whole of it" }] },
+    });
+    await show(fake, [report("a", { next: "another step" })]);
+    await fireEvent.click(screen.getByRole("button", { name: en.desk.readAll }));
+    await settle();
+    expect(screen.getByText("the whole of it")).toBeTruthy();
+    expect(text(leadPaper())).toContain("Next: another step");
+    expect(screen.getByText("reached by a")).toBeTruthy();
+  });
+
+  it("changes no row and no number of what waits", async () => {
+    const agents = { a: wire("a"), b: permission("b", "p1"), w: wire("w") };
+    const fake = open("#/desk/r1", [["snapshot", { agents }], ...EVENTS.slice(1)]);
+    const waiting = () => [...document.querySelectorAll(".waits li")].map((row) => text(row));
+    const before = waiting();
+    expect(before).toHaveLength(1);
+    await show(fake, [report("a", { reached: "WAITING: operator, I wait for the operator" })]);
+    expect(waiting()).toEqual(before);
+  });
+
+  it("shows no report of the waiting room", async () => {
+    const fake = open("#/");
+    sheet(fake, [report("w")], "lobby", "none:room:lobby");
+    await tick();
+    expect(screen.queryByText("reached by w")).toBeNull();
+  });
+
+  it("shows texts as they were written, with nothing that is a link", async () => {
+    const fake = open();
+    const written = "<b>bold</b> [link](https://kaoiro.test) | a | b |\n**x** אבג";
+    await show(fake, [report("a", { reached: written, next: written, course: course(1) })]);
+    const shown = within(leadPaper()).getAllByText(written, {
+      exact: false,
+      normalizer: (raw) => raw,
+    });
+    // What was reached and the next step: nothing in either of them became an element.
+    expect(shown.map((part) => [...part.children].map((child) => child.tagName))).toEqual([[], []]);
+    expect(shown.map((part) => part.textContent!.includes(written))).toEqual([true, true]);
+  });
+});
+
+describe("the course of the lead", () => {
+  const look = () => courseList(leadPaper()).className;
+
+  // A part is the width of the band without the lines, a pixel each, divided by the steps.
+  it.each([
+    [7, 769, "list"],
+    [7, 775, "list"],
+    // 109.96 pixels a part: a width that was rounded would make it 110.
+    [7, 775.75, "list"],
+    [7, 776, "band"],
+    [7, 783, "band"],
+    [1, 109, "list"],
+    [1, 110, "band"],
+  ])("with %i steps and a band of %s pixels is a %s", async (count, wide, expected) => {
+    width = wide;
+    const fake = open();
+    await show(fake, [report("a", { course: course(count) })]);
+    expect(look()).toContain(expected);
+  });
+
+  it("is a list on a narrow window, also where the parts are wide enough", async () => {
+    changeMedia("max-width: 640px");
+    const fake = open();
+    await show(fake, [report("a", { course: course(2) })]);
+    expect(look()).toContain("list");
+  });
+
+  it("changes with its own width", async () => {
+    const fake = open();
+    await show(fake, [report("a", { course: course(7) })]);
+    expect(look()).toContain("band");
+    await widen(500);
+    expect(look()).toContain("list");
+    await widen(900);
+    expect(look()).toContain("band");
+  });
+});
+
+describe("the last reports of a closed matter", () => {
+  const closed = (id: string, more: Json = {}): Json =>
+    matter({ id, title: `Closed ${id}`, closed_at: at(3), ...more });
+  const rows: Json[] = [report("b", { display_name: "Bea" }), report("a", { display_name: "Ann" })];
+  const done = (reply: Json): Outcome => ({ kind: "done", reply });
+  const answer = (id: string, more: Json = {}): Outcome =>
+    done({ target: id, room_id: "r1", rows, ...more });
+
+  /** Lists these closed matters, and holds each reading until the test answers it. */
+  function listed(fake: FakeApp, ...matters: Json[]) {
+    const pending: { id: string; answer: (outcome: Outcome) => void }[] = [];
+    fake.request.mockImplementation(async (event, payload) => {
+      if (event === "list_matters") {
+        const all = "after" in payload ? [] : matters;
+        return done({ matters: all, next: "after" in payload ? null : "more" });
+      }
+      if (event === "read_closed_sheet") {
+        const id = payload.matter_id as string;
+        return new Promise<Outcome>((answer) => pending.push({ id, answer }));
+      }
+      return done({});
+    });
+    return pending;
+  }
+  const openList = async (name = en.matters.closedHere) => {
+    await fireEvent.click(screen.getByRole("button", { name }));
+    await settle();
+  };
+  const item = (id: string) =>
+    screen.getByRole("heading", { name: `Closed ${id}` }).closest<HTMLElement>("li")!;
+  const toggle = async (id: string, name = en.reports.last) => {
+    await fireEvent.click(within(item(id)).getByRole("button", { name }));
+    await tick();
+  };
+  const reply = async (held: { answer: (outcome: Outcome) => void }, outcome: Outcome) => {
+    held.answer(outcome);
+    await settle();
+  };
+  const reads = (fake: FakeApp) =>
+    fake.request.mock.calls.filter(([event]) => event === "read_closed_sheet");
+
+  async function desk(...matters: Json[]) {
+    const fake = open();
+    const pending = listed(fake, ...matters);
+    await openList();
+    return { fake, pending };
+  }
+
+  it("asks nothing before it is opened, and once for each opening", async () => {
+    const { fake, pending } = await desk(closed("c1"));
+    expect(reads(fake)).toEqual([]);
+    await toggle("c1");
+    expect(reads(fake)).toEqual([["read_closed_sheet", { matter_id: "c1" }]]);
+    expect(within(item("c1")).getByText(en.reports.reading)).toBeTruthy();
+    await reply(pending[0]!, answer("c1"));
+    const names = within(item("c1")).getAllByRole("heading", { level: 5 }).map(text);
+    expect(names).toEqual(["Ann", "Bea"]);
+    expect(within(item("c1")).getAllByText(en.reports.unchecked)).toHaveLength(1);
+    expect(within(item("c1")).queryByText(en.reports.left)).toBeNull();
+  });
+
+  it.each([
+    ["there are none", answer("c1", { rows: [] }), en.reports.none],
+    ["they cannot be read", { kind: "refused", reason: "forbidden" } as Outcome, en.reports.failed],
+  ])("says that %s", async (_, outcome, words) => {
+    const { pending } = await desk(closed("c1"));
+    await toggle("c1");
+    await reply(pending[0]!, outcome);
+    expect(within(item("c1")).getByText(words)).toBeTruthy();
+    expect(within(item("c1")).queryByText(en.reports.unchecked)).toBeNull();
+  });
+
+  it("starts no new connection when it fails", async () => {
+    const { fake, pending } = await desk(closed("c1"));
+    await toggle("c1");
+    await reply(pending[0]!, { kind: "unconfirmed" });
+    expect(fake.reconnect).not.toHaveBeenCalled();
+  });
+
+  it("takes only the answer of the opening that is on the page", async () => {
+    const { pending } = await desk(closed("c1"));
+    await toggle("c1");
+    await toggle("c1", en.reports.close);
+    await toggle("c1");
+    await reply(pending[0]!, { kind: "refused", reason: "x" });
+    expect(within(item("c1")).getByText(en.reports.reading)).toBeTruthy();
+    await reply(pending[1]!, answer("c1"));
+    expect(within(item("c1")).getByText("reached by a")).toBeTruthy();
+    await toggle("c1", en.reports.close);
+    expect(within(item("c1")).queryByText("reached by a")).toBeNull();
+    await toggle("c1");
+    await reply(pending[0]!, answer("c1"));
+    expect(within(item("c1")).getByText(en.reports.reading)).toBeTruthy();
+  });
+
+  it("ends a reading with the list, the connection and the offer of sheets", async () => {
+    for (const end of [
+      // Another matter is closed, so the list starts again.
+      async (fake: FakeApp) => fake.push(["matters_snapshot", { matters: [] }]),
+      async (fake: FakeApp) => void (fake.link = { ...fake.link, phase: "waiting" }),
+      async (fake: FakeApp) => void (fake.link = { ...fake.link, capabilities: { matters: "v1" } }),
+    ]) {
+      const { fake, pending } = await desk(closed("c1"));
+      await toggle("c1");
+      await end(fake);
+      await tick();
+      await reply(pending[0]!, answer("c1"));
+      expect(screen.queryByText("reached by a")).toBeNull();
+      expect(screen.queryByText(en.reports.reading)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("keeps an open part when more matters are shown, and can have two", async () => {
+    const { fake, pending } = await desk(closed("c1"), closed("c2"));
+    await toggle("c1");
+    await toggle("c2");
+    await fireEvent.click(screen.getByRole("button", { name: en.matters.more }));
+    await settle();
+    expect(reads(fake)).toHaveLength(2);
+    await reply(pending[1]!, answer("c2"));
+    expect(within(item("c1")).getByText(en.reports.reading)).toBeTruthy();
+    expect(within(item("c2")).getByText("reached by a")).toBeTruthy();
+  });
+
+  it("reads a matter of a deleted room in the list of all", async () => {
+    const fake = open("#/");
+    const pending = listed(fake, closed("c1", { room_id: "gone", room_name: "Gone" }));
+    await openList(en.matters.closedAll);
+    await toggle("c1");
+    await reply(pending[0]!, done({ target: "c1", room_id: "gone", rows }));
+    expect(within(item("c1")).getByText("reached by a")).toBeTruthy();
+  });
+
+  it("takes all reports away when the connection ends", async () => {
+    const { fake, pending } = await desk(closed("c1"), closed("c2"));
+    await show(fake, [report("a")]);
+    await toggle("c1");
+    await reply(pending[0]!, answer("c1", { rows: [report("z")] }));
+    await toggle("c2");
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(screen.queryByText("reached by a")).toBeNull();
+    expect(screen.queryByText("reached by z")).toBeNull();
+    expect(screen.queryByText(en.reports.reading)).toBeNull();
+  });
+});

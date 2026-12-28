@@ -2,7 +2,7 @@
 title: Desk
 description: The main screen for one matter, the list of desks, the state sheet, delegation, and how the operator talks to a single agent.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [3, 4, 5]
 ---
 
@@ -65,6 +65,9 @@ closed by hand.
 
 ## The state sheet
 
+The first part of it is built: where the lead stands, the course and the reports of the others
+([reports on the desk](desk-sheet.md)). The rest of this section is not built.
+
 The sheet shows the present, not the history. Agents replace the content of a
 slot; they do not append. An update that exceeds a slot is returned to the agent.
 
@@ -91,7 +94,7 @@ slot; they do not append. An update that exceeds a slot is returned to the agent
   - *Waiting for others*: another agent, a CI run, a limit that ends by itself.
     It is shown as a normal state of the unit.
 
-  This is the classification of the state sheet, which is not built. What is red
+  This classification is not built. What is red
   and what is counted today follows [look](look.md#states) and what today's list
   of what waits counts as stopped: an error is a fault there, and a limit by
   itself makes no row.
