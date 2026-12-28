@@ -67,12 +67,12 @@ Only operators see any of this.
 A host that was just started may list only a stand-in for the models of an engine, and learns
 the real ones when it is asked (`refresh_engine_catalog`).
 
-**Whether a model can be sent is told by the list that is there now, and by nothing else.** As
-long as the host and the engine are listed, and whatever the reason, a chosen model that the host does not list for the engine stays in sight, with words
-about it, and nothing can be sent with it. If a later list has it, it can be sent without being
-chosen again. The page never says that a model is gone, since no result proves that. The same
-goes for an effort that is not listed for its model; while the model itself is not listed,
-nothing is said about the effort. The default of the engine needs no list.
+**Whether a model can be sent is told by the list that is there now, and by nothing else.** While
+the host and the engine are listed, a chosen model that is not listed for them stays in sight
+whatever the reason, with words about it, and nothing can be sent with it. If a later list has
+it, it can be sent without being chosen again. The page never says that a model is gone, since no
+result proves that. The same goes for an effort that is not listed for its model; while the model
+itself is not listed, nothing is said about the effort. The default of the engine needs no list.
 
 **Asking is separate from that.** The models arrive with `hosts`. The result (`catalog_result`)
 only ends "reading" and may bring a reason; it changes no choice.
