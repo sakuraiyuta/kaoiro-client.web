@@ -8,6 +8,7 @@ built now; the rest waits for the [open questions](../open-questions/README.md).
 | [first-release](first-release.md) | accepted | What is built now, what stands in for missing server features, and the units |
 | [connection](connection.md) | draft | Login, connection, state and requests |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
+| [team-work](team-work.md) | draft | What each agent of a desk works on, read from its status line |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [moving-around](moving-around.md) | draft | Closing dialogs, order of desks and agents, going from desk to desk |
