@@ -47,8 +47,8 @@ Only operators see any of this.
 | First message | Free text | Empty: the agent waits |
 | Desk | All desks and the waiting room | Where the dialog was opened |
 
-- "Start" is possible when every field without a first value is chosen, the connection is live
-  and the host is connected.
+- "Start" is possible when every field without a first value is chosen, the model and the effort
+  [can be sent](#the-models-of-an-engine), the connection is live and the host is connected.
 - An engine that this client does not know is offered only if the host lists it as one it can
   run and with version 1 of the operations that says it can be started.
 - **A choice never changes to another one by itself.** If the person changes a field, those that

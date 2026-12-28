@@ -39,8 +39,9 @@ they were known at that time. **What the agents report later changes nothing in 
 what is sent is what was read.
 
 "Open" below means: the field is empty, says so, and the person has to choose before anything
-can be sent. Every value also has to be one that the chosen host offers now; else it is open. Only
-a model and an effort stay in sight then, see below.
+can be sent. Every value but the model and the effort also has to be one that the chosen host
+offers now; else it is open. A model or an effort that is not listed is not open: it stays in
+sight and cannot be sent, see "The models" below.
 
 | Field | Filled with | Otherwise |
 |-------|-------------|-----------|
@@ -136,6 +137,7 @@ name and the persona are not known yet, and is left out at first.
 - `bypassPermissions`, `danger-full-access` and a sandbox that is not chosen here carry their
   warning in the row.
 - A new list of the hosts opens what is no longer offered, in the same way as for one start. The
+  model and the effort stay and follow the rules of [the models](#what-a-row-is-filled-with). The
   row says so if it is not known whether its host is connected.
 
 ## What happens at the start
