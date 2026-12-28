@@ -120,7 +120,8 @@ function unavailable(state: LobbyState, payload: Json): LobbyState | null {
   const { room_id: roomId, request_id: requestId, target } = payload;
   const named = [roomId, requestId, target].filter((value) => value !== undefined);
   if (!named.every((value) => typeof value === "string")) return null;
-  if (named.length === 0) return { ...state, sheets: { unavailable: true, rooms: new Map() } };
+  // No room can be asked for now, so `askSheets` lets all of them go.
+  if (named.length === 0) return { ...state, sheets: { ...state.sheets, unavailable: true } };
   if (typeof roomId !== "string" || named.length !== 2) return null;
   const asked = state.sheets.rooms.get(roomId);
   if (asked === undefined) return state;
