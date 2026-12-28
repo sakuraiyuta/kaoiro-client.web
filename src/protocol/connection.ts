@@ -172,6 +172,7 @@ export class Connection {
     // A start that got this far without a confirmed desk was not passed on to the host.
     const uncertain =
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
+      (event === "set_permission" && reason === "persistence_failed") ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
       (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };

@@ -5,12 +5,15 @@ import { Changes } from "./changes.svelte";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
 import { Launches } from "./launches.svelte";
 import { Leads } from "./leads.svelte";
+import { Notifier } from "./notifier.svelte";
 import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
 import { channelTransport } from "./protocol/channel";
 import { Connection, type ConnectionView, type Outcome } from "./protocol/connection";
 import type { Json } from "./protocol/types";
+import { News, noticeOf } from "./ui/news";
 import { Router } from "./ui/router.svelte";
+import { waitingOf } from "./ui/waiting";
 import { Workspace } from "./workspace.svelte";
 
 const HIDDEN_LIMIT_MS = 60_000;
@@ -28,6 +31,7 @@ export class App {
   readonly router = new Router();
   readonly leads = new Leads(storage("localStorage"));
   readonly orders = new Orders(storage("localStorage"));
+  readonly notifier = new Notifier(storage("localStorage"));
   /** Everything that belongs to one login and ends with it. */
   workspace = $state.raw<Workspace | null>(null);
   changes = $state.raw<Changes | null>(null);
@@ -39,6 +43,7 @@ export class App {
   #connection: Connection;
   #hiddenSince: number | null = null;
   #loginId: string | null = null;
+  #news = new News();
 
   constructor() {
     const store = new LoginStore(storage("sessionStorage"), storage("localStorage"));
@@ -56,6 +61,7 @@ export class App {
     const abort = new AbortController();
     const { signal } = abort;
     this.router.start(signal);
+    this.notifier.start(signal);
     window.addEventListener("storage", (event) => this.#onStorage(event), { signal });
     window.addEventListener("online", () => this.#connection.retryNow(), { signal });
     document.addEventListener("visibilitychange", () => this.#onVisibility(), { signal });
@@ -109,6 +115,7 @@ export class App {
     this.workspace?.end();
     this.workspace = null;
     this.#endChanges();
+    this.#news = new News();
     if (id === null) return;
     const images = new PersonaImages((path, init) => this.#session.get(path, init));
     this.workspace = new Workspace(
@@ -133,10 +140,26 @@ export class App {
     this.changes?.observe();
     this.workspace?.observe();
     this.launches?.observe();
+    // Also at the end of the login.
+    if (revoked) this.notifier.closeOwn();
+    this.#tell();
     if (becameLive) {
       this.generation += 1;
       void this.workspace?.images.refresh();
     }
+  }
+
+  /** Tells a person who looks elsewhere what waits for them since the last look. */
+  #tell(): void {
+    // This state changes only while the connection is live, and has the agents from then on.
+    const { lobby } = this.link;
+    if (lobby === null || !this.operator || this.workspace === null) return;
+    if (lobby.markersIncomplete || !lobby.historyReceived) return;
+    const waiting = waitingOf(lobby, this.workspace.seenErrors);
+    const [first] = this.#news.look(lobby, waiting);
+    if (waiting.length === 0) this.notifier.closeOwn();
+    if (first === undefined || document.hasFocus()) return;
+    this.notifier.tell(noticeOf(lobby, first, waiting.length));
   }
 
   #renewChanges(): void {
@@ -157,6 +180,7 @@ export class App {
     this.#session.onStorage(event);
     this.leads.read();
     this.orders.read();
+    this.notifier.onStorage(event);
   }
 
   #onVisibility(): void {

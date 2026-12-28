@@ -66,8 +66,9 @@ list or the row of the agent has not arrived.
 permission settings are applied again, and links to the bundled dashboard, where this
 is done.
 
-**Errors.** The last failed result of an agent is shown until the operator opens that
-agent or it finishes a later turn. It is worded as "ended with an error", not as
+**Errors.** The last failed result of an agent is shown until the operator has looked at that
+agent ([with the page in focus](notifications.md#errors-and-the-focus)) or it finishes a later
+turn. It is worded as "ended with an error", not as
 something to answer.
 
 **Status lines.** A cut line is shown as plain text with "…" and a way to read the
@@ -116,11 +117,12 @@ with the login, and when the person loses a role or an ability that the server h
 ## Not in the first release
 
 Starting, stopping and restoring one agent came later, see
-[starting agents](starting-agents.md), and so did [attachments](attachments.md).
+[starting agents](starting-agents.md), and so did [attachments](attachments.md) and
+[notifications](notifications.md).
 
 Launching and restoring agents, permission settings (except answering a request),
-deleting agents, notifications, A2UI cards, user and server settings. The bundled
-dashboard has them, and the client links to it.
+deleting agents, A2UI cards, user and server settings. The bundled dashboard has them,
+and the client links to it.
 
 ## Units
 

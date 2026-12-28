@@ -518,7 +518,7 @@ describe("renaming an agent", () => {
     expect(within(dialog()).getByText(t.nameWaits)).toBeTruthy();
     expect(save().disabled).toBe(true);
     // Not for another agent, and not by any other way for this one.
-    expect(fake.changes.isNaming("pc.off")).toBe(false);
+    expect(fake.changes.isWaiting("name", "pc.off")).toBe(false);
     expect(fake.changes.rename("pc.a", "Zoe")).toBeNull();
     await wait.give(no("invalid_name"));
     expect(within(dialog()).queryByText(t.nameWaits)).toBeNull();

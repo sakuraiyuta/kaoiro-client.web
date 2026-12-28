@@ -1,0 +1,186 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { App } from "../src/app.svelte";
+import type { TransportHandlers } from "../src/protocol/connection";
+import type { Json } from "../src/protocol/types";
+import { waitingOf } from "../src/ui/waiting";
+import { browser, noBrowser } from "./browser";
+import { at, question, result, wire } from "./envelope";
+
+const { transports } = vi.hoisted(() => ({ transports: [] as TransportHandlers[] }));
+vi.mock("../src/protocol/channel", () => ({
+  channelTransport: () => (_: string, on: TransportHandlers) => {
+    transports.push(on);
+    return { push: () => new Promise(() => {}), close: () => {} };
+  },
+}));
+
+const LOGIN = "kaoiro-client-ng.login.";
+const login = (id: string) => ({
+  id,
+  token: `token-${id}`,
+  role: "operator",
+  user: "x:y",
+  approvedAt: Date.now(),
+  receivedAt: Date.now(),
+  expiresAt: Date.now() + 86_400_000,
+});
+const flush = () => vi.advanceTimersByTimeAsync(0);
+const on = () => transports.at(-1)!;
+const OPERATOR = { action_marker: "v1" };
+const parts = {
+  snapshot: (...rows: Json[]) =>
+    on().event("snapshot", { agents: Object.fromEntries(rows.map((row) => [row.agent_id, row])) }),
+  marks: () => on().event("action_marker_snapshot", { agents: {}, requests: {} }),
+  history: () => on().event("history", { agents: {} }),
+};
+function goLive(rows: Json[], capabilities: Json = OPERATOR): void {
+  on().joined(capabilities);
+  parts.snapshot(...rows);
+  parts.marks();
+  parts.history();
+}
+const envelope = (row: Json) => on().event("envelope", row);
+const shown = () =>
+  its.asked.splice(0).map(({ type, title, all }) => title ?? (all ? `${type} all` : type));
+
+let its: ReturnType<typeof browser>;
+let app: App;
+let stop: () => void;
+beforeEach(async () => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  sessionStorage.clear();
+  transports.length = 0;
+  its = browser();
+  its.focus(false);
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ticket: "t" })));
+  localStorage.setItem(`${LOGIN}1`, JSON.stringify(login("1")));
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  app = new App();
+  stop = app.start();
+  await flush();
+});
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+  noBrowser();
+});
+
+it("tells what is new, and closes it when nothing waits any more", () => {
+  goLive([wire("a"), question("b", "q0")]);
+  expect(shown()).toEqual([]);
+  envelope(question("a", "q1"));
+  expect(its.asked).toMatchObject([{ body: "2 waiting for you" }]);
+  expect(shown()).toEqual(["A: question"]);
+  envelope(wire("a", { ts: at(2) }));
+  expect(shown()).toEqual([]);
+  envelope(wire("b", { ts: at(2) }));
+  expect(shown()).toEqual(["close"]);
+});
+
+it("does not count an error that the person has looked at", () => {
+  goLive([wire("a")]);
+  envelope(result("a", 1, true));
+  expect(shown()).toEqual(["A: ended with an error"]);
+  const [item] = waitingOf(app.link.lobby!, new Set());
+  if (item?.kind !== "error") throw new Error("no error");
+  app.workspace!.seenErrors.add(item.key);
+  envelope(question("a", "q1"));
+  expect(its.asked).toMatchObject([{ title: "A: question", body: "1 waiting for you" }]);
+});
+
+it("tells the first of several, in the order of the list", () => {
+  goLive([wire("a"), wire("b")]);
+  on().ended();
+  vi.advanceTimersByTime(3_000);
+  return flush().then(() => {
+    on().joined(OPERATOR);
+    parts.snapshot(wire("a"), question("b", "q1"));
+    parts.marks();
+    expect(shown()).toEqual([]);
+    on().event("history", { agents: { a: [result("a", 1, true)] } });
+    expect(its.asked).toMatchObject([{ title: "B: question", body: "2 waiting for you" }]);
+  });
+});
+
+it.each([
+  [["snapshot", "marks", "history"]],
+  [["snapshot", "history", "marks"]],
+  [["marks", "history", "snapshot"]],
+  [["history", "snapshot", "marks"]],
+] as const)("looks only when all has arrived: %s", (order) => {
+  const send = {
+    snapshot: () => parts.snapshot(question("a", "q1")),
+    marks: () =>
+      on().event("action_marker_snapshot", {
+        agents: { a: [{ id: "m1", reason: "x", updated_at: at(1) }] },
+        requests: {},
+      }),
+    history: () => on().event("history", { agents: { b: [result("b", 1, true)] } }),
+  };
+  on().joined(OPERATOR);
+  for (const part of order) send[part]();
+  expect(shown()).toEqual([]);
+  envelope(question("a", "q2"));
+  expect(shown()).toEqual(["A: question"]);
+});
+
+it("tells after a new connection what came up meanwhile, and nothing that was seen", async () => {
+  goLive([question("a", "q1")]);
+  on().ended();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(shown()).toEqual([]);
+  goLive([question("a", "q1"), question("b", "q2")]);
+  expect(shown()).toEqual(["B: question"]);
+});
+
+it("does not tell a person who is at the page, also not later", () => {
+  goLive([wire("a")]);
+  its.focus(true);
+  expect(shown()).toEqual(["close all"]);
+  envelope(question("a", "q1"));
+  its.focus(false);
+  envelope(question("a", "q1", { ts: at(3) }));
+  expect(shown()).toEqual([]);
+  envelope(question("a", "q2"));
+  expect(shown()).toEqual(["A: question"]);
+});
+
+it("tells a viewer nothing, and closes what it told when the role is taken back", async () => {
+  goLive([wire("a")]);
+  envelope(question("a", "q1"));
+  on().ended();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(shown()).toEqual(["A: question"]);
+  goLive([question("b", "q2")], {});
+  expect(app.operator).toBe(false);
+  expect(shown()).toEqual(["close"]);
+  envelope(question("b", "q3"));
+  expect(shown()).toEqual([]);
+});
+
+it("closes what it told at a logout, and begins anew with the next login", async () => {
+  goLive([wire("a")]);
+  envelope(question("a", "q1"));
+  app.logOut();
+  expect(shown()).toEqual(["A: question", "close"]);
+  // The next one logs in at the same page.
+  stop();
+  localStorage.setItem(`${LOGIN}2`, JSON.stringify(login("2")));
+  stop = app.start();
+  await flush();
+  expect(app.session).toMatchObject({ id: "2" });
+  goLive([question("a", "q5")]);
+  expect(shown()).toEqual([]);
+});
+
+it("follows the switch of another tab", async () => {
+  goLive([wire("a")]);
+  envelope(question("a", "q1"));
+  expect(shown()).toEqual(["A: question"]);
+  localStorage.setItem("kaoiro-client-ng.notifications", "off");
+  window.dispatchEvent(new StorageEvent("storage", { key: "kaoiro-client-ng.notifications" }));
+  expect(shown()).toEqual(["close"]);
+  envelope(question("a", "q2"));
+  expect(shown()).toEqual([]);
+});

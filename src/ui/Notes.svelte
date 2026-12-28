@@ -46,7 +46,7 @@
 
   function settingNow(note: Extract<Note, { kind: "setting" }>): string | null {
     const agent = lobby?.agents.get(note.agentId);
-    if (agent === undefined || note.setting === "session") return null;
+    if (agent === undefined || (note.setting !== "model" && note.setting !== "effort")) return null;
     const value = note.setting === "model" ? modelOf(agent) : currentEffort(agent);
     return value === null ? null : i18n.t.settings.now(i18n.t.settings[note.setting], value);
   }
@@ -79,7 +79,9 @@
         <strong>
           {note.setting === "session"
             ? i18n.t.settings.uncertainSession(who)
-            : i18n.t.settings.uncertain(who, i18n.t.settings[note.setting])}
+            : note.setting === "permission"
+              ? i18n.t.permission.uncertain(who)
+              : i18n.t.settings.uncertain(who, i18n.t.settings[note.setting])}
         </strong>
       </p>
       {const now = $derived(settingNow(note))}

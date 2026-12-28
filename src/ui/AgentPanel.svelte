@@ -14,7 +14,7 @@
   import HeldFiles from "./HeldFiles.svelte";
   import RenameAgent from "./RenameAgent.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
-  import { narrow } from "./screen";
+  import { narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
   import { waitingOf } from "./waiting";
 
@@ -57,8 +57,9 @@
     }
   });
 
-  // Opening the conversation is how a person looks at an error.
+  // Opening the conversation is how a person looks at an error, unless they are elsewhere.
   $effect(() => {
+    if (!pageFocus.current) return;
     for (const item of waitingOf(lobby, app.workspace?.seenErrors ?? new Set())) {
       if (item.kind === "error" && item.agentId === agentId) {
         app.workspace?.seenErrors.add(item.key);

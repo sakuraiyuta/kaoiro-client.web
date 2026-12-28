@@ -12,7 +12,7 @@
   const app = useApp();
   const t = $derived(i18n.t.change);
   const name = $derived(nameOf(lobby, agentId));
-  const waits = $derived(app.changes?.isNaming(agentId) === true);
+  const waits = $derived(app.changes?.isWaiting("name", agentId) === true);
   let naming = $state.raw<{ name: string } | null>(null);
 
   function remark(typed: string): string | null {

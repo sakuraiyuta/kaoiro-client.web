@@ -1,6 +1,18 @@
-import { MediaQuery } from "svelte/reactivity";
+import { createSubscriber, MediaQuery } from "svelte/reactivity";
 
 /** The small window of a phone. The same width as in the style sheets. */
 export const narrow = new MediaQuery("max-width: 640px");
 /** The main pointer is a finger, so there is probably no keyboard. */
 export const finger = new MediaQuery("pointer: coarse");
+
+const watchFocus = createSubscriber((update) => {
+  window.addEventListener("focus", update);
+  return () => window.removeEventListener("focus", update);
+});
+/** Whether the person is at this page, and not at another window or tab. It tells when they come. */
+export const pageFocus = {
+  get current(): boolean {
+    watchFocus();
+    return document.hasFocus();
+  },
+};
