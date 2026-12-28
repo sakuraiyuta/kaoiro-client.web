@@ -148,9 +148,9 @@ counts for this part.
   the connection is not live any more or the server does not offer sheets any more. What comes for a reading that
   ended, rows or a failure, changes nothing. "Show more" adds matters and ends no reading.
 - A failure starts no new connection.
-- `forbidden` is a failure like any other. The server refuses with it when the role of the person has changed, and it
-  ends the connection of that person itself, before it sends the refusal. The end of the connection takes all reports
-  away, those at the desk and those in every open part.
+- `forbidden` is a failure like any other. To end the connection of a person whose role has changed is the part of the
+  server, for this page as for all others, and the end of the connection takes all reports away, those at the desk and
+  those in every open part. This client does not look for that change by itself.
 
 ## New words
 
@@ -201,7 +201,7 @@ counts for this part.
 - What a screen reader gets of the course: a list with the word of the state for each step.
 - The measures of [phone layout](phone-layout.md#measure) still hold.
 - A closed matter: each line of its table, and each cause in the last line once alone; some rows good and some not.
-- The end of the connection after a `forbidden`, with another part open and reports at the desk: all of them are gone.
+- The connection ends with one part open, another one being read, and reports at the desk: all of them are gone.
 - Closed while the answer is on its way and opened again: the first answer, rows or failure, changes nothing. The same
   for the list started again, the connection lost before the next one is there, and the role lost. "Show more" with
   a part open; two parts open; the matter of a deleted room in the list of all.
