@@ -11,6 +11,7 @@ import {
   parseRoom,
   parseStatusLine,
 } from "./parse";
+import { noSheets, SHEET_REDUCERS } from "./sheets";
 import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
 /** The newest entries kept for each agent. The server keeps 200. */
@@ -50,6 +51,7 @@ export function emptyLobby(): LobbyState {
     directoryIncomplete: false,
     rooms: null,
     matters: { kind: "unknown" },
+    sheets: noSheets(),
     statusLines: null,
     statusLinesIncomplete: true,
     markers: null,
@@ -69,7 +71,7 @@ export function emptyLobby(): LobbyState {
   };
 }
 
-type Reducer = (state: LobbyState, payload: Json) => LobbyState | null;
+export type Reducer = (state: LobbyState, payload: Json) => LobbyState | null;
 
 /** Applies one server event. Unknown events change nothing, malformed ones are counted. */
 export function applyEvent(state: LobbyState, event: string, payload: unknown): LobbyState {
@@ -109,6 +111,8 @@ function withoutDeleted(state: LobbyState): LobbyState {
 }
 
 const REDUCERS: Record<string, Reducer> = {
+  ...SHEET_REDUCERS,
+
   snapshot(state, payload) {
     if (!isRecord(payload.agents)) return null;
     const { rows, dropped } = parseMap(payload.agents, parseEnvelope);
@@ -302,10 +306,11 @@ const REDUCERS: Record<string, Reducer> = {
     if (payload.unavailable === true) return { ...state, matters: { kind: "unavailable" } };
     if (!Array.isArray(payload.matters)) return null;
     const open = payload.matters.flatMap((row) => parseMatter(row) ?? []);
+    const dropped = payload.matters.length - open.length;
     return {
       ...state,
-      matters: { kind: "known", open },
-      dropped: state.dropped + payload.matters.length - open.length,
+      matters: { kind: "known", open, incomplete: dropped > 0 },
+      dropped: state.dropped + dropped,
     };
   },
 

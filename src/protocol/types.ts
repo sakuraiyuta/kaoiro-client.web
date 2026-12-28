@@ -2,6 +2,9 @@
 
 export type Json = Record<string, unknown>;
 
+/** The id of the waiting room. */
+export const LOBBY = "lobby";
+
 /** A kind of file that can be attached. */
 export type Kind = "image" | "text" | "pdf" | "office";
 
@@ -48,7 +51,50 @@ export interface Matter {
 
 /** "Unknown" is never shown as "none". */
 export type Matters =
-  { kind: "unknown" } | { kind: "unavailable" } | { kind: "known"; open: readonly Matter[] };
+  | { kind: "unknown" }
+  | { kind: "unavailable" }
+  /** Incomplete if a row was left out, so that a room without one here may have one. */
+  | { kind: "known"; open: readonly Matter[]; incomplete: boolean };
+
+/** A step on the way of an agent. Its texts are those of the agent, not Markdown. */
+export interface SheetStep {
+  name: string;
+  state: "done" | "active" | "planned";
+  note: string | null;
+}
+
+/** The latest report of an agent. Its texts are those of the agent, not Markdown. */
+export interface SheetRow {
+  agentId: string;
+  /** The name it had when it reported. */
+  displayName: string;
+  reportedAt: string;
+  revision: number;
+  reached: string;
+  next: string | null;
+  course: readonly SheetStep[];
+}
+
+/** The state sheet of a room; see "What is kept" in docs/specs/state-sheets.md. */
+export type Sheet =
+  | { kind: "ready"; target: string; rows: readonly SheetRow[] }
+  | { kind: "unconfirmed" }
+  | { kind: "unavailable" };
+
+/** A room that can be asked for, and what came of asking. */
+export interface AskedRoom {
+  /** The open matter under which it was asked for; null for none. */
+  matterId: string | null;
+  /** The open request, or null once it has ended. */
+  requestId: string | null;
+  sheet: Sheet;
+}
+
+export interface Sheets {
+  /** The server said that no sheet is available, and has not sent a reset since. */
+  unavailable: boolean;
+  rooms: ReadonlyMap<string, AskedRoom>;
+}
 
 export interface StatusLine {
   seq: number;
@@ -130,6 +176,8 @@ export interface LobbyState {
   directoryIncomplete: boolean;
   rooms: Rooms | null;
   matters: Matters;
+  /** Empty without sheets on this server, and once the connection has ended. */
+  sheets: Sheets;
   statusLines: ReadonlyMap<string, StatusLine> | null;
   /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;

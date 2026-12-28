@@ -1,6 +1,6 @@
 ---
 title: State sheets
-description: How the reports of agents about their work are received and kept; what a desk shows of them is not written yet.
+description: How the reports of agents about their work are received and kept; what a desk will show of them is not written yet.
 status: draft
 last_updated: 2026-12-29
 related_adrs: [5]
@@ -15,8 +15,9 @@ seven steps ([issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092)). I
 [state sheets](https://github.com/sakuraiyuta/kaoiro/blob/dba9586bb1aa7a66a22288d378eaa36ebf3caec0/docs/reference/protocol/channels.md#state-sheets).
 
 This version of the document specifies only the lower layer: what the client asks for, what it keeps, and when what it
-has is no longer good. It is not built yet. The bundled dashboard is the model; what this client does is defined here,
-also where it is stricter. What a desk shows, and where, is a second part that waits for the operator.
+has is no longer good. This layer is built; nothing of it is on the screen. The bundled dashboard is the model; what
+this client does is defined here, also where it is stricter. What a desk shows, and where, is a second part that waits
+for the operator.
 
 ## What is kept
 

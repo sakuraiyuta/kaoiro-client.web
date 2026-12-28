@@ -12,6 +12,8 @@ import type {
   OperatorRequest,
   Persona,
   Room,
+  SheetRow,
+  SheetStep,
   StatusLine,
 } from "./types";
 
@@ -76,6 +78,41 @@ export function parseMatter(value: unknown): Matter | null {
     goal,
     openedAt: opened_at,
     closedAt: closed_at,
+  };
+}
+
+const STEP_STATES: readonly string[] = ["done", "active", "planned"] satisfies SheetStep["state"][];
+
+/** A field that is absent if there is nothing to say, never null. */
+const textOrAbsent = (value: unknown): value is string | undefined =>
+  value === undefined || text(value);
+
+function parseSheetStep(value: unknown): SheetStep | null {
+  if (!isRecord(value)) return null;
+  const { name, state, note } = value;
+  if (!text(name) || !text(state) || !STEP_STATES.includes(state) || !textOrAbsent(note)) {
+    return null;
+  }
+  return { name, state: state as SheetStep["state"], note: note ?? null };
+}
+
+/** The limits of the server are not checked again. */
+export function parseSheetRow(value: unknown): SheetRow | null {
+  if (!isRecord(value)) return null;
+  const { agent_id, display_name, reported_at, revision, reached, next, course } = value;
+  if (!filled(agent_id) || !text(display_name) || !text(reported_at) || !text(reached)) return null;
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) return null;
+  if (!textOrAbsent(next) || !Array.isArray(course)) return null;
+  const steps = course.flatMap((step) => parseSheetStep(step) ?? []);
+  if (steps.length !== course.length) return null;
+  return {
+    agentId: agent_id,
+    displayName: display_name,
+    reportedAt: reported_at,
+    revision,
+    reached,
+    next: next ?? null,
+    course: steps,
   };
 }
 
