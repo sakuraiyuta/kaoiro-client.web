@@ -254,6 +254,8 @@ describe("the targets", () => {
     server.fake.push(DELETION);
     await server.answer(listed());
     expect(reset.phase).toBe("none");
+    await reset.run();
+    expect(changes(server.fake)).toEqual([]);
   });
 
   it("differ when a member is deleted after the dialog opened", async () => {
