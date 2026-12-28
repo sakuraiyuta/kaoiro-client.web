@@ -394,15 +394,18 @@ const TEAM: Events = [
   [
     "snapshot",
     {
-      agents: {
-        "pc.a": wire("pc.a", {
-          persona: { id: "ao", name: "Ao", sprite_set: "ao" },
-          ext: { engine: "claude-code", permission_mode: "plan", effective: CHOSEN },
-        }),
-      },
+      agents: Object.fromEntries(
+        ["pc.a", "pc.b"].map((id) => [
+          id,
+          wire(id, {
+            persona: { id: "ao", name: "Ao", sprite_set: "ao" },
+            ext: { engine: "claude-code", permission_mode: "plan", effective: CHOSEN },
+          }),
+        ]),
+      ),
     },
   ],
-  ["rooms_snapshot", { ...(ROOMS[1] as Json), memberships: { "pc.a": "r1" } }],
+  ["rooms_snapshot", { ...(ROOMS[1] as Json), memberships: { "pc.a": "r1", "pc.b": "r1" } }],
   [
     "hosts",
     {
@@ -480,7 +483,8 @@ describe("the dialogs that were opened from a fold", () => {
       fold: en.desks.deskFold,
       open: en.copy.open,
       go: en.copy.go,
-      sends: ["create_room", "spawn"],
+      sends: ["create_room", "spawn", "spawn"],
+      reads: { get_restore_cwd: 2 },
       fill: () => type(en.copy.deskName, "Twin"),
       typed: () => field(en.copy.deskName).value,
       value: "Twin",
@@ -521,6 +525,11 @@ describe("the dialogs that were opened from a fold", () => {
           await fireEvent.click(button(spec.go, dialog()));
           await focused();
           expect(changes(fake), label).toEqual(spec.sends);
+          // What a dialog only reads is asked for as often as today.
+          for (const [event, times] of Object.entries(spec.reads ?? {})) {
+            const asked = fake.request.mock.calls.filter(([name]) => name === event);
+            expect(asked, label).toHaveLength(times);
+          }
         } else {
           await fireEvent.click(button(en.matters.cancel, dialog()));
           await focused();
