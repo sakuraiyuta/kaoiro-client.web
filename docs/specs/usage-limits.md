@@ -23,8 +23,8 @@ any width and in any place.
 
 **Which numbers.** Those in the state the client has now, as for the model and the use of the context. The state of
 a connected agent can come without them, for example after a refused attachment. Then there are none until a state
-brings them again: no mark, and the page says "No data yet". The client keeps no earlier numbers, so that a page
-that was just loaded shows the same as one that was open all the time.
+brings them again: no mark, and the page says "No data yet". The client keeps no earlier numbers, so that with
+such a state a page that was just loaded shows the same as one that was open before.
 
 ## Not included
 
