@@ -38,7 +38,8 @@ A **row** has the id of the agent, the name it had when it reported, the time, t
 `active` and `planned`, and a note if there is one. "If there is one" means that the field is absent and not null. All
 of it is **text of an agent and not Markdown**. The rendering in `text` and unknown fields are not kept.
 
-What does not have its shape is left out and counted as dropped ([connection](connection.md)):
+What does not have its shape is left out and counted as dropped ([connection](connection.md)), also where the list
+as a whole changes nothing:
 
 - a row in a list; the other rows stay. A second row of the same agent in one list is left out too;
 - as a whole, a change whose row, target, room or list `removed` is malformed, and a list without its ids or its rows.
