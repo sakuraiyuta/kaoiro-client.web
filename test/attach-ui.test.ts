@@ -222,6 +222,8 @@ describe("sending", () => {
     expect(r.say()).toContain(en.attach.refused(why));
     const note = screen.getByRole("region", { name: en.attach.note });
     expect(within(note).getByText("look")).toBeTruthy();
+    // A message that was not taken is a fault.
+    expect(note.querySelector('[data-level="fault"]')!.textContent).toContain(en.attach.note);
     const putBack = within(note).getByRole("button", { name: en.attach.putBack });
     putBack.focus();
     await fireEvent.click(putBack);
@@ -598,7 +600,8 @@ describe("the conversation", () => {
         payload: { reason: "mime_denied" },
       }),
     ]);
-    expect(screen.getByText(en.talk.rejected(en.attach.agent.mime_denied!))).toBeTruthy();
+    const said = screen.getByText(en.talk.rejected(en.attach.agent.mime_denied!));
+    expect(said.getAttribute("data-level")).toBe("fault");
   });
 });
 

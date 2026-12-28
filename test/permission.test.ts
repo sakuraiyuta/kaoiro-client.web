@@ -515,6 +515,18 @@ describe("the section", () => {
     for (const other of [t.modeNotTold, l.sandbox, "In force"]) expect(text()).not.toContain(other);
   });
 
+  it("asks with care while the client warns about the choice, and only then", async () => {
+    open(CODEX);
+    const careful = () => go().classList.contains("careful");
+    const warning = () => section().queryByText(l.warnOpen)?.getAttribute("data-level");
+    await choose(l.sandbox, "read-only");
+    expect([careful(), warning()]).toEqual([false, undefined]);
+    await choose(l.sandbox, "danger-full-access");
+    expect([careful(), warning()]).toEqual([true, "attention"]);
+    await choose(l.sandbox, "read-only");
+    expect(careful()).toBe(false);
+  });
+
   it("warns in words at the widest level only", async () => {
     const fake = open(CODEX);
     await choose(l.sandbox, "read-only");

@@ -1,0 +1,117 @@
+// @vitest-environment node
+// What docs/specs/look.md says about the style sheets. The levels on the pages are in
+// look-ui.test.ts, the contrast of the colours in contrast.test.ts.
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const ui = new URL("../src/ui/", import.meta.url);
+const read = (name: string) => readFileSync(new URL(name, ui), "utf8");
+const sheet = read("base.css");
+const components = readdirSync(ui)
+  .filter((name) => name.endsWith(".svelte"))
+  .map((name) => [name, read(name)] as const);
+
+const uncommented = (css: string) => css.replace(/\/\*.*?\*\//gs, "");
+const styleOf = (source: string) =>
+  uncommented([...source.matchAll(/<style>(.*?)<\/style>/gs)].map(([, css]) => css).join("\n"));
+
+interface Declaration {
+  property: string;
+  value: string;
+}
+const declarations = (css: string): Declaration[] =>
+  [...css.matchAll(/(?<=[;{]\s*)([\w-]+):\s*([^;{}]+)(?=[;}])/g)].map(([, property, value]) => ({
+    property: property!,
+    value: value!.replace(/\s+/g, " "),
+  }));
+const rulesOf = (css: string) =>
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+    selector: selector!.trim(),
+    declarations: declarations(`{${body}}`),
+  }));
+
+const COLOURED =
+  /^(color|background(-color|-image)?|border(-\w+)*|outline(-color)?|box-shadow|fill|stroke|accent-color|text-decoration(-color)?)$/;
+/** The words that such a value may have beside a name of the sheet. */
+const PLAIN = new Set([
+  "closest-side",
+  "currentcolor",
+  "dashed",
+  "inherit",
+  "inset",
+  "none",
+  "radial-gradient",
+  "solid",
+  "transparent",
+  "underline",
+]);
+
+function colourOf({ property, value }: Declaration): string[] {
+  if (!COLOURED.test(property) || /-(radius|collapse)$/.test(property)) return [];
+  const rest = value.replace(/var\(--[\w-]+\)/g, " ");
+  const hex = rest.match(/#[\da-f]{3,8}\b/gi) ?? [];
+  const words = rest.replace(/#[\da-f]+|-?[\d.]+(px|em|%|deg)?/gi, " ").match(/[a-z][\w-]*/gi);
+  return [...hex, ...(words ?? []).filter((word) => !PLAIN.has(word.toLowerCase()))];
+}
+
+const sizeOf = ({ property, value }: Declaration): boolean =>
+  (property === "font-size" && !/^(var\(--fs-[\w-]+\)|inherit)$/.test(value)) ||
+  (property === "font" && /\d(px|pt|em|rem|%|vw|vh)/.test(value));
+
+describe("the one style sheet", () => {
+  it.each(components)("has every size of text and colour that %s uses", (_, source) => {
+    const own = declarations(styleOf(source));
+    expect(own.filter(sizeOf)).toEqual([]);
+    expect(own.flatMap(colourOf)).toEqual([]);
+    expect(source).not.toMatch(/\sstyle="|style:(color|background|border|font)/);
+  });
+
+  it("is checked by a test that finds a value of its own", () => {
+    const planted = `<style>a { font-size: 13px; color: #abc; border: 1px solid red; }</style>`;
+    const own = declarations(styleOf(planted));
+    expect([own.filter(sizeOf).length, own.flatMap(colourOf)]).toEqual([1, ["#abc", "red"]]);
+  });
+
+  it("draws every shape without a text, so that no screen reader reads one", () => {
+    const all = [uncommented(sheet), ...components.map(([, source]) => styleOf(source))];
+    const contents = all
+      .flatMap(declarations)
+      .filter(({ property }) => property === "content")
+      .map(({ value }) => value);
+    expect(contents.length).toBeGreaterThan(0);
+    expect(new Set(contents)).toEqual(new Set(['""']));
+  });
+});
+
+describe("a mark does not look like a button", () => {
+  const rules = [uncommented(sheet), ...components.map(([, source]) => styleOf(source))].flatMap(
+    rulesOf,
+  );
+  const of = (name: string) =>
+    rules.filter(({ selector }) => new RegExp(`\\.${name}\\b`).test(selector));
+  /** The widths of the edges and the corners that the rules of a class set. */
+  const shapes = (name: string) =>
+    new Set(
+      of(name)
+        .flatMap((rule) => rule.declarations)
+        .flatMap(({ property, value }) => {
+          if (property === "border-radius") return [`corners ${value}`];
+          return /^border(-width)?$/.test(property) ? [`edge ${value.split(" ")[0]}`] : [];
+        }),
+    );
+
+  it("has another edge and other corners, at every level of each", () => {
+    expect(shapes("btn")).toEqual(new Set(["edge 1.5px", "corners 8px"]));
+    expect(shapes("mark")).toEqual(new Set(["edge 1px", "corners 3px"]));
+  });
+
+  it("is lower and does not change under the pointer", () => {
+    const marks = of("mark");
+    expect(
+      marks.flatMap((rule) => rule.declarations).map(({ property }) => property),
+    ).not.toContain("min-height");
+    expect(marks.filter(({ selector }) => selector.includes(":hover"))).toEqual([]);
+    const button = of("btn").flatMap((rule) => rule.declarations);
+    expect(button).toContainEqual({ property: "min-height", value: "40px" });
+  });
+});

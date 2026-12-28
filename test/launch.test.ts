@@ -526,6 +526,20 @@ describe("the dialog", () => {
     expect(within(dialog()).queryByLabelText(t.host)).toBeNull();
   });
 
+  it("asks with care while the choice has a warning, and only then", async () => {
+    open();
+    await fill();
+    const careful = () => button(t.go, dialog()).classList.contains("careful");
+    const level = (words: string) => within(dialog()).getByText(words).getAttribute("data-level");
+    expect(careful()).toBe(false);
+    await choose(t.mode, "bypassPermissions");
+    expect([careful(), level(t.warnOpen)]).toEqual([true, "attention"]);
+    await choose(t.engine, "grok");
+    expect([careful(), level(t.warnUnknown)]).toEqual([true, "attention"]);
+    await choose(t.engine, "codex");
+    expect(careful()).toBe(false);
+  });
+
   it("shows what a choice of the permission means", async () => {
     open();
     await fill();

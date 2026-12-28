@@ -1126,3 +1126,54 @@ describe("the dialog", () => {
     expect(screen.queryByRole("button", { name: t.open })).toBeNull();
   });
 });
+
+describe("the level of a copy", () => {
+  const wide = agent("ada", { ...CLAUDE_EXT, permission_mode: "bypassPermissions" });
+  const unknown = agent("ada", { engine: "grok" });
+  const team = (ada: Json) =>
+    open([
+      seats({ ada, bea: agent("bea", CLAUDE_EXT) }),
+      rooms(["r1"], { memberships: { "pc.ada": "r1", "pc.bea": "r1" } }),
+      hosts(),
+    ]);
+  /** The classes that give the button its level. */
+  const level = (name: string, root = dialog()) => {
+    const { classList } = button(name, root);
+    return ["main", "careful"].filter((one) => classList.contains(one)).join(" ") || "plain";
+  };
+  const warning = () => rowOf("ada").querySelector("[data-level=attention]")?.textContent?.trim();
+
+  it.each([
+    ["open", wide, w.warnOpen],
+    ["unknown", unknown, w.warnUnknown],
+  ])("asks with care while one of those that go has the %s warning", async (_, ada, words) => {
+    team(ada);
+    await begin();
+    expect([level(t.go), warning()]).toEqual(["main careful", words]);
+    await fireEvent.click(within(dialog()).getByLabelText(t.take("ada")));
+    expect(level(t.go)).toBe("main");
+  });
+
+  it("is forward without a warning", async () => {
+    open();
+    await begin();
+    expect(level(t.go)).toBe("main");
+  });
+
+  it.each([
+    ["open", wide],
+    ["unknown", unknown],
+  ])("starts a row again with care under the %s warning, else plainly", async (_, ada) => {
+    const fake = team(ada);
+    await begin();
+    const usual = fake.request.getMockImplementation()!;
+    fake.request.mockImplementation(async (event, payload) =>
+      event === "spawn" ? no("rooms_unavailable") : usual(event, payload),
+    );
+    await go();
+    fake.push(rooms(["r1", "r9"]));
+    await tick();
+    expect(level(t.ask("ada"), rowOf("ada"))).toBe("main careful");
+    expect(level(t.ask("bea"), rowOf("bea"))).toBe("plain");
+  });
+});
