@@ -64,7 +64,7 @@ There are none, and nothing can be reset, if
 They are worked out **twice**: when the dialog opens, and again when the person presses "Reset". When it
 opens, the ids of all desks, and the desk of every agent, must also be the same before and after the request;
 names and the order of the desks do not count. The second time only the three lists are compared with the first
-ones, so a change at another desk does not matter, nor does an agent that only begins or ends its work. Leaving
+ones: if there are targets both times, a change at another desk does not matter, nor does an agent that only begins or ends its work. Leaving
 agents out does not make these lists shorter.
 
 If there are no targets, or the second ones are not the same, no change is requested. The dialog says that the
@@ -81,10 +81,11 @@ about the conversations and nothing about the second check. The dialog also says
 - the agents that are taken forget what was said to them, and their logs are removed from the screen;
 - an agent that is at work when its turn comes is refused by the server and keeps its session;
 - none of it can be taken back;
-- who is at the desk is what this page knows when "Reset" is pressed: if somebody moves an agent after that,
-  or this page has not heard of it, the requests can still reach it at its new desk;
-- the session is the one that the agent has when the server handles the request: if somebody else gave it a
-  new one in the meantime, that one is lost, with what was said in it.
+- who is at the desk is checked once more after "Reset" is pressed, by what this page has heard until then. If
+  somebody moves an agent after that check, or this page has not heard of it, the requests can still reach it
+  at its new desk;
+- a reset that the server accepts ends the session that the agent has at that moment: if somebody else gave it
+  a new one in the meantime, that one is lost, with what was said in it.
 
 "Reset" is possible if there is a conversation to close or a row that is taken. If the dialog
 [has no footing any more](#when-it-has-no-footing-any-more) before the person presses it, it says that it has to
@@ -103,9 +104,11 @@ First the conversations are closed (`close_conversation`), then the agents that 
 when the one before has its answer or had none in time. Nothing is sent twice. From "Reset" on nothing can be
 chosen, and the dialog cannot be closed until the last answer.
 
-**The run stops** if it has no footing any more, which is looked at before and after each request, and at the
-answer `forbidden`. It sends nothing more then. A request that waits at that moment is waited for, and its answer
-counts as the table says. Everything else lets the run go on:
+**The run stops** if it has no footing any more, and at the answer `forbidden`. It sends nothing more then. The
+footing is looked at right before a request is sent and right after its answer, and not in between: a list of
+the agents that is cut and is whole again before the answer does not stop the run. The answer counts first, as the
+table says, and then the run stops. Only the loss of the role [ends the dialog at once](#the-result). Everything
+else lets the run go on:
 
 | | Result |
 |-|--------|
@@ -133,10 +136,11 @@ The dialog then says
 - if the run stopped: why, and which agents and how many conversations were not asked for.
 
 An accepted reset ends later, often after the run, and `ok` does not name it. So its row says two things
-apart: that the request was accepted, and **what is seen of the resets of this agent**: the newest one with the
-mode `clear` that this connection had not heard of when the request was sent. That one runs, is complete, or
-failed, with the reason; it counts also if only its end was heard, or if it was heard before the `ok`. If a newer
-one is heard, the row shows that one. It does not say whose it is. If none was heard, the row says only that the
+apart: that the request was accepted, and **what is seen of the resets of this agent**. The client keeps the
+resets of an agent in an order (`resetRuns`); one whose end is heard without its start stands before the one that
+runs. The row shows the last in this order that has the mode `clear` and was not there yet when the request was
+sent. That one runs, is complete, or failed, with the reason; it counts also if only its end was heard, or if it
+was heard before the `ok`. It does not say whose it is. If none was heard, the row says only that the
 request was accepted. When the connection ends, the row stays as it is, and if it shows no end, it says that the
 end is not known; nothing that comes later changes it.
 
@@ -159,15 +163,18 @@ If the page is left, nothing more is sent.
     two other desks: the run begins;
   - each line of the table, for the first and the last request of its kind, that the next one follows, and the
     order of the requests;
-  - each way to lose the footing, before the person presses "Reset", before a request and while one waits: the
-    waiting one counts by its answer, and nothing more is sent. A list of the desks that is cut during the run
-    does not stop it;
+  - each way to lose the footing, before the person presses "Reset", before a request, and while one waits and
+    still at its answer: that answer counts, and nothing more is sent. Two do not stop the run: a list of the
+    agents that is whole again before the answer, and a list of the desks that is cut;
+  - the loss of the role while a request waits: the dialog closes, there is no result, nothing more is sent, and
+    the reset of the desk does not connect again;
   - a second way to open it while one is open, and a late reply after the dialog was closed and opened again;
   - rows that are left out: they are not asked, and the conversations are closed all the same;
   - no answer to a conversation and to an agent: the run goes on on the same connection, and there is one new
     connection after the result is closed, not before, and none after `session_reset_pending` alone;
   - an accepted reset that completes, that fails, that is heard before the `ok`, of which only the end is heard,
-    that is followed by another one, and whose connection ends;
+    that is followed by another one, and whose connection ends; and, while one runs, the late end of another one
+    whose start was not heard: the row goes on showing the one that runs;
   - closing a matter with and without the choice, and one whose closing is refused or not confirmed: then
     no reset is offered;
   - the keyboard alone, 360 px and a finger, and 40 agents.
