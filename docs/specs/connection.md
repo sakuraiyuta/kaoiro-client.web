@@ -195,6 +195,7 @@ there, which alone says what each of them means.
 | Name of an agent | Saved | The directory, and the state of the agent |
 | Deletion of an agent | Deleted | `agent_deleted` |
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
+| Closing a conversation between agents | Closed | The list of the conversations, when it is asked for again |
 | Matter, room, mark | Saved | The next snapshot |
 
 ## Roles and capabilities

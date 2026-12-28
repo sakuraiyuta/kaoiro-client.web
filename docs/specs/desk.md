@@ -27,9 +27,9 @@ closed by hand.
   without a boundary, because the state sheet shows the present and does not
   grow. The lead may suggest a boundary; nothing closes by itself.
 - Closing a matter keeps its last sheet, decisions and record readable, and
-  starts an empty sheet for the same team. In the same step the operator can
-  choose to close the conversations of the room and reset the sessions of its
-  agents.
+  starts an empty sheet for the same team. From there the operator can go on to
+  close the conversations of the room and reset the sessions of its agents
+  ([resetting a desk](resetting-a-desk.md)).
 - Units of work inside a matter are rows on the desk, not desks of their own.
 - Closing with open questions shows their number first. The mock-up moves them to
   the record, where they can no longer be answered; this is not decided.

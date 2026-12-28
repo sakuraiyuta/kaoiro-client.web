@@ -131,8 +131,8 @@ with the login, and when the person loses a role or an ability that the server h
 Some of what the first release left out came later:
 [starting, stopping and restoring one agent](starting-agents.md), changing its
 [permission](agent-permissions.md), its [name and deletion](changing-agents.md),
-[copying a team](copying-a-team.md), [attachments](attachments.md) and
-[notifications](notifications.md). Each of these says what it does not include.
+[copying a team](copying-a-team.md), [attachments](attachments.md),
+[notifications](notifications.md) and [resetting a desk](resetting-a-desk.md). Each of these says what it does not include.
 
 Still not built:
 
