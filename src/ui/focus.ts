@@ -64,6 +64,12 @@ export function focusOn(element: HTMLElement): void {
   element.focus({ preventScroll: true });
 }
 
+/** A long dialog is read from its title, not from the control that a browser goes to. */
+export function atStart(dialog: HTMLDialogElement): void {
+  focusOn(dialog.querySelector("h2")!);
+  dialog.scrollTop = 0;
+}
+
 /** Watches the page until the signal ends. */
 export function watchFocus(signal: AbortSignal): void {
   document.addEventListener(

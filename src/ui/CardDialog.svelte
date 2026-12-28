@@ -5,7 +5,7 @@
   import { useApp } from "./context";
   import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
-  import { modal } from "./focus";
+  import { atStart, modal } from "./focus";
   import PermissionCard from "./PermissionCard.svelte";
   import QuestionCard from "./QuestionCard.svelte";
   import { cardKey, cardStatus, requestKey, type Card } from "./waiting";
@@ -40,7 +40,13 @@
   );
 </script>
 
-<dialog class="paper" aria-labelledby={id} {@attach modal(() => reachable)} onclose={close}>
+<dialog
+  class="paper"
+  aria-labelledby={id}
+  {@attach modal(() => reachable)}
+  {@attach atStart}
+  onclose={close}
+>
   <header>
     <div>
       {#if answerable}

@@ -2,7 +2,7 @@
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens, and how to go from one desk to the next.
 status: draft
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -40,6 +40,9 @@ A click beside a dialog closes it if nothing is lost by that.
   or first asks, Escape closes neither it nor one below, however often it is pressed.
 - Up to 560 pixels of width the conversation fills the window. There is no outside, and
   the close button is the way.
+
+The dialog of a question or a permission opens at its start, with the focus on its title,
+so that a long one is read from the top and no button that answers it has the first focus.
 
 After any dialog the focus goes back to what opened it, by the rule below if that is gone
 or cannot take the focus.

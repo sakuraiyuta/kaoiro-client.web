@@ -316,6 +316,27 @@ describe("the level of a button", () => {
     ]);
   });
 
+  it("starts a request at its title, not at its first control or further down", async () => {
+    // As a browser does: showing it goes to the first control and scrolls there.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+      Object.defineProperty(this, "scrollTop", { value: 500, writable: true });
+      this.querySelector<HTMLElement>("input, textarea, button")?.focus();
+    };
+    open("#/");
+    for (const [name, row] of [
+      [en.waiting.look, document.querySelector("li")!],
+      [en.waiting.answer, document.body],
+    ] as const) {
+      await press(name, row);
+      expect(document.activeElement).toBe(
+        within(dialog()).getByRole("heading", { level: 2, hidden: true }),
+      );
+      expect(dialog().scrollTop).toBe(0);
+      await press(en.agent.close, dialog());
+    }
+  });
+
   it("is forward for a row that is stopped, plain for the other rows", () => {
     open("#/");
     const list = screen.getByRole("region", { name: /Waiting/, hidden: true });

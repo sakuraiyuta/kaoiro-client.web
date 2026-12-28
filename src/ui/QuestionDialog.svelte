@@ -7,7 +7,7 @@
   import { useApp } from "./context";
   import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
-  import { focusOn, modal } from "./focus";
+  import { atStart, modal } from "./focus";
   import { overWords } from "./later";
   import Markdown from "./Markdown.svelte";
   import { inlineMarkdown } from "./markdown";
@@ -59,12 +59,6 @@
     const named = question.roomId === LOBBY ? i18n.t.desks.waitingRoom : question.roomId;
     return question.roomName ?? named;
   });
-
-  /** A long question is read from its start, not from its first choice. */
-  function atStart(dialog: HTMLDialogElement): void {
-    focusOn(dialog.querySelector("h2")!);
-    dialog.scrollTop = 0;
-  }
 
   function write(change: Partial<Draft>): void {
     questions.write(question!, change);
