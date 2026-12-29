@@ -189,6 +189,7 @@ export const en = {
   agent: {
     openTalk: (name: string) => `Talk to ${name}`,
     close: "Close",
+    width: "Conversation width",
     stop: "Stop the current work",
     stopped: {
       done: "The stop was passed on.",
