@@ -28,12 +28,12 @@ opens is up to the browser, and nothing here promises it.
    entries of the list.
 3. An error counts as looked at only while its page has the focus, see below.
 
-Not built: notifications while no page of the client is open, a sound, a choice of kinds,
+Outside this page switch: notifications with tabs closed, a sound, a choice of kinds,
 desks or agents, the end of a turn, a preview of texts, and an arrangement between several
 tabs about which one tells.
 
 The server accepts Web Push registrations from trusted web clients.
-This client does not yet register. See the [proposal](closed-notifications.md).
+The separate [Web Push](closed-notifications.md) switch is not yet exposed.
 
 ## The title
 
@@ -112,6 +112,9 @@ another page of the client that has the focus.
   with an error. If several are new at once, it is the first in the order of the list, which
   starts with the agents that cannot go on.
 - **Text**: how many things wait in all.
+- With a matching, unexpired push registration for this person, permissions and
+  immediate questions use the [shared title, text and tag](closed-notifications.md#showing-a-wait).
+  Other entries keep the page format. The page never announces turn ends.
 - It never contains the text of a question or a mark, the name of a tool or the text of an
   error: it can appear on a lock screen.
 - It says what was the case when it came, and is not changed afterwards.
