@@ -2,7 +2,7 @@
 title: Features
 description: What a person can do with the client today, who can do it, what it needs from the server, and which spec has the details.
 status: draft
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 ---
 
 # Features
@@ -164,6 +164,7 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
+| Restore selected offline agents of one desk or all desks after one confirmation | [Restoring agents together](specs/restoring-agents.md) |
 | Interactive UI from agents in A2UI: work report cards, review cards | [Roadmap](plans/roadmap.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |

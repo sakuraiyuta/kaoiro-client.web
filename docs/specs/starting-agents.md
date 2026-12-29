@@ -2,7 +2,7 @@
 title: Starting agents
 description: Starting, stopping and restoring one agent from its desk.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [connection, desk, first-release]
 ---
@@ -24,7 +24,7 @@ Only operators see any of this.
 ## Not included
 
 - Starting several agents like those of another desk, see [copying a team](copying-a-team.md).
-- Restoring several agents at once. Each is one press at its desk.
+- [Restoring agents together](restoring-agents.md) after one confirmation.
 - Deleting an agent and renaming it, see [changing agents](changing-agents.md), and changing its
   permission, see [agent permissions](agent-permissions.md).
 - Choosing an older session, for a new agent or an existing one. Restoring continues the last
@@ -189,6 +189,7 @@ always close it.
   |-------|-------------------------------|
   | Start again with the same fields, and [delete](changing-agents.md#delete) the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
   | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, and no request about it waits or is without a reply |
+
 - A minute after the reply without a change, the note adds that nothing was heard and that it
   may still come, or, if the host said that it started the agent, that it is still not
   connected. A host says "started" once it has a process. If that ends again at once, nothing
