@@ -239,4 +239,31 @@ describe("help dismissal and focus", () => {
     expect(note.matches(openNote)).toBe(true);
     expect(click()).toBe(true);
   });
+
+  it("ignores the mouse entering at the same point when help is dismissed", async () => {
+    const { button, note } = dialog();
+    const mouse = { pointerType: "mouse", clientX: 12, clientY: 24 };
+    await fireEvent.pointerEnter(button, mouse);
+    expect(note.matches(openNote)).toBe(true);
+    note.hidePopover();
+    // The departing popover exposes the mark's target under the stationary mouse.
+    await fireEvent.pointerLeave(note, mouse);
+    await fireEvent.pointerEnter(button, mouse);
+    expect(note.matches(openNote)).toBe(false);
+    await fireEvent.pointerEnter(button, { ...mouse, clientY: 23 });
+    expect(note.matches(openNote)).toBe(true);
+  });
+
+  it("keeps help open on entry after duplicate pointer leaves", async () => {
+    vi.useFakeTimers();
+    const { button, note } = dialog();
+    const mouse = { pointerType: "mouse" };
+    await fireEvent.pointerEnter(button, mouse);
+    expect(note.matches(openNote)).toBe(true);
+    await fireEvent.pointerLeave(button, mouse);
+    await fireEvent.pointerLeave(button, mouse);
+    await fireEvent.pointerEnter(note, mouse);
+    vi.advanceTimersByTime(251);
+    expect(note.matches(openNote)).toBe(true);
+  });
 });

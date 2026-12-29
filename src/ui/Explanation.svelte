@@ -27,6 +27,8 @@
   let note: HTMLElement;
   let openedBy: "mouse" | "keyboard" | undefined;
   let timer: ReturnType<typeof setTimeout>;
+  let lastExit = "";
+  const point = ({ clientX, clientY }: PointerEvent) => `${clientX} ${clientY}`;
   function place(mark: HTMLButtonElement) {
     const subject = mark.previousElementSibling as HTMLElement;
     const anchor = `--explanation-${id}`;
@@ -43,8 +45,10 @@
     note.showPopover({ source: note.previousElementSibling as HTMLElement });
   }
   function leave(event: PointerEvent) {
-    if (event.pointerType === "mouse" && openedBy === "mouse")
-      timer = setTimeout(() => note.hidePopover(), 250);
+    clearTimeout(timer);
+    if (event.pointerType !== "mouse") return;
+    lastExit = point(event);
+    if (openedBy === "mouse") timer = setTimeout(() => note.hidePopover(), 250);
   }
   function click(event: MouseEvent) {
     clearTimeout(timer);
@@ -66,7 +70,9 @@
   onblur={() => openedBy === "keyboard" && note.hidePopover()}
   onpointerenter={(event) => {
     clearTimeout(timer);
-    if (event.pointerType === "mouse" && event.buttons === 0) show("mouse");
+    // Dismissing help can expose the mark under an unmoved pointer.
+    if (event.pointerType === "mouse" && event.buttons === 0 && point(event) !== lastExit)
+      show("mouse");
   }}
   onpointerleave={leave}
   onclick={click}
@@ -131,6 +137,7 @@
     justify-self: anchor-center;
     position-try-fallbacks: flip-block;
     margin-block: 4px;
+    margin-inline: 8px;
     inline-size: min(21rem, 82vw);
     max-block-size: min(65dvh, 100%);
     overflow: auto;

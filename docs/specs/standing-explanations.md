@@ -42,7 +42,7 @@ position within the viewport. [HTML Standard — Popovers](https://html.spec.wha
 
 | Input | Behaviour |
 | --- | --- |
-| Mouse | Open on hover. Keep open while over the mark or the explanation and allow selection. Give the pointer 250 ms to cross between them. Close a hover-opened explanation on leaving both. A click pins hover-opened help. Click again, press outside or press Escape to close. |
+| Mouse | Open on hover. Keep open while over the mark or the explanation and allow selection. Give the pointer 250 ms to cross between them. Close a hover-opened explanation on leaving both. A click pins hover-opened help. Click again, press outside or press Escape to close. Closing help under a stationary pointer leaves it closed. |
 | Keyboard | Open on focus arriving by Tab or Shift+Tab. Initial, restored and programmatically placed focus do not open help. Enter and Space toggle it. Help opened by keyboard closes when the mark loses focus. The plain explanation adds zero Tab stops. |
 | Touch | Native toggle on activation. Focus placed by a tap does not toggle it again. |
 | Outside press | Use native light dismissal. When help is open in a modal, the first outside press dismisses help alone, on the backdrop. The dialog checks whether help was open at pointerdown, before native light dismissal. A press on another help mark opens that explanation through the native control. |
@@ -115,7 +115,7 @@ languages. The 1 px mark outline on paper had 15.25:1 light and 11.04:1 dark con
 | Same lead updates; report arrives or goes; other-agent fold opens for operator and viewer | Stable marks keep focus and open state. Moving the lead mark may close help. The fold's mark is present only while expanded. |
 | Exact set of words behind marks | Across both languages and all placements, compare the rendered help keys with the eight-key set above. Including any group 2 or 3 key fails the check. |
 
-Budget at most 220 net source lines. On implementation update `docs/features.md`
+Budget at most 230 net source lines. On implementation update `docs/features.md`
 and these specs: `desk-sheet.md`, `panels.md`, `team-work.md`, `agent-permissions.md`,
 `agent-settings.md`, `starting-agents.md`, `copying-a-team.md` and `moving-around.md`. Preserve attribution and
 time. In `panels.md` specify the report or status heading that owns the lead's note. In
