@@ -54,7 +54,14 @@
   onclose={closed}
 >
   {#if band !== null}<p class={["band", band]} id="{id}-band">{i18n.t.band[band]}</p>{/if}
-  <h2 {id}>{title}</h2>
+  {#if startAtHeading}
+    <div class="head">
+      <h2 {id}>{title}</h2>
+      <button class="btn" disabled={busy} onclick={onclose}>{i18n.t.agent.close}</button>
+    </div>
+  {:else}
+    <h2 {id}>{title}</h2>
+  {/if}
   {@render children()}
 </dialog>
 
@@ -73,6 +80,15 @@
   }
   dialog::backdrop {
     background: var(--veil);
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 10px;
+  }
+  .head button {
+    flex: none;
   }
   h2 {
     font-size: var(--fs-subject);

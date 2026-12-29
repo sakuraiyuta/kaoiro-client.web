@@ -7,7 +7,13 @@
   import { narrow } from "./screen";
   import { itemReader, visible, type Item } from "./transcript";
 
-  type Props = { lobby: LobbyState; agentId: string; beside?: Snippet; notices?: Snippet; grip?: Snippet };
+  type Props = {
+    lobby: LobbyState;
+    agentId: string;
+    beside?: Snippet;
+    notices?: Snippet;
+    grip?: Snippet;
+  };
   let { lobby, agentId, beside, notices, grip }: Props = $props();
 
   const STEP = 60;

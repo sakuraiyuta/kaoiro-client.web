@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { flushSync, tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome } from "../src/protocol/connection";
@@ -16,7 +16,10 @@ beforeEach(() => {
     this.open = true;
   };
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const matter = (more: Json = {}): Json => ({
   id: "m1",
@@ -68,6 +71,12 @@ const done = (reply: Json = {}): Outcome => ({ kind: "done", reply });
 const button = (name: string, root: HTMLElement = document.body) =>
   within(root).getByRole<HTMLButtonElement>("button", { name });
 const dialog = () => screen.getAllByRole("dialog").at(-1)!;
+const openSettings = () => flushSync(() => button(en.settings.title).click());
+const openAgentSettings = (events = settingsEvents()) => {
+  const fake = open("#/agent/a", events);
+  openSettings();
+  return fake;
+};
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 const type = (label: string, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
@@ -660,7 +669,7 @@ describe("rooms with one name", () => {
       ],
       memberships: { a: "r1" },
     };
-    open("#/agent/a", [agents(), ["rooms_snapshot", twins]]);
+    openAgentSettings([agents(), ["rooms_snapshot", twins]]);
     const select = screen.getByLabelText<HTMLSelectElement>(en.settings.moveTo);
     expect([...select.options].slice(1).map((option) => option.text)).toEqual([
       en.desks.waitingRoom,
@@ -670,26 +679,22 @@ describe("rooms with one name", () => {
       "Same (33333333-d)",
     ]);
     await choose(en.settings.moveTo, "22222222-b");
-    await fireEvent.click(button(en.settings.move));
-    const heading = en.roomActions.moveHeading("A", "Twin (22222222)");
-    expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
+    expect(select.selectedOptions[0]?.textContent).toBe("Twin (22222222)");
   });
 });
 
 describe("moving an agent", () => {
   it("asks with the numbers first, and shows what was done", async () => {
     const fake = open("#/agent/w");
+    openSettings();
     answers(fake, {
       preview_room_move: done({ closing_count: 1, member_count: 1 }),
       move_agent: done({ closed_count: 4, member_count: 1 }),
     });
     await choose(en.settings.moveTo, "r2");
-    await fireEvent.click(button(en.settings.move));
-    expect(screen.getByRole("heading", { name: en.roomActions.moveHeading("W", "Other") })).toBe(
-      within(dialog()).getByRole("heading"),
-    );
+    expect(within(dialog()).getByRole("heading", { name: en.settings.heading("W") })).toBeTruthy();
     expect(await within(dialog()).findByText(en.roomActions.counts(1, 1))).toBeTruthy();
-    await fireEvent.click(button(en.roomActions.moveGo, dialog()));
+    await fireEvent.click(button(en.settings.apply, dialog()));
     expect(sent(fake, "preview_room_move")).toEqual([{ agent_id: "w", room_id: "r2" }]);
     expect(sent(fake, "move_agent")).toEqual([{ agent_id: "w", room_id: "r2" }]);
     expect((await screen.findAllByText(en.roomActions.moved(1, 4))).length).toBeGreaterThan(0);
@@ -697,20 +702,21 @@ describe("moving an agent", () => {
 
   it("does not offer the room the agent is already in", () => {
     open("#/agent/w");
+    openSettings();
     const options = within(screen.getByLabelText(en.settings.moveTo)).getAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([
-      en.settings.chooseRoom,
+      en.settings.noChange,
       "Team",
       "Other",
     ]);
-    expect(button(en.settings.move).disabled).toBe(true);
+    expect(button(en.settings.apply).disabled).toBe(true);
   });
 
   it("offers a move to an agent without a connection, but no settings of a session", () => {
     const ext = {
       session_capabilities: { supports_session_reset: true, session_reset_modes: ["new"] },
     };
-    open("#/agent/a", [
+    openAgentSettings([
       ["snapshot", { agents: { a: wire("a", { state: "disconnected", ext }) } }],
       rooms(),
     ]);
@@ -789,10 +795,10 @@ describe("an answer that comes during the next login", () => {
         : Promise.resolve(done({ closing_count: 0, member_count: 1 })),
     );
     if (event === "move_agent") {
+      openSettings();
       await choose(en.settings.moveTo, "r2");
-      await fireEvent.click(button(en.settings.move));
       await settle();
-      await fireEvent.click(button(en.roomActions.moveGo, dialog()));
+      await fireEvent.click(button(en.settings.apply, dialog()));
     } else {
       await fireEvent.click(button(en.roomActions.remove));
       await settle();
@@ -814,26 +820,168 @@ const capable = (more: Json) => wire("a", { ext: CAPABLE, ...more });
 
 describe("the settings of an agent", () => {
   it("offers only what the session says it can do", () => {
-    open("#/agent/a", settingsEvents({}));
+    openAgentSettings(settingsEvents({}));
     expect(screen.queryByLabelText(en.settings.model)).toBeNull();
     expect(screen.queryByLabelText(en.settings.effort)).toBeNull();
     expect(screen.queryByRole("button", { name: en.settings.newSession })).toBeNull();
     cleanup();
-    open("#/agent/a", settingsEvents({ ...CAPABLE, session_capabilities: {} }));
+    openAgentSettings(settingsEvents({ ...CAPABLE, session_capabilities: {} }));
     expect(screen.queryByLabelText(en.settings.model)).toBeNull();
     expect(screen.queryByLabelText(en.settings.effort)).toBeNull();
   });
 
-  it("changes the model and the effort, and says that it was passed on", async () => {
-    const fake = open("#/agent/a", settingsEvents());
-    expect(button(en.settings.changeModel).disabled).toBe(true);
+  it("applies the model and an effort after the pending model is reported", async () => {
+    const fake = openAgentSettings();
+    expect(button(en.settings.apply).disabled).toBe(true);
     await choose(en.settings.model, "beta");
-    await fireEvent.click(button(en.settings.changeModel));
+    await choose(en.settings.effort, "max");
+    await fireEvent.click(button(en.settings.apply));
     expect(sent(fake, "set_model")).toEqual([{ agent_id: "a", model: "beta" }]);
-    expect(await screen.findByText(en.settings.passedOn)).toBeTruthy();
+    expect(sent(fake, "set_effort")).toEqual([]);
+    fake.push(["envelope", wire("a", { seq: 10, ext: { ...CAPABLE, pending_model: "beta" } })]);
+    await settle();
+    expect(sent(fake, "set_effort")).toEqual([{ agent_id: "a", effort: "max" }]);
+    expect(screen.queryByRole("heading", { name: en.settings.heading("A") })).toBeNull();
+  });
+
+  const shared = {
+    ...CAPABLE,
+    models: [CAPABLE.models[0]!, { ...CAPABLE.models[1]!, effort_levels: ["low", "high"] }],
+  };
+  const someReport = (seq: number, ext: Json, more: Json = {}): Events[number] => [
+    "envelope",
+    wire("a", { seq, ext, ...more }),
+  ];
+  const changedPicture = (fake: FakeApp) => fake.push(rooms({ a: "r1", w: "r1" }));
+  const applySettings = () => fireEvent.click(button(en.settings.apply, dialog()));
+
+  it.each(["timeout", "unconfirmed"] as const)(
+    "holds effort for the requested model after %s, unless the reported model is chosen",
+    async (end) => {
+      vi.useFakeTimers();
+      const fake = openAgentSettings(settingsEvents(shared));
+      if (end === "unconfirmed") answers(fake, { set_model: { kind: "unconfirmed" } });
+      await choose(en.settings.model, "beta");
+      await choose(en.settings.effort, "high");
+      await applySettings();
+      await vi.advanceTimersByTimeAsync(10_001);
+      expect(button(en.settings.apply, dialog()).disabled).toBe(true);
+      expect(within(dialog()).getByText(en.settings.modelWait)).toBeTruthy();
+      await applySettings();
+      expect(sent(fake, "set_effort")).toEqual([]);
+      await choose(en.settings.model, "alpha");
+      await applySettings();
+      expect(sent(fake, "set_effort")).toEqual([{ agent_id: "a", effort: "high" }]);
+      expect(sent(fake, "set_model")).toEqual([{ agent_id: "a", model: "beta" }]);
+    },
+  );
+
+  it("ignores the old sequence, a new name and sparse reports while waiting", async () => {
+    const oldError = { kind: "model", requested: "beta", reason: "control_rejected" };
+    const ext = { ...shared, switch_error: oldError };
+    const fake = openAgentSettings(settingsEvents(ext));
+    const pending = { ...ext, pending_model: "beta" };
+    await choose(en.settings.model, "beta");
     await choose(en.settings.effort, "high");
-    await fireEvent.click(button(en.settings.changeEffort));
+    await applySettings();
+    for (const report of [
+      someReport(1, pending),
+      someReport(1, pending, { display_name: "New name" }),
+      someReport(2, pending, { type: "instruction_rejected" }),
+    ]) {
+      fake.push(report);
+      await settle();
+      expect(sent(fake, "set_effort")).toEqual([]);
+    }
+    fake.push(someReport(3, pending));
+    await settle();
     expect(sent(fake, "set_effort")).toEqual([{ agent_id: "a", effort: "high" }]);
+  });
+
+  it.each(["session", "connection"])("stops before effort if the %s changes", async (kind) => {
+    const fake = openAgentSettings(settingsEvents(shared));
+    await choose(en.settings.model, "beta");
+    await choose(en.settings.effort, "high");
+    await applySettings();
+    const pending = someReport(2, { ...shared, pending_model: "beta" }, { session_id: "s2" });
+    if (kind === "session") fake.push(pending);
+    else fake.reconnected([rooms(), pending]);
+    await settle();
+    expect(sent(fake, "set_effort")).toEqual([]);
+    expect(screen.getByText(/Effort: Not sent/)).toBeTruthy();
+    expect(button(en.settings.apply, dialog()).disabled).toBe(false);
+    await applySettings();
+    expect(sent(fake, "set_effort")).toEqual([{ agent_id: "a", effort: "high" }]);
+  });
+
+  it("updates the effort target when No change is selected or another model is reported", async () => {
+    const fake = openAgentSettings(settingsEvents(shared));
+    await choose(en.settings.effort, "high");
+    await choose(en.settings.model, "beta");
+    expect(screen.getByLabelText<HTMLSelectElement>(en.settings.effort).selectedIndex).toBe(2);
+    const model = screen.getByLabelText<HTMLSelectElement>(en.settings.model);
+    await choose(en.settings.model, model.options[0]!.value);
+    fake.push(someReport(2, { ...CAPABLE, model: "beta", models: [] }));
+    await settle();
+    expect(screen.getByText(en.settings.effortUnknown)).toBeTruthy();
+    expect(button(en.settings.apply, dialog()).disabled).toBe(true);
+    fake.push(someReport(3, { ...CAPABLE, model: "beta" }));
+    await settle();
+    expect(screen.getByText(en.settings.effortCleared)).toBeTruthy();
+    expect(button(en.settings.apply, dialog()).disabled).toBe(true);
+    expect(sent(fake, "set_effort")).toEqual([]);
+  });
+
+  it("drops a failed move preview and a partial permission when reset to No change", async () => {
+    const ext = {
+      ...CAPABLE,
+      engine: "codex",
+      session_capabilities: {
+        ...CAPABLE.session_capabilities,
+        supports_permission_switch: true,
+      },
+    };
+    const fake = openAgentSettings(settingsEvents(ext));
+    answers(fake, { preview_room_move: { kind: "refused", reason: "unknown_room" } });
+    await choose(en.settings.moveTo, "r2");
+    await choose(en.launch.sandbox, "workspace-write");
+    await choose(en.settings.model, "beta");
+    expect(button(en.settings.apply, dialog()).disabled).toBe(true);
+    for (const label of [en.settings.moveTo, en.launch.sandbox]) {
+      const input = screen.getByLabelText<HTMLSelectElement>(label);
+      await choose(label, input.options[0]!.value);
+    }
+    await applySettings();
+    expect(sent(fake, "set_model")).toEqual([{ agent_id: "a", model: "beta" }]);
+    expect(sent(fake, "set_permission")).toEqual([]);
+    expect(sent(fake, "move_agent")).toEqual([]);
+  });
+
+  it("keeps a drafted move unsent if its preview changes during Apply", async () => {
+    const fake = openAgentSettings();
+    let give = (_: Outcome) => {};
+    fake.request.mockImplementation((event) =>
+      event === "set_model"
+        ? new Promise((resolve) => (give = resolve))
+        : Promise.resolve(done({ member_count: 1, closing_count: 0 })),
+    );
+    await choose(en.settings.moveTo, "r2");
+    await choose(en.settings.model, "beta");
+    await applySettings();
+    await applySettings();
+    expect(sent(fake, "set_model")).toHaveLength(1);
+    fake.push(someReport(2, { ...CAPABLE, pending_model: "beta" }));
+    await settle();
+    expect(sent(fake, "preview_room_move")).toHaveLength(1);
+    changedPicture(fake);
+    await settle();
+    expect(sent(fake, "preview_room_move")).toHaveLength(2);
+    give(done());
+    await settle();
+    expect(sent(fake, "move_agent")).toEqual([]);
+    expect(screen.getByText(/Move to: Not sent/)).toBeTruthy();
+    await applySettings();
+    expect(sent(fake, "move_agent")).toEqual([{ agent_id: "a", room_id: "r2" }]);
   });
 
   it("shows a change that waits, and one that failed", () => {
@@ -866,7 +1014,7 @@ describe("the settings of an agent", () => {
     ["was asked for here", true],
     ["was not asked for here", false],
   ])("keeps the end that was seen last over new connections when one %s", async (_, asked) => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     if (asked) {
       await fireEvent.click(button(en.settings.newSession));
       await fireEvent.click(button(en.settings.start, dialog()));
@@ -907,7 +1055,7 @@ describe("the settings of an agent", () => {
   });
 
   it("says that the result is lost when the connection was replaced after accepting", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.newSession));
     await fireEvent.click(button(en.settings.start, dialog()));
     await settle();
@@ -926,7 +1074,7 @@ describe("the settings of an agent", () => {
   });
 
   it("shows a result that arrived, also after the connection was replaced", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.newSession));
     await fireEvent.click(button(en.settings.start, dialog()));
     await settle();
@@ -945,29 +1093,29 @@ describe("the settings of an agent", () => {
   });
 
   it("reads the model again after an unknown end of a change", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     answers(fake, { set_model: { kind: "unconfirmed" } });
     await choose(en.settings.model, "beta");
-    await fireEvent.click(button(en.settings.changeModel));
+    await fireEvent.click(button(en.settings.apply));
     await settle();
     const what = en.settings.uncertain("A", en.settings.model);
     expect(screen.getAllByText(what).length).toBeGreaterThan(0);
     expect(screen.getAllByText(en.settings.now(en.settings.model, "alpha-2"))).not.toHaveLength(0);
     expect(fake.reconnect).toHaveBeenCalledOnce();
-    expect(button(en.settings.changeModel).disabled).toBe(true);
-    expect(screen.queryByText(en.settings.passedOn)).toBeNull();
+    expect(button(en.settings.apply).disabled).toBe(true);
+    expect(screen.getByText(en.launch.unconfirmed, { exact: false })).toBeTruthy();
   });
 
   it("does not offer a reset while another change is under way", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     fake.request.mockImplementation(() => new Promise(() => {}));
     await choose(en.settings.model, "beta");
-    await fireEvent.click(button(en.settings.changeModel));
-    expect(button(en.settings.newSession).disabled).toBe(true);
+    await fireEvent.click(button(en.settings.apply));
+    expect(button(en.settings.newSession).matches(":disabled")).toBe(true);
   });
 
   it("asks before it ends a session, and says what is lost", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.clearSession));
     expect(within(dialog()).getByText(en.settings.clearLoses)).toBeTruthy();
     expect(within(dialog()).getByText(en.settings.resetKeeps)).toBeTruthy();
@@ -980,7 +1128,7 @@ describe("the settings of an agent", () => {
   });
 
   it("waits for the result of the reset, which is not the reply", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     fake.push(reset("started", "r0"), reset("failed", "r0", { reason: "timeout" }));
     await tick();
     const earlier = en.settings.lastResetFailed(en.reasons.timeout!);
@@ -994,7 +1142,7 @@ describe("the settings of an agent", () => {
     fake.push(reset("started", "r1"));
     await tick();
     expect(screen.getAllByText(en.settings.resetting).length).toBeGreaterThan(0);
-    expect(button(en.settings.newSession).disabled).toBe(true);
+    expect(button(en.settings.newSession).matches(":disabled")).toBe(true);
     fake.push(reset("completed", "r1"));
     await tick();
     expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
@@ -1004,7 +1152,7 @@ describe("the settings of an agent", () => {
   });
 
   it("never says whose run it was that ended", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.newSession));
     await fireEvent.click(button(en.settings.start, dialog()));
     await settle();
@@ -1027,7 +1175,7 @@ describe("the settings of an agent", () => {
     ],
     ["an ability that came back", [["envelope", wire("a")], agents(CAPABLE)]],
   ] as [string, Events][])("does not revive a question after %s", async (_, events) => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.newSession));
     for (const event of events) {
       fake.push(event);
@@ -1044,7 +1192,7 @@ describe("the settings of an agent", () => {
   });
 
   it("does not miss a reset that began and failed before the page showed it", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.newSession));
     const start = button(en.settings.start, dialog());
     fake.push(reset("started", "x1"), reset("failed", "x1", { reason: "timeout" }));
@@ -1068,7 +1216,7 @@ describe("the settings of an agent", () => {
     ["the end of the ability", (fake: FakeApp) => fake.push(["envelope", wire("a")])],
     ["a lost connection", (fake: FakeApp) => (fake.link = { ...fake.link, phase: "waiting" })],
   ])("asks again before a reset after %s", async (_, change) => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.clearSession));
     const start = button(en.settings.start, dialog());
     expect(start.disabled).toBe(false);
@@ -1083,7 +1231,7 @@ describe("the settings of an agent", () => {
   });
 
   it("asks again after lines of another session and then of the first one", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.clearSession));
     fake.push(["envelope", log("a", 3, { session_id: "s2" })]);
     await tick();
@@ -1107,7 +1255,7 @@ describe("the settings of an agent", () => {
     ["a line without a session id", [["envelope", log("a", 3, { session_id: null })]]],
     ["a line of the same session", [["envelope", log("a", 3)]]],
   ] as [string, Events][])("keeps the question before a reset after %s", async (_, events) => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     await fireEvent.click(button(en.settings.clearSession));
     fake.push(...events);
     await tick();
@@ -1124,6 +1272,7 @@ describe("the settings of an agent", () => {
 
   /** Opens the question, then lets the line of a session be seen. */
   async function seenAfterAsking(fake: FakeApp, session: string) {
+    openSettings();
     await fireEvent.click(button(en.settings.clearSession));
     const start = button(en.settings.start, dialog());
     expect(start.disabled).toBe(false);
@@ -1160,7 +1309,7 @@ describe("the settings of an agent", () => {
 
   // Control: the question may be opened and answered while no session is known.
   it("sends a reset that is asked about right after a completed one", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     fake.push(...over("s2"));
     await tick();
     await fireEvent.click(button(en.settings.clearSession));
@@ -1198,7 +1347,7 @@ describe("the settings of an agent", () => {
   });
 
   it("says why a reset was refused", async () => {
-    const fake = open("#/agent/a", settingsEvents());
+    const fake = openAgentSettings();
     answers(fake, { session_reset: { kind: "refused", reason: "agent_busy" } });
     await fireEvent.click(button(en.settings.newSession));
     await fireEvent.click(button(en.settings.start, dialog()));

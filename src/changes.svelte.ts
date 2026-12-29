@@ -66,9 +66,14 @@ export class Changes {
   #earlier = new Map<string, ReadonlySet<string>>();
   /** What waits for its reply for which agent, whatever form it was sent from. */
   readonly #waiting = new SvelteSet<string>();
-  #permissions = new SvelteMap<string, {
-    generation: number; session: string | null; revision: number | null;
-  }>();
+  #permissions = new SvelteMap<
+    string,
+    {
+      generation: number;
+      session: string | null;
+      revision: number | null;
+    }
+  >();
   /** Deletions that wait for their reply. */
   readonly #deleting = new SvelteSet<string>();
   /** Agents that the server does not know, as long as this connection lasts. */
@@ -129,22 +134,28 @@ export class Changes {
     const before = generation();
     const session = this.#session(agentId);
     const saved = this.#permissions.get(agentId);
-    const record = saved?.generation === before && saved.session === session
-      ? saved
-      : { generation: before, session, revision: null };
+    const record =
+      saved?.generation === before && saved.session === session
+        ? saved
+        : { generation: before, session, revision: null };
     const mode = typeof patch.mode === "string";
     const sent = this.once(
-      "permission", mode ? "set_permission_mode" : "set_permission",
-      { ...patch, agent_id: agentId }, { kind: "setting", agentId, setting: "permission" },
+      "permission",
+      mode ? "set_permission_mode" : "set_permission",
+      { ...patch, agent_id: agentId },
+      { kind: "setting", agentId, setting: "permission" },
     );
     if (sent === null) return null;
     this.#permissions.set(agentId, record);
     const outcome = await sent;
     const revision = !mode && outcome.kind === "done" ? revisionOf(outcome.reply.revision) : null;
     if (
-      revision !== null && revision > (record.revision ?? -1) &&
-      this.#permissions.get(agentId) === record && generation() === before &&
-      this.#link().phase === "live" && this.#session(agentId) === session
+      revision !== null &&
+      revision > (record.revision ?? -1) &&
+      this.#permissions.get(agentId) === record &&
+      generation() === before &&
+      this.#link().phase === "live" &&
+      this.#session(agentId) === session
     ) {
       this.#permissions.set(agentId, { ...record, revision });
     }

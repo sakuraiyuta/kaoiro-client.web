@@ -18,18 +18,35 @@
   import { previewWords, roomPreview } from "./room-preview.svelte";
   import RenameAgent from "./RenameAgent.svelte";
   import { narrow } from "./screen";
-  import { currentEffort, effortChoices, matchesModel, modelChoices, reportedEffort, reportedModel, resetModes, switchError } from "./settings";
+  import {
+    currentEffort,
+    effortChoices,
+    effortCatalog,
+    matchesModel,
+    modelChoices,
+    reportedEffort,
+    reportedModel,
+    resetModes,
+    switchError,
+  } from "./settings";
   import type { ResetMode } from "./settings";
 
   /** Room, model, effort and session of one agent. */
-  let { lobby, agentId, open = $bindable() }: {
-    lobby: LobbyState; agentId: string; open: boolean;
+  let {
+    lobby,
+    agentId,
+    open = $bindable(),
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    open: boolean;
   } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.settings);
   const id = $props.id();
   const live = $derived(app.link.phase === "live");
+  const resetting = $derived(isResetting(lobby, agentId));
   const agent = $derived(lobby.agents.get(agentId));
   const present = $derived(agent !== undefined && isPresent(agent) ? agent : null);
   const name = $derived(nameOf(lobby, agentId));
@@ -43,9 +60,16 @@
   let target = $state<string | null>(null);
   const label = (of: Room) => roomLabel(of, i18n.t.desks.waitingRoom, rooms?.rooms);
   const moveWanted = $derived(target !== null && target !== roomId);
-  const moveBody = $derived(moveWanted && others.some(({ id }) => id === target)
-    ? { agent_id: agentId, room_id: target } : null);
-  const preview = roomPreview(app, "preview_room_move", () => moveBody);
+  const moveBody = $derived(
+    moveWanted && others.some(({ id }) => id === target)
+      ? { agent_id: agentId, room_id: target }
+      : null,
+  );
+  const preview = roomPreview(
+    app,
+    () => "preview_room_move",
+    () => moveBody,
+  );
   const counted = $derived(preview());
 
   const models = $derived(present === null ? [] : modelChoices(present));
@@ -58,59 +82,102 @@
   let sentModel = $state.raw<ReturnType<typeof modelBoundary> | null>(null);
   const reported = (choice: string) => present !== null && matchesModel(present, choice);
   function modelBoundary(choice: string) {
-    return { choice, scope, seq: agent?.seq ?? -1, error: JSON.stringify(failedSwitch),
-      reset: present?.ext.effort_reset === true };
+    return {
+      choice,
+      scope,
+      seq: agent?.seq ?? -1,
+      error: JSON.stringify(failedSwitch),
+      reset: present?.ext.effort_reset === true,
+    };
   }
 
   function fresh(boundary: NonNullable<typeof sentModel>) {
-    return present?.type === "state_change" &&
-      (scope !== boundary.scope || present.seq > boundary.seq);
+    return (
+      present?.type === "state_change" && (scope !== boundary.scope || present.seq > boundary.seq)
+    );
   }
 
   const modelWanted = $derived(chosenModel !== null && !reported(chosenModel));
   const modelReady = $derived(models.some(({ value }) => value === chosenModel));
-  const waitingForModel = $derived(sentModel !== null &&
-    !(fresh(sentModel) && reported(sentModel.choice)));
+  const waitingForModel = $derived(
+    sentModel !== null && !(fresh(sentModel) && reported(sentModel.choice)),
+  );
   const effortTarget = $derived(chosenModel ?? (waitingForModel ? sentModel?.choice : model));
-  const efforts = $derived(present === null ? [] : effortChoices(present, effortTarget ?? undefined));
-  const effortWanted = $derived(chosenEffort !== null &&
-    (effortTarget === null || !reported(effortTarget) || chosenEffort !== effort));
+  const catalog = $derived(
+    present === null ? null : effortCatalog(present, effortTarget ?? undefined),
+  );
+  const efforts = $derived(catalog ?? []);
+  const effortWanted = $derived(
+    chosenEffort !== null &&
+      (effortTarget == null || !reported(effortTarget) || chosenEffort !== effort),
+  );
   const effortReady = $derived(chosenEffort !== null && efforts.includes(chosenEffort));
   const permissionBusy = $derived(app.changes?.isWaiting("permission", agentId) === true);
   let wanted = $state({ ...NOTHING });
   let permission = $state<AgentPermission>();
-  const permissionWanted = $derived(Object.values(wanted).some((value) => value !== null));
   const patch = $derived(permission?.draft() ?? null);
-  const warns = $derived(wanted.mode === "bypassPermissions" ||
-    wanted.sandbox === "danger-full-access");
+  const permissionWanted = $derived(
+    Object.values(wanted).some((value) => value !== null) &&
+      (patch === null || !permission?.matches(patch)),
+  );
+  const warns = $derived(
+    permissionWanted &&
+      (wanted.mode === "bypassPermissions" || wanted.sandbox === "danger-full-access"),
+  );
   let sending = $state(false);
   type Field = "model" | "effort" | "permission" | "moveTo";
-  type Result = { field: Field; mode?: string; outcome?: Outcome; waiting?: boolean };
+  type Result = {
+    field: Field;
+    mode?: string;
+    outcome?: Outcome;
+    blocked?: boolean;
+  };
   let results = $state.raw<Result[]>([]);
   const busy = $derived(sending || permissionBusy);
   const hold = $derived(!live ? t.offline : resetting ? t.resetHold : null);
-  const waitingEffort = $derived(effortWanted && !modelWanted &&
-    chosenModel === null && waitingForModel);
-  const ready = $derived(!busy && hold === null && app.changes !== null &&
-    (modelWanted || effortWanted || permissionWanted || moveWanted) &&
-    (!modelWanted || modelReady) && (!effortWanted || effortReady && !waitingEffort) &&
-    (!permissionWanted || patch !== null) && (!moveWanted || counted?.counts != null));
+  const waitingEffort = $derived(
+    effortWanted &&
+      !modelWanted &&
+      chosenModel === null &&
+      sentModel !== null &&
+      (waitingForModel || !canUseEffort(sentModel.choice, chosenEffort!, true)),
+  );
+  const ready = $derived(
+    !busy &&
+      hold === null &&
+      app.changes !== null &&
+      (modelWanted || effortWanted || permissionWanted || moveWanted) &&
+      (!modelWanted || modelReady) &&
+      (!effortWanted || (effortReady && !waitingEffort)) &&
+      (!permissionWanted || patch !== null) &&
+      (!moveWanted || counted?.counts != null),
+  );
 
   $effect(() => {
-    if (!sending && sentModel !== null && !waitingForModel) sentModel = null;
-    if (!sending && chosenEffort !== null && efforts.length && !effortReady) {
+    if (
+      !sending &&
+      sentModel !== null &&
+      !waitingForModel &&
+      (chosenEffort === null || canUseEffort(sentModel.choice, chosenEffort, true))
+    )
+      sentModel = null;
+    if (!sending && chosenEffort !== null && catalog !== null && !effortReady) {
       chosenEffort = null;
       cleared = true;
     }
   });
 
   let finishWait = $state.raw<((ready: boolean) => void) | null>(null);
-  function canUseEffort(choice: string, level: string) {
+  function canUseEffort(choice: string, level: string, afterModel: boolean) {
     if (present === null || !reported(choice) || !effortChoices(present, choice).includes(level))
       return false;
     const inUse = currentEffort(present);
-    return typeof pendingModel === "string" || inUse === null ||
-      effortChoices(present, choice).includes(inUse);
+    return (
+      !afterModel ||
+      typeof pendingModel === "string" ||
+      inUse === null ||
+      effortChoices(present, choice).includes(inUse)
+    );
   }
 
   $effect(() => {
@@ -119,7 +186,7 @@
     else if (fresh(sentModel)) {
       const failed = failedSwitch !== null && JSON.stringify(failedSwitch) !== sentModel.error;
       if (failed || (present?.ext.effort_reset === true && !sentModel.reset)) finishWait(false);
-      else if (canUseEffort(sentModel.choice, chosenEffort)) finishWait(true);
+      else if (canUseEffort(sentModel.choice, chosenEffort, true)) finishWait(true);
     }
   });
 
@@ -145,6 +212,14 @@
   }
 
   let destroyed = false;
+  const blockedNow = () => lobby.markers?.get(agentId)?.requests.includes("permission_recovery");
+  async function reapply(patch: Json) {
+    if (busy || hold !== null) return;
+    results = [];
+    const outcome = await app.changes?.permission(agentId, patch, () => app.generation);
+    if (!destroyed && outcome != null) results = [{ field: "permission", outcome, blocked: true }];
+  }
+
   async function apply(): Promise<void> {
     const changes = app.changes;
     if (!ready || changes === null) return;
@@ -160,34 +235,57 @@
       ["permission", permissionWanted ? patch : null],
       ["moveTo", moveWanted ? target : null],
     ];
-    const current = () => !destroyed && !lobby.deleted.has(agentId) &&
-      live && !resetting && scope === from && app.changes === changes;
+    const current = () =>
+      !destroyed &&
+      !lobby.deleted.has(agentId) &&
+      live &&
+      !resetting &&
+      scope === from &&
+      app.changes === changes;
     let stopped = false;
     for (const [field, value] of todo) {
       if (value === null) continue;
       let outcome: Outcome | null = null;
-      let waiting = false;
-      const mode = typeof value === "object" && typeof value.mode === "string" ? value.mode : undefined;
+      let blocked = false;
+      const mode =
+        typeof value === "object" && typeof value.mode === "string" ? value.mode : undefined;
       if (!stopped && current()) {
         if (field === "model" && typeof value === "string" && modelReady) {
           const boundary = modelBoundary(value);
-          outcome = await changes.send("set_model", { agent_id: agentId, model: value },
-            { kind: "setting", agentId, setting: field });
+          outcome = await changes.send(
+            "set_model",
+            { agent_id: agentId, model: value },
+            { kind: "setting", agentId, setting: field },
+          );
           if (!destroyed && outcome.kind !== "refused") {
             chosenModel = null;
             sentModel = boundary;
           }
         } else if (field === "effort" && typeof value === "string" && choice != null) {
-          waiting = sentModel !== null && waitingForModel;
-          const ok = !waiting || await waitForModel();
-          if (ok && current() && canUseEffort(choice, value)) {
-            waiting = false;
-            outcome = effort === value ? { kind: "done", reply: {} } :
-              await changes.send("set_effort", { agent_id: agentId, effort: value },
-                { kind: "setting", agentId, setting: field });
+          const afterModel = sentModel !== null && chosenModel === null;
+          const ok = !afterModel || (await waitForModel());
+          if (
+            ok &&
+            current() &&
+            canUseEffort(choice, value, afterModel) &&
+            (!afterModel || (sentModel !== null && fresh(sentModel)))
+          ) {
+            outcome =
+              effort === value
+                ? { kind: "done", reply: {} }
+                : await changes.send(
+                    "set_effort",
+                    { agent_id: agentId, effort: value },
+                    { kind: "setting", agentId, setting: field },
+                  );
             if (!destroyed && outcome.kind !== "refused") chosenEffort = null;
           }
-        } else if (field === "permission" && patch !== null) {
+        } else if (
+          field === "permission" &&
+          patch !== null &&
+          JSON.stringify(patch) === JSON.stringify(value)
+        ) {
+          blocked = blockedNow() === true;
           outcome = await changes.permission(agentId, patch, () => app.generation);
           if (!destroyed && outcome !== null && outcome.kind !== "refused") wanted = { ...NOTHING };
         } else if (field === "moveTo" && count === preview() && moveBody !== null) {
@@ -197,7 +295,7 @@
         }
       }
       if (destroyed) return;
-      results = [...results, { field, mode, outcome: outcome ?? undefined, waiting }];
+      results = [...results, { field, mode, outcome: outcome ?? undefined, blocked }];
       stopped ||= outcome?.kind !== "done";
     }
     sending = false;
@@ -210,7 +308,6 @@
 
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
-  const resetting = $derived(isResetting(lobby, agentId));
   const own = $derived(app.changes?.resets.get(agentId));
   const lastRun = $derived(lobby.resetRuns.get(agentId)?.at(-1));
   const lastEnd = $derived(app.changes?.lastEnds.get(agentId));
@@ -246,6 +343,7 @@
     if (sending || !stillTrue || confirming === null) return;
     sending = true;
     await app.changes?.reset(agentId, confirming.mode);
+    if (destroyed) return;
     sending = false;
     confirming = null;
   }
@@ -302,13 +400,38 @@
     {/if}
     {#if present?.ext.effort_reset === true}<p>{t.effortReset}</p>{/if}
   </div>
+{/snippet}
 
+{#snippet pick(
+  field: string,
+  heading: string,
+  current: string,
+  options: readonly { value: string; name: string }[],
+  value: string | null,
+  set: (value: string | null) => void,
+)}
+  <label for="{id}-{field}">{heading}</label>
+  <select id="{id}-{field}" bind:value={() => value, set}>
+    <option value={null}>{t.noChange}</option>
+    {#if value !== null && !options.some((option) => option.value === value)}
+      <option {value} disabled>{value}</option>
+    {/if}
+    {#each options as option (option.value)}
+      <option value={option.value}>{option.name}</option>
+    {/each}
+  </select>
+  <p class="sub">{current}</p>
 {/snippet}
 
 {#if open}
-  <Dialog title={t.heading(name)} {busy} startAtHeading onclose={close}
-    light={() => !modelWanted && chosenEffort === null && !permissionWanted &&
-      !moveWanted && results.length === 0}>
+  <Dialog
+    title={t.heading(name)}
+    {busy}
+    startAtHeading
+    onclose={close}
+    light={() =>
+      !modelWanted && !effortWanted && !permissionWanted && !moveWanted && results.length === 0}
+  >
     <fieldset disabled={busy}>
       {@render notices()}
       {#if narrow.current}
@@ -317,17 +440,14 @@
       {/if}
       <div class="fields">
         {#if (rooms !== null && known) || target !== null}
-          <label for="{id}-room">{t.moveTo}</label>
-          <select id="{id}-room" bind:value={target}>
-            <option value={null}>{t.noChange}</option>
-            {#if target !== null && !others.some(({ id }) => id === target)}
-              <option value={target} disabled>{target}</option>
-            {/if}
-            {#each others as other (other.id)}
-              <option value={other.id}>{label(other)}</option>
-            {/each}
-          </select>
-          <p class="sub">{room === null ? t.roomUnknown : t.inRoom(label(room))}</p>
+          {@render pick(
+            "room",
+            t.moveTo,
+            room === null ? t.roomUnknown : t.inRoom(label(room)),
+            others.map((other) => ({ value: other.id, name: label(other) })),
+            target,
+            (value) => (target = value),
+          )}
           {#if moveWanted}
             <p role={counted !== null && counted.counts === null ? "alert" : "status"}>
               {moveBody === null ? t.roomUnknown : previewWords(counted)}
@@ -336,48 +456,61 @@
           {/if}
         {/if}
         {#if models.length > 0 || chosenModel !== null}
-          <label for="{id}-model">{t.model}</label>
-          <select id="{id}-model" bind:value={chosenModel}>
-            <option value={null}>{t.noChange}</option>
-            {#if chosenModel !== null && !modelReady}
-              <option value={chosenModel} disabled>{chosenModel}</option>
-            {/if}
-            {#each models as choice (choice.value)}
-              <option value={choice.value}>{choice.name}</option>
-            {/each}
-          </select>
-          <p class="sub">{t.current(model ?? i18n.t.permission.notKnown)}</p>
+          {@render pick(
+            "model",
+            t.model,
+            t.current(model ?? i18n.t.permission.notKnown),
+            models,
+            chosenModel,
+            (value) => (chosenModel = value),
+          )}
         {/if}
         {#if efforts.length > 0 || chosenEffort !== null || cleared}
-          <label for="{id}-effort">{t.effort}</label>
-          <select id="{id}-effort" bind:value={chosenEffort} onchange={() => (cleared = false)}>
-            <option value={null}>{t.noChange}</option>
-            {#if chosenEffort !== null && !effortReady}
-              <option value={chosenEffort} disabled>{chosenEffort}</option>
-            {/if}
-            {#each efforts as level (level)}
-              <option value={level}>{level}</option>
-            {/each}
-          </select>
-          <p class="sub">{t.current(effort ?? i18n.t.permission.notKnown)}</p>
+          {@render pick(
+            "effort",
+            t.effort,
+            t.current(effort ?? i18n.t.permission.notKnown),
+            efforts.map((value) => ({ value, name: value })),
+            chosenEffort,
+            (value) => {
+              chosenEffort = value;
+              cleared = false;
+            },
+          )}
         {/if}
         {#if cleared}<p role="status">{t.effortCleared}</p>{/if}
-        {#if chosenEffort !== null && efforts.length === 0}<p>{t.effortUnknown}</p>{/if}
+        {#if chosenEffort !== null && catalog === null}<p>{t.effortUnknown}</p>{/if}
       </div>
-      <AgentPermission {lobby} {agentId} bind:wanted bind:this={permission}
-        bind:heading={permissionHeading} />
+      <AgentPermission
+        {lobby}
+        {agentId}
+        bind:wanted
+        bind:this={permission}
+        bind:heading={permissionHeading}
+        onreapply={reapply}
+        acceptedInBlock={results.some((row) => row.blocked && row.outcome?.kind === "done")}
+      />
       {#if hold !== null}<p role="status">{hold}</p>{/if}
-      {#if waitingEffort && !sending}<p role="status">{t.modelWait}</p>{/if}
+      {#if waitingEffort && !sending}<p role="status">
+          {t.modelWait}
+        </p>{/if}
       <div role="status">
-        {#each results as { field, mode, outcome, waiting } (field)}
-          <p>{field === "permission" ? i18n.t.launch.permission : t[field]}:
-            {#if mode !== undefined}{i18n.t.launch.modes[mode] ?? mode} · {/if}
-            {outcome?.kind === "done" ? i18n.t.permission.accepted
-              : outcome?.kind === "refused" ? i18n.reason(outcome.reason)
-              : outcome?.kind === "unconfirmed" ? i18n.t.roomActions.unconfirmed
-              : t.unsent}
-            {#if waiting}{t.modelWait}{/if}
+        {#each results as { field, mode, outcome } (field)}
+          <p>
+            {field === "permission" ? i18n.t.launch.permission : t[field]}:
+            {outcome?.kind === "done"
+              ? field === "permission"
+                ? i18n.t.permission.accepted
+                : t.received
+              : outcome?.kind === "refused"
+                ? i18n.reason(outcome.reason)
+                : outcome?.kind === "unconfirmed"
+                  ? i18n.t.launch.unconfirmed
+                  : t.unsent}
           </p>
+          {#if mode !== undefined}<p>
+              {i18n.t.permission.askedMode(i18n.t.launch.modes[mode] ?? mode)}
+            </p>{/if}
         {/each}
       </div>
       <div class="pick end">
@@ -391,8 +524,11 @@
           <p class="label">{t.session}</p>
           <div class="pick">
             {#each modes as mode (mode)}
-              <button class="btn gone" disabled={!live || resetting}
-                onclick={() => (confirming = asksFor(mode))}>
+              <button
+                class="btn gone"
+                disabled={!live || resetting}
+                onclick={() => (confirming = asksFor(mode))}
+              >
                 {mode === "new" ? t.newSession : t.clearSession}
               </button>
             {/each}
@@ -493,8 +629,7 @@
   }
   @media (max-width: 640px) {
     .settings {
-      flex: 0 1 auto;
-      padding: 0;
+      padding: 0 14px;
     }
     .fields {
       grid-template-columns: minmax(0, 1fr);

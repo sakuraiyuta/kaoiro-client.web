@@ -55,7 +55,10 @@
   let stopping = $state(false);
   let settingsOpen = $state(false);
   $effect(() => {
-    if (app.operator && app.workspace?.permissionFocus === agentId) settingsOpen = true;
+    const workspace = app.workspace;
+    if (!app.operator || workspace?.permissionFocus !== agentId) return;
+    if (present) settingsOpen = true;
+    else workspace.permissionFocus = null;
   });
 
   let available = $state(document.documentElement.clientWidth);

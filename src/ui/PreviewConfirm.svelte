@@ -28,7 +28,11 @@
   const app = useApp();
   const deletes = $derived(preview === "preview_room_delete");
   const t = $derived(i18n.t.roomActions);
-  const counts = roomPreview(app, preview, () => payload);
+  const counts = roomPreview(
+    app,
+    () => preview,
+    () => payload,
+  );
   const counted = $derived(counts());
   let sending = $state(false);
   let refused = $state<string | null>(null);

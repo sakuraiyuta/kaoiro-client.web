@@ -39,7 +39,6 @@ export function modelChoices(agent: Envelope): readonly ModelChoice[] {
   }));
 }
 
-/** The levels of the model in use, or of the one that was asked for. */
 export const reportedModel = (agent: Envelope) =>
   text(agent.ext.pending_model) ?? text(agent.ext.model);
 
@@ -47,21 +46,30 @@ export const reportedEffort = (agent: Envelope) =>
   text(agent.ext.pending_effort) ?? currentEffort(agent);
 
 export function matchesModel(agent: Envelope, choice: string, model = reportedModel(agent)) {
-  return model === choice || catalog(agent).some(
-    (row) => row.value === choice && row.resolved_model === model && model !== null,
+  return (
+    model === choice ||
+    catalog(agent).some(
+      (row) => row.value === choice && row.resolved_model === model && model !== null,
+    )
   );
 }
 
-export function effortChoices(
+export function effortChoices(agent: Envelope, model?: string): readonly string[] {
+  return effortCatalog(agent, model) ?? [];
+}
+
+/** Null until the agent gives the levels available for this model. */
+export function effortCatalog(
   agent: Envelope,
   model = reportedModel(agent) ?? "default",
-): readonly string[] {
-  if (capabilities(agent).supports_effort_switch !== true) return [];
+): readonly string[] | null {
+  if (capabilities(agent).supports_effort_switch !== true) return null;
   const rows = catalog(agent);
   // A lone "default" is what an agent says before it knows its models.
-  if (rows.length === 1 && rows[0]!.value === "default") return [];
+  if (rows.length === 1 && rows[0]!.value === "default") return null;
   const exact = rows.find((row) => row.value === model);
   const matches = exact ? [exact] : rows.filter((row) => row.resolved_model === model);
+  if (!matches.length || matches.some((row) => !Array.isArray(row.effort_levels))) return null;
   // Several names can stand for one model; only what all of them offer counts.
   const levels = matches.map((row) => list(row.effort_levels).filter((level) => !!text(level)));
   const [first = [], ...rest] = levels;

@@ -2,7 +2,7 @@
   import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import { isResetting } from "../protocol/lobby";
-  import type { LobbyState } from "../protocol/types";
+  import type { Json, LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { isPresent } from "./desks";
   import { permissionOf } from "./launch";
@@ -30,8 +30,17 @@
     lobby,
     agentId,
     wanted = $bindable(),
+    onreapply,
+    acceptedInBlock,
     heading = $bindable(),
-  }: { lobby: LobbyState; agentId: string; wanted: Wanted; heading?: HTMLHeadingElement } = $props();
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    wanted: Wanted;
+    heading?: HTMLHeadingElement;
+    onreapply: (patch: Json) => void;
+    acceptedInBlock: boolean;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.permission);
@@ -81,7 +90,7 @@
 
   const waits = $derived(app.changes?.isWaiting("permission", agentId) === true);
   /** Null also for an agent that no list has, which names no abilities. */
-  export const draft = () => now === null ? null : requestFor(now, wanted);
+  export const draft = () => (now === null ? null : requestFor(now, wanted));
   const canSend = $derived(app.operator && app.link.phase === "live" && !waits);
   const revision = $derived(app.changes?.permissionRevision(agentId, app.generation) ?? -1);
   const candidate = $derived(agent === undefined ? null : reapplyOf(agent.ext, metadata, now));
@@ -97,15 +106,17 @@
   );
   const gate = $derived(grokRecoveryGate(agent?.ext ?? {}, metadata));
   const opensAll = $derived(reapply?.patch.sandbox === "danger-full-access");
-  let reply = $state.raw<{ refused: string | null } | null>(null);
-
-  async function apply(): Promise<void> {
-    if (!canSend || reapply === null || recoveryHold !== null) return;
-    reply = null;
-    const outcome = await app.changes?.permission(agentId, reapply.patch, () => app.generation);
-    if (outcome == null || outcome.kind === "unconfirmed") return;
-    reply = { refused: outcome.kind === "refused" ? outcome.reason : null };
-  }
+  export const matches = (patch: Json) =>
+    !recovery &&
+    Object.entries(patch).every(
+      ([field, value]) =>
+        value ===
+        (field === "mode"
+          ? mode
+          : field === "network_access"
+            ? inForce?.network
+            : inForce?.[field as "approval" | "sandbox"]),
+    );
 
   const known = (words: Record<string, string>, value: string) =>
     Object.hasOwn(words, value) ? words[value]! : value;
@@ -175,7 +186,8 @@
       <button
         class={["btn", opensAll && "careful"]}
         disabled={!canSend || recoveryHold !== null}
-        onclick={apply}
+        onclick={() =>
+          canSend && recoveryHold === null && reapply !== null && onreapply(reapply.patch)}
       >
         {t.reapply}
       </button>
@@ -189,11 +201,17 @@
       <p>{gate?.overLimit ? t.chooseWithinLimits : t.choosePermission}</p>
     {/if}
   {/if}
-  {#if recovery || reply?.refused === null}<p>{t.sendAgain}</p>{/if}
+  {#if recovery || acceptedInBlock}<p>{t.sendAgain}</p>{/if}
 
   {#each shown as field (field)}
     <label for="{id}-{field}">{names[field]}</label>
-    <select id="{id}-{field}" bind:value={wanted[field]}>
+    <select
+      id="{id}-{field}"
+      bind:value={wanted[field]}
+      onchange={() => {
+        if (field === "sandbox" && wanted.sandbox !== MIDDLE) wanted.network = null;
+      }}
+    >
       <option value={null}>{i18n.t.settings.noChange}</option>
       {#each abilities!.fields[field]! as offer (offer.value)}
         <option value={offer.value} disabled={offer.no !== null}>{label(field, offer)}</option>
@@ -213,12 +231,7 @@
   {:else if shown.length === 0}
     <p>{t.nothing}</p>
   {/if}
-  <div role="status">
-    {#if waits}<p>{t.sending}</p>{/if}
-    {#if reply !== null}
-      <p>{reply.refused === null ? t.accepted : i18n.reason(reply.refused)}</p>
-    {/if}
-  </div>
+  {#if waits}<p role="status">{t.sending}</p>{/if}
 </section>
 
 <style>

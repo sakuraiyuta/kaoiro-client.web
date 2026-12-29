@@ -1,52 +1,52 @@
 import type { App } from "../app.svelte";
 import { i18n } from "../i18n/index.svelte";
-import type { Json, Rooms } from "../protocol/types";
+import type { Json } from "../protocol/types";
 
 type Counts = { members: number; closing: number };
 interface Answer {
-  rooms: Rooms | null;
-  generation: number;
-  payload: Json;
   counts: Counts | null;
   reason: string | null;
 }
 
 export function roomPreview(
   app: App,
-  event: "preview_room_move" | "preview_room_delete",
+  event: () => "preview_room_move" | "preview_room_delete",
   payload: () => Json | null,
 ) {
-  let answer = $state.raw<Answer | null>(null);
-  const current = (of: Pick<Answer, "rooms" | "generation" | "payload">) =>
-    app.link.phase === "live" && of.rooms === app.link.lobby?.rooms &&
-    of.generation === app.generation && of.payload === payload();
-
+  const rooms = $derived(app.link.lobby?.rooms ?? null);
+  const live = $derived(app.link.phase === "live");
+  const scope = $derived({
+    rooms,
+    live,
+    generation: app.generation,
+    body: payload(),
+    event: event(),
+  });
+  let answer = $state.raw<{ scope: typeof scope; value: Answer } | null>(null);
   $effect(() => {
-    const body = payload();
-    const rooms = app.link.lobby?.rooms;
-    const generation = app.generation;
-    if (app.link.phase !== "live" || body === null || rooms === undefined) return;
-    const asked = { rooms, generation, payload: body };
+    const asked = scope;
+    if (!asked.live || asked.body === null) return;
     let active = true;
-    void app.request(event, body).then((outcome) => {
-      if (!active || !current(asked)) return;
-      const reply = outcome.kind === "done" ? outcome.reply : null;
-      const { member_count: members, closing_count: closing } = reply ?? {};
+    void app.request(asked.event, asked.body).then((outcome) => {
+      if (!active || asked !== scope) return;
+      const reply = outcome.kind === "done" ? outcome.reply : {};
+      const { member_count: members, closing_count: closing } = reply;
       answer = {
-        ...asked,
-        counts: typeof members === "number" && typeof closing === "number"
-          ? { members, closing }
-          : null,
-        reason: outcome.kind === "refused" ? outcome.reason : null,
+        scope: asked,
+        value: {
+          counts:
+            typeof members === "number" && typeof closing === "number"
+              ? { members, closing }
+              : null,
+          reason: outcome.kind === "refused" ? outcome.reason : null,
+        },
       };
     });
     return () => {
       active = false;
-      answer = null;
     };
   });
-
-  return () => answer !== null && current(answer) ? answer : null;
+  return () => (answer?.scope === scope ? answer.value : null);
 }
 
 export function previewWords(answer: Answer | null): string {
