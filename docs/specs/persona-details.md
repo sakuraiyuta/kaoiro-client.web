@@ -27,6 +27,8 @@ others. For a viewer the picture stays a picture. The dialog closes with the rol
 | [Start an agent](starting-agents.md#start-an-agent), also a row of a [copied team](copying-a-team.md), which has the same fields | A plain button "Details" beside the face above the choice of persona | A persona is chosen that the host lists. Disabled with the other fields while a start is sent |
 | Conversation | The picture in the head | The persona of the agent is known, also when the agent is not connected |
 
+When a copied row begins sending, its fields disappear and so does its dialog. Focus goes to the copy dialog heading if its opener is gone. The conversation dialog also requires the operator role.
+
 - **The picture shows without a pointer that it can be pressed:** a round sign "i" at its lower right corner, 18 pixels,
   in the colours of a plain button. Hover changes the background; the focus has the usual ring.
 - The target is the whole picture, at least 48 by 48 pixels on a narrow window, also with the initial instead of a
@@ -36,7 +38,7 @@ others. For a viewer the picture stays a picture. The dialog closes with the rol
 
 ## What is asked for
 
-`GET /api/personas/:id` with the token, each time the dialog opens. It is not kept, also not in the browser's cache.
+`GET /api/personas/:id` with the token, each time the dialog opens. The request sets `cache: "no-store"` and a 10-second timeout at the call site.
 
 - **The persona ID, never the sprite set.** The server looks up packs by ID. The dialog shows the image set that the
   pack names, also if the agent has another one.
@@ -72,7 +74,7 @@ The title is the name of the persona: the one the page has, then the one of the 
 - **Everything is text**, the personality too: no HTML and no Markdown. Line breaks and spaces stay, long words wrap, and
   each value is isolated in direction. An optional field that is not text is left out.
 - The website is a link, in a new page without opener or referrer, only if it is printable ASCII, a web link by the
-  [rules for links](connection.md#links-in-agent-text), and leads neither to the kaoiro server nor to this client. Its text
+  [rules for links](connection.md#links-in-agent-text), using the same link check. Its text
   is the address itself. Anything else is plain text.
 
 ## Focus and closing
@@ -93,10 +95,8 @@ the [usual rule](moving-around.md#where-the-focus-goes) applies. The draft of th
 
 ## Implementation
 
-About 260 added lines in `src/`: the dialog 105, reading and checking 45, `Session` and `App` 15 (today `get` hides the
-404), words 50, `LaunchFields` 20, `AgentPanel` 25. `Dialog` needs the title focus and the Close button beside it, which
-the branch `agent-settings-dialog` adds as `startAtHeading`. Build on that branch once it has landed and change nothing
-in `Dialog`. In `AgentPanel` only the `Face` in the head and one line at the end of the dialog change.
+Both controls open the same dialog outside the launch forms. It uses
+`Dialog` with `startAtHeading`. Removing the control ends the read.
 
 With it: a row in the table of [moving around](moving-around.md#closing-by-a-click-outside), in [features](../features.md) and at the
 persona field of [starting agents](starting-agents.md#start-an-agent).

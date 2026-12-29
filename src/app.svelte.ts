@@ -81,6 +81,17 @@ export class App {
     return this.link.capabilities.action_marker === "v1";
   }
 
+  readPersona(id: string, signal: AbortSignal): Promise<Response | null | "missing"> {
+    if (!this.operator) return Promise.resolve(null);
+    if (!/^[A-Za-z0-9._-]{1,256}$/.test(id) || id === "." || id === "..") {
+      return Promise.resolve("missing");
+    }
+    return this.#session.read(`/api/personas/${id}`, {
+      cache: "no-store",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+    });
+  }
+
   request(event: string, payload: Json): Promise<Outcome> {
     return this.#connection.request(event, payload);
   }

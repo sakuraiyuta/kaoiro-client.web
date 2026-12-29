@@ -23,6 +23,7 @@
   import DeleteAgent from "./DeleteAgent.svelte";
   import { contextUse, isPresent, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
+  import PersonaTrigger from "./PersonaTrigger.svelte";
   import { modal } from "./focus";
   import HeldFiles from "./HeldFiles.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
@@ -205,11 +206,18 @@
     {onclose}
   >
     <header class="wall">
-      <Face
-        {persona}
-        state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
-        height={narrow.current ? 48 : 104}
-      />
+      {#snippet portrait()}
+        <Face
+          {persona}
+          state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+          height={narrow.current ? 48 : 104}
+        />
+      {/snippet}
+      {#if app.operator && persona !== null}
+        <PersonaTrigger {persona} picture={portrait} />
+      {:else}
+        {@render portrait()}
+      {/if}
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>

@@ -15,6 +15,7 @@
   import Notes from "./Notes.svelte";
   import ResetDialog from "./ResetDialog.svelte";
   import QuestionDialog from "./QuestionDialog.svelte";
+  import PersonaDetails from "./PersonaDetails.svelte";
   import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -51,6 +52,9 @@
       {#key place.agent}
         <AgentPanel {lobby} agentId={place.agent} onclose={() => app.router.closeAgent()} />
       {/key}
+    {/if}
+    {#if app.operator && workspace?.personaDetails}
+      <PersonaDetails persona={workspace.personaDetails} />
     {/if}
     {#if workspace?.card && app.operator}
       {#key cardKey(workspace.card)}

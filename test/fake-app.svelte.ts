@@ -51,6 +51,7 @@ export class FakeApp {
   readonly orders = new Orders(localStorage);
   readonly notifier = new Notifier(localStorage);
   readonly request;
+  readonly readPersona = vi.fn<App["readPersona"]>(async () => new Response(null, { status: 404 }));
   /** Stands for the new connection after a change whose outcome is not known. */
   readonly reconnect = vi.fn();
   changes = $state.raw(this.#newChanges());

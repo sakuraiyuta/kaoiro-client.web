@@ -330,3 +330,29 @@ it("leaves a previous browser lead alone, including on a storage event", async (
   }
   expect(localStorage.getItem(key)).toBe('{"r1":"b"}');
 });
+
+it("reads persona details by ID with a fresh ten-second request and its real status", async () => {
+  const timed = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timed.signal);
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal("fetch", fetch);
+  const owner = new AbortController();
+  for (const id of ["", ".", "..", "a/b", "pack\n", "x".repeat(257)]) {
+    expect(await app.readPersona(id, owner.signal)).toBe("missing");
+  }
+  expect(fetch).not.toHaveBeenCalled();
+  expect((await app.readPersona("pack.id", owner.signal)) as Response).toHaveProperty(
+    "status",
+    404,
+  );
+  expect(timeout).toHaveBeenCalledExactlyOnceWith(10_000);
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("https://kaoiro.test/api/personas/pack.id", {
+    cache: "no-store",
+    signal: expect.any(AbortSignal),
+    headers: { Authorization: "Bearer token-1" },
+  });
+  const signal = fetch.mock.calls[0]![1]!.signal!;
+  timed.abort();
+  expect(signal.aborted).toBe(true);
+  timeout.mockRestore();
+});

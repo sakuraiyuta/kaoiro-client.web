@@ -54,6 +54,7 @@ export class Workspace {
   /** What became of an attempt to send to an agent. */
   readonly sends = new SvelteMap<string, SendState>();
   permissionFocus = $state<string | null>(null);
+  personaDetails = $state.raw<{ id: string; name: string } | null>(null);
   /** The open card. It keeps the request that it was opened for. */
   card = $state.raw<Card | null>(null);
   /** Unsent answers to questions by card. */

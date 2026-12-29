@@ -95,6 +95,11 @@ interface Destination {
   isSaidBy: (text: string) => boolean;
 }
 
+/** A web address that can be shown as its own link. */
+export function externalWebAddress(href: string): boolean {
+  return /^[!-~]+$/.test(href) && WEB.test(href) && destination(href) !== null;
+}
+
 /** Where an address leads, or null if it gets no link. */
 function destination(href: string): Destination | null {
   const address = MAIL.exec(href)?.[1];
