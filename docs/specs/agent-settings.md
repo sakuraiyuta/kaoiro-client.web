@@ -31,16 +31,19 @@ For model and effort use the advertised catalog and its alias and
 model offers it. Clear it with a message if incompatible; when its choices
 are unknown, keep the level visible and wait for the catalog.
 
-The effort targets the model selected in this dialog, or the model on which
-the level was chosen if the dialog has no explicit model selection. Keep that
-target after a model request is accepted or unconfirmed. No change takes the
-model request out of the draft while leaving the effort target. Select a model
-to change that target. Selecting the reported model (pending if present) changes
-the target without sending a model request. Send effort only when the effective
-choice in the report (`pending_model`, or the current model if none) matches
-the target and its catalog offers the level. With no pending model, the report
-must also show a compatible effort or have no explicit effort. The same rule
-governs every Apply.
+The effort targets the model selected in this dialog. With no selection, it
+targets a model accepted or unconfirmed from this opening of the dialog whose
+switch is not yet reported. Otherwise it targets the reported model (pending
+if present). Going back to No change and receiving a model change from
+elsewhere follow the same rules for keeping or clearing a level as selecting
+a model. Selecting the reported model can change the target without sending
+a model request.
+
+An effort for a newly requested model waits until the report shows that
+model and its catalog offers the level. With no pending model, the report must
+also show a compatible effort or have no explicit effort. Choosing the
+reported model instead lets Apply use that model. Closing the dialog drops
+the draft, the model target, the sequence boundary and the result rows.
 
 A lost connection or session reset keeps the draft and disables Apply with a
 reason. Apply is available again when the choices are known. Deletion follows
@@ -135,7 +138,7 @@ the permission warning.
 | Selection cleared | The selected effort is not offered for this model. | 選んだ推論レベルは、このモデルでは使えません。 |
 | Accepted request | Accepted | 受け付け済み |
 | Unsent group | Not sent | 未送信 |
-| Model report timed out | The switch to the new model cannot be confirmed yet. Wait a little, then press Apply again to send the remaining settings. | 新しいモデルへの切り替えをまだ確認できません。少し待ってから、もう一度「反映」を押すと、残りの設定を送ります。 |
+| Model report timed out | The switch to the new model cannot be confirmed yet. Wait a little, then press Apply again. If the model does not switch, select a model again. | 新しいモデルへの切り替えをまだ確認できません。少し待ってから、もう一度「反映」を押してください。切り替わらない時は、モデルを選び直してください。 |
 | Connection not live | Settings can be applied when the connection returns. | 再接続すると設定を反映できます。 |
 | Reset under way | Settings can be applied when the session switch is finished. | セッションの切り替えが終わると、設定を反映できます。 |
 
