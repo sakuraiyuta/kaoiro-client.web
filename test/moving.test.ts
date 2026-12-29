@@ -315,15 +315,16 @@ describe("Escape at a dialog", () => {
     open("#/desk/r1/agent/a", [RESETS, ROOMS], () => new Promise((done) => (answer = done)));
     // It closes the conversation, and a confirmation that did not send anything yet.
     expect(refusesEscape()).toBe(false);
+    await press(en.settings.title);
     await press(en.settings.newSession);
     expect(refusesEscape()).toBe(false);
-    const confirm = within(dialogs()[1]!).getAllByRole("button").at(-1)!;
+    const confirm = within(dialogs().at(-1)!).getAllByRole("button").at(-1)!;
     await fireEvent.click(confirm);
     // The button that was pressed is off now, and the focus can be on the page.
     for (let i = 0; i < 4; i += 1) expect(refusesEscape()).toBe(true);
     expect(refusesEscape(confirm)).toBe(true);
     // The list of a select closes first.
-    const select = dialogs()[1]!.appendChild(document.createElement("select"));
+    const select = dialogs().at(-1)!.appendChild(document.createElement("select"));
     expect(refusesEscape(select)).toBe(true);
     vi.spyOn(select, "matches").mockImplementation((selector) => selector === "select:open");
     expect(refusesEscape(select)).toBe(false);
@@ -471,16 +472,19 @@ describe("a click beside a dialog", () => {
       ),
       ROOMS,
     ]);
+    await press(en.settings.title);
     await press(en.settings.newSession);
-    expect(dialogs()).toHaveLength(2);
+    expect(dialogs()).toHaveLength(3);
     await clickBeside(dialogs()[1]!);
     await clickBeside(dialogs()[0]!);
-    expect(dialogs()).toHaveLength(2);
+    expect(dialogs()).toHaveLength(3);
     expect(router.closeAgent).not.toHaveBeenCalled();
     // The one on top closes between the press and the release.
-    pointer(dialogs()[1]!, "pointerdown");
-    await press(en.matters.cancel);
-    expect(dialogs()).toHaveLength(1);
+    pointer(dialogs().at(-1)!, "pointerdown");
+    await fireEvent.click(
+      within(dialogs().at(-1)!).getByRole("button", { name: en.matters.cancel }),
+    );
+    expect(dialogs()).toHaveLength(2);
     pointer(dialogs()[0]!, "click");
     expect(router.closeAgent).not.toHaveBeenCalled();
   });
@@ -579,11 +583,15 @@ describe("the focus", () => {
   it("goes to the heading of the dialog that is still open", async () => {
     open("#/desk/r1/agent/a", [ALL, ROOMS]);
     expect(screen.getByRole("heading", { level: 1, name: "Zebra" })).toBeTruthy();
-    const move = within(dialogs()[0]!).getByRole("combobox");
+    await press(en.settings.title);
+    const settings = dialogs().at(-1)!;
+    const move = within(settings).getByRole("combobox");
     move.focus();
     move.remove();
     await vi.waitFor(() =>
-      expect(document.activeElement).toBe(within(dialogs()[0]!).getByRole("heading", { level: 2 })),
+      expect(document.activeElement).toBe(
+        within(settings).getByRole("heading", { level: 2, name: en.settings.heading("A") }),
+      ),
     );
   });
 

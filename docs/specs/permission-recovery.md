@@ -20,7 +20,8 @@ revision even with the same values.
 
 ## Where to act
 
-The waiting row opens the agent's permission section and focuses its heading.
+The waiting row opens the [agent settings dialog](agent-settings.md) above the
+conversation and focuses its permission heading.
 Only operators can see the recovery section or its waiting-list entry. The entry
 goes away when the agent is known to be unblocked. The reapply button sits beside
 the last reported setting and the values to reapply. Use the existing
@@ -70,8 +71,12 @@ outstanding permission change per agent and the usual protocol version. The
 server request has no expected-revision field. Another operator's newer change
 can race with this press.
 
-An `ok` acknowledges acceptance. The wrapper still has to apply the new
-revision. A report older than the accepted revision cannot offer reapplication.
+An `ok` acknowledges acceptance. For both Apply and Reapply, keep the accepted
+revision for this agent on the connection and session that sent the request,
+even across closing and reopening Settings. A report older than that revision
+cannot offer reapplication. When the connection or session changes, discard the
+record and ignore replies from the old scope. The wrapper still has to apply
+the change.
 Show the sentence about cancelled instructions with the button, and keep it beside
 the acceptance when either change was sent during the block. Codex releases the
 wait for a newer selection. Grok requires a newer selection that passes its
@@ -98,7 +103,7 @@ unconfirmed-change note and reconnect.
 | Values to reapply | 再適用する値 |
 | Reapply the same permission settings | 同じ権限設定を再適用 |
 | The values to reapply could not be confirmed. | 再適用する値を確認できません。 |
-| Choose permitted values below and press Change. | 以下で許可されている値を選び、「変更」を押してください。 |
+| Choose permitted values below and press Apply. | 以下で許可されている値を選び、「反映」を押してください。 |
 | Choose a setting within the launch limits. | 起動時の上限に収まる設定を選んでください。 |
 | Check Codex's approval settings (`approvals_reviewer`) on the host before reapplying. | 再適用する前にホストの Codex の承認設定 (`approvals_reviewer`) を確認してください。 |
 | Send an instruction again if it was cancelled. | 取り消された指示は、必要ならもう一度送ってください。 |

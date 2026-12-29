@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
@@ -301,13 +301,15 @@ describe("the section", () => {
     fake.operator = operator;
     fake.push(["snapshot", { agents: { "pc.a": wire("pc.a", { ext }) } }]);
     render(Root, { app: Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() }).app });
+    if (operator && hash.includes("/agent/")) show();
     return fake;
   }
+  const modal = () => document.querySelector<HTMLDialogElement>("dialog[open] dialog[open]");
+  const show = () => {
+    if (!modal()) flushSync(() => screen.getByRole("button", { name: en.settings.title }).click());
+  };
   const section = () => within(screen.getByRole("region", { name: l.permission, hidden: true }));
-  const text = () =>
-    screen
-      .getByRole("region", { name: l.permission, hidden: true })
-      .textContent.replace(/\s+/g, " ");
+  const text = () => modal()?.textContent.replace(/\s+/g, " ") ?? "";
   const field = (name: string) =>
     section().getByRole<HTMLSelectElement>("combobox", { name, hidden: true });
   const has = (name: string) => section().queryByRole("combobox", { name, hidden: true }) !== null;
@@ -318,15 +320,8 @@ describe("the section", () => {
     await fireEvent.change(element);
   };
   const go = () =>
-    section().getByRole<HTMLButtonElement>("button", { name: t.change, hidden: true });
+    within(modal()!).getByRole<HTMLButtonElement>("button", { name: en.settings.apply });
   const sent = (fake: FakeApp) => fake.request.mock.calls;
-  const toggle = async (isOpen: boolean) => {
-    const details = screen
-      .getByRole("region", { name: l.permission, hidden: true })
-      .closest("details")!;
-    details.open = isOpen;
-    await fireEvent(details, new Event("toggle"));
-  };
 
   it("begins empty, whatever was reported, and sends what was chosen once", async () => {
     const more = control("applied", "read-only", { effective: observed("read-only", false) });
@@ -345,7 +340,8 @@ describe("the section", () => {
     expect(sent(fake)).toEqual([
       ["set_permission", { agent_id: "pc.a", sandbox: "workspace-write", network_access: false }],
     ]);
-    expect(section().getByText(t.accepted)).toBeTruthy();
+    expect(modal()).toBeNull();
+    show();
     expect([field(l.sandbox).selectedIndex, go().disabled]).toEqual([0, true]);
   });
 
@@ -367,7 +363,8 @@ describe("the section", () => {
     expect(sent(fake)).toEqual([
       ["set_permission_mode", { agent_id: "pc.a", mode: "bypassPermissions" }],
     ]);
-    expect(text()).toContain(t.askedMode(l.modes.bypassPermissions!));
+    expect(modal()).toBeNull();
+    show();
     expect(text()).toContain(t.lastMode(l.modes.plan!));
     expect(isEmpty()).toBe(true);
     fake.push(row({ ...CLAUDE, permission_mode: "bypassPermissions" }));
@@ -375,10 +372,6 @@ describe("the section", () => {
     expect(text()).toContain(t.lastMode(l.modes.bypassPermissions!));
     expect(text()).toContain(t.modeNotTold);
     expect(isEmpty()).toBe(true);
-    await toggle(true);
-    expect(text()).toContain(t.accepted);
-    await toggle(false);
-    expect(text()).not.toContain(t.accepted);
     expect(text()).not.toContain(t.askedMode(l.modes.bypassPermissions!));
   });
 
@@ -500,8 +493,9 @@ describe("the section", () => {
     await settle();
     fake.push(numbered(4, "pending", "workspace-write"));
     await tick();
+    expect(modal()).toBeNull();
+    show();
     expect(field(l.sandbox).selectedIndex).toBe(0);
-    expect(text()).toContain(t.accepted);
     expect(sent(fake)).toEqual([
       ["set_permission", { agent_id: "pc.a", sandbox: "workspace-write", network_access: false }],
     ]);
@@ -542,6 +536,7 @@ describe("the section", () => {
     const fake = new FakeApp("#/agent/pc.a", [], {});
     fake.push(["snapshot", { agents: { "pc.a": wire("pc.a", { ext: CODEX }) } }]);
     render(Root, { app: Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() }).app });
+    show();
     expect(has(l.sandbox)).toBe(true);
   });
 
@@ -610,10 +605,10 @@ describe("the section", () => {
     expect([field(l.sandbox).value, go().disabled]).toEqual(["read-only", true]);
     fake.push(row(CODEX, { state: "disconnected" }));
     await tick();
-    expect(screen.queryByRole("region", { name: l.permission, hidden: true })).toBeNull();
+    expect(go().disabled).toBe(true);
     fake.push(row(CODEX));
     await tick();
-    expect(field(l.sandbox).selectedIndex).toBe(0);
+    expect(field(l.sandbox).value).toBe("read-only");
   });
 
   it("stays as it was typed after a refusal, and leaves a note without a reply", async () => {
@@ -622,7 +617,7 @@ describe("the section", () => {
     await choose(l.sandbox, "read-only");
     await fireEvent.click(go());
     await settle();
-    expect(section().getByText(en.reasons.exceeds_launch_ceiling!)).toBeTruthy();
+    expect(text()).toContain(en.reasons.exceeds_launch_ceiling!);
     expect([field(l.sandbox).value, go().disabled]).toEqual(["read-only", false]);
     fake.request.mockResolvedValue({ kind: "unconfirmed" });
     await fireEvent.click(go());
@@ -637,7 +632,7 @@ describe("the section", () => {
     expect(screen.queryByText(t.uncertain("PC.A"))).toBeNull();
   });
 
-  it("waits for the reply to the one before, also after it was opened again", async () => {
+  it("shares one outstanding send after the conversation is reopened", async () => {
     let give: (outcome: Outcome) => void = () => {};
     const fake = open(CODEX);
     fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
@@ -645,98 +640,39 @@ describe("the section", () => {
     await fireEvent.click(go());
     cleanup();
     render(Root, { app: fake.app });
-    await choose(l.sandbox, "danger-full-access");
+    show();
     expect(go().disabled).toBe(true);
+    expect(field(l.sandbox).matches(":disabled")).toBe(true);
     expect(text()).toContain(t.sending);
-    // It holds up nothing else, for this agent or another one.
     expect(fake.changes.rename("pc.a", "Eve")).not.toBeNull();
     const note = { kind: "setting", agentId: "pc.b", setting: "permission" } as const;
     expect(fake.changes.once("permission", "x", { agent_id: "pc.b" }, note)).not.toBeNull();
-    fake.request.mock.calls.splice(1);
     give(DONE);
     await settle();
     expect(text()).not.toContain(t.sending);
-    // The reply does not take away what was chosen meanwhile, here either.
-    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-    await choose(l.sandbox, "read-only");
-    await fireEvent.click(go());
-    await choose(l.sandbox, "danger-full-access");
-    give(DONE);
-    await settle();
-    expect(field(l.sandbox).value).toBe("danger-full-access");
-    await fireEvent.click(go());
-    expect(sent(fake).map(([, { sandbox }]) => sandbox)).toEqual([
-      "read-only",
-      "read-only",
-      "danger-full-access",
-    ]);
+    expect(text()).not.toContain(t.accepted);
+    expect(field(l.sandbox).selectedIndex).toBe(0);
   });
 
-  it("does not show a reply that came after the settings were closed", async () => {
-    let give: (outcome: Outcome) => void = () => {};
-    const fake = open(CLAUDE);
-    const refused: Outcome = { kind: "refused", reason: "agent_unavailable" };
-    for (const outcome of [DONE, refused]) {
-      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-      await toggle(true);
-      await choose(l.mode, "acceptEdits");
-      await fireEvent.click(go());
-      await toggle(false);
-      give(outcome);
-      await settle();
-      await toggle(true);
-      expect(text()).not.toContain(t.sending);
-      expect(text()).not.toContain(t.accepted);
-      expect(text()).not.toContain(en.reasons.agent_unavailable!);
-      expect(text()).not.toContain(t.askedMode(l.modes.acceptEdits!));
-    }
-  });
-
-  it("names the mode that was asked for, whatever the reply is", async () => {
-    let give: (outcome: Outcome) => void = () => {};
+  it("keeps the mode in the latest refused or unconfirmed outcome", async () => {
     const fake = open(CLAUDE);
     const asked = t.askedMode(l.modes.bypassPermissions!);
-    const refused: Outcome = { kind: "refused", reason: "agent_unavailable" };
-    for (const outcome of [DONE, { kind: "unconfirmed" } as const, refused]) {
-      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-      await choose(l.mode, "bypassPermissions");
-      await fireEvent.click(go());
-      expect(text()).toContain(asked);
-      give(outcome);
-      await settle();
-      expect(text()).toContain(asked);
-      expect(text()).toContain(t.lastMode(l.modes.plan!));
-    }
-    // The next request is another one.
-    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-    await choose(l.mode, "acceptEdits");
-    expect(text()).toContain(asked);
+    fake.request.mockResolvedValueOnce({ kind: "unconfirmed" });
+    await choose(l.mode, "bypassPermissions");
     await fireEvent.click(go());
-    expect(text()).not.toContain(asked);
-    expect(text()).not.toContain(en.reasons.agent_unavailable!);
-  });
-
-  it("keeps a choice that was changed and changed back while the request waited", async () => {
-    let give: (outcome: Outcome) => void = () => {};
-    const fake = open(CODEX);
-    for (const outcome of [DONE, { kind: "unconfirmed" } as const]) {
-      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-      await choose(l.sandbox, "read-only");
-      await fireEvent.click(go());
-      await choose(l.sandbox, "danger-full-access");
-      await choose(l.sandbox, "read-only");
-      fake.push(row({ ...CODEX, ...control("pending", "read-only") }));
-      give(outcome);
-      await settle();
-      expect(field(l.sandbox).value).toBe("read-only");
-    }
-    // Reports alone are no choice of the person.
-    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-    await fireEvent.click(go());
-    fake.push(row({ ...CODEX, ...control("applying", "read-only") }));
-    give(DONE);
     await settle();
-    expect(field(l.sandbox).selectedIndex).toBe(0);
+    expect(text()).toContain(asked);
+    expect(text()).toContain(en.launch.unconfirmed);
+    expect(field(l.mode).selectedIndex).toBe(0);
+    fake.request.mockResolvedValueOnce({ kind: "refused", reason: "agent_unavailable" });
+    await choose(l.mode, "acceptEdits");
+    await fireEvent.click(go());
+    await settle();
+    expect(text()).toContain(t.askedMode(l.modes.acceptEdits!));
+    expect(text()).toContain(t.lastMode(l.modes.plan!));
+    expect(text()).toContain(en.reasons.agent_unavailable!);
+    expect(text()).not.toContain(asked);
+    expect(field(l.mode).value).toBe("acceptEdits");
   });
 
   it("sends nothing without a connection, and is not there for a viewer", async () => {
@@ -936,7 +872,7 @@ describe("the section", () => {
     expect(reapply()?.disabled).toBe(false);
   });
 
-  it("clears the ordinary choice and shows acceptance after the first session begins", async () => {
+  it("keeps the draft and omits the old reply when the first session begins", async () => {
     let give: (outcome: Outcome) => void = () => {};
     const fake = open(CODEX);
     fake.push(row(CODEX, { session_id: null }));
@@ -950,8 +886,9 @@ describe("the section", () => {
     expect(fake.link.lobby!.sessions.get("pc.a")).toBe("first-session");
     give({ kind: "done", reply: { revision: 3 } });
     await settle();
-    expect(field(l.sandbox).selectedIndex).toBe(0);
-    expect(text()).toContain(t.accepted);
+    expect(modal()).not.toBeNull();
+    expect(field(l.sandbox).value).toBe("read-only");
+    expect(text()).not.toContain(t.accepted);
   });
 
   it("does not record a recovery revision from an earlier connection or session", async () => {
@@ -970,7 +907,7 @@ describe("the section", () => {
       give({ kind: "done", reply: { revision: 30 } });
       await settle();
       expect(reapply()?.disabled).toBe(false);
-      expect(text()).toContain(t.accepted);
+      expect(text()).not.toContain(t.accepted);
     }
   });
 
@@ -1084,7 +1021,38 @@ describe("the section", () => {
     expect(text()).not.toContain(t.accepted);
   });
 
-  it("stops showing the earlier block after an ordinary acceptance", async () => {
+  it("sends the in-force values to replace a different pending permission", async () => {
+    const effective = observed("read-only", false);
+    const fake = open({ ...CODEX, ...control("pending", "danger-full-access", { effective }) });
+    await choose(l.sandbox, "read-only");
+    expect(go().disabled).toBe(false);
+    await fireEvent.click(go());
+    await settle();
+    expect(sent(fake)).toEqual([["set_permission", { agent_id: "pc.a", sandbox: "read-only" }]]);
+    expect(modal()).toBeNull();
+  });
+
+  it("keeps resend advice after Apply only when permission was sent during a block", async () => {
+    for (const blocked of [false, true]) {
+      let give: (outcome: Outcome) => void = () => {};
+      const fake = open(blocked ? stopped() : CODEX);
+      if (blocked) fake.push(recovery());
+      await tick();
+      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+      await choose(l.sandbox, "read-only");
+      await fireEvent.click(go());
+      fake.push(noRecovery);
+      give(DONE);
+      await settle();
+      if (blocked) {
+        expect(text()).toContain(t.sendAgain);
+        expect(text()).toContain(t.accepted);
+      } else expect(modal()).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("does not offer the earlier revision when reopening after Apply", async () => {
     const fake = open(stopped());
     fake.push(recovery());
     await tick();
@@ -1093,26 +1061,37 @@ describe("the section", () => {
     fake.request.mockResolvedValueOnce({ kind: "done", reply: { revision: 3 } });
     await fireEvent.click(go());
     await settle();
+    await fireEvent.click(within(modal()!).getByRole("button", { name: en.agent.close }));
+    show();
     expect(reapply()).toBeNull();
+    fake.push(row(stopped(), { session_id: "new-session" }));
+    await tick();
+    expect(reapply()).not.toBeNull();
   });
 
-  it.each([DONE, { kind: "unconfirmed" } as const])(
-    "clears an ordinary choice on $kind even if settings are folded before the reply",
-    async (outcome) => {
-      let give: (outcome: Outcome) => void = () => {};
-      const fake = open(CODEX);
-      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
-      await toggle(true);
-      await choose(l.sandbox, "read-only");
-      await fireEvent.click(go());
-      await toggle(false);
-      give(outcome);
-      await settle();
-      await toggle(true);
-      expect(field(l.sandbox).selectedIndex).toBe(0);
-      expect(text()).not.toContain(t.accepted);
-    },
-  );
+  it("holds the modal open until Reapply returns, then forgets its result on close", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    const close = () => within(modal()!).getByRole("button", { name: en.agent.close });
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await fireEvent.click(reapply()!);
+    expect(close().matches(":disabled")).toBe(true);
+    await fireEvent.click(close());
+    await expect(fireEvent(modal()!, new Event("cancel", { cancelable: true }))).resolves.toBe(
+      false,
+    );
+    expect(modal()).not.toBeNull();
+    give({ kind: "done", reply: { revision: 3 } });
+    await settle();
+    expect(text()).toContain(t.accepted);
+    await fireEvent.click(close());
+    expect(modal()).toBeNull();
+    show();
+    expect(text()).not.toContain(t.accepted);
+    expect(reapply()).toBeNull();
+  });
 
   it("offers a new reapply at the accepted revision and after reconnect", async () => {
     const fake = open(stopped());
@@ -1130,24 +1109,29 @@ describe("the section", () => {
     expect(reapply()?.disabled).toBe(false);
   });
 
-  it("shows advice after an ordinary acceptance only when it was sent during a block", async () => {
-    const fake = open(CODEX);
-    await choose(l.sandbox, "read-only");
-    await fireEvent.click(go());
-    await settle();
-    expect(text()).toContain(t.accepted);
-    expect(text()).not.toContain(t.sendAgain);
-
-    await toggle(true);
-    fake.push(row(stopped()), recovery());
+  it("holds only the reapply button while a tool asks, not an ordinary change", async () => {
+    const fake = open(stopped());
+    const asks = { pending_permission: { request_id: "p1", tool_name: "tool" } };
+    fake.push(recovery(), row({ ...stopped(), ...asks }));
     await tick();
+    expect(reapply()?.disabled).toBe(true);
     await choose(l.sandbox, "read-only");
+    expect(go().disabled).toBe(false);
     await fireEvent.click(go());
+    expect(sent(fake)).toHaveLength(1);
+  });
+
+  it("gives no advice to send again beside a refusal once the block is gone", async () => {
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    fake.request.mockResolvedValueOnce({ kind: "refused", reason: "forbidden" });
+    await fireEvent.click(reapply()!);
     await settle();
     fake.push(noRecovery);
     await tick();
-    expect(text()).toContain(t.accepted);
-    expect(text()).toContain(t.sendAgain);
+    expect(text()).toContain(en.reasons.forbidden);
+    expect(text()).not.toContain(t.sendAgain);
   });
 
   it("names the approval reviewer setting when Codex reports an approval mismatch", async () => {
@@ -1165,6 +1149,8 @@ describe("the section", () => {
   it.each(["#/", "#/desk/team"])(
     "opens the settings and focuses the heading from %s",
     async (hash) => {
+      const scrolled = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scrolled;
       const fake = open(stopped(), true, hash, [desk]);
       fake.push(recovery());
       await tick();
@@ -1176,8 +1162,12 @@ describe("the section", () => {
       await tick();
       await settle();
       const heading = section().getByRole("heading", { name: l.permission });
-      expect(heading.closest("details")?.open).toBe(true);
+      expect(heading.closest("dialog")).toBe(modal());
       expect(document.activeElement).toBe(heading);
+      // From the top, so that the button to reapply is in sight as well.
+      expect(scrolled.mock.contexts).toEqual([heading]);
+      expect(scrolled).toHaveBeenCalledWith({ block: "start" });
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
     },
   );
 
@@ -1230,8 +1220,6 @@ describe("the section", () => {
     expect(fake.workspace.permissionFocus).toBeNull();
     fake.push(row(CODEX));
     await tick();
-    expect(
-      screen.getByRole("region", { name: l.permission, hidden: true }).closest("details")?.open,
-    ).toBe(false);
+    expect(modal()).toBeNull();
   });
 });

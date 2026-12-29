@@ -31,8 +31,8 @@ changed, English and Japanese, connected, settings closed, empty field, names of
 characters, no outcome shown. For the list: nothing waits, up to eight agents at a desk, no
 lead chosen.
 
-In every other case the numbers give way, not the content. Notices, a longer text, opened
-settings, a bigger font and a keyboard on the screen take the height they need. The log
+In every other case the numbers give way, not the content. Notices, a longer text,
+a bigger font and a keyboard on the screen take the height they need. The log
 then keeps at least 120 pixels, and the conversation as a whole scrolls if that does not
 fit, so that every control can be reached.
 
@@ -52,12 +52,12 @@ the output of a tool.
 - **Head.** Face, name and state in one row; the close button at its end. A use of the
   context of 80 percent or more is said next to the state, as on the seat, and so is the
   [mark for a usage limit](usage-limits.md#where-it-is-shown), by the same rule as on the seat.
-- **Model, use of the context, [limits](usage-limits.md) and id** are the first lines inside the settings. Someone
-  who has no settings, a viewer, sees them below the head as today, without the limits. The button to
-  [rename](changing-agents.md#name) the agent is below these lines.
-- **Settings and filters.** One row: the settings, closed, and the two filters with short
-  names. Opened, the settings take the whole width below, with a height of their own to
-  scroll in as today.
+- **Model, use of the context, [limits](usage-limits.md) and id** are at the start
+  of the [settings dialog](agent-settings.md), beside the way to
+  [rename](changing-agents.md#name) the agent. A viewer sees these facts below
+  the head, without the limits.
+- **Settings and filters.** The Settings button and two short filter labels share
+  a row where they fit. Opening Settings leaves the log in place beneath it.
 - **Writing.** The field and the send button share a row. The field has one line and
   grows with the text up to five, then it scrolls; where the browser cannot do that it has
   two lines.

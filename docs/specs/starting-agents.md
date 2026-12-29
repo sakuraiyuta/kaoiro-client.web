@@ -218,8 +218,8 @@ The button starts a new one.
 
 ## Stop
 
-- In the settings of the conversation, below everything else, while the agent is connected and
-  its host is.
+- In the [settings dialog's separate actions](agent-settings.md#cancelling-and-separate-actions),
+  while the agent and its host are connected.
 - The confirmation says: work under way is broken off; the last saved session can be restored,
   and what was said last may be missing in it; the host asks the process to end and does not
   force it.

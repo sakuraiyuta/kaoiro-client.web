@@ -86,7 +86,7 @@ The reset is the month, day, hour and minute in the time zone of the browser and
 state without limits has the line of `seven_day` only.
 
 In a wide window these lines are below the head, two beside each other, with the use of the context
-([places](places.md#pages)). On a phone they are inside the settings of the agent, and its head has the mark of the
+([places](places.md#pages)). On a phone they are inside the [settings dialog](agent-settings.md), and its head has the mark of the
 seat, since the log needs the height ([phone layout](phone-layout.md)).
 
 **A seat**, wherever one is drawn (a desk, the lobby, the agents without a place), has below its state, as for a
@@ -105,7 +105,7 @@ It says the name of the window and "used up", or the share, or "nearly used up" 
   operator).
 - The lines of the page say "used up" and "nearly used up" in words. The dashboard has only a colour for them, and
   a bar must not be the only sign.
-- On a phone the lines are inside the settings.
+- On a phone the [settings dialog](agent-settings.md) holds the lines.
 - One clock every minute in place of a timer for each reset.
 - The reset is written in the language of the client, not in that of the browser.
 - The names of the windows are written out (the dashboard has `5h` and `7day`), and "Not known" replaces `?`.

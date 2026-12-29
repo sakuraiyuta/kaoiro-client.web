@@ -2,31 +2,51 @@
   import { onDestroy, tick } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
-  import { connected } from "../launches.svelte";
+  import { REQUEST_TIMEOUT_MS, type Outcome } from "../protocol/connection";
   import { isResetting } from "../protocol/lobby";
-  import type { LobbyState, Room } from "../protocol/types";
+  import type { Json, LobbyState, Room } from "../protocol/types";
   import { useApp } from "./context";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
   import Dialog from "./Dialog.svelte";
-  import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
+  import { isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
   import Notes from "./Notes.svelte";
-  import PreviewConfirm from "./PreviewConfirm.svelte";
+  import { NOTHING } from "./permission";
+  import { previewWords, roomPreview } from "./room-preview.svelte";
   import RenameAgent from "./RenameAgent.svelte";
   import { narrow } from "./screen";
-  import { currentEffort, effortChoices, modelChoices, resetModes, switchError } from "./settings";
+  import {
+    currentEffort,
+    effortChoices,
+    effortCatalog,
+    matchesModel,
+    modelChoices,
+    reportedEffort,
+    reportedModel,
+    resetModes,
+    switchError,
+  } from "./settings";
   import type { ResetMode } from "./settings";
 
   /** Room, model, effort and session of one agent. */
-  let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
+  let {
+    lobby,
+    agentId,
+    open = $bindable(),
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    open: boolean;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.settings);
   const id = $props.id();
   const live = $derived(app.link.phase === "live");
+  const resetting = $derived(isResetting(lobby, agentId));
   const agent = $derived(lobby.agents.get(agentId));
   const present = $derived(agent !== undefined && isPresent(agent) ? agent : null);
   const name = $derived(nameOf(lobby, agentId));
@@ -38,65 +58,288 @@
   const room = $derived(rooms?.rooms.find((other) => other.id === roomId) ?? null);
   const others = $derived(rooms?.rooms.filter((other) => other.id !== roomId) ?? []);
   let target = $state<string | null>(null);
-  let moving = $state.raw<Room | null>(null);
   const label = (of: Room) => roomLabel(of, i18n.t.desks.waitingRoom, rooms?.rooms);
-  /** The label that the room has now, or the one it had if it is gone. */
-  const labelNow = (of: Room) => label(rooms?.rooms.find(({ id }) => id === of.id) ?? of);
+  const moveWanted = $derived(target !== null && target !== roomId);
+  /** The desk may be gone; its id says nothing to a person. */
+  const targetName = $derived.by(() => {
+    const at = rooms?.rooms.find((other) => other.id === target);
+    return at === undefined ? t.roomUnknown : label(at);
+  });
+  const moveBody = $derived(
+    moveWanted && others.some(({ id }) => id === target)
+      ? { agent_id: agentId, room_id: target }
+      : null,
+  );
+  const preview = roomPreview(
+    app,
+    () => "preview_room_move",
+    () => moveBody,
+  );
+  const counted = $derived(preview());
 
-  function askMove(): void {
-    const chosen = others.find((other) => other.id === target);
-    if (chosen) moving = chosen;
-  }
-
-  async function move(to: string) {
-    const note = { kind: "membership", agentId } as const;
-    const body = { agent_id: agentId, room_id: to };
-    // The answer belongs to this login, also when it comes during the next one.
-    const { changes } = app;
-    const outcome = await changes?.send("move_agent", body, note);
-    if (outcome?.kind === "done") {
-      changes?.add(movedNote(agentId, outcome.reply));
-      target = null;
-    }
-    return outcome;
-  }
-
-  // Model and effort
   const models = $derived(present === null ? [] : modelChoices(present));
-  const efforts = $derived(present === null ? [] : effortChoices(present));
-  const model = $derived(present === null ? null : modelOf(present));
-  const effort = $derived(present === null ? null : currentEffort(present));
-  let chosenModel = $state<string | null>(null);
-  let chosenEffort = $state<string | null>(null);
-  let sent = $state<{ refused: string | null } | null>(null);
-  let sending = $state(false);
-
-  async function change(setting: "model" | "effort", value: string): Promise<void> {
-    if (sending) return;
-    sending = true;
-    sent = null;
-    const body = { agent_id: agentId, [setting]: value };
-    const note = { kind: "setting", agentId, setting } as const;
-    const outcome = await app.changes?.send(`set_${setting}`, body, note);
-    sending = false;
-    if (outcome === undefined) return;
-    if (outcome.kind !== "unconfirmed") {
-      sent = { refused: outcome.kind === "refused" ? outcome.reason : null };
-    }
-    // After an unknown end nothing invites a second try.
-    if (outcome.kind !== "refused") {
-      if (setting === "model") chosenModel = null;
-      else chosenEffort = null;
-    }
-  }
-
   const pendingModel = $derived(present?.ext.pending_model);
   const pendingEffort = $derived(present?.ext.pending_effort);
   const failedSwitch = $derived(present === null ? null : switchError(present));
+  const model = $derived(agent === undefined ? null : reportedModel(agent));
+  const effort = $derived(agent === undefined ? null : reportedEffort(agent));
+  let chosenModel = $state<string | null>(null);
+  /** The agent may name no models any more. */
+  let modelName = $state("");
+  let chosenEffort = $state<string | null>(null);
+  let cleared = $state(false);
+  const scope = $derived(JSON.stringify([app.generation, lobby.sessions.get(agentId) ?? null]));
+  let sentModel = $state.raw<ReturnType<typeof modelBoundary> | null>(null);
+  const reported = (choice: string) => present !== null && matchesModel(present, choice);
+  function modelBoundary(choice: string) {
+    return {
+      choice,
+      scope,
+      seq: agent?.seq ?? -1,
+      error: JSON.stringify(failedSwitch),
+      reset: present?.ext.effort_reset === true,
+    };
+  }
+
+  function fresh(boundary: NonNullable<typeof sentModel>) {
+    return (
+      present?.type === "state_change" && (scope !== boundary.scope || present.seq > boundary.seq)
+    );
+  }
+
+  const modelWanted = $derived(chosenModel !== null && !reported(chosenModel));
+  const modelReady = $derived(models.some(({ value }) => value === chosenModel));
+  const waitingForModel = $derived(
+    sentModel !== null && !(fresh(sentModel) && reported(sentModel.choice)),
+  );
+  const effortTarget = $derived(chosenModel ?? (waitingForModel ? sentModel?.choice : model));
+  const catalog = $derived(
+    present === null ? null : effortCatalog(present, effortTarget ?? undefined),
+  );
+  const efforts = $derived(catalog ?? []);
+  const effortWanted = $derived(
+    chosenEffort !== null &&
+      (effortTarget == null || !reported(effortTarget) || chosenEffort !== effort),
+  );
+  const effortReady = $derived(chosenEffort !== null && efforts.includes(chosenEffort));
+  const permissionBusy = $derived(app.changes?.isWaiting("permission", agentId) === true);
+  let wanted = $state({ ...NOTHING });
+  let permission = $state<AgentPermission>();
+  const patch = $derived(permission?.draft() ?? null);
+  const permissionWanted = $derived(Object.values(wanted).some((value) => value !== null));
+  const warns = $derived(
+    permissionWanted &&
+      (wanted.mode === "bypassPermissions" || wanted.sandbox === "danger-full-access"),
+  );
+  let sending = $state(false);
+  type Field = "model" | "effort" | "permission" | "moveTo";
+  type Result = {
+    field: Field;
+    mode?: string;
+    outcome?: Outcome;
+    blocked?: boolean;
+  };
+  let results = $state.raw<Result[]>([]);
+  let resultArea = $state<HTMLDivElement>();
+  let buttons = $state<HTMLDivElement>();
+  const focusResults = () => resultArea?.isConnected && focusOn(resultArea);
+  async function showResults(): Promise<void> {
+    await tick();
+    focusResults();
+    if (results.length === 0) return;
+    // The new rows have pushed all this down, and the focus does not scroll. The
+    // rows come last: they stay in view if there is no space for the buttons too.
+    for (const part of [buttons, resultArea]) part?.scrollIntoView?.({ block: "nearest" });
+  }
+  const acceptedInBlock = $derived(
+    results.some((row) => row.blocked && row.outcome?.kind === "done"),
+  );
+  const busy = $derived(sending || permissionBusy);
+  const hold = $derived(!live ? t.offline : resetting ? t.resetHold : null);
+  const waitingEffort = $derived(
+    effortWanted &&
+      !modelWanted &&
+      chosenModel === null &&
+      sentModel !== null &&
+      (waitingForModel || !canUseEffort(sentModel.choice, chosenEffort!, true)),
+  );
+  const ready = $derived(
+    !busy &&
+      hold === null &&
+      app.changes !== null &&
+      (modelWanted || effortWanted || permissionWanted || moveWanted) &&
+      (!modelWanted || modelReady) &&
+      (!effortWanted || (effortReady && !waitingEffort)) &&
+      (!permissionWanted || patch !== null) &&
+      (!moveWanted || counted?.counts != null),
+  );
+
+  $effect(() => {
+    // Somebody else has moved it there.
+    if (!sending && target !== null && target === roomId) target = null;
+  });
+  $effect(() => {
+    if (
+      !sending &&
+      sentModel !== null &&
+      !waitingForModel &&
+      (chosenEffort === null || canUseEffort(sentModel.choice, chosenEffort, true))
+    )
+      sentModel = null;
+    if (!sending && chosenEffort !== null && catalog !== null && !effortReady) {
+      chosenEffort = null;
+      cleared = true;
+    }
+  });
+
+  let finishWait = $state.raw<((ready: boolean) => void) | null>(null);
+  function canUseEffort(choice: string, level: string, afterModel: boolean) {
+    if (present === null || !reported(choice) || !effortChoices(present, choice).includes(level))
+      return false;
+    const inUse = currentEffort(present);
+    return (
+      !afterModel ||
+      typeof pendingModel === "string" ||
+      inUse === null ||
+      effortChoices(present, choice).includes(inUse)
+    );
+  }
+
+  $effect(() => {
+    if (finishWait === null || sentModel === null || chosenEffort === null) return;
+    if (!live || resetting || sentModel.scope !== scope) finishWait(false);
+    else if (fresh(sentModel)) {
+      const failed = failedSwitch !== null && JSON.stringify(failedSwitch) !== sentModel.error;
+      if (failed || (present?.ext.effort_reset === true && !sentModel.reset)) finishWait(false);
+      else if (canUseEffort(sentModel.choice, chosenEffort, true)) finishWait(true);
+    }
+  });
+
+  function waitForModel(): Promise<boolean> {
+    return new Promise((resolve) => {
+      const timeout = setTimeout(() => finishWait?.(false), REQUEST_TIMEOUT_MS);
+      finishWait = (ok) => {
+        clearTimeout(timeout);
+        finishWait = null;
+        resolve(ok);
+      };
+    });
+  }
+
+  function close(): void {
+    if (busy) return;
+    chosenModel = chosenEffort = target = null;
+    wanted = { ...NOTHING };
+    sentModel = null;
+    results = [];
+    cleared = false;
+    open = false;
+  }
+
+  let destroyed = false;
+  const blockedNow = () => lobby.markers?.get(agentId)?.requests.includes("permission_recovery");
+  function replyScope() {
+    const from = scope;
+    const changes = app.changes;
+    return () =>
+      !destroyed && !lobby.deleted.has(agentId) && scope === from && app.changes === changes;
+  }
+
+  async function reapply(patch: Json) {
+    if (busy || hold !== null) return;
+    const owns = replyScope();
+    focusResults();
+    results = [];
+    const outcome = await app.changes?.permission(agentId, patch, () => app.generation);
+    if (owns() && outcome != null) results = [{ field: "permission", outcome, blocked: true }];
+    void showResults();
+  }
+
+  async function apply(): Promise<void> {
+    const changes = app.changes;
+    if (!ready || changes === null) return;
+    focusResults();
+    sending = true;
+    cleared = false;
+    results = [];
+    const owns = replyScope();
+    const count = counted;
+    const choice = effortTarget;
+    const todo: [Field, string | Json | null][] = [
+      ["model", modelWanted ? chosenModel : null],
+      ["effort", effortWanted ? chosenEffort : null],
+      ["permission", permissionWanted ? patch : null],
+      ["moveTo", moveWanted ? target : null],
+    ];
+    const current = () => owns() && live && !resetting;
+    let stopped = false;
+    for (const [field, value] of todo) {
+      if (value === null) continue;
+      let outcome: Outcome | null = null;
+      const blocked = field === "permission" && blockedNow() === true;
+      let boundary: typeof sentModel = null;
+      const requestedMode = typeof value === "object" ? value.mode : null;
+      if (!stopped && current()) {
+        if (field === "model" && typeof value === "string" && modelReady) {
+          boundary = modelBoundary(value);
+          outcome = await changes.send(
+            "set_model",
+            { agent_id: agentId, model: value },
+            { kind: "setting", agentId, setting: field },
+          );
+        } else if (field === "effort" && typeof value === "string" && choice != null) {
+          const afterModel = sentModel !== null && chosenModel === null;
+          const ok = !afterModel || (await waitForModel());
+          if (
+            ok &&
+            current() &&
+            canUseEffort(choice, value, afterModel) &&
+            (!afterModel || (sentModel !== null && fresh(sentModel)))
+          ) {
+            if (effort === value) {
+              chosenEffort = null;
+              continue;
+            }
+            outcome = await changes.send(
+              "set_effort",
+              { agent_id: agentId, effort: value },
+              { kind: "setting", agentId, setting: field },
+            );
+          }
+        } else if (
+          field === "permission" &&
+          patch !== null &&
+          JSON.stringify(patch) === JSON.stringify(value)
+        ) {
+          outcome = await changes.permission(agentId, patch, () => app.generation);
+        } else if (field === "moveTo" && count === preview() && moveBody !== null) {
+          outcome = await changes.send("move_agent", moveBody, { kind: "membership", agentId });
+        }
+      }
+      // Nothing else tells what the move closed, so it is said in any case.
+      if (field === "moveTo" && outcome?.kind === "done")
+        changes.add(movedNote(agentId, outcome.reply));
+      if (destroyed) return;
+      if (outcome !== null && !owns()) break;
+      if (outcome !== null && outcome.kind !== "refused") {
+        if (field === "model") {
+          chosenModel = null;
+          sentModel = boundary;
+        } else if (field === "effort") chosenEffort = null;
+        else if (field === "permission") wanted = { ...NOTHING };
+        else target = null;
+      }
+      const mode = typeof requestedMode === "string" ? requestedMode : undefined;
+      results = [...results, { field, mode, outcome: outcome ?? undefined, blocked }];
+      stopped ||= outcome?.kind !== "done";
+    }
+    sending = false;
+    if (owns() && !stopped && !acceptedInBlock) close();
+    else void showResults();
+  }
 
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
-  const resetting = $derived(isResetting(lobby, agentId));
   const own = $derived(app.changes?.resets.get(agentId));
   const lastRun = $derived(lobby.resetRuns.get(agentId)?.at(-1));
   const lastEnd = $derived(app.changes?.lastEnds.get(agentId));
@@ -132,46 +375,40 @@
     if (sending || !stillTrue || confirming === null) return;
     sending = true;
     await app.changes?.reset(agentId, confirming.mode);
+    if (destroyed) return;
     sending = false;
     confirming = null;
+    if (own?.state === "accepted" || own?.state === "ended") void tick().then(focusResults);
   }
 
-  // How it went was shown here. One that is still to end is kept.
-  onDestroy(() => app.changes?.forgetReset(agentId));
+  onDestroy(() => {
+    destroyed = true;
+    finishWait?.(false);
+    app.changes?.forgetReset(agentId);
+  });
 
-  /** A cut list does not say that it went away. */
-  const permits = $derived(connected(lobby, agentId) !== false);
-  const anything = $derived(
-    (rooms !== null && known) ||
-      permits ||
-      models.length > 0 ||
-      efforts.length > 0 ||
-      modes.length > 0,
-  );
-  // Something may be asked about in here while a new connection has not told it all again.
-  let shown = $state(false);
-  let isOpen = $state(false);
-  let permissionHeading: HTMLHeadingElement | undefined = $state();
+  let permissionHeading = $state<HTMLHeadingElement>();
   $effect(() => {
     const workspace = app.workspace;
-    if (workspace?.permissionFocus !== agentId) return;
-    if (!permits) workspace.permissionFocus = null;
     const heading = permissionHeading;
-    if (heading === undefined || !permits) return;
-    isOpen = true;
+    if (!open || workspace?.permissionFocus !== agentId || heading === undefined) return;
     void tick().then(() => {
-      if (!heading.isConnected || workspace.permissionFocus !== agentId || !isOpen) return;
+      if (!heading.isConnected || workspace.permissionFocus !== agentId) return;
       workspace.permissionFocus = null;
       focusOn(heading);
-      heading.scrollIntoView?.({ block: "nearest" });
+      heading.scrollIntoView?.({ block: "start" });
     });
-  });
-  $effect(() => {
-    if (anything) shown = true;
   });
 </script>
 
-<div class="settings">
+<svelte:window
+  onkeydown={(event) => {
+    const inside = resultArea?.closest("dialog")?.contains(document.activeElement);
+    if (busy && event.key === "Tab" && inside) event.preventDefault();
+  }}
+/>
+
+{#snippet notices()}
   <Notes {agentId} />
   <LaunchNotes {agentId} />
   <div role="status">
@@ -203,129 +440,158 @@
     {/if}
     {#if present?.ext.effort_reset === true}<p>{t.effortReset}</p>{/if}
   </div>
+{/snippet}
 
-  {#if anything || shown || narrow.current}
-    <details bind:open={isOpen}>
-      <summary>{t.title}</summary>
+{#snippet pick(
+  field: string,
+  heading: string,
+  current: string,
+  options: readonly { value: string; name: string }[],
+  value: string | null,
+  set: (value: string | null) => void,
+  missing = value,
+)}
+  <label for="{id}-{field}">{heading}</label>
+  <select id="{id}-{field}" bind:value={() => value, set}>
+    <option value={null}>{t.noChange}</option>
+    {#if value !== null && !options.some((option) => option.value === value)}
+      <option {value} disabled>{missing}</option>
+    {/if}
+    {#each options as option (option.value)}
+      <option value={option.value}>{option.name}</option>
+    {/each}
+  </select>
+  <p class="sub current">{current}</p>
+{/snippet}
+
+{#if open}
+  <Dialog
+    title={t.heading(name)}
+    {busy}
+    focusTitle
+    closeAtHeading
+    onclose={close}
+    light={() =>
+      !modelWanted && !effortWanted && !permissionWanted && !moveWanted && results.length === 0}
+  >
+    <fieldset disabled={busy}>
+      {@render notices()}
+      {#if narrow.current}
+        <div class="sub"><AgentFacts {lobby} {agentId} /></div>
+        <RenameAgent {lobby} {agentId} />
+      {/if}
       <div class="fields">
-        {#if narrow.current}
-          <!-- A line is of the moment it is drawn, so not while it cannot be seen. -->
-          <div class="sub"><AgentFacts {lobby} {agentId} limits={isOpen} /></div>
-          <div><RenameAgent {lobby} {agentId} /></div>
-        {/if}
-        {#if rooms !== null && known}
-          <p class="sub">
-            {room === null ? t.roomUnknown : t.inRoom(label(room))}
-          </p>
-          <label for="{id}-room">{t.moveTo}</label>
-          <div class="pick">
-            <select id="{id}-room" bind:value={target}>
-              <option value={null} disabled>{t.chooseRoom}</option>
-              {#each others as other (other.id)}
-                <option value={other.id}>{label(other)}</option>
-              {/each}
-            </select>
-            <button
-              class="btn"
-              disabled={!live || !others.some((other) => other.id === target)}
-              onclick={askMove}
-            >
-              {t.move}
-            </button>
-          </div>
-        {/if}
-
-        {#if models.length > 0}
-          <label for="{id}-model">{t.model}</label>
-          <div class="pick">
-            <select id="{id}-model" bind:value={chosenModel}>
-              <option value={null} disabled>{model ?? t.chooseModel}</option>
-              {#each models as choice (choice.value)}
-                <option value={choice.value}>{choice.name}</option>
-              {/each}
-            </select>
-            <button
-              class="btn"
-              disabled={!live ||
-                sending ||
-                chosenModel === model ||
-                !models.some((choice) => choice.value === chosenModel)}
-              aria-label={t.changeModel}
-              onclick={() => chosenModel !== null && change("model", chosenModel)}
-            >
-              {t.apply}
-            </button>
-          </div>
-        {/if}
-
-        {#if efforts.length > 0}
-          <label for="{id}-effort">{t.effort}</label>
-          <div class="pick">
-            <select id="{id}-effort" bind:value={chosenEffort}>
-              <option value={null} disabled>{effort ?? t.chooseEffort}</option>
-              {#each efforts as level (level)}
-                <option value={level}>{level}</option>
-              {/each}
-            </select>
-            <button
-              class="btn"
-              disabled={!live ||
-                sending ||
-                chosenEffort === effort ||
-                !efforts.some((level) => level === chosenEffort)}
-              aria-label={t.changeEffort}
-              onclick={() => chosenEffort !== null && change("effort", chosenEffort)}
-            >
-              {t.apply}
-            </button>
-          </div>
-        {/if}
-
-        {#if sent !== null}
-          <p role="status">{sent.refused === null ? t.passedOn : i18n.reason(sent.refused)}</p>
-        {/if}
-
-        {#if permits}
-          <AgentPermission {lobby} {agentId} open={isOpen} bind:heading={permissionHeading} />
-        {/if}
-
-        <!-- What ends something, apart from what only changes it. -->
-        <div class="ends">
-          {#if modes.length > 0}
-            <p class="label">{t.session}</p>
-            <div class="pick">
-              {#each modes as mode (mode)}
-                <button
-                  class="btn gone"
-                  disabled={!live || sending || resetting}
-                  onclick={() => (confirming = asksFor(mode))}
-                >
-                  {mode === "new" ? t.newSession : t.clearSession}
-                </button>
-              {/each}
-            </div>
-            {#if own?.state === "refused"}
-              <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
-            {/if}
+        {#if (rooms !== null && known) || target !== null}
+          {@render pick(
+            "room",
+            t.moveTo,
+            room === null ? t.roomUnknown : t.inRoom(label(room)),
+            others.map((other) => ({ value: other.id, name: label(other) })),
+            target,
+            (value) => (target = value),
+            targetName,
+          )}
+          {#if moveWanted && (live || moveBody === null)}
+            <p role={counted !== null && counted.counts === null ? "alert" : "status"}>
+              {moveBody === null ? t.roomUnknown : previewWords(counted)}
+            </p>
+            {#if counted?.counts != null}<p class="sub">{i18n.t.roomActions.countsNote}</p>{/if}
           {/if}
-          <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
-        </div>
+        {/if}
+        {#if models.length > 0 || chosenModel !== null}
+          {@render pick(
+            "model",
+            t.model,
+            t.current(model ?? i18n.t.permission.notKnown),
+            models,
+            chosenModel,
+            (value) => {
+              chosenModel = value;
+              modelName = models.find((one) => one.value === value)?.name ?? "";
+            },
+            modelName || chosenModel,
+          )}
+        {/if}
+        {#if efforts.length > 0 || chosenEffort !== null || cleared}
+          {@render pick(
+            "effort",
+            t.effort,
+            t.current(effort ?? i18n.t.permission.notKnown),
+            efforts.map((value) => ({ value, name: value })),
+            chosenEffort,
+            (value) => {
+              chosenEffort = value;
+              cleared = false;
+            },
+          )}
+        {/if}
+        {#if cleared}<p role="status">{t.effortCleared}</p>{/if}
+        {#if chosenEffort !== null && catalog === null}<p>{t.effortUnknown}</p>{/if}
       </div>
-    </details>
-  {/if}
-</div>
-
-{#if moving !== null}
-  {const to = $derived(moving)}
-  <PreviewConfirm
-    heading={i18n.t.roomActions.moveHeading(name, labelNow(to))}
-    action={i18n.t.roomActions.moveGo}
-    preview="preview_room_move"
-    payload={{ agent_id: agentId, room_id: to.id }}
-    confirm={() => move(to.id)}
-    onclose={() => (moving = null)}
-  />
+      <AgentPermission
+        {lobby}
+        {agentId}
+        bind:wanted
+        bind:this={permission}
+        bind:heading={permissionHeading}
+        onreapply={reapply}
+        {acceptedInBlock}
+      />
+      {#if hold !== null}<p role="status">{hold}</p>{/if}
+      {#if waitingEffort && !sending}<p role="status">
+          {t.modelWait}
+        </p>{/if}
+      <div role="status" bind:this={resultArea} tabindex="-1">
+        {#each results as { field, mode, outcome } (field)}
+          <p>
+            {field === "permission" ? i18n.t.launch.permission : t[field]}:
+            {outcome?.kind === "done"
+              ? field === "permission"
+                ? i18n.t.permission.accepted
+                : t.received
+              : outcome?.kind === "refused"
+                ? i18n.reason(outcome.reason)
+                : outcome?.kind === "unconfirmed"
+                  ? i18n.t.launch.unconfirmed
+                  : t.unsent}
+          </p>
+          {#if mode !== undefined}<p>
+              {i18n.t.permission.askedMode(i18n.t.launch.modes[mode] ?? mode)}
+            </p>{/if}
+        {/each}
+      </div>
+      <div class="pick end" bind:this={buttons}>
+        <button class="btn" onclick={close}>{i18n.t.matters.cancel}</button>
+        <button class={["btn", "main", warns && "careful"]} disabled={!ready} onclick={apply}>
+          {t.apply}
+        </button>
+      </div>
+      <div class="ends">
+        {#if modes.length > 0}
+          <p class="label">{t.session}</p>
+          <div class="pick">
+            {#each modes as mode (mode)}
+              <button
+                class="btn gone"
+                disabled={!live || resetting}
+                onclick={() => (confirming = asksFor(mode))}
+              >
+                {mode === "new" ? t.newSession : t.clearSession}
+              </button>
+            {/each}
+          </div>
+          {#if own?.state === "refused"}
+            <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
+          {/if}
+        {/if}
+        <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
+      </div>
+    </fieldset>
+  </Dialog>
+{:else}
+  <div class="settings">{@render notices()}</div>
 {/if}
+
 {#if confirming !== null}
   {const mode = $derived(confirming.mode)}
   <Dialog
@@ -350,17 +616,15 @@
 
 <style>
   .settings {
-    display: grid;
-    gap: 4px;
-    max-height: 45dvh;
     padding: 0 20px;
-    overflow-y: auto;
   }
-  summary {
-    min-height: 40px;
-    padding: 8px 0;
-    cursor: pointer;
-    font-weight: 700;
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: grid;
+    gap: 12px;
   }
   .fields {
     display: grid;
@@ -369,8 +633,7 @@
     align-items: center;
     padding-bottom: 10px;
   }
-  /* What is not a name or its choice takes the whole row. */
-  .fields > :global(:not(label, .pick)) {
+  .fields > :global(:not(label, select)) {
     grid-column: 1 / -1;
   }
   .ends {
@@ -410,21 +673,16 @@
     background: var(--paper);
     color: var(--ink);
   }
+  .fields > .current {
+    grid-column: var(--current-column, 2);
+  }
   @media (max-width: 640px) {
     .settings {
-      flex: 0 1 auto;
-      padding: 0;
+      padding: 0 14px;
     }
     .fields {
+      --current-column: 1;
       grid-template-columns: minmax(0, 1fr);
-    }
-    /* With something to say or to choose it takes the whole row. */
-    .settings:has(> details[open]),
-    .settings:has(> :not(details) p) {
-      flex: 1 0 100%;
-    }
-    summary {
-      padding-right: 12px;
     }
   }
 </style>

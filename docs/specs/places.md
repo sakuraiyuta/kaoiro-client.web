@@ -82,9 +82,7 @@ grey.
 
 **A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
 other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
-In the settings, a field has its name, its choice and its button in one row if they fit. The buttons for a new
-session and to end the agent are in an edge of their own at the end of the settings. The button to stop the current
-work stays above the field for a message.
+[Agent settings](agent-settings.md) open in a dialog above the conversation.
 
 ## Controls of a desk
 

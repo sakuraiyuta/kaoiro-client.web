@@ -98,7 +98,9 @@ page.
 
 ## Managing an agent
 
-Most of this is in the settings of its conversation.
+The conversation's [Settings dialog](specs/agent-settings.md) drafts changes
+to the desk, model, effort and permission. Apply sends the changed groups
+in order. Session and stop actions have their own confirmations.
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|

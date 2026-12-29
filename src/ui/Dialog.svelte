@@ -8,6 +8,7 @@
     busy = false,
     light = false,
     focusTitle = false,
+    closeAtHeading = false,
     band = null,
     hold,
     onclose,
@@ -17,8 +18,9 @@
     /** While a request is under way the dialog cannot be dismissed. */
     busy?: boolean;
     /** A click beside the dialog closes it, because nothing would be lost. */
-    light?: boolean;
+    light?: boolean | (() => boolean);
     focusTitle?: boolean;
+    closeAtHeading?: boolean;
     /** The level of the button that carries it out, if that is careful or gone. */
     band?: "gone" | "halt" | "careful" | null;
     /** Asks the person something first if it returns true. The dialog stays then. */
@@ -28,7 +30,6 @@
   } = $props();
 
   const id = $props.id();
-
   const held = () => busy || hold?.() === true;
 
   function closed(event: Event): void {
@@ -43,13 +44,22 @@
   class={["paper", band !== null && "banded"]}
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
-  {@attach modal(() => light && !busy, held)}
+  {@attach modal(() => !busy && (typeof light === "function" ? light() : light), held)}
   {@attach focusTitle ? atStart : undefined}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
 >
   {#if band !== null}<p class={["band", band]} id="{id}-band">{i18n.t.band[band]}</p>{/if}
-  <h2 {id}>{title}</h2>
+  {#if closeAtHeading}
+    <div class="head">
+      <h2 {id}>{title}</h2>
+      <button type="button" class="btn" disabled={busy} onclick={onclose}>
+        {i18n.t.agent.close}
+      </button>
+    </div>
+  {:else}
+    <h2 {id}>{title}</h2>
+  {/if}
   {@render children()}
 </dialog>
 
@@ -68,6 +78,15 @@
   }
   dialog::backdrop {
     background: var(--veil);
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 10px;
+  }
+  .head button {
+    flex: none;
   }
   h2 {
     font-size: var(--fs-subject);

@@ -224,10 +224,12 @@ describe("the conversation", () => {
 
   it("has the model, the context and the id in the settings", async () => {
     open("#/agent/a");
-    expect(panel().getAllByText("a")).toHaveLength(1);
-    expect(panel().getByText("a").closest("details")).toBeTruthy();
-    expect(panel().getByText(/opus/).closest("details")).toBeTruthy();
+    expect(panel().queryByText("a")).toBeNull();
     const head = screen.getByRole("dialog").querySelector("header")!;
+    await fireEvent.click(panel().getByRole("button", { name: en.settings.title }));
+    const settings = within(screen.getByRole("dialog", { name: en.settings.heading("A") }));
+    expect(settings.getAllByText("a")).toHaveLength(1);
+    expect(settings.getByText(/opus/)).toBeTruthy();
     expect(head.textContent).toContain(en.agent.context(85));
     expect(head.textContent).not.toContain("opus");
   });
