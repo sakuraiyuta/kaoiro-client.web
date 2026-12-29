@@ -30,7 +30,7 @@ The OS, quitting the browser, power saving and network loss can prevent delivery
 Neither dashboard sign-in nor a page opened before rollout can stop push here.
 
 All three kinds show the agent name. Turn ends default to on globally and
-per agent. Proposed test targets are Chrome on Android and desktop. Allow
+per agent. Test on Chrome for Android and desktop. Allow
 capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 
 ## On this browser
@@ -39,9 +39,9 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 |---|---|
 | Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside Menu at 360 px, visible at 1440 px |
 | Dialog | Focus title, wrap names and IDs, scroll inside, retain choices on resize. Apply immediately. [Outside click](moving-around.md#closing-by-a-click-outside) closes. Return focus to entry or Menu |
-| Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable only On with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
-| On | Obtain the generation and public key before enabling On. If setup created the registration, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |
-| Off | Always available, even during setup, failure or disconnection. Show On from the press until the attempt ends. A second press stops it. Then show saved consent |
+| Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable On and choice edits with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
+| On | Obtain the generation and public key before enabling On. On opening the dialog without a generation, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |
+| Off | Like stops, always available, even during setup, failure or disconnection. Show On from the press until the attempt ends. A second press stops it. Then show saved consent |
 | Turn ends | Control input waits only. Send all choices on each PUT. Reject oversized changes locally without dropping exclusions |
 | Exceptions | Offer a checkbox per known agent or excluded ID, even if absent. Show full ID and any known name. Keep choices while globally off. Forget confirmed deletions |
 | Status line | Preparation, confirmed local expiry, failure or reason for pause. Also warn in the bar on failure. Reuse browser, permission, preparing and retry messages |
@@ -73,37 +73,37 @@ write in one transaction. The last checked server and user own the record.
 
 | Rule | Behaviour |
 |---|---|
-| Before sending | Register `/notifications.js` only when the dialog opens or for page notifications, including a saved page choice. After login restoration, skip checks and stops without warning only when the service worker API or root registration is absent. Include viewers. Never infer absence from a missing subscription |
-| First request per page load | With a registration, call `registration.update()` once. Wait up to two seconds in total for the update and activation of any replacement. Even on failure or timeout, send to the active worker. Count R8 from dispatch. An old worker after a failed update can cause a false warning |
+| Before sending | Register `/notifications.js` only when the dialog opens or for page notifications, including a saved page choice. After login restoration, skip checks and stops without warning only if the service worker API or root registration is absent or the browser denies the registration lookup. Include viewers. Never infer absence from a missing subscription |
+| First request per page load | Call `registration.update()` once if registered. Only checks wait up to two seconds total for update and activation, then use the active worker even on failure. Send stops immediately to the active worker. If replaced before the reply, resend the same stop once. Count R8 from the last dispatch. An old worker after a failed update can cause a false warning |
 | R1. Check | Check server and user on open, restore, focus, sign-in and On. On requires the generation received **before** pressing. If stale, change nothing, reread and ask for another press. The page considers every kept login that has neither ended nor expired. Take the first match below |
 | R1a. Signed in and either owner differs or record is empty | Stop, erase consent and choices and record this person even for a tab-only login. Return the new generation |
 | R1b. No page login | Stop any owner only if the browser has no valid kept login. Otherwise leave it alone |
 | R1c. Same person, no valid kept login of theirs | Stop, keeping owner and consent |
 | R1d. Same person with a valid kept login | Apply R5, then return the current generation |
-| R2. Stop | In one transaction capture the old owner and digest, replace the generation with `crypto.randomUUID()`, erase key, expiry and digest and mark removal pending. Keep owner, consent and choices unless specified otherwise. Commit before reading the subscription, even during setup. Save the current subscription's digest before unsubscribing. Close listed shared notices and clear pending. Reply only then. Return the stored digest (or the captured one if none was stored) only to the previous owner for DELETE. A stop request never returns a generation. Seen notices cannot be recalled |
+| R2. Stop | In one transaction capture the old owner and digest, replace the generation with `crypto.randomUUID()`, erase key, expiry and digest and mark removal pending. Keep owner, consent and choices unless specified otherwise. Commit before reading the subscription, even during setup. Save the current subscription's digest before unsubscribing. Close listed shared notices and clear pending. Reply only then. Return the stored digest (or the current subscription's digest if none was stored) only to the previous owner for DELETE. A stop request never returns a generation. Seen notices cannot be recalled |
 | R3. Whom to stop | A named stop applies to that owner even with an old or missing generation. Ignore other owners. Off names the requesting person and clears consent and choices. The page logging out of a kept login stops **any** owner because it ends all kept logins. Capture the previous login on the page for DELETE before discarding it. Other tabs ending via storage send named stops. Never delay logout, even during worker update |
-| R4. Save | Only after PUT succeeds for the current generation and subscription, commit consent, choices, key, expiry and digest together. The generation alone identifies the owner. Keep first choices on the page. With saved consent, choices alone may be saved earlier for that generation. If the save reply is lost, reread on next focus |
+| R4. Save | Only after PUT succeeds for the current generation and subscription, commit consent, choices, key, expiry and digest together. The generation alone identifies the owner. Keep first choices on the page. With saved consent, a page eligible to register may save choices alone earlier for that generation. If the save reply is lost, reread on next focus |
 | R5. Lost binding | At a check, if a key lacks its matching subscription, or on open if a subscription lacks consent, stop, erase consent and choices and explain why it is off. The check returns a new generation for a later press. End this attempt. During On ask for another press. If continuing requires a gesture, the page sends Off and asks for another press |
-| R6. Read state | Without writing, return consent, choices, expiry, generation and whether a key matches the subscription to the same person, otherwise only “different”. Only the tab that refreshed the login renews once, even hidden. Require a matching key, which may have expired. Never start a missing registration on refresh. Skip refreshes for PUT itself |
+| R6. Read state | Without writing, return consent, choices, expiry, generation and whether a key matches the subscription to the same person, otherwise only “different”. Only the tab that refreshed the login renews once, even hidden. More strictly than the contract, require a matching key even for renewal. It may have expired. Skip refreshes for PUT itself |
 | R7. Order | Only checks and state reads give a generation, after cleanup. Wait for the reply before subscribing or sending PUT. Use that attempt's generation throughout. Sending a stop request ends the attempt |
-| R8. Failure | On failure or no reply in five seconds, do not register. For a stop or sign-in check, the page saves the endpoint digest before trying `unsubscribe()` once, never `unregister()`. Try DELETE once with the previous login if usable. Show the removal warning whatever the outcome, even on the login screen. Resend the failed stop or sign-in check on next focus. Only its successful retry clears the warning. For open, restore or focus just retry the check on next focus |
-| R9. Restart | Finish pending removal before any next job. Skip DELETE on replay because there is no caller. If removal fails again, fail the job and show generic text for a push. Never acknowledge a failed write as successful |
+| R8. Failure | On failure or no reply in five seconds, do not register. For a stop or sign-in check, the page saves the endpoint digest before trying `unsubscribe()` once, never `unregister()`. Try DELETE once with the previous login if usable. Show the removal warning whatever the outcome, even on the login screen. Resend the failed stop or sign-in check on next focus. Only its successful retry clears the warning. Retrying a sign-in check never starts registration. For open, restore or focus just retry the check on next focus |
+| R9. Restart | Finish pending removal before any next job. On replay omit the contract's DELETE because there is no caller. If removal fails again, fail the job and show generic text for a push. Never acknowledge a failed write as successful |
 | R10. Push | Hold the whole event with `waitUntil`. Capture the generation in the queue, then look up outside it. In the queue recheck generation, expiry and subscription immediately before display. Expired means generic only |
 | Other named stops | Login expiry, permission loss, management 403 or missing privilege at join or live demotion. Tab-only logout, stale responses, a lost socket, going offline and closing all tabs leave registration alone |
-| Any [Bearer 401][login] | Include ticket, refresh, persona reads and management. For `invalid_token`, capture person, login ID and token on the page before ending that login. Send a named stop only if the rejected token is still current and saved for that login |
+| Any [Bearer 401][login] | Include ticket, refresh, persona reads and management. For `invalid_token`, capture person, login ID and token on the page before ending that login. Send a named stop only if the rejected token is still current for that saved, kept login |
 
 If the page closes before dispatch or the worker dies before saving a stop
 or check, another tab can finish registering. Names can appear until the
 next check or expiry. Closing before retrying an unsaved Off can let the same
-person's next open resume. A late check, logout or unsubscribe can interrupt
+person's next open resume. A late check, stop or unsubscribe can interrupt
 a newer registration. A late kept logout preserves consent.
 
 ## Registration
 
-Start or renew only with this page's own valid, saved, privileged kept login.
-Start on a press or, with saved consent, on open or a new kept sign-in.
-Focus and restoration alone never restart push. Update existing registrations
-on language or choice changes and R6 renewal. Never renew while closed.
+Require this page's own valid, saved, privileged kept login to register,
+renew or change choices. Start on a press or, with consent, on open or new
+kept sign-in. Never restart on focus (even a retry) or restore alone.
+Update on language or choice changes and R6 renewal. Never renew while closed.
 Use HTTPS, `credentials: "omit"`, `cache: "no-store"` and `redirect: "error"` for
 all [push calls][contract]. Keep endpoints and credentials out of URLs and logs.
 
@@ -164,9 +164,9 @@ after all four. Use disposable devices, unsubscribe and DELETE afterwards.
 
 | Steps 2 and 3 | Expected |
 |---|---|
-| No registration or no service worker API, no saved page choice. Sign in and out, including as a viewer | No registration, worker message or removal warning |
-| Old worker, first check, then old tab registers again | New worker answers both times. Stall update and still send after two seconds |
-| Ticket, refresh, persona or management returns Bearer 401 with `invalid_token` | Remove key and subscription, keep consent. Repeat after saved token changes and expect no stop |
+| No registration, no service worker API or lookup denied, no saved page choice. Sign in and out, including as a viewer | No registration, worker message or removal warning |
+| Old worker, first check, then old tab registers again | New worker answers both times. Stall update and send the check after two seconds. Stop immediately and resend once on replacement before reply |
+| Ticket, refresh, persona or management returns Bearer 401 for a kept token with `invalid_token` | Remove key and subscription, keep consent. Repeat after saved token changes and expect no stop |
 | Focus the login screen or a tab-only page of the same person while another tab has a kept login | Preserve enrollment without allowing either page to renew |
 | Worker or page removes a subscription | Capture digest before removal. Check DELETE with prior owner only, including a missing subscription with stored digest. No DELETE on replay |
 | Overwrite the same endpoint during lookup | Lookup 401 gives generic text and leaves the login alone |
