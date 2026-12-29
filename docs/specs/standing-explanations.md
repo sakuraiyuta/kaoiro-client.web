@@ -55,7 +55,8 @@ each of its current conditions.
 | `reports.unchecked` | “Written by the agents themselves and not checked.” One mark for the lobby panels in `Home`, and one for the reports inside the opened archive in `ClosedReports`. Place at the group, independent of the first author's row. |
 | `roomActions.countsNote` | “These numbers can change until you confirm.” Beside the preview in `AgentSettings` for a move and `PreviewConfirm` for a desk deletion. The count itself remains visible. |
 | `launch.permissionNote` | “This is what is asked for. What applies is what the agent reports after the start.” Beside the permission heading in `LaunchFields`, for start and expanded copy fields. |
-| `permission.canBeBehind`, `permission.canAsk` | “This is the last report. It can be behind.” Add “Below you can ask for a change.” where choices are present. Share the mark by the permission heading in `AgentPermission` on its reported-axes path. |
+| `permission.canBeBehind`, `permission.canAsk` | “This is the last report. It can be behind.” Add “Below you can ask for a change.” where choices are present. Use the mark by the permission heading in `AgentPermission` on the reported-axes path. |
+| `permission.modeNotTold` | “Nothing tells whether the agent took a mode that was asked for.” Use the same permission-heading mark on the mode path when the agent reports mode-based permissions. |
 | `copy.note` | “It is what the new agents are asked for. What they may do is what they report after the start.” Beside the copy dialog heading. Keep the `copy.asOf` timestamp visible. |
 
 | 2. Existing visibility | Reason and examples |
@@ -68,7 +69,7 @@ each of its current conditions.
 | 3. Always visible where applicable | Effect or warning |
 | --- | --- |
 | Login and lead selection | `login.{keepNote,compare}` give persistence and approval limits. `desk.leadNote` says the choice affects everyone. |
-| Launch, restore and permission setting | `launch.{warnOpen,warnUnknown,advisory,modes.*,sandboxes.*,approvals.*,network,networkOn,networkOff,networkUnknown}` and `permission.{onlyIfAllowed,needsNetwork,networkNotKnown}` give permission scope or limits. Keep `permission.modeNotTold` visible because the reported mode and an accepted request can be confused. Keep `launch.restoreHint` in its existing form because Restore may start a new session. |
+| Launch, restore and permission setting | `launch.{warnOpen,warnUnknown,advisory,modes.*,sandboxes.*,approvals.*,network,networkOn,networkOff,networkUnknown}` and `permission.{onlyIfAllowed,needsNetwork,networkNotKnown}` give permission scope or limits. Keep `launch.restoreHint` in its existing form because Restore may start a new session. |
 | Tool permission | `cards.{inputCut,noInput,cannotAllow,remember.*}` explain missing inputs and the extent of a permission. |
 | Closing, moving, deleting and ending | `matters.closeWarning`, `roomActions.{counts,deleteNote}`, `launch.{stopNote,stopKeeps,endNote,endKeeps}`, `change.{removeGone,removeStays,removeProcess}`, `agentConversations.notify` and `band.*` describe effects and reversibility. |
 | Reset and copy | `deskReset.{conversations,forgets,atWork,checkedOnce,noWayBack}`, `settings.{newLoses,clearLoses,resetKeeps}` and `copy.{twice,dropping,notCopied,notAsked}` explain the reach or effect of the action. |
@@ -96,6 +97,6 @@ press closed the modal. Physical Android and TalkBack are implementation checks.
 | Help in a normal and a busy modal | First Escape and its repeats close help alone. Next distinct press follows modal rules. Focus and Tab order stay usable. |
 | Reports update, other agents fold, notification settings open | Open help survives a report update. Collapsing its owner removes the help. Group 2/3 state, errors, counts, scope and warnings stay available. |
 
-Estimate 130–185 added source lines across the component, styles, placements and localized
-labels. With implementation update `docs/features.md` and the affected desk, report, permission,
+Estimate 130–185 net source lines across the component, styles, placements and localized
+labels, with a cap of 185 net lines. With implementation update `docs/features.md` and the affected desk, report, permission,
 launch and settings specs that describe the same text.
