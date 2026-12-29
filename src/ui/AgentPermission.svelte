@@ -1,10 +1,16 @@
 <script lang="ts">
+  import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
+  import { isResetting } from "../protocol/lobby";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
+  import { isPresent } from "./desks";
   import { permissionOf } from "./launch";
   import {
     abilitiesOf,
+    grokRecoveryGate,
+    reapplyOf,
+    revisionOf,
     MIDDLE,
     NOTHING,
     reportOf,
@@ -21,14 +27,24 @@
    * What an agent may do, and a request for something else. It shows the last report and draws
    * no conclusion from it, and sends only what the person chose.
    */
-  let { lobby, agentId, open }: { lobby: LobbyState; agentId: string; open: boolean } = $props();
+  let {
+    lobby,
+    agentId,
+    open,
+    heading = $bindable(),
+  }: { lobby: LobbyState; agentId: string; open: boolean; heading?: HTMLHeadingElement } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.permission);
   const l = $derived(i18n.t.launch);
   const id = $props.id();
   const agent = $derived(lobby.agents.get(agentId));
-  const now = $derived(agent === undefined ? null : abilitiesOf(agent));
+  const markers = $derived(lobby.markers?.get(agentId));
+  const recovery = $derived(app.operator && markers?.requests.includes("permission_recovery"));
+  const metadata = $derived(recovery ? markers?.recovery : undefined);
+  const now = $derived(
+    agent === undefined || !isPresent(agent) ? null : abilitiesOf(agent, metadata),
+  );
   // A rejection names no abilities. What was chosen stays in sight until the next state does.
   let last = $state.raw<Abilities | null>(null);
   $effect(() => {
@@ -68,31 +84,70 @@
   const waits = $derived(app.changes?.isWaiting("permission", agentId) === true);
   /** Null also for an agent that no list has, which names no abilities. */
   const request = $derived(now === null ? null : requestFor(now, wanted));
-  const ready = $derived(app.link.phase === "live" && request !== null && !waits);
+  const canSend = $derived(app.operator && app.link.phase === "live" && !waits);
+  const ready = $derived(canSend && request !== null);
+  const session = $derived(lobby.sessions.get(agentId) ?? null);
+  const accepted = $derived(app.changes?.permissionRevisions.get(agentId));
+  const candidate = $derived(agent === undefined ? null : reapplyOf(agent.ext, metadata, now));
+  const reapply = $derived(
+    app.link.phase !== "live" ||
+      candidate === null ||
+      isResetting(lobby, agentId) ||
+      agent?.ext.pending_permission != null ||
+      agent?.state === "waiting_permission" ||
+      markers?.requests.includes("permission") ||
+      (accepted?.generation === app.generation &&
+        accepted.session === session &&
+        candidate.revision < accepted.revision)
+      ? null
+      : candidate,
+  );
+  const gate = $derived(grokRecoveryGate(agent?.ext ?? {}, metadata));
+  const opensAll = $derived(reapply?.patch.sandbox === "danger-full-access");
   /** The own request, from "Apply" until the next one or until the settings are closed. */
-  let own = $state.raw<{ mode: string | null; reply?: { refused: string | null } } | null>(null);
+  let own = $state.raw<{
+    mode: string | null;
+    again: boolean;
+    reply?: { refused: string | null };
+  } | null>(null);
   $effect(() => {
     if (!open) own = null;
   });
   /** Whether the person changed a field after the request was sent, also back again. */
   let isTouched = false;
 
-  async function apply(): Promise<void> {
-    if (!ready || request === null || now === null) return;
-    const mine = { mode: now.isMode ? wanted.mode : null };
+  async function apply(again = false): Promise<void> {
+    const patch = again ? reapply?.patch : request;
+    if (!canSend || patch == null || now === null) return;
+    const mode = !again && now.isMode;
+    const mine = { mode: mode ? wanted.mode : null, again };
+    const { changes, generation } = app;
+    const sentTo = session;
     own = mine;
     isTouched = false;
-    const outcome = await app.changes?.once(
+    const outcome = await changes?.once(
       "permission",
-      now.isMode ? "set_permission_mode" : "set_permission",
-      { agent_id: agentId, ...request },
+      mode ? "set_permission_mode" : "set_permission",
+      { agent_id: agentId, ...patch },
       { kind: "setting", agentId, setting: "permission" },
     );
-    if (outcome == null) return;
-    // What the person chose meanwhile is another request.
-    if (outcome.kind !== "refused" && !isTouched) wanted = { ...NOTHING };
+    if (
+      outcome == null ||
+      app.changes !== changes ||
+      app.generation !== generation ||
+      session !== sentTo
+    )
+      return;
+    if (outcome.kind === "done" && app.link.phase === "live" && !mode) {
+      const revision = revisionOf(outcome.reply.revision);
+      if (revision !== null) {
+        changes?.permissionRevisions.set(agentId, { generation, session: sentTo, revision });
+      }
+    }
     // A reply that comes after the settings were closed belongs to nothing that is shown.
-    if (own !== mine || outcome.kind === "unconfirmed") return;
+    if (own !== mine || !heading?.isConnected) return;
+    if (!again && outcome.kind !== "refused" && !isTouched) wanted = { ...NOTHING };
+    if (outcome.kind === "unconfirmed" || app.link.phase !== "live") return;
     own = { ...mine, reply: { refused: outcome.kind === "refused" ? outcome.reason : null } };
   }
 
@@ -129,7 +184,7 @@
 </script>
 
 <section aria-labelledby="{id}-title">
-  <h3 id="{id}-title">{l.permission}</h3>
+  <h3 id="{id}-title" bind:this={heading}>{l.permission}</h3>
   {#if abilities?.isMode === true || mode !== null}
     <p>{t.lastMode(mode === null ? t.notKnown : valueOf("mode", mode))}</p>
     {#if own?.mode != null}<p>{t.askedMode(valueOf("mode", own.mode))}</p>{/if}
@@ -144,6 +199,41 @@
       {#if shown.length > 0}{t.canAsk}{/if}
     </p>
   {/if}
+
+  {#if recovery}
+    <h4>{t.recoveryHeading}</h4>
+    {#if gate?.reason && Object.hasOwn(t.reasons, gate.reason)}
+      <p>{t.reasons[gate.reason]}{i18n.locale === "ja" ? "。" : "."}</p>
+    {/if}
+    {#if report?.setting.reason === "approval_policy_mismatch" && metadata?.engine === "codex"}
+      <p>{t.checkReviewer}</p>
+    {/if}
+    {#if reapply !== null && report !== null}
+      <p>
+        {t.valuesToReapply(
+          "approval" in reapply.patch
+            ? valueOf("approval", reapply.patch.approval)
+            : wordsOf({ ...report.setting.requested, approval: null }),
+        )}
+      </p>
+      {#if opensAll}<p><strong class="mark" data-level="attention">{l.warnOpen}</strong></p>{/if}
+      <button
+        class={["btn", opensAll && "careful"]}
+        disabled={!canSend}
+        onclick={() => apply(true)}
+      >
+        {t.reapply}
+      </button>
+    {:else if metadata?.engine !== "grok" && candidate === null}
+      <p>{t.valuesMissing}</p>
+    {/if}
+    {#if now === null || shown.length === 0}
+      <a href={SERVER} target="_blank" rel="noopener noreferrer">{i18n.t.waiting.dashboard}</a>
+    {:else if candidate === null}
+      <p>{gate?.overLimit ? t.chooseWithinLimits : t.choosePermission}</p>
+    {/if}
+  {/if}
+  {#if recovery || (own?.again && own.reply?.refused === null)}<p>{t.sendAgain}</p>{/if}
 
   {#each shown as field (field)}
     <label for="{id}-{field}">{names[field]}</label>
@@ -172,7 +262,7 @@
       class={["btn", warns && "careful"]}
       disabled={!ready}
       aria-label={t.change}
-      onclick={apply}
+      onclick={() => apply()}
     >
       {i18n.t.settings.apply}
     </button>
@@ -192,7 +282,9 @@
     justify-items: start;
   }
   h3,
+  h4,
   label {
+    margin: 0;
     font-size: var(--fs-small);
     font-weight: 700;
   }

@@ -1,7 +1,7 @@
 ---
 title: Recovering from a permission block
 description: Reapplying a Codex permission setting and opening the choices for a blocked agent.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_specs: [agent-permissions, connection, first-release, look, places]
 ---
@@ -39,7 +39,7 @@ reapplication. Tool permission requests take precedence.
 
 For these settings alone, the current row can supply the engine and switch
 capability if the latest report contains neither `engine` nor
-`session_capabilities`. A null or invalid key is present. When both sources name
+`session_capabilities`. A key counts as present even if its value is null or invalid. When both sources name
 an engine, they must agree. Read `switch_axes` by the
 [ordinary choice rules](agent-permissions.md#what-can-be-changed).
 
@@ -71,7 +71,8 @@ can race with this press.
 
 An `ok` acknowledges acceptance. The wrapper still has to apply the new
 revision. A report older than the accepted revision cannot offer reapplication.
-Codex releases the wait for a newer selection. Grok requires a newer selection
+Show the sentence about cancelled instructions with the button, and keep it beside
+the acceptance. Codex releases the wait for a newer selection. Grok requires a newer selection
 that passes its launch-limit and profile checks. Ordinary changes can release
 both waits.
 
@@ -90,18 +91,19 @@ unconfirmed-change note and reconnect.
 
 | English | Japanese |
 |---------|----------|
-| Open permission settings | 権限の設定を開く |
+| Open permission settings | 権限設定を開く |
 | Permission settings must be reapplied | 権限設定の再適用が必要です |
 | Values to reapply | 再適用する値 |
 | Reapply the same permission settings | 同じ権限設定を再適用 |
 | The values to reapply could not be confirmed | 再適用する値を確認できません |
-| Choose permitted values below and apply them | 以下で許可されている値を選び、適用してください |
+| Choose permitted values below and press Change | 以下で許可されている値を選び、「変更」を押してください。 |
 | Choose a setting within the launch limits | 起動時の上限に収まる設定を選んでください |
 | Check Codex's approval settings (`approvals_reviewer`) on the host before reapplying | 再適用する前にホストの Codex の承認設定 (`approvals_reviewer`) を確認してください |
 | Send an instruction again if it was cancelled. | 取り消された指示は、必要ならもう一度送ってください。 |
-| It could not be confirmed what was in force | 実際に有効だった権限を確認できませんでした |
-| It stopped before the setting was applied | 設定を適用する前に止まりました |
+| it could not be confirmed what was in force | 実際に有効だった権限を確認できませんでした |
+| it stopped before the setting was applied | 設定を適用する前に止まりました |
 
+Offer the ordinary choices when the reapply values are unavailable or for Grok.
 Use the last two reasons for `observation_unavailable` and
 `awaiting_server_next`, respectively.
 
@@ -130,10 +132,6 @@ Use the last two reasons for `observation_unavailable` and
   real kaoiro server and runner. Read the row and control, reapply once and
   observe the newer revision and whether work can start. Check an ordinary
   choice, viewer refusal, and Grok's ordinary choice against its gate.
-  If the failure cannot be reproduced, feed the real server a wrapper report
-  from `protocol/fixtures/permission-recovery.json` and check the revision and
-  values it forwards from the client. Use kaoiro's wrapper tests for whether a
-  newer revision releases the stop.
 
 ## Documentation to update with implementation
 
@@ -141,7 +139,7 @@ Cover the reapplication exceptions in `agent-permissions.md` (20–26, 61–62)
 and `first-release.md` (66–68, 141–142). Update the features and spec index,
 waiting-list placement, action levels and request table where this changes them.
 
-## Implementation records
+## References
 
 [Permission state](https://github.com/sakuraiyuta/kaoiro/blob/fc71b06c76ebccef9c3aa202e9df8ebf17d05ed2/docs/reference/protocol/permission-state.md#a-block-the-operator-can-end),
 [permission requests](https://github.com/sakuraiyuta/kaoiro/blob/fc71b06c76ebccef9c3aa202e9df8ebf17d05ed2/docs/reference/protocol/permission-requests.md#after-a-rejection-without-metadata),

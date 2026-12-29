@@ -699,4 +699,298 @@ describe("the section", () => {
     open(CODEX, false);
     expect(screen.queryByRole("region", { name: l.permission, hidden: true })).toBeNull();
   });
+
+  function recovery(engine = "codex", more: Json = {}): Events[number] {
+    return [
+      "action_marker_changed",
+      {
+        agent_id: "pc.a",
+        requests: [{ kind: "permission_recovery", engine, ...more }],
+      },
+    ];
+  }
+
+  const noRecovery: Events[number] = ["action_marker_changed", { agent_id: "pc.a", requests: [] }];
+  const stopped = (
+    requested: Json = { sandbox: "workspace-write", network_access: false },
+    more: Json = {},
+  ) => ({
+    ...CODEX,
+    ...control("failed", "read-only", { reason: "policy_mismatch", requested, ...more }),
+  });
+  const reapply = () =>
+    section().queryByRole<HTMLButtonElement>("button", {
+      name: t.reapply,
+      hidden: true,
+    });
+
+  it("sends the requested pair, even when the submitted and effective settings were wider", async () => {
+    const fake = open(
+      stopped(undefined, {
+        submitted: { revision: 2, requested: { sandbox: "workspace-write", network_access: true } },
+        effective: observed("danger-full-access", true),
+      }),
+    );
+    fake.push(recovery());
+    await tick();
+    await fireEvent.click(reapply()!);
+    expect(sent(fake)).toEqual([
+      ["set_permission", { agent_id: "pc.a", sandbox: "workspace-write", network_access: false }],
+    ]);
+    const values = section().getByText(/^Values to reapply:/);
+    expect(values.textContent).toContain(l.networkOff);
+  });
+
+  it("requires a recovery row and never fills a missing patch field", async () => {
+    const fake = open(stopped());
+    expect(reapply()).toBeNull();
+    fake.push(recovery(), row(stopped({ sandbox: "workspace-write" })));
+    await tick();
+    expect(reapply()).toBeNull();
+    expect(text()).toContain(t.valuesMissing);
+    expect(has(l.sandbox)).toBe(true);
+    expect(sent(fake)).toEqual([]);
+    fake.push(row(stopped()));
+    await tick();
+    expect(reapply()).not.toBeNull();
+    fake.push(noRecovery);
+    await tick();
+    expect(reapply()).toBeNull();
+  });
+
+  it("does not let a viewer open or send a permission recovery", async () => {
+    const fake = open(stopped(), false);
+    fake.push(recovery());
+    await tick();
+    expect(screen.queryByRole("link", { name: t.openSettings, hidden: true })).toBeNull();
+    const button = screen.queryByRole("button", { name: t.reapply, hidden: true });
+    button?.click();
+    expect(button).toBeNull();
+    expect(sent(fake)).toEqual([]);
+  });
+
+  it("sends only approval for an approval-only launch, and names only that value", async () => {
+    const requested = { sandbox: "read-only", network_access: false, approval: "on-request" };
+    const fake = open({
+      ...stopped(requested),
+      session_capabilities: {
+        ...AXES,
+        permission_switch_axes: { approval: { max: "on-request" } },
+      },
+    });
+    fake.push(recovery());
+    await tick();
+    const values = section().getByText(/^Values to reapply:/);
+    expect(values.textContent).toBe(t.valuesToReapply(l.approvals["on-request"]!));
+    await fireEvent.click(reapply()!);
+    expect(sent(fake)).toEqual([["set_permission", { agent_id: "pc.a", approval: "on-request" }]]);
+  });
+
+  it("names unrestricted access and sends the stored false with all axes available", async () => {
+    const fake = open({
+      ...stopped({ sandbox: "danger-full-access", network_access: false, approval: "never" }),
+      session_capabilities: {
+        ...AXES,
+        permission_switch_axes: {
+          sandbox: { max: "danger-full-access" },
+          network_access: { max: true },
+          approval: { max: "never" },
+        },
+      },
+    });
+    fake.push(recovery());
+    await tick();
+    expect(section().getByText(/^Values to reapply:/).textContent).toBe(
+      t.valuesToReapply(l.sandboxes["danger-full-access"]!),
+    );
+    expect(reapply()?.classList.contains("careful")).toBe(true);
+    await fireEvent.click(reapply()!);
+    expect(sent(fake)).toEqual([
+      [
+        "set_permission",
+        { agent_id: "pc.a", sandbox: "danger-full-access", network_access: false },
+      ],
+    ]);
+  });
+
+  it("can use a row after an empty report without summoning values; Grok still requires network", async () => {
+    const fake = open({});
+    fake.push(recovery());
+    await tick();
+    expect(text()).toContain(t.valuesMissing);
+    expect(reapply()).toBeNull();
+    await choose(l.sandbox, "read-only");
+    expect(go().disabled).toBe(false);
+    fake.push(
+      recovery("grok", {
+        gate: { status: "blocked", reason: "awaiting_server_next", revision: 2, since: "now" },
+      }),
+    );
+    await tick();
+    expect(text()).toContain(t.reasons.awaiting_server_next);
+    expect(reapply()).toBeNull();
+    await choose(l.sandbox, "workspace-write");
+    const off = [...field(l.networkField).options].find(({ value }) => value === "off");
+    expect(off?.disabled).toBe(true);
+  });
+
+  it("shares one pending send and keeps the resend guidance beside the acceptance", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    await choose(l.sandbox, "read-only");
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    const button = reapply()!;
+    button.click();
+    button.click();
+    go().click();
+    expect(sent(fake)).toHaveLength(1);
+    give({ kind: "done", reply: { revision: 3 } });
+    await settle();
+    expect(reapply()).toBeNull();
+    fake.push(noRecovery);
+    await tick();
+    expect(text()).toContain(t.sendAgain);
+    expect(text()).toContain(t.accepted);
+    expect(field(l.sandbox).value).toBe("read-only");
+  });
+
+  it("uses the newest offer at the press and keeps a newer block through a late acceptance", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    fake.push(row(stopped({ sandbox: "read-only", network_access: false }, { revision: 3 })));
+    await tick();
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await fireEvent.click(reapply()!);
+    expect(sent(fake)).toEqual([
+      ["set_permission", { agent_id: "pc.a", sandbox: "read-only", network_access: false }],
+    ]);
+    fake.push(row(stopped(undefined, { revision: 5 })));
+    give({ kind: "done", reply: { revision: 4 } });
+    await settle();
+    expect(reapply()).not.toBeNull();
+    expect(reapply()?.disabled).toBe(false);
+  });
+
+  it("discards the acceptance from an earlier connection or session", async () => {
+    let give: (outcome: Outcome) => void = () => {};
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    for (const replacement of ["connection", "session"]) {
+      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+      await fireEvent.click(reapply()!);
+      if (replacement === "connection") {
+        fake.reconnected([ROOMS, row(stopped(undefined, { revision: 5 })), recovery()]);
+      } else {
+        fake.push(row(stopped(undefined, { revision: 5 }), { session_id: "s2" }));
+      }
+      give({ kind: "done", reply: { revision: 30 } });
+      await settle();
+      expect(reapply()).not.toBeNull();
+      expect(text()).not.toContain(t.accepted);
+    }
+  });
+
+  it("withholds the recovery action for an open tool request or lost connection", async () => {
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    fake.push(row({ ...stopped(), pending_permission: { request_id: "p1", tool_name: "tool" } }));
+    await tick();
+    expect(reapply()).toBeNull();
+    fake.push(row(stopped(), { state: "disconnected" }));
+    await tick();
+    expect(reapply()).toBeNull();
+    fake.push(row(stopped()));
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(reapply()).toBeNull();
+  });
+
+  it("does not offer recovery on a rollback, unresolved value, or non-block status", async () => {
+    const fake = open(stopped());
+    fake.push(recovery());
+    for (const props of [
+      { status: "failed", reason: "other" },
+      { status: "unknown", reason: "" },
+      { status: "applying" },
+      { status: "applied" },
+      { rolled_back_to: null },
+      { revision: -1 },
+      { requested: { sandbox: "elsewhere", network_access: true } },
+    ]) {
+      fake.push(row(stopped(undefined, props)));
+      await tick();
+      expect(reapply()).toBeNull();
+    }
+    for (const reason of [
+      "observation_unavailable",
+      "policy_mismatch",
+      "approval_policy_mismatch",
+    ]) {
+      fake.push(row(stopped(undefined, { reason })));
+      await tick();
+      expect(reapply()).not.toBeNull();
+    }
+    fake.push(row(stopped(undefined, { status: "unknown", reason: "observation_unavailable" })));
+    await tick();
+    expect(reapply()).not.toBeNull();
+  });
+
+  it("does not substitute row capabilities for a key that is present but invalid", async () => {
+    const ext = stopped();
+    const fake = open({ ...ext, session_capabilities: null });
+    fake.push(recovery());
+    await tick();
+    expect(reapply()).toBeNull();
+    expect(has(l.sandbox)).toBe(false);
+    fake.push(row({ permission_control: ext.permission_control }));
+    await tick();
+    expect(reapply()).not.toBeNull();
+    expect(has(l.sandbox)).toBe(true);
+  });
+
+  it("shows a refusal and uses the ordinary reconnect note on an unconfirmed reapply", async () => {
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    fake.request.mockResolvedValueOnce({ kind: "refused", reason: "exceeds_launch_ceiling" });
+    await fireEvent.click(reapply()!);
+    await settle();
+    expect(text()).toContain(en.reasons.exceeds_launch_ceiling);
+    expect(reapply()?.disabled).toBe(false);
+    fake.request.mockResolvedValueOnce({ kind: "unconfirmed" });
+    await fireEvent.click(reapply()!);
+    await settle();
+    expect(fake.reconnect).toHaveBeenCalledTimes(1);
+    expect(sent(fake)).toHaveLength(2);
+    expect(screen.queryAllByText(t.uncertain("PC.A")).length).toBeGreaterThan(0);
+    expect(text()).not.toContain(t.accepted);
+  });
+
+  it("holds the button during an agent reset and stops showing it after an ordinary acceptance", async () => {
+    const fake = open(stopped());
+    fake.push(recovery(), [
+      "session_reset_started",
+      {
+        agent_id: "pc.a",
+        request_id: "reset",
+        mode: "new",
+      },
+    ]);
+    await tick();
+    expect(reapply()).toBeNull();
+    fake.reconnected([ROOMS, row(stopped()), recovery()]);
+    await tick();
+    expect(reapply()).not.toBeNull();
+    await choose(l.sandbox, "read-only");
+    fake.request.mockResolvedValueOnce({ kind: "done", reply: { revision: 3 } });
+    await fireEvent.click(go());
+    await settle();
+    expect(reapply()).toBeNull();
+  });
 });

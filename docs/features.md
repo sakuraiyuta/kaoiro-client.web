@@ -69,6 +69,7 @@ page.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See what waits, first the agents that cannot go on | Operator | - | [What waits](specs/later-questions.md#what-waits) |
+| Open the permission settings of a blocked agent or reapply a reported Codex setting | Operator | `action_marker` | [Permission recovery](specs/permission-recovery.md) |
 | Allow a tool once or deny it, after reading what the tool would do | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
@@ -145,7 +146,6 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Applying the permission again for an agent that is blocked by it | [First release](specs/first-release.md#not-in-the-first-release) |
 | Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |

@@ -224,6 +224,7 @@ there, which alone says what each of them means.
 |---------|------------|---------------------|
 | Instruction, interrupt, model, effort | Passed on to the agent's computer | The transcript and the state of the agent |
 | Answer to a permission or question | Passed on. It can come too late | The request disappears from the state of the agent |
+| [Changing or reapplying permissions](permission-recovery.md#reapplying) | Accepted, with a new revision | The agent's permission report |
 | Start, restore, stop of an agent | Passed on to its host | The state of the agent, and what the host reports ([starting agents](starting-agents.md#what-is-known-after-a-request)) |
 | Reading the models of an engine | Passed on to the host | The models in the list of the hosts; a failure in `catalog_result` ([starting agents](starting-agents.md#the-models-of-an-engine)) |
 | Name of an agent | Saved | The directory, and the state of the agent |

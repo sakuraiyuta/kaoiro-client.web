@@ -174,9 +174,16 @@ export interface Marker {
 
 export type OperatorRequest = "permission" | "question" | "permission_recovery";
 
+export interface PermissionRecovery {
+  engine: "codex" | "grok";
+  switchAxes?: unknown;
+  gate?: unknown;
+}
+
 export interface AgentMarkers {
   markers: readonly Marker[];
   requests: readonly OperatorRequest[];
+  recovery?: PermissionRecovery;
 }
 
 export interface DirectoryEntry {

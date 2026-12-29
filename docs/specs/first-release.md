@@ -64,8 +64,8 @@ says whether the server lists the mark now, not why, and says nothing while the 
 list or the row of the agent has not arrived.
 
 **Permission recovery.** The row says that the agent cannot go on until its
-permission settings are applied again, and links to the bundled dashboard, where this
-is done.
+permission settings are applied again, and opens the
+[permission section of its settings](permission-recovery.md#where-to-act).
 
 **Errors.** The last failed result of an agent is shown until the operator has looked at that
 agent ([with the page in focus](notifications.md#errors-and-the-focus)) or it finishes a later
@@ -138,8 +138,7 @@ Some of what the first release left out came later:
 
 Still not built:
 
-- applying the permission again for an agent that is blocked, and user and server
-  settings. The bundled dashboard has them, and the client links to it;
+- user and server settings in the bundled dashboard;
 - A2UI cards.
 
 ## Units

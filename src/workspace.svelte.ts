@@ -52,6 +52,7 @@ export class Workspace {
   readonly drafts = new SvelteMap<string, string>();
   /** What became of an attempt to send to an agent. */
   readonly sends = new SvelteMap<string, SendState>();
+  permissionFocus = $state<string | null>(null);
   /** The open card. It keeps the request that it was opened for. */
   card = $state.raw<Card | null>(null);
   /** Unsent answers to questions by card. */
@@ -209,6 +210,7 @@ export class Workspace {
 
   /** The role was taken back. Drafts and chosen files stay in case it comes back. */
   revoke(): void {
+    this.permissionFocus = null;
     this.attachments.revoke();
   }
 

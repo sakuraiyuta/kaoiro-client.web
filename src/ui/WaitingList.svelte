@@ -56,6 +56,13 @@
     return "since" in item ? item.since : null;
   }
 
+  const shown = $derived(app.operator ? items : items.filter((item) => item.kind !== "recovery"));
+
+  function openPermission(event: MouseEvent, agentId: string): void {
+    if (!app.operator || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (app.workspace) app.workspace.permissionFocus = agentId;
+  }
+
   const canClear = $derived(app.link.capabilities.action_marker_clear === "v1");
 </script>
 
@@ -73,11 +80,11 @@
   />
 {/snippet}
 
-{#if items.length > 0 || asked.length > 0 || unreadable}
+{#if shown.length > 0 || asked.length > 0 || unreadable}
   <section class="paper" aria-labelledby={id}>
-    <h2 {id}>{t.title(items.length)}</h2>
-    <ul hidden={items.length === 0}>
-      {#each items as item (waitingKey(item))}
+    <h2 {id}>{t.title(shown.length)}</h2>
+    <ul hidden={shown.length === 0}>
+      {#each shown as item (waitingKey(item))}
         {const agentId = $derived(agentOf(item))}
         {const at = $derived(since(item))}
         <li class={{ stopped: isStopped(item) }}>
@@ -105,7 +112,15 @@
                 <button class="btn main" onclick={() => app.questions?.show(item.question.id)}>
                   {t.answer}
                 </button>
-              {:else if item.kind === "recovery" || item.kind === "unreadable"}
+              {:else if item.kind === "recovery"}
+                <a
+                  class="btn main"
+                  href={app.router.link({ agent: agentId })}
+                  onclick={(event) => openPermission(event, agentId)}
+                >
+                  {i18n.t.permission.openSettings}
+                </a>
+              {:else if item.kind === "unreadable"}
                 <a class="btn main" href={SERVER} target="_blank" rel="noopener noreferrer">
                   {t.dashboard}
                 </a>

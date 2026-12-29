@@ -64,6 +64,11 @@ export class Changes {
   #earlier = new Map<string, ReadonlySet<string>>();
   /** What waits for its reply for which agent, whatever form it was sent from. */
   readonly #waiting = new SvelteSet<string>();
+  /** Last accepted permission revision on the connection and session that sent it. */
+  readonly permissionRevisions = new SvelteMap<
+    string,
+    { generation: number; session: string | null; revision: number }
+  >();
   /** Deletions that wait for their reply. */
   readonly #deleting = new SvelteSet<string>();
   /** Agents that the server does not know, as long as this connection lasts. */
@@ -164,6 +169,7 @@ export class Changes {
   /** The person was looking at this agent, or asked for its deletion. */
   deleted(agentId: string, name: string): void {
     this.#gone.add(agentId);
+    this.permissionRevisions.delete(agentId);
     this.#settle();
     const isTold = this.notes.some((note) => note.kind === "deleted" && note.agentId === agentId);
     if (!isTold) this.add({ kind: "deleted", agentId, name });
@@ -263,6 +269,7 @@ export class Changes {
     this.deskReset = null;
     this.resets.clear();
     this.lastEnds.clear();
+    this.permissionRevisions.clear();
   }
 
   #isPending(agentId: string): boolean {
