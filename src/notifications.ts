@@ -1,4 +1,5 @@
 import { SERVER } from "./config";
+import { notices, records } from "./notification-queues";
 import { waitNotice } from "./i18n/wait";
 import { lookupWait } from "./auth/push";
 import { accepts, answer, liveKey, sharedTag } from "./auth/enrollment";
@@ -7,13 +8,6 @@ type Words = ReturnType<typeof waitNotice>;
 
 declare const self: ServiceWorkerGlobalScope;
 const registration = self.registration;
-let last: Promise<unknown> = Promise.resolve();
-
-function queue<T>(act: () => Promise<T>) {
-  const job = last.then(act, act);
-  last = job;
-  return job;
-}
 
 async function show({ tag, title, body }: Words & { tag: string }, page: string) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -38,24 +32,46 @@ function display(words: Words, visible: Notification[], page?: string, ended = f
   return registration.showNotification(title, options);
 }
 
-async function push() {
-  const first = await queue(liveKey).catch(() => null);
-  const result = first && (await lookupWait(SERVER, first.waitToken));
-  return queue(async () => {
-    const visible = await registration.getNotifications().catch(() => []);
-    const last = first && (await liveKey().catch(() => null));
-    const same =
-      first &&
-      last &&
-      first.generation === last.generation &&
-      first.waitToken === last.waitToken &&
-      first.digest === last.digest &&
-      first.expiresAt === last.expiresAt;
-    const wait = same ? result?.wait : undefined;
-    const preferred = navigator.languages.find((l) => /^(en|ja)\b/i.test(l));
-    const language = result?.language ?? preferred?.slice(0, 2).toLowerCase() ?? "en";
-    return display(waitNotice(language, wait), visible, undefined, wait === null);
+function push() {
+  const preferred = navigator.languages.find((l) => /^(en|ja)\b/i.test(l));
+  let language = preferred?.slice(0, 2).toLowerCase() ?? "en";
+  const limit = 3000;
+  const deadline = performance.now() + limit;
+  let delivery: Promise<void> | undefined;
+
+  // A late check and the timeout share exactly one display.
+  function send(wait?: Parameters<typeof waitNotice>[1], expiresAt = Infinity) {
+    return (delivery ??= notices(async () => {
+      const visible = await registration.getNotifications().catch(() => []);
+      if (performance.now() >= deadline || Date.now() >= expiresAt) wait = undefined;
+      return display(waitNotice(language, wait), visible, undefined, wait === null);
+    }));
+  }
+
+  async function prepare() {
+    const first = await records(liveKey).catch(() => null);
+    if (!first || delivery) return send();
+    const result = await lookupWait(SERVER, first.waitToken);
+    if (result) language = result.language;
+    if (!result || delivery) return send();
+    return records(async () => {
+      const last = await liveKey().catch(() => null);
+      const same =
+        last &&
+        first.generation === last.generation &&
+        first.waitToken === last.waitToken &&
+        first.digest === last.digest &&
+        first.expiresAt === last.expiresAt;
+      const wait = same ? result.wait : undefined;
+      return send(wait, first.expiresAt);
+    });
+  }
+
+  let timer: number;
+  const fallback = new Promise<void>((resolve) => {
+    timer = setTimeout(() => resolve(send()), limit);
   });
+  return Promise.race([prepare(), fallback]).finally(() => clearTimeout(timer));
 }
 
 self.addEventListener("push", (event) => event.waitUntil(push()));
@@ -80,7 +96,7 @@ self.addEventListener("message", (event) => {
   const port = event.ports?.[0];
   if (port && accepts(data))
     event.waitUntil(
-      queue(() => answer(data)).then(
+      records(() => answer(data)).then(
         (r) => port.postMessage(r),
         () => port.postMessage({ kind: "failed" }),
       ),
@@ -89,10 +105,10 @@ self.addEventListener("message", (event) => {
     data?.type === "show" &&
     [data.tag, data.title, data.body].every((v) => typeof v === "string")
   )
-    event.waitUntil(queue(() => show(data, source.id)));
+    event.waitUntil(notices(() => show(data, source.id)));
   if (data?.type === "close" && typeof data.all === "boolean")
-    event.waitUntil(queue(() => close(data.all, source.id)));
+    event.waitUntil(notices(() => close(data.all, source.id)));
 });
 self.addEventListener("notificationclick", (event) => {
-  event.waitUntil(queue(() => click(event.notification)));
+  event.waitUntil(notices(() => click(event.notification)));
 });

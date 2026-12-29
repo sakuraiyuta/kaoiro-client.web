@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import type { PushReply } from "../src/auth/enrollment";
 import { notificationScript } from "../vite.config";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 interface Shown {
   title: string;
@@ -57,8 +57,27 @@ const fetchWait = vi.fn<typeof fetch>();
 let sub: string | null;
 let row: Record<string, unknown> | undefined;
 let broken: boolean;
-let beforeRead: () => void;
 let remove: () => Promise<boolean>;
+let beforeOpen: () => void | Promise<void>;
+let beforeRead: () => void | Promise<void>;
+let beforeList: () => void | Promise<void>;
+let beforeShow: () => void;
+const skipWaiting = vi.fn(async () => {});
+
+function pause() {
+  let start = () => {};
+  let release = () => {};
+  const started = new Promise<void>((resolve) => (start = resolve));
+  const pending = new Promise<void>((resolve) => (release = resolve));
+  return {
+    started,
+    release,
+    wait: () => {
+      start();
+      return pending;
+    },
+  };
+}
 
 // A transaction only publishes its write on completion.
 function open() {
@@ -85,8 +104,12 @@ function open() {
   const request = {
     result: { transaction: () => tx, close: () => {} },
     onsuccess: () => {},
+    onerror: () => {},
   };
-  queueMicrotask(() => request.onsuccess());
+  Promise.resolve(beforeOpen()).then(
+    () => request.onsuccess(),
+    () => request.onerror(),
+  );
   function complete() {
     read.onsuccess();
     if (aborted || broken) return tx.onabort();
@@ -126,11 +149,15 @@ async function enroll(user = "A") {
   return generation;
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   row = undefined;
   sub = null;
   broken = false;
-  beforeRead = () => {};
+  beforeOpen = beforeRead = beforeShow = beforeList = () => {};
   remove = async () => {
     sub = null;
     return true;
@@ -146,7 +173,7 @@ beforeEach(() => {
   ];
   const self = {
     addEventListener: (name: string, handler: Handler) => handlers.set(name, handler),
-    skipWaiting: vi.fn(async () => {}),
+    skipWaiting,
     clients: {
       matchAll: async (options: object) => {
         expect(options).toEqual({ type: "window", includeUncontrolled: true });
@@ -158,13 +185,16 @@ beforeEach(() => {
     registration: {
       pushManager: {
         getSubscription: async () => {
-          beforeRead();
+          await beforeRead();
           return sub && { endpoint: sub, unsubscribe: remove };
         },
       },
-      getNotifications: async (options?: { tag: string }) =>
-        shown.filter((n) => !options || options.tag === n.tag),
+      getNotifications: async (options?: { tag: string }) => {
+        await beforeList();
+        return shown.filter((n) => !options || options.tag === n.tag);
+      },
       showNotification: async (title: string, options: Omit<Shown, "title" | "close">) => {
+        beforeShow();
         await held;
         const one: Shown = {
           title,
@@ -301,6 +331,8 @@ it("rejects malformed, foreign and unknown requests before the queue", async () 
     { ...stop, mode: "unknown" },
     { ...stop, user: "" },
     { ...save("g"), choices: {} },
+    { ...save("g"), choices: { ...choices, excluded: [1] } },
+    { ...save("g"), digest: "short" },
     { ...save("g"), digest: 1 },
     { ...save("g"), waitToken: " " },
     { ...save("g"), type: "other" },
@@ -337,6 +369,10 @@ it("checks tab-only visitors before kept logins and rejects a stale On", async (
   expect(await call(save(generation))).toEqual({ kind: "different" });
   expect(await call({ ...stop, generation })).toEqual({ kind: "different" });
   expect(sub).toBe(endpoint);
+  for (const reason of ["visit", "on"]) {
+    expect(await check("B", { ...visit, reason, generation: b.generation })).toEqual(b);
+    expect(sub).toBe(endpoint);
+  }
   expect(await check("B", { ...visit, reason: "open" })).toMatchObject({ lost: true, digest });
   expect(sub).toBeNull();
 });
@@ -376,7 +412,9 @@ it("saves consent only with a matching pair, then accepts choices alone", async 
 it("commits removal before reading, ignores old stamps on stops and never returns a stamp", async () => {
   const old = await enroll();
   const reads: unknown[] = [];
-  beforeRead = () => reads.push(row);
+  beforeRead = () => {
+    reads.push(row);
+  };
   expect(await call(off)).toEqual({ kind: "stopped", digest });
   expect(reads[0]).toMatchObject({ pending: true, generation: expect.not.stringMatching(old) });
   expect(reads[0]).not.toHaveProperty("key");
@@ -618,4 +656,151 @@ it.each([2999, 3000])("shares only identical visible page and push text at %i ms
   expect(shown[0]?.silent).toBe(false);
   await call(stop);
   expect(shown).toEqual([]);
+});
+
+it("asks to replace the old worker during install", async () => {
+  fire("install", {});
+  await settle();
+  expect(skipWaiting).toHaveBeenCalledOnce();
+});
+
+it("reports an open failure without losing the last commit", async () => {
+  const generation = await enroll();
+  beforeOpen = async () => {
+    throw Error("unavailable");
+  };
+  expect(await call(off)).toEqual({ kind: "failed" });
+  beforeOpen = () => {};
+  expect(await check()).toMatchObject({ generation, matches: true });
+});
+
+it.each(["open", "getSubscription", "unsubscribe"])(
+  "keeps page work and generic push moving during stalled %s",
+  async (op) => {
+    await enroll();
+    const gate = pause();
+    if (op === "open") beforeOpen = gate.wait;
+    if (op === "getSubscription") beforeRead = gate.wait;
+    if (op === "unsubscribe")
+      remove = async () => {
+        await gate.wait();
+        sub = null;
+        return true;
+      };
+    const request = call(op === "unsubscribe" ? off : state);
+    await gate.started;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const pending = push();
+    show("p1", "first");
+    await waits.at(-1);
+    fire("notificationclick", { notification: shown[0] });
+    show("p1", "second");
+    close("p1");
+    await waits.at(-1);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(done).toEqual(["show first", "close first", "focus p1", "show second", "close second"]);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(shown).toMatchObject([{ tag, title: "kaoiro", body: "対応が必要かもしれません" }]);
+    gate.release();
+    await request;
+    await call(state);
+    expect(fetchWait).not.toHaveBeenCalled();
+    expect(done.filter((x) => x === "show " + tag)).toHaveLength(1);
+  },
+);
+
+it("times out a late final check once, using the returned language", async () => {
+  await enroll();
+  const gate = pause();
+  fetchWait.mockImplementationOnce(async () => {
+    beforeRead = gate.wait;
+    return reply();
+  });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  const pending = push();
+  await gate.started;
+  await vi.advanceTimersByTimeAsync(3000);
+  await pending;
+  gate.release();
+  await call(state);
+  expect(done).toEqual(["show " + tag]);
+  expect(shown).toMatchObject([generic]);
+});
+
+it.each(["deadline", "expiry"])(
+  "drops a name past the %s while waiting for visible notices",
+  async (reason) => {
+    const generation = await enroll();
+    const now = Date.now();
+    await call({ ...save(generation), expiresAt: now + 30000 });
+    const gate = pause();
+    beforeList = gate.wait;
+    fetchWait.mockResolvedValueOnce(reply());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const pending = push();
+    await gate.started;
+    if (reason === "deadline") await vi.advanceTimersByTimeAsync(3000);
+    else vi.spyOn(Date, "now").mockReturnValue(now + 30000);
+    gate.release();
+    await pending;
+    expect(shown).toMatchObject([generic]);
+    expect(done).toEqual(["show " + tag]);
+  },
+);
+
+it("holds the record queue until a name on its way can be closed by Off", async () => {
+  const generation = await enroll();
+  const gate = pause();
+  beforeShow = () => {
+    held = gate.wait();
+  };
+  fetchWait.mockResolvedValueOnce(reply());
+  const pending = push();
+  await gate.started;
+  const stopping = call(off);
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(row?.generation).toBe(generation);
+  gate.release();
+  await pending;
+  expect(await stopping).toEqual({ kind: "stopped", digest });
+  expect(done).toEqual(["show " + tag, "close " + tag]);
+  expect(shown).toEqual([]);
+});
+
+it("closes the shared notice after a slow page display", async () => {
+  await enroll();
+  const gate = pause();
+  beforeShow = () => {
+    held = gate.wait();
+  };
+  ask("p1", { type: "show", ...notice });
+  await gate.started;
+  const stopping = call(off);
+  await vi.waitFor(() => expect(sub).toBeNull());
+  gate.release();
+  await stopping;
+  await settle();
+  expect(done).toEqual(["show " + tag, "close " + tag]);
+});
+
+it("skips further subscription reads when the lookup finishes after timeout", async () => {
+  await enroll();
+  const gate = pause();
+  fetchWait.mockImplementationOnce(async () => {
+    await gate.wait();
+    return reply();
+  });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  const pending = push();
+  await gate.started;
+  const read = vi.fn();
+  beforeRead = read;
+  await vi.advanceTimersByTimeAsync(3000);
+  await pending;
+  gate.release();
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(read).not.toHaveBeenCalled();
+  expect(done).toEqual(["show " + tag]);
+  expect(shown[0]?.title).toBe("kaoiro");
 });

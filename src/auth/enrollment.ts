@@ -1,4 +1,5 @@
 import { SERVER } from "../config";
+import { notices } from "../notification-queues";
 import type { PushSettings } from "./push";
 
 declare const self: { registration: ServiceWorkerRegistration };
@@ -106,7 +107,9 @@ async function cleanup(row: Row) {
   const sub = await subscription();
   const digest = sub && (await digestOf(sub.endpoint));
   if (sub && !(await sub.unsubscribe()) && (await subscription())) throw Error("Removal failed");
-  for (const n of await self.registration.getNotifications({ tag: sharedTag })) n.close();
+  await notices(async () => {
+    for (const n of await self.registration.getNotifications({ tag: sharedTag })) n.close();
+  });
   await record((r) => ({ ...r, pending: false }), row.generation);
   return digest;
 }

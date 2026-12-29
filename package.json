@@ -16,7 +16,7 @@
     "lint": "prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "verify": "pnpm lint && pnpm check && pnpm test && KAOIRO_SERVER_ORIGIN=https://kaoiro.test pnpm build"
+    "verify": "pnpm lint && pnpm check && pnpm test && KAOIRO_SERVER_ORIGIN=https://kaoiro.test pnpm build && node --check dist/notifications.js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.4.0",
