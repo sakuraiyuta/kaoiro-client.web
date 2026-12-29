@@ -136,8 +136,8 @@ that tell the same entry ask the browser for one notification.
 Pages on Android cannot show a notification without one, so it is the only way, on every
 system. It is a file of its own at the root of the client. It shows and closes notifications,
 answers their click, and looks before it shows one whether a page of the client has the focus.
-**It does one thing after another, in the order in which the requests reach it**, and begins
-the next one when the browser has answered the one before.
+**It queues display, close and clicks in arrival order** and waits for the browser's
+answer before the next one. These operations never wait for storage or a subscription.
 
 It never intercepts network requests. Showing and closing page notifications and handling
 clicks need no saved record or server. The same worker separately handles
