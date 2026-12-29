@@ -33,7 +33,6 @@
     rotate: 90deg;
   }
   :global(h2) .opener {
-    margin-left: -12px;
     padding-inline: 6px;
     font-weight: inherit;
   }
