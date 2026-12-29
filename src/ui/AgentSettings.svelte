@@ -450,7 +450,8 @@
   <Dialog
     title={t.heading(name)}
     {busy}
-    startAtHeading
+    focusTitle
+    closeAtHeading
     onclose={close}
     light={() =>
       !modelWanted && !effortWanted && !permissionWanted && !moveWanted && results.length === 0}
