@@ -14,7 +14,7 @@ pixels there, without the bars of the browser. In a conversation, about a third 
 was left for the log, and with a long name less than a fifth.
 
 "Narrow" below means a window of up to 640 pixels of width. The [conversation width](moving-around.md#conversation-width) follows its own rule.
-[Places](places.md) says where its parts are. No function and no information is removed; the text says where it moves. The
+[Places](places.md) says where the parts of a conversation are. No function and no information is removed; the text says where it moves. The
 controls of a desk and the choices of an order are [folded](places.md#folds).
 
 ## Measure

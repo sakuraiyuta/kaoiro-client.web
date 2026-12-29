@@ -166,54 +166,56 @@ keeps its wrapping and its own scroll regions for code and tables.
   width is the smaller of the chosen width and the cap. Shrinking the window
   cannot widen the panel. Growing the window restores as much of the choice as fits.
 - The grip has a visible mark and focus ring in both colour schemes. Its hit area
-  is inside the left edge, in the margin beside the content. Mouse and pen get a
-  resize cursor. Touch on the conversation follows the usual scrolling behaviour.
-- A primary press moves the edge by the pointer's horizontal displacement from
-  that press. Holding it still preserves the width at the start. A release, also
-  past the backdrop or window edge, ends the drag. A cancelled or lost gesture,
-  loss of window focus or grip removal ends it and restores the last choice.
-  Later movement with the button up can also recover from a missed release.
-- The gesture starts inside the dialog and follows the existing outside-click
-  rule. An ordinary click beside the conversation still closes it under that
-  rule. Dragging the grip preserves the current focus and text selection, and
-  leaves the draft and selected files in place. Text beside the grip remains
-  selectable in the usual way.
+  is 8 px wide, wholly within the left margin. Mouse and pen get a resize cursor.
+  A finger can still scroll from that area.
+- Press the grip with the primary button of a mouse or pen. The edge moves by the
+  pointer's horizontal displacement from that press. Holding it still preserves
+  the width at the start. Release it to finish, also past the backdrop or window
+  edge. If the gesture is cancelled, capture is lost, the window loses focus or
+  the grip disappears, discard the preview and use the width chosen before the
+  press, subject to the current cap. A cancelled drag saves nothing.
+- A drag starts inside the dialog, so the existing outside-click rule applies.
+  Dragging the grip preserves the current focus and text selection, and leaves
+  the draft and selected files in place. Text beside the grip remains selectable.
 - The grip is a vertical, focusable `separator` after Close in tab order. It
   identifies the conversation it controls and exposes the minimum, maximum and
-  displayed width. Left widens and Right narrows by 16 px. Home takes the minimum,
-  End the maximum. Double-click or Enter restores 560 px. If the focused grip
-  disappears, focus goes to the conversation heading.
-- A completed drag that changes the width, a keyboard change or a reset sets one
-  preference for all agents in this browser. It is read when the page loads and
-  shared by subsequent conversations on that page. If storage is unavailable,
-  the page keeps it in memory. A missing or invalid value uses 560 px. Window
-  resizing changes only the display, and already open tabs keep their own choice.
+  displayed width. Left widens and Right narrows by 16 px from the displayed
+  width. Home takes the minimum, End the maximum. Double-click or Enter restores
+  560 px. If the focused grip disappears, focus goes to the conversation heading
+  by the existing focus rule.
+- Only an action that changes the displayed width sets the preference. One width
+  is shared by all agents on this page and read from this browser's storage when
+  the page loads. If storage is unavailable, the preference lasts for the page.
+  A missing value or anything other than a finite number of at least 400 px uses
+  560 px. Window resizing and existing tabs keep their own choice.
 
 | Use | English | Japanese |
 | --- | --- | --- |
 | Accessible name of the grip | Conversation width | 会話の幅 |
 
-During reflow, a log following the end remains there. While reading earlier
-entries, the first visible entry stays in view with its offset from the log's top
+Whenever the width changes, by dragging, a key, a reset or resizing the window,
+a log following the end remains there. While reading earlier entries, the first visible entry stays in view with its offset from the log's top
 as far as the entry's new size and scroll range allow. If the entry disappears,
 use the [existing fallback](#where-a-conversation-opens). Resizing leaves the
 follow state alone while that entry remains.
 
 ### Checks
 
-Use real Chrome for layout, pointer input and reflow. For each check on the log,
-gesture or preservation of input, verify that removing the relevant protection
-makes the check fail.
+Use real Chrome for layout, pointer input and reflow. Verify that removing each resize protection makes its check fail. Outside-click
+dismissal and focus fallback also exercise the existing dialog rules.
 
 | Case | Expected | Detects |
 | --- | --- | --- |
 | Drag left and right at a wide size, in both themes | Edge follows the pointer and stops at 400 px or with 160 px of backdrop; grip and focus visible | Wrong edge, limits or invisible control |
 | Long name, open settings, draft, file, wide table and code at 400 px in English and Japanese | Controls reachable and no horizontal overflow of the conversation; wide content scrolls within the log | Clipping or panel-wide horizontal scroll |
 | Just above and at 720 px available, with and without a scrollbar, then grow again | Grip hidden at the boundary; widths above and below 560 px neither jump wider on shrink nor lose the choice; compact layout follows its own breakpoint | Off-by-one, scrollbar counted as backdrop, or saved choice lost |
-| Reload, switch agents, open another tab, refuse storage, double-click | Shared preference, page-only fallback, restored default | Storage tied to an agent or written by passive reflow |
+| Choose a wide width, shrink the window, reload and grow it again; also switch agents, open another tab, refuse storage and double-click | Chosen width restored, shared preference, page-only fallback, default after reset | Preference lost on reflow, tied to an agent or reset fails |
 | Navigate with Tab and use all grip keys | Usual initial focus and Close order; range updates and Enter resets; heading takes focus if grip disappears | Keyboard, focus or accessible value regression |
-| Reflow at the end and partway up a long wrapping log, in both directions | At end or same entry near the top; follow state preserved | Reflow leaves stale scroll offsets or changes follow mode |
-| Release on the backdrop or beyond the window, then move without pressing; also cancel mid-drag | Dialog stays open; drag ends; subsequent ordinary backdrop click still works | Release mistaken for dismissal or stuck drag |
+| Drag, use keys, reset and resize the window in both directions at the end and partway up a long wrapping log | End or same entry near the top; follow state preserved | Stale scroll offset or changed follow mode |
+| Release on the backdrop or beyond the window, then move without pressing | Drag ends; dialog stays open by the existing rule and an ordinary backdrop click still closes it | Stuck drag or a regression in dismissal |
+| Cancel mid-drag, lose capture or window focus, or hide the grip; reload and grow the window | Width before the press, subject to the current cap; no new value saved | Preview retained or saved after cancellation |
+| Clamp a wide saved width, press Left and End against the cap, drag against it, reload and grow the window | Original chosen width returns | A no-op replaces the preference |
+| Swipe up from the grip with one finger at a wide width | Log scrolls and width stays put | A touch resizes or prevents scrolling |
 | Select text next to the grip; then drag with a selected range, focused composer, draft and attached file | Selection works beside grip and stays on resize, together with focus, draft and file | Broad event suppression or composer remount |
 
 ## Name of a desk
