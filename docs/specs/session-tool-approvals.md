@@ -9,49 +9,22 @@ related_specs: [first-release, connection, phone-layout]
 # Remembering a tool approval for the session
 
 An operator can approve a tool call and the full set of calls described by the
-agent's offer for the rest of its session. This is a Class L change. It adds an
-operator action, extends the approval client's use of the wire protocol, and
-touches the tool authorization boundary. The existing channel and reply guard
-handle competing answers. There are no new dependencies, storage schemas,
-release steps, or shared test harness changes.
+agent's offer for the rest of its session. The operator opens the same
+permission card from the global waiting list or the desk's waiting list.
+The conversation has no permission card entry.
 
-Use the [permission request contract][contract], [ADR-0094][adr], and
-[tool authorization reference][authorization] from kaoiro v2026.12.29.1. Use its
-bundled dashboard's validation, explanation, and explicit confirmation. Add the
-choice to the shared tool card where the operator already answers. This keeps
-the existing navigation, operator check, and request handling in one place. The
-wrapper owns matching, grant lifetime, and session updates. Grants survive
-another turn, interruption, and compaction. Resetting the session or
-restarting the wrapper, including resume, clears the rules. The client has
-no grant list or individual withdrawal control.
-
-## Entry points on the design base
-
-The paths and lines here refer to ng at commit
-`eaf7452e0238d3324d177347338620df540aac69`.
-
-| Place | How the operator reaches a permission |
-| --- | --- |
-| Waiting list | The global waiting link opens Home (`src/ui/Bar.svelte:106`). Home draws the list at `src/ui/Home.svelte:70`. Its row puts the card in the workspace at `src/ui/WaitingList.svelte:104`. |
-| Desk | The desk filters the same list by room at `src/ui/Desk.svelte:56` and uses the same row at `src/ui/Desk.svelte:205`. |
-| Conversation | The agent panel shows the transcript and composer at `src/ui/AgentPanel.svelte:129`. It has no permission card entry. The permission dialog links to the conversation at `src/ui/CardDialog.svelte:89`. |
-
-`src/ui/Root.svelte:55` mounts the operator-only dialog. The dialog renders
-`PermissionCard` at `src/ui/CardDialog.svelte:86`. The card is built from
-`ext.pending_permission` at `src/ui/waiting.ts:181`, using the request ID,
-tool name, timestamp, input, and truncation flag. A notification payload alone
-creates no card. `PermissionCard.svelte:46` invokes
-`Workspace.decide` (`src/workspace.svelte.ts:163`), which sends
-`permission_decision` with `agent_id`, `request_id`, `allow`, and an optional
-remark as `message`. Keep ng's rule requiring the complete input for Allow.
+The [permission request contract][contract], [ADR-0094][adr], and
+[tool authorization reference][authorization] describe the wrapper's rules.
+Grants survive another turn, interruption, and compaction. Resetting the
+session or restarting the wrapper, including resume, clears the rules. The
+client has no grant list or individual withdrawal control.
 
 ## Reading the offer
 
-On both snapshots and live envelopes, validate the optional
-`ext.pending_permission.remember` in one parser under `src/protocol/` used by
-the common envelope entry. Give the card only the parsed offer. The extension
-record always wins over `permission_request.payload`, including when the
-extension has no offer, has a malformed offer, or marks the input as truncated.
+`permissionOf` uses one function in `src/protocol/` to read and validate
+`ext.pending_permission.remember` from snapshots and live envelopes. The
+extension record always wins over `permission_request.payload`, including when
+it has no offer, has a malformed offer, or marks the input as truncated.
 An offer in a notification payload cannot enable or restore the choice.
 The valid extension offer itself advertises support. With an older wrapper
 or an engine that omits it, the ordinary permission card is sufficient.
@@ -70,9 +43,9 @@ Apply these checks to the entire offer, as the [dashboard parser][parser] does.
   content without changing the string that is shown.
 - Count UTF-8 bytes of the complete offer after standard JSON serialization
   without indentation. Accept at most 2,048 bytes, including all JSON syntax
-  and escaping. Measure before projecting any fields for display.
-- A truncated request has no usable offer. A request without complete
-  displayable input has no session choice under ng's existing approval rule.
+  and escaping.
+- Read the offer only when `truncated` is absent or `false` and the input
+  is complete and displayable. Ordinary approval uses its existing check.
 
 | Tool | Match | Additional value check |
 | --- | --- | --- |
@@ -88,106 +61,89 @@ host paths, and the live offer before building a session update.
 
 ## Reading and confirming the choice
 
-Show an unchecked checkbox and the complete explanation together, before the
-operator selects it. Associate the explanation with the checkbox for assistive
-technology. Show each grant in order. Render values as literal code text with
-all whitespace preserved, wrapping even unbroken strings. Keep the full
-explanation and both action buttons reachable by scrolling inside the
-existing dialog in a 360 CSS pixel viewport, with keyboard and touch. Checking
-the box changes the Allow label. Pressing Allow is the separate confirmation.
-Deny remains available whenever the ordinary card can be answered.
+After the optional remark, place the checkbox, the full explanation, and
+then the Allow and Deny buttons in that order. Associate the explanation with
+the checkbox for assistive technology. Show each grant in order. Render values
+as literal code text, preserving whitespace and wrapping even unbroken
+strings. Show values left to right in character order. Keep the explanation
+and values expanded in the dialog's scroll area, with both buttons in the
+flow. The full explanation and both actions are reachable
+by keyboard and touch at 360 CSS pixels wide. Checking the box changes the
+Allow label. Both buttons keep the same visual treatment. Pressing Allow
+is the separate confirmation.
 
-Use the dashboard's English and Japanese copy for the offer and ng's existing
-copy for the ordinary buttons. The last row supplements ng's existing notice
-only after an unconfirmed session approval. Angle-bracketed `<value>` marks
-the code text insertion.
+Use the dashboard's English copy for the offer and ng's existing copy for the
+ordinary buttons. The last row is ng's notice for a session approval whose
+outcome is unknown. `<value>` marks the code text insertion.
 
 | Part | English | Japanese |
 | --- | --- | --- |
-| Checkbox | Do not ask again in this session | この session では次から聞かない |
+| Checkbox | Do not ask again in this session | このセッションでは次から聞かない |
 | Allow when checked | Allow and do not ask again | 許可して、次から聞かない |
 | Allow when unchecked / Deny | Allow this once / Deny | 今回だけ許可 / 許可しない |
-| Agents | Applies to this agent and all of its helper agents. | この agent と、その手伝いの agent の全部に効きます。 |
-| Independent items | Each item below is allowed on its own. | 下の項目は、1 つずつ別に許可されます。 |
-| Any Bash item | Also applies to Monitor, and when the command is part of a longer line. | Monitor にも、長い命令の一部として現れた時にも効きます。 |
-| Any Bash item | Input given to the command (a here-document or a pipe) is not limited, even when it is a program. | 渡す入力 (ヒアドキュメントや pipe) の中身は、プログラムの時も限定しません。 |
-| Bash exact | This command: `<value>` | この命令: `<value>` |
-| Bash prefix | Commands that begin with `<value>`, whatever follows | `<value>` で始まる命令 (後ろに何が付いても) |
-| Read directory | Reading anything under `<value>`, also with commands such as cat | `<value>` の下を読む事 (cat などの命令でも) |
-| WebFetch domain | Fetching pages on `<value>` | `<value>` の page を取得する事 |
-| WebSearch any | Every web search | Web 検索の全部 |
-| Unconfirmed session approval | The session approval may already be in effect. | このセッションの許可はすでに有効になっている可能性があります。 |
+| Agents | Applies to this agent and all of its helper agents. | このエージェントと、その補助のエージェントすべてに適用されます。 |
+| Independent items | Each item below is allowed on its own. | 以下の項目は、それぞれ単独でも許可されます。 |
+| Any Bash item (Monitor) | Also applies to Monitor, and when the command is part of a longer line. | Monitor で実行する場合や、長いコマンドの一部に含まれる場合にも適用されます。 |
+| Any Bash item (input) | Input given to the command (a here-document or a pipe) is not limited, even when it is a program. | コマンドに渡す入力 (ヒアドキュメントやパイプ) の内容は、プログラムであっても制限されません。 |
+| Bash exact | This command: `<value>` | このコマンド: `<value>` |
+| Bash prefix | Commands that begin with `<value>`, whatever follows | `<value>` で始まるコマンド (後に何が続いても) |
+| Read directory | Reading anything under `<value>`, also with commands such as cat | `<value>` 以下の読み取り (cat などのコマンドを含む) |
+| WebFetch domain | Fetching pages on `<value>` | `<value>` のページの取得 |
+| WebSearch any | Every web search | すべての Web 検索 |
+| Unconfirmed session approval | The session approval may already be in effect. To clear it, start a new session. | このセッションの許可は、すでに有効になっているかもしれません。取り消すには、新しいセッションを開始してください。 |
 
 The Bash explanation describes the matching command within the line. Other
 commands remain subject to their own rules. An exact grant covers the specified
 arguments. Claude Code decides how it recognizes command parts.
 
-## Answering and clearing the selection
+## Answering the request
 
-Keep selection in the open card, for its displayed agent, request, offer
-content, and live connection. Clear it on leaving or closing that card,
-changing the current request or its content, losing knowledge that it is
-current, changing sessions, reconnecting, losing the operator view, or
-starting a send. A return to the same request starts unchecked, including a
-return after a newer pending request. Repeated reports of the same live
-request alone do not clear a selection.
+The checkbox can be changed only while Allow and Deny can be pressed. Each
+time the card becomes answerable, it starts unchecked. During sending and
+after a relay acknowledgement, the submitted selection and button label
+remain visible and disabled. If the card becomes answerable after refusal
+or no reply, pressing Allow now approves once unless the operator selects
+the checkbox again. Each attempt requires an explicit action.
 
-When Allow is pressed with the choice checked, compare the displayed card,
-including the entire offer, to the current answerable request. If it still
-matches, send one `permission_decision` with `allow: true` and
-`remember: "<offer UUID>"`. Get the ID from the parsed current offer and
-preserve it verbatim. Do not send rules, destinations, or offer values.
-Use the existing live request check and shared in-flight guard. If the
-selection is stale at confirmation, send nothing. A click on unchecked
-Allow or on Deny omits `remember`
-entirely. A click that only changes the checkbox sends nothing.
+The offer is part of the `Card` content. An offer change alone makes the
+open card stale even under the same request ID. All actions on that card,
+including ordinary Allow and Deny, then send nothing. Reopening shows the
+current card with an unchecked choice. The old card's remark stays with it. The
+existing `requestKey` guard prevents a second answer while one is sending
+or has been passed on, including across content changes.
 
-| Event | What the operator sees and can do |
+On checked Allow for a current card, send one `permission_decision` with
+`allow: true` and `remember: "<offer UUID>"`. Use the current parsed offer's
+ID verbatim. The ID is the only offer field sent. Keep the ordinary request
+fields, including any allowed remark. Unchecked Allow and Deny omit
+`remember` entirely. Changing the checkbox alone sends nothing.
+
+Keep the existing card status on a refusal, no reply, relay acknowledgement
+or request end. A relay acknowledgement indicates that the answer was passed
+on. The wrapper settles only the first valid answer. When a session approval
+ends without a reply, record that fact for the `requestKey`. Keep showing the
+notice while that fact is recorded for the displayed request, through later
+attempts, their outcomes, request end and reopening. A later answer says
+nothing about whether the earlier session approval took effect.
+
+Only an operator can open the card. Viewers see neither the offer nor its
+values, including after role loss. The [server's viewer projection][viewer]
+removes the pending extension and permission payload. Offer values stay out
+of notifications, history, and persistent client state.
+
+## Checked
+
+Acceptance checks for this draft use normal client entry points and local
+fixtures. Layout checks use a browser.
+
+| Area | Cases |
 | --- | --- |
-| Reconnect | The selection clears even if the same request returns. Sending is disabled until the authoritative live state says the displayed card is still current. |
-| Refusal or no reply | Keep ng's existing status. If the same card is live and answerable, the button has returned to ordinary Allow. Pressing it now sends a one-time approval unless the operator selects the checkbox again. No automatic resend. |
-| No reply after sending the offer ID | Also say that the session approval may already be in effect. The base notice covers delivery, but the cleared checkbox and one-time retry label alone cannot convey possible longer-lived effects. Keep a boolean on the existing reply outcome for this notice. |
-| Relay acknowledged | Show the existing passed-on status. A relay acknowledgement confirms neither acceptance nor a grant. The first valid answer is settled at the wrapper. |
-| Answered elsewhere, cancelled, or replaced | When live state shows that the displayed request ended or changed, clear the selection and disable its actions. Keep the existing card status. Avoid attributing the outcome to a person or concluding that the grant took effect. |
-
-Reuse the client operator check at the card entry and confirmation. A
-viewer sees neither the offer nor its values, including after a role loss.
-The [server's viewer projection][viewer] also removes the pending extension
-and permission payload. Keep offer values out of notifications, history,
-and persisted client state.
-
-## Verification before implementation review
-
-Use the ordinary snapshot and live-envelope reducers and the shared card
-and request entry points. Use local fixtures and a real browser for layout.
-The published client and production service are outside the test scope.
-
-| Area | Positive cases and negative controls |
-| --- | --- |
-| Protocol | Exercise all five accepted pairs, absent offer, and live and reconnect snapshots. Hold the base permission valid and vary UUID, scope, count (0 and 6), array/item shape, exact field sets, tool/match, value type/presence, whitespace-only value, and each prohibited character category. Include truncated and missing input. Assert that each invalid offer leaves the base decision reachable according to its input. |
-| Text and size | Check 500 versus 501 Unicode code points with an astral character, spaces, and a value with JSON-escaped characters. Independently test 2,048 versus 2,049 serialized UTF-8 bytes using Japanese text, with each value under the code-point limit. The text and byte cases fit their other limits so a wrong check cannot pass by accident. |
-| Authority and roles | Supply differing valid IDs in notification and extension, then an absent or invalid extension offer with a valid notification offer. Exercise a viewer projection, plus a viewer UI fixture carrying operator-shaped state to test the UI check independently. Test role loss with an open checked card. Look for the literal sentinel values and assert that no decision is issued from the viewer UI. |
-| Decision and races | Through the real card action assert exact outgoing bodies and counts for checked Allow, unchecked Allow, Deny while checked, and checking without confirmation. Cover double click, refusal, no reply and retry, relay acknowledgement, agent or request change, same-ID changed offer, A to B to A, same request after reconnect, and another operator settling before the click. An old checked card may never send an ID for the current card. Pin the added status text to unconfirmed session approval only. |
-| Layout and language | Open through Home and the desk. At 360 × 575 CSS px in a real browser, use a five-item offer with a 500-code-point value within 2 KiB. Try a long unbroken value, repeated spaces, and a shorter viewport. Read the explanation before selection and reach both buttons with touch or equivalent scrolling and with keyboard. Check both locales and the changed button label. The offer exceeding 2 KiB is a separate fixture. |
-
-Temporarily remove each approval guard and the new test wiring in the
-implementation phase to check that the corresponding test fails through the
-same entry. Restore the candidate and run the normal verification.
-
-## Implementation footprint
-
-Estimated source diff is 125–175 lines added and 10–20 deleted across the
-protocol parser and types, card model, permission card and dialog, workspace
-decision, and both locales. Reuse the existing dialog and reply tracking,
-with no new dependency or shared fixture/harness change. Estimated test diff
-is 160–230 added lines in protocol and card tests, plus the real-browser
-layout observation. Independent design review precedes implementation.
-
-At implementation, update [Features](../features.md) and the existing
-permission paragraph in [First release](first-release.md) to reference this
-spec. Update the [spec index](README.md) when the feature is accepted and built.
-The draft uses its own file to keep it independent of the concurrent desk
-changes to those indexes.
+| Offer | Use the contract's JSON example unchanged for one item, and accept five items covering the five pairs. Reject 0 and 6 items, wrong UUID, scope, shape, fields, pairs, value type or presence, whitespace-only values, and each prohibited Unicode category. Check absent, false, true, and malformed truncation flags and missing input. Failure hides the entire offer while ordinary actions follow their input rules. |
+| Limits | Use 500 and 501 code points with an astral character. Test 2,048 and 2,049 bytes of serialized JSON independently with Japanese text and an escaped quotation mark, keeping each value under the character limit. |
+| Authority and roles | Use differing IDs in the notification and the extension, including an absent or invalid extension offer, on live and reconnect paths. Assert that the extension alone determines the card. Exercise server-projected viewer state, a viewer UI given operator-shaped state, and loss of the operator view with a checked card. Neither controls nor literal values are visible and no decision is sent. |
+| Decision | Compare exact bodies and counts for checked and unchecked Allow, checked Deny, checkbox alone, and double click. Cover refusal, no reply, relay, settlement elsewhere, A to B to A, and reconnect. Check disabled controls offline and during send by inspecting `disabled` or clicking in a real browser. After relay the disabled choice and label show what went out. When answerable again the card starts unchecked. On a same-ID offer change, all actions on the old card are disabled, with no payload, while reopening shows current content and an empty remark. |
+| Unknown outcome | After an unconfirmed session approval, attempt either once-only Allow or Deny. For each, check that the notice remains while sending and after each of relay acknowledgement, refusal, or no reply. It also survives reopen and request end on the open card. A once-only approval without a reply never introduces the notice. |
+| Layout and language | Open from both waiting lists. At 360 × 575 CSS px and at a shorter height, use five items with a 500-code-point value within 2 KiB. Include an unbroken string, repeated spaces, and a path containing right-to-left characters. In both languages, verify the explanation appears in full before the two controls, neither control is fixed, and both are reachable by keyboard and touch. Check the label change with selection. |
 
 [contract]: https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/reference/protocol/permission-requests.md#remembering-a-tool-approval
 [adr]: https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/adr/0094-session-tool-approvals.md
