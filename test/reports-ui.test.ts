@@ -222,7 +222,13 @@ describe("the rows of the others", () => {
     await fireEvent.click(button());
     expect(button().getAttribute("aria-expanded")).toBe("true");
     const body = document.getElementById(button().getAttribute("aria-controls")!)!;
-    expect(within(body).getByText(en.desk.ownWords)).toBeTruthy();
+    const aboutOthers = within(othersPaper()).getByRole("button", {
+      name: "About what the others say",
+    });
+    expect(button().parentElement?.nextElementSibling).toBe(aboutOthers);
+    expect(
+      document.getElementById(aboutOthers.getAttribute("aria-describedby")!)?.textContent?.trim(),
+    ).toBe(en.desk.ownWords);
     expect(within(body).getByText("IDLE")).toBeTruthy();
     expect(within(body).getByText("reached by b")).toBeTruthy();
     expect(within(body).getByText("reached by z")).toBeTruthy();

@@ -126,8 +126,13 @@ describe("panels on the desk", () => {
     expect(title("b", 4)).toBeTruthy();
     const lead = frame("a").closest("section")!;
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
-    before(within(lead).getByText(en.desk.ownWords), frame("a"));
-    before(frame("a"), screen.getByText(en.desk.says("A")));
+    const status = screen.getByText(en.desk.says("A"));
+    before(frame("a"), status);
+    const aboutStatus = within(lead).getByRole("button", { name: "About the status" });
+    expect(status.nextElementSibling).toBe(aboutStatus);
+    expect(aboutStatus.getAttribute("aria-describedby")).toBe(
+      within(lead).getByText(en.desk.ownWords).id,
+    );
     expect(frame("b").closest("li")).toBe(screen.getByText("Work b").closest("li"));
     before(screen.getByText("Work b"), frame("b"));
     expect(frame("b").textContent).not.toContain("Old");
