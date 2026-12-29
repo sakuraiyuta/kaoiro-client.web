@@ -64,6 +64,7 @@
     questions.write(question!, change);
   }
 
+  const optionKey = (e: KeyboardEvent) => e.key === "Enter" && e.preventDefault();
   function answer(event: SubmitEvent): void {
     event.preventDefault();
     void questions.answer(question!);
@@ -121,7 +122,7 @@
         <p class="kind">{t.of(nameOf(lobby, question.agentId))}</p>
         <h2 {id}>{@render inline(content.decision)}</h2>
         {#if question.matter !== undefined}
-          <p class="sub" dir="auto">{matterLine(question.matter)}</p>
+          <p class="sub">{matterLine(question.matter)}</p>
         {/if}
       </div>
       <Face
@@ -168,6 +169,7 @@
               {#if !over && content.order}
                 <input
                   type="checkbox"
+                  onkeydown={optionKey}
                   checked={rank > 0}
                   onchange={() =>
                     write({
@@ -177,6 +179,7 @@
               {:else if !over}
                 <input
                   type="radio"
+                  onkeydown={optionKey}
                   name="{id}-option"
                   checked={draft.option === index + 1}
                   onchange={() => write({ option: index + 1 })}
@@ -218,6 +221,7 @@
             <label class="option">
               <input
                 type="radio"
+                onkeydown={optionKey}
                 name="{id}-option"
                 checked={draft.option === 0}
                 onchange={() => write({ option: 0 })}
@@ -340,6 +344,9 @@
   h2 {
     font-size: var(--fs-subject);
     line-height: 1.5;
+  }
+  h2 + p {
+    margin-top: 4px;
   }
   h3,
   legend,

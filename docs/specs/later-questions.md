@@ -138,6 +138,8 @@ capability that the connection before had ([connection](connection.md#state)).
 
 ### Answering
 
+Enter on a radio button or checkbox does not send an answer.
+
 When asked for an order, [rank all options](ordered-answers.md#put-all-options-in-order)
 or leave them all unchecked to send a comment alone.
 

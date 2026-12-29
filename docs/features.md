@@ -72,7 +72,7 @@ page.
 | Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
 | Read the matter at the time of asking, if recorded | Operator | `operator_questions` | [Matter at asking](specs/ordered-answers.md#matter-at-the-time-of-asking) |
-| Rank all options when asked for an order | Operator | also `operator_question_exchanges` | [Ordered answers](specs/ordered-answers.md) |
+| Rank all options when asked for an order | Operator | also `operator_question_exchanges` (without it the question is visible but no answer can be sent) | [Ordered answers](specs/ordered-answers.md) |
 | Ask back about such a question before deciding | Operator | also `operator_question_exchanges` | [Asking back](specs/later-questions.md#asking-back) |
 | Look up such questions that are over, and whether the answer arrived | Operator | `operator_questions` | [Questions that are over](specs/later-questions.md#questions-that-are-over) |
 | See that an agent asks for you, and mark that as done | Operator | `action_marker_clear`, for "done" only | [Clearing a mark](specs/first-release.md#rules-for-the-parts) |

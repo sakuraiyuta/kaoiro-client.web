@@ -621,6 +621,27 @@ describe("ordered questions", () => {
       [...list.children].map((item) => item.textContent!.trim().replace(/\s+/g, " ")),
     );
 
+  it.each([true, false])("blocks Enter only on choices (ordered: %s)", async (order) => {
+    const fake = await asked(order ? ordered() : later("q"));
+    const choice = order ? boxes()[0]! : option(/one/);
+    const enter = (node: HTMLElement) => fireEvent.keyDown(node, { key: "Enter" });
+    await type(words.comment, "go");
+    expect(await enter(choice)).toBe(false);
+    expect(await fireEvent.keyDown(choice, { key: " " })).toBe(true);
+    if (order) {
+      await pick(1);
+      expect(await enter(button(words.startOver))).toBe(true);
+      await pick(2, 3);
+    } else {
+      expect(await enter(option(words.noOption))).toBe(false);
+      await fireEvent.click(choice);
+    }
+    expect(await enter(choice)).toBe(false);
+    expect(await enter(field(words.comment))).toBe(true);
+    expect(await enter(button(words.send))).toBe(true);
+    expect(sent(fake)).toEqual([]);
+  });
+
   it("closes gaps without moving the inputs and keeps a comment through reset", async () => {
     const fake = await asked(ordered());
     expect(button(words.startOver).disabled).toBe(true);
@@ -631,6 +652,7 @@ describe("ordered questions", () => {
     await type(words.comment, "go");
     expect(button(words.send).disabled).toBe(false);
     await pick(3, 1);
+    expect(text()).not.toContain(words.notRecorded);
     expect(button(words.send).disabled).toBe(true);
     expect(inside().getByText(words.placed(2, 3))).toBeTruthy();
     expect(inside().getByRole("checkbox", { name: /Option 1.*Rank 2.*Same.*First/ })).toBe(first);

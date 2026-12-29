@@ -23,7 +23,7 @@
           <li>
             <p class="title">{question.content.decision}</p>
             {#if question.matter !== undefined}
-              <p class="sub" dir="auto">{matterLine(question.matter)}</p>
+              <p class="sub">{matterLine(question.matter)}</p>
             {/if}
             <p class="sub">{nameOf(lobby, question.agentId)} · {i18n.time(endedAt(question))}</p>
             <p>{overWords(question)}</p>

@@ -53,6 +53,7 @@ radios and No option with initially empty checkboxes.
   3, 2, 1. Start over (最初から) clears only the order. Disable it when
   empty. Neither operation submits the form.
 - Tab between controls, Space to toggle, keyboard activation on buttons.
+  Enter on a checkbox does not send an answer.
   Give each checkbox its label, original number, description and rank
   or unplaced state. Keep focus on the item. Announce the change and
   count ("2 of 3 placed") in a status region. After Start over focus

@@ -91,7 +91,7 @@
             </p>
             <p class="title">{title(item)}</p>
             {#if item.kind === "question" && item.question.matter !== undefined}
-              <p class="kind" dir="auto">{matterLine(item.question.matter)}</p>
+              <p class="kind">{matterLine(item.question.matter)}</p>
             {/if}
             {#if item.kind === "question" && !isStopped(item) && item.question.content.neededBy}
               <p class="kind">{t.neededBy} {item.question.content.neededBy}</p>
@@ -137,7 +137,7 @@
               <p class="kind">{@render who(question.agentId, question.askedAt)}</p>
               <p class="title">{question.content.decision}</p>
               {#if question.matter !== undefined}
-                <p class="kind" dir="auto">{matterLine(question.matter)}</p>
+                <p class="kind">{matterLine(question.matter)}</p>
               {/if}
               <div class="buttons">
                 <button class="btn" onclick={() => app.questions?.show(question.id)}>
