@@ -25,20 +25,21 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
 ([issue 4](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/4)).
 
 - In a window at least 500 pixels high the bar stays and the page moves below it. In a lower one, such as a phone in
-  landscape or a page zoomed far in, it scrolls away with the page.
+  landscape or a page zoomed far in, it scrolls away with the page. This is for the screen; a printout is as before.
 - While it stays, it takes at most half of the height of the window. A higher bar, as with several notices or very
   large text, scrolls in itself, and every control in it, also in the opened menu, can be reached and is seen with its
   ring when it has the focus.
-- Nothing that the browser brings into view is behind it: not a control that the Tab key reaches in either direction,
-  nor its ring, nor a field that takes the focus, and paging with the keyboard skips no line. The page reads the height
-  of the bar and keeps that much and 8 pixels free at its top (`scroll-padding-top`). A script reads it, because the
-  height, from 56 to several hundred pixels, depends on the width, the language, the notices and the size of the text.
+- What the browser moves into view does not come to lie behind it: a control that the Tab key reaches in either
+  direction, with its ring, what takes the focus in the usual way, and what `scrollIntoView` shows. PageDown and Space
+  skip no line. The page reads the height of the bar and keeps that much and 8 pixels free at its top
+  (`scroll-padding-top`). A script reads it, because the height depends on the width, the language, the notices and the
+  size of the text.
 - Dialogs are drawn over it, and nothing else of the page is.
 - A bar that gets higher while the person reads, as by a notice, leaves the page where it is and covers that much more
   of the top of the view.
-- A focus that moves without a scroll, as when a control goes away
-  ([where the focus goes](moving-around.md#where-the-focus-goes)), leaves the page where it is, also if the bar then
-  covers what has the focus.
+- A focus that is set without a scroll (`preventScroll`), as when a control goes away
+  ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
+  has the focus then.
 - Going to another desk still starts at its top.
 
 ## Pages
@@ -177,7 +178,11 @@ space before の.
   pixels, in both languages and colour schemes, with and without a notice. Tab backwards and forwards through a long
   page, `scrollIntoView` and PageDown: nothing with the focus, nor its ring, is behind the bar, and no line is skipped.
   A window 499 and 500 pixels high. A bar over half the window: each control is reached and seen. A link of a status
-  line that lies under the bar does not get the click.
+  line that lies under the bar does not get the click. In the print preview the bar is at the start only.
+- The opened menu in a bar that scrolls: grabbing the scrollbar with a mouse and a flick with a finger from the free
+  space of the bar move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
+- A phone held upright with the keyboard on the screen, tried by making the window lower than 500 pixels: the bar
+  scrolls away and the page does not jump.
 
 ## Not included
 

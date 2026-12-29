@@ -93,7 +93,8 @@ This is for every width, in the conversation and on the desk.
   whether it is open. Tab goes from the button through it. Escape closes it from the button
   or from inside, and the focus goes to the button; an Escape that closes the list of
   languages does only that. A click or a focus elsewhere closes it and is not taken away.
-  Choosing a language leaves it open.
+  A press on the scrollbar of the bar or on its free space leaves it open, so that a bar
+  that scrolls can be moved. Choosing a language leaves it open.
 - What has the focus when the window changes its width or the login ends follows the rule
   in [moving around](moving-around.md).
 
