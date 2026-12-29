@@ -91,6 +91,7 @@ other. The lobby has no button to copy or delete, as today.
 | Of a desk | "Actions and order" | At the end of the line of its name |
 | Of the list | "Actions and order" | At the end of the line of its heading |
 | Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
+| Of the lead's status line | "Status line of NAME" | In that heading at every width, while "Where it stands" is shown |
 | Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
 | Of those not connected | "2 not connected" | Below the seats |
 
@@ -102,12 +103,18 @@ other. The lobby has no button to copy or delete, as today.
 - What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.
-- The paper of the others has a button whenever it has rows, even for a viewer.
+- Only operators see the [lead's paper](desk-sheet.md#the-lead). Its status line
+  has a button only when the lead has a report. The paper of the others has
+  its own button whenever it has rows, even for a viewer.
   Other folds have a button only if the person has at least one control inside.
   A viewer has the buttons of the list and desk with only the orders behind them.
 - A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is
   open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
   desk is another page.
+- Each lead has a separate fold on that page. The first report for that
+  lead shows the button closed. A change of lead uses the new lead's fold.
+  Returning to a previous lead or getting the report back after a reconnect
+  restores the choice for that lead.
 - The button says whether it is open, also to a screen reader, and its controls follow it in the order of the Tab
   key. Escape does not close it, because it covers nothing.
 - The outcome of an action is told where it is told today, outside the fold.
