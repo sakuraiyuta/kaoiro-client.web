@@ -69,6 +69,81 @@ function open(hash: string, events: Events, answer?: (event: string) => Promise<
   return fake;
 }
 
+describe("conversation width", () => {
+  it("keeps keyboard changes for the next conversation when storage refuses", async () => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    open("#/agent/a", [ALL, ROOMS]);
+    const grip = () => screen.getByRole("separator", { name: en.agent.width });
+    expect(grip().getAttribute("aria-valuenow")).toBe("560");
+    await fireEvent.keyDown(grip(), { key: "ArrowLeft" });
+    expect(grip().getAttribute("aria-valuenow")).toBe("576");
+    expect(write).toHaveBeenCalledWith("kaoiro-client-ng.conversation-width", "576");
+    cleanup();
+    open("#/agent/b", [ALL, ROOMS]);
+    expect(grip().getAttribute("aria-valuenow")).toBe("576");
+    await fireEvent.keyDown(grip(), { key: "Enter" });
+    expect(grip().getAttribute("aria-valuenow")).toBe("560");
+  });
+
+  it("keeps a drag made on the second click and still resets on two short clicks", async () => {
+    const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
+    open("#/agent/a", [ALL, ROOMS]);
+    const grip = screen.getByRole("separator", { name: en.agent.width });
+    Object.defineProperty(grip, "setPointerCapture", { value: vi.fn() });
+    const gesture = (type: string, clientX: number) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX });
+      Object.defineProperties(event, {
+        isPrimary: { value: true },
+        pointerType: { value: "mouse" },
+        pointerId: { value: 1 },
+      });
+      grip.dispatchEvent(event);
+    };
+    gesture("pointerdown", 880);
+    gesture("pointerup", 880);
+    await tick();
+    gesture("pointerdown", 880);
+    gesture("pointermove", 730);
+    gesture("pointerup", 730);
+    await tick();
+    expect(grip.getAttribute("aria-valuenow")).toBe("710");
+    await fireEvent.dblClick(grip);
+    expect(grip.getAttribute("aria-valuenow")).toBe("710");
+
+    for (let click = 0; click < 2; click++) {
+      gesture("pointerdown", 730);
+      gesture("pointerup", 730);
+    }
+    await fireEvent.dblClick(grip);
+    expect(grip.getAttribute("aria-valuenow")).toBe("560");
+    width.mockRestore();
+  });
+
+  it.each(["altKey", "ctrlKey", "shiftKey", "metaKey"])(
+    "does not resize or claim a key with %s",
+    async (modifier) => {
+      const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
+      open("#/agent/a", [ALL, ROOMS]);
+      const grip = screen.getByRole("separator", { name: en.agent.width });
+      for (const key of ["ArrowLeft", "ArrowRight", "Home", "End"]) {
+        const event = new KeyboardEvent("keydown", {
+          key,
+          [modifier]: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        await fireEvent(grip, event);
+        expect(event.defaultPrevented).toBe(false);
+        expect(grip.getAttribute("aria-valuenow")).toBe("560");
+      }
+      width.mockRestore();
+    },
+  );
+});
+
 describe("the order of desks and agents", () => {
   const listing = (events: Events, choice: Json = {}, operator = true) => {
     localStorage.setItem("kaoiro-client-ng.orders", JSON.stringify(choice));

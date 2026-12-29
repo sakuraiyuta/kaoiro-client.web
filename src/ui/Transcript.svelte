@@ -7,8 +7,8 @@
   import { narrow } from "./screen";
   import { itemReader, visible, type Item } from "./transcript";
 
-  let { lobby, agentId, beside }: { lobby: LobbyState; agentId: string; beside?: Snippet } =
-    $props();
+  type Props = { lobby: LobbyState; agentId: string; beside?: Snippet; grip?: Snippet };
+  let { lobby, agentId, beside, grip }: Props = $props();
 
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
@@ -32,11 +32,16 @@
   }
 
   let log: HTMLElement;
+  let content: HTMLElement;
+  /** With its fraction and without the padding: less than a pixel can break a line anew. */
+  const breadth = () => content.getBoundingClientRect().width;
   /** Whether the end stays in view: until the person looks at something else. */
   let following = $state(true);
   // What the last look at the log found, to tell a movement of the person from others.
   let top = 0;
   let size = "";
+  let width = 0;
+  let anchor: ReturnType<typeof reading>;
   /**
    * Until when a movement counts as made by the person: shortly after they turned the
    * wheel and the like, and as long as it goes on without a break.
@@ -51,6 +56,22 @@
   function look(): void {
     top = log.scrollTop;
     size = `${log.scrollHeight} ${log.clientHeight}`;
+    width = breadth();
+    if (!following) anchor = reading();
+  }
+
+  function reading() {
+    const edge = log.getBoundingClientRect().top;
+    const shown = nodes();
+    let low = 0;
+    let high = shown.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (shown[middle]!.getBoundingClientRect().bottom <= edge) low = middle + 1;
+      else high = middle;
+    }
+    const node = shown[low];
+    if (node) return { node, at: low, edge, offset: node.getBoundingClientRect().top - edge };
   }
 
   function toEnd(): void {
@@ -62,6 +83,7 @@
     if (!following) return;
     first = rows[0] ?? null;
     following = false;
+    look();
   }
 
   function follow(): void {
@@ -71,9 +93,22 @@
   }
 
   /** The dialog around this is not shown yet when it is made, and content grows later. */
-  function watchSize(content: HTMLElement) {
+  function watchSize(element: HTMLElement) {
+    content = element;
     log = content.parentElement!;
-    const observer = new ResizeObserver(() => (untrack(() => following) ? toEnd() : look()));
+    const observer = new ResizeObserver(() => {
+      if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
+      if (following) return toEnd();
+      const held = width !== breadth() && anchor?.node.isConnected ? anchor : undefined;
+      if (held) {
+        const row = held.node.getBoundingClientRect();
+        log.scrollTop +=
+          row.top - log.getBoundingClientRect().top - Math.max(held.offset, 1 - row.height);
+      }
+      look();
+      // The rounding of the steps of a drag must not add up.
+      if (held && anchor?.node === held.node) anchor.offset = held.offset;
+    });
     observer.observe(log);
     observer.observe(content);
     return () => observer.disconnect();
@@ -81,6 +116,8 @@
 
   function scrolled(): void {
     const { scrollTop, scrollHeight, clientHeight } = log;
+    // Keep the pre-reflow anchor until the size observer has used it.
+    if (width !== breadth() || scrollTop === top) return;
     const before = top;
     const person = dragging || performance.now() < hand;
     if (person) byHand();
@@ -99,25 +136,19 @@
   $effect.pre(() => {
     void rows;
     if (untrack(() => following)) return;
-    const edge = log.getBoundingClientRect().top;
+    const before = width === breadth() ? reading() : anchor;
+    if (!before) return;
+    const { at, edge, offset } = before;
     const old = drawn;
-    const shown = [...nodes()];
-    const at = shown.findIndex((node) => node.getBoundingClientRect().bottom > edge);
-    if (at < 0) return;
-    const offset = shown[at]!.getBoundingClientRect().top - edge;
     void tick().then(() => {
+      // The size observer is next and has the anchor from before the reflow.
+      if (!log.isConnected || (width !== breadth() && before.node.isConnected)) return;
       const now = new Map(drawn.map(({ key }, index) => [key, index]));
       const kept = old.slice(at).find(({ key }) => now.has(key));
-      if (kept === undefined) {
-        // What comes after it was not on the screen yet, or nothing is left.
-        const later = drawn.findIndex(({ ts }) => ts >= old[at]!.ts);
-        if (drawn.length === 0) return follow();
-        if (later < 0) return toEnd();
-        log.scrollTop += nodes()[later]!.getBoundingClientRect().top - edge;
-      } else {
-        const place = nodes()[now.get(kept.key)!]!.getBoundingClientRect().top - edge;
-        log.scrollTop += place - (kept === old[at] ? offset : 0);
-      }
+      const next = kept ? now.get(kept.key)! : drawn.findIndex(({ ts }) => ts >= old[at]!.ts);
+      if (next < 0) return drawn.length ? toEnd() : follow();
+      log.scrollTop +=
+        nodes()[next]!.getBoundingClientRect().top - edge - (kept === old[at] ? offset : 0);
       look();
     });
   });
@@ -165,6 +196,7 @@
   onkeydown={({ key }) => SCROLL_KEYS.has(key) && byHand()}
   onpointerdown={({ offsetX }) => (dragging = offsetX >= log.clientWidth)}
 >
+  {@render grip?.()}
   <div {@attach watchSize}>
     {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
         {t.incomplete}
