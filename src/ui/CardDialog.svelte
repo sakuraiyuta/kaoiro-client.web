@@ -77,6 +77,7 @@
     {:else}
       <p>{live && status === "waiting" ? t.passedOn : t.passedOnOnly}</p>
     {/if}
+    {#if last?.unconfirmedRemember}<p>{t.remember.unconfirmed}</p>{/if}
     {#if !live}<p>{t.offline}</p>{/if}
   </div>
 

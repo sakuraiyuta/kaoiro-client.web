@@ -1,6 +1,7 @@
 import { entryKey } from "../protocol/lobby";
 import { isRecord } from "../protocol/parse";
 import { askedBack, awaitsOperator } from "../protocol/questions";
+import { rememberOf, type RememberOffer } from "../protocol/remember";
 import type { Envelope, LobbyState, OperatorQuestion } from "../protocol/types";
 
 export interface QuestionOption {
@@ -18,7 +19,13 @@ export interface Question {
 
 /** A request of an agent that the person can answer here. */
 export type Card = { agentId: string; requestId: string; since: string | null } & (
-  | { kind: "permission"; tool: string; input: string | null; cut: boolean }
+  | {
+      kind: "permission";
+      tool: string;
+      input: string | null;
+      cut: boolean;
+      remember?: RememberOffer;
+    }
   | { kind: "question"; questions: readonly Question[] }
 );
 
@@ -192,6 +199,7 @@ function permissionOf(agent: Envelope): Card | "unreadable" | null {
     tool: pending.tool_name,
     input: isRecord(pending.input) ? JSON.stringify(pending.input, null, 2) : null,
     cut: pending.truncated === true,
+    remember: rememberOf(pending),
   };
 }
 

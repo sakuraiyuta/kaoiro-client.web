@@ -25,7 +25,7 @@ export function authors(lobby: LobbyState, rows: readonly SheetRow[], panels: Pa
 type Author = ReturnType<typeof authors>[number];
 
 export interface Placed {
-  /** The report of the chosen lead, if the lead has a seat. */
+  /** The report of the confirmed lead, if the lead has a seat. */
   lead: SheetRow | undefined;
   /** The reports of the others that have a seat, by agent. */
   seats: ReadonlyMap<string, SheetRow>;

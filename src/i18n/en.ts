@@ -811,6 +811,22 @@ export const en = {
     cannotAllow:
       "You can deny it here, but not allow it unseen. The bundled dashboard can allow it; it does not show more.",
     remark: "Message with your decision (optional)",
+    remember: {
+      label: "Do not ask again in this session",
+      allow: "Allow and do not ask again",
+      agents: "Applies to this agent and all of its helper agents.",
+      items: "Each item below is allowed on its own.",
+      monitor: "Also applies to Monitor, and when the command is part of a longer line.",
+      input:
+        "Input given to the command (a here-document or a pipe) is not limited, even when it is a program.",
+      any: "Every web search",
+      exact: ["This command: ", ""],
+      prefix: ["Commands that begin with ", ", whatever follows"],
+      directory: ["Reading anything under ", ", also with commands such as cat"],
+      domain: ["Fetching pages on ", ""],
+      unconfirmed:
+        "The session approval may already be in effect. To clear it, start a new session.",
+    },
     allow: "Allow this once",
     deny: "Deny",
     passedOn: "Passed on to the agent's computer. The agent has not gone on yet.",

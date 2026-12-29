@@ -28,6 +28,7 @@ export type SendState =
 export interface Reply {
   content: string;
   state: SendState;
+  unconfirmedRemember?: true;
 }
 
 type Mark = Waiting & { kind: "mark" };
@@ -160,11 +161,14 @@ export class Workspace {
     });
   }
 
-  async decide(card: Card, allow: boolean): Promise<void> {
-    if (allow && !canAllow(card)) return;
+  async decide(card: Card, allow: boolean, remember = false): Promise<void> {
+    if (card.kind !== "permission" || (allow && !canAllow(card))) return;
+    const offer = allow && remember ? card.remember : undefined;
+    if (allow && remember && !offer) return;
     const message = this.remarks.get(cardKey(card))?.trim() ?? "";
     await this.#reply(card, "permission_decision", {
       allow,
+      ...(offer ? { remember: offer.id } : {}),
       ...(message === "" ? {} : { message }),
     });
   }
@@ -177,17 +181,25 @@ export class Workspace {
   async #reply(card: Card, event: string, payload: Json): Promise<void> {
     const key = requestKey(card);
     const content = cardKey(card);
-    const kind = this.replies.get(key)?.state.kind;
+    const previous = this.replies.get(key);
+    const kind = previous?.state.kind;
+    const notice = previous?.unconfirmedRemember ? { unconfirmedRemember: true as const } : {};
     if (kind === "sending" || kind === "passed_on") return;
     if (!this.#live || cardStatus(this.#link().lobby, card) !== "waiting") return;
-    this.replies.set(key, { content, state: { kind: "sending" } });
+    this.replies.set(key, { content, state: { kind: "sending" }, ...notice });
     const { agentId, requestId } = card;
     const outcome = await this.#request(event, {
       agent_id: agentId,
       request_id: requestId,
       ...payload,
     });
-    if (!this.#ended) this.replies.set(key, { content, state: stateOf(outcome) });
+    if (this.#ended) return;
+    this.replies.set(key, {
+      content,
+      state: stateOf(outcome),
+      ...notice,
+      ...(outcome.kind === "unconfirmed" && payload.remember ? { unconfirmedRemember: true } : {}),
+    });
   }
 
   /** Not while a removal is on its way, and not before the person closed the note on one. */

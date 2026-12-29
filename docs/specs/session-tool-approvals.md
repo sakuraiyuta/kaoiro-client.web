@@ -1,7 +1,7 @@
 ---
 title: Remembering a tool approval for the session
 description: How an operator reads and accepts a session approval on a tool card.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_specs: [first-release, connection, phone-layout]
 ---
@@ -63,7 +63,8 @@ host paths, and the live offer before building a session update.
 
 After the optional remark, place the checkbox, the full explanation, and
 then the Allow and Deny buttons in that order. Associate the explanation with
-the checkbox for assistive technology. Show each grant in order. Render values
+the checkbox for assistive technology. The whole explanation is visible before
+a selection. Show each grant in order. Render values
 as literal code text, preserving whitespace and wrapping even unbroken
 strings. Show values left to right in character order. Keep the explanation
 and values expanded in the dialog's scroll area, with both buttons in the
@@ -98,8 +99,9 @@ arguments. Claude Code decides how it recognizes command parts.
 
 ## Answering the request
 
-The checkbox can be changed only while Allow and Deny can be pressed. Each
-time the card becomes answerable, it starts unchecked. During sending and
+The checkbox can be changed only while Allow and Deny can be pressed. It
+starts unchecked each time the card is opened and each time it becomes
+answerable. During sending and
 after a relay acknowledgement, the submitted selection and button label
 remain visible and disabled. If the card becomes answerable after refusal
 or no reply, pressing Allow now approves once unless the operator selects
@@ -121,7 +123,8 @@ fields, including any allowed remark. Unchecked Allow and Deny omit
 Keep the existing card status on a refusal, no reply, relay acknowledgement
 or request end. A relay acknowledgement indicates that the answer was passed
 on. The wrapper settles only the first valid answer. When a session approval
-ends without a reply, record that fact for the `requestKey`. Keep showing the
+ends without a reply, record that fact for the `requestKey` until the login
+ends. The record stays in memory. Keep showing the
 notice while that fact is recorded for the displayed request, through later
 attempts, their outcomes, request end and reopening. A later answer says
 nothing about whether the earlier session approval took effect.
@@ -133,17 +136,17 @@ of notifications, history, and persistent client state.
 
 ## Checked
 
-Acceptance checks for this draft use normal client entry points and local
+Acceptance checks use normal client entry points and local
 fixtures. Layout checks use a browser.
 
 | Area | Cases |
 | --- | --- |
-| Offer | Use the contract's JSON example unchanged for one item, and accept five items covering the five pairs. Reject 0 and 6 items, wrong UUID, scope, shape, fields, pairs, value type or presence, whitespace-only values, and each prohibited Unicode category. Check absent, false, true, and malformed truncation flags and missing input. Failure hides the entire offer while ordinary actions follow their input rules. |
+| Offer | Use the contract's JSON example unchanged for one item, and accept five items covering the five pairs. Reject 0 and 6 items, wrong UUID, scope, shape, fields, pairs, value type or presence, whitespace-only values, and each prohibited Unicode category. Reject each additional value check: `*` in Bash, `/`, a relative path and each listed character in Read, and any other character in WebFetch. Check absent, false, true, and malformed truncation flags and missing input. Failure hides the entire offer while ordinary actions follow their input rules. |
 | Limits | Use 500 and 501 code points with an astral character. Test 2,048 and 2,049 bytes of serialized JSON independently with Japanese text and an escaped quotation mark, keeping each value under the character limit. |
 | Authority and roles | Use differing IDs in the notification and the extension, including an absent or invalid extension offer, on live and reconnect paths. Assert that the extension alone determines the card. Exercise server-projected viewer state, a viewer UI given operator-shaped state, and loss of the operator view with a checked card. Neither controls nor literal values are visible and no decision is sent. |
-| Decision | Compare exact bodies and counts for checked and unchecked Allow, checked Deny, checkbox alone, and double click. Cover refusal, no reply, relay, settlement elsewhere, A to B to A, and reconnect. Check disabled controls offline and during send by inspecting `disabled` or clicking in a real browser. After relay the disabled choice and label show what went out. When answerable again the card starts unchecked. On a same-ID offer change, all actions on the old card are disabled, with no payload, while reopening shows current content and an empty remark. |
-| Unknown outcome | After an unconfirmed session approval, attempt either once-only Allow or Deny. For each, check that the notice remains while sending and after each of relay acknowledgement, refusal, or no reply. It also survives reopen and request end on the open card. A once-only approval without a reply never introduces the notice. |
-| Layout and language | Open from both waiting lists. At 360 × 575 CSS px and at a shorter height, use five items with a 500-code-point value within 2 KiB. Include an unbroken string, repeated spaces, and a path containing right-to-left characters. In both languages, verify the explanation appears in full before the two controls, neither control is fixed, and both are reachable by keyboard and touch. Check the label change with selection. |
+| Decision | Compare exact bodies and counts for checked and unchecked Allow, checked Deny, checkbox alone, and double click. Cover refusal, no reply, relay, settlement elsewhere, A to B to A, and reconnect. Check disabled controls offline and during send by inspecting `disabled` or clicking in a real browser. After relay the disabled choice and label show what went out. When answerable again the card starts unchecked. Select, then close and reopen the same card, and lose and regain the operator view. The box is unchecked. On a same-ID offer change, all actions on the old card are disabled, with no payload, while reopening shows current content and an empty remark. |
+| Unknown outcome | After an unconfirmed session approval, attempt either once-only Allow or Deny. For each, check that the notice remains while sending and after each of relay acknowledgement, refusal, or no reply. It also survives reopen and request end on the open card. A once-only approval without a reply never introduces the notice. A session approval that is refused or passed on introduces no notice. The next request of the same agent shows none. |
+| Layout and language | Open from both waiting lists. At 360 × 575 CSS px and at a shorter height, use five items with a 500-code-point value within 2 KiB. Include an unbroken string, repeated spaces, and a path containing right-to-left characters. In both languages, verify the explanation appears in full before the two controls, neither control is fixed, and both are reachable by keyboard and touch. While the box is unchecked, compare the whole explanation for each of the five pairs. The two Bash lines appear only with a Bash item. Check the label change with selection. The two buttons look the same, also when the box is checked. |
 
 [contract]: https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/reference/protocol/permission-requests.md#remembering-a-tool-approval
 [adr]: https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/adr/0094-session-tool-approvals.md

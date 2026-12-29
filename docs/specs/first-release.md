@@ -54,7 +54,8 @@ card says so, keeps the draft and sends nothing.
 
 A tool permission can be allowed only if the card shows the whole input. If it is
 missing or cut, the person can deny it, or allow it in the bundled dashboard. Codex
-takes no words with a decision, so its cards have no field for them.
+takes no words with a decision, so its cards have no field for them. With
+a complete offer, the operator can [approve for the session](session-tool-approvals.md).
 
 **Clearing a mark.** One request at a time. A refusal and an unknown outcome stay as a
 note with the text of the mark, also when the mark is gone, until the person closes it.
