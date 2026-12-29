@@ -450,6 +450,7 @@ export const ja: Messages = {
     previous: "前の依頼の結果待ちです。",
     unknownReply: "前の依頼の結果が分かりません。この画面を閉じ、お知らせを閉じると選べます。",
     openStart: "起動のお知らせが残っています。",
+    asked: "依頼しました。",
     sendingGroup: "送信中です。閉じると残りの依頼は送りません。",
     sentGroup: "依頼の送信が終わりました。",
     stoppedGroup: "送信を中止しました。",

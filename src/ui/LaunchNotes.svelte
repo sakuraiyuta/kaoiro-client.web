@@ -101,7 +101,9 @@
         </details>
       {:else}<strong>{t.group}</strong>{/if}
       {#each problems as note (note.key)}
-        <p>{nameFor(note)}: {problem(note)}</p>
+        {const name = $derived(nameFor(note))}
+        {const same = $derived(rows.some((n) => n !== note && nameFor(n) === name))}
+        <p>{name}{same ? ` (${note.agentId})` : ""}: {problem(note)}</p>
       {/each}
       {#if problems.length}
         <div class="actions">
@@ -166,6 +168,11 @@
 {/if}
 
 <style>
+  details > div {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
   .note {
     display: grid;
     gap: 8px;

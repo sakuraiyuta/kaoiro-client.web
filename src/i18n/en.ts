@@ -458,6 +458,7 @@ export const en = {
     unknownReply:
       "The outcome of the previous request is unknown. Close this dialog and then the note to select this agent.",
     openStart: "A note about its start is still open.",
+    asked: "Asked.",
     sendingGroup: "Sending. Closing stops the remaining requests.",
     sentGroup: "Finished sending requests.",
     stoppedGroup: "Sending stopped.",

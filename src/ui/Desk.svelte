@@ -440,6 +440,10 @@
   .board {
     padding-top: 24px;
   }
+  .board > :global([data-control="restore-group"]) {
+    display: block;
+    margin-bottom: 8px;
+  }
   .desk {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

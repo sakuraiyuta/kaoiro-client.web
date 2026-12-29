@@ -18,7 +18,9 @@
   const omitted = new SvelteSet(
     untrack(() => rows.filter((r) => why(r.id) === "openStart").map((r) => r.id)),
   );
-  let busy = $state(false);
+  const asked = new SvelteSet<string>();
+  let confirmed = $state(0);
+  const busy = $derived(confirmed > 0);
   let stop: (() => void) | undefined;
   onDestroy(() => stop?.());
   $effect(() => {
@@ -31,16 +33,11 @@
     if (note?.action === "start" && !note.arrived) return "openStart";
     if (!lobby || phase !== "live") return "unsure";
     if (lobby.deleted.has(id)) return "deleted";
-    const room = lobby.rooms?.memberships.get(id);
     const online = connected(lobby, id);
     if (online) return "connected";
-    if (
-      !room ||
-      !member(lobby, room, id) ||
-      !lobby.rooms?.rooms.some((r) => r.id === room) ||
-      online === null
-    )
-      return "unsure";
+    const room = lobby.rooms?.memberships.get(id);
+    const known = lobby.rooms?.rooms.some((r) => r.id === room);
+    if (!room || !known || !member(lobby, room, id) || online === null) return "unsure";
     if (desk !== null && desk !== room) return "moved";
     if (!launches.canAsk(id)) return note?.reply === "unconfirmed" ? "unknownReply" : "previous";
     if (
@@ -63,7 +60,7 @@
   async function send() {
     const channel = app.channel();
     if (!channel || busy || !count || launches !== app.launches || !app.operator) return;
-    busy = true;
+    confirmed = count;
     launches.announcement = null;
     const group = Symbol();
     const queue = chosen.values();
@@ -83,16 +80,12 @@
         if (skip !== "connected") launches.skip(group, id, name, skip);
         continue;
       }
+      asked.add(id);
       const result = await launches.ask("restore", id, hostOf(id), group);
       if (!stop || launches !== app.launches || !app.operator) return;
       const forbidden = result?.kind === "refused" && result.reason === "forbidden";
-      if (
-        !result ||
-        result.kind === "unconfirmed" ||
-        forbidden ||
-        !channel.current() ||
-        app.router.place.desk !== desk
-      ) {
+      const left = !channel.current() || app.router.place.desk !== desk;
+      if (!result || result.kind === "unconfirmed" || forbidden || left) {
         stop();
         return onclose();
       }
@@ -123,23 +116,38 @@
       />
       <span>
         {name}{rows.some((r) => r.name === name && r.id !== id) ? ` (${id})` : ""}
-        {#if reason}
+        {#if asked.has(id)}
+          · {t.asked}{:else if reason}
           · {t[reason]}{/if}
       </span>
     </label>
   {/each}
   {#if busy}<p>{t.sendingGroup}</p>{/if}
-  <button class="btn main" disabled={busy || !count} onclick={send}>{t.selected(count)}</button>
-  <button class="btn" onclick={onclose}>{busy ? i18n.t.agent.close : i18n.t.matters.cancel}</button>
+  <div class="actions">
+    <button class="btn" onclick={onclose}>
+      {busy ? i18n.t.agent.close : i18n.t.matters.cancel}
+    </button>
+    <button class="btn main" disabled={busy || !count} onclick={send}>
+      {t.selected(confirmed || count)}
+    </button>
+  </div>
 </Dialog>
 
 <style>
+  .actions,
   label {
     display: flex;
     align-items: center;
     gap: 10px;
     min-height: 40px;
     overflow-wrap: anywhere;
+  }
+  .actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  input[aria-disabled="true"] {
+    opacity: 0.5;
   }
   input {
     flex: none;

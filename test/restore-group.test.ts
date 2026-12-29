@@ -125,9 +125,29 @@ it("counts known offline ids per desk and across desks, with lobby names last", 
   await fireEvent.click(button(en.matters.cancel));
   expect(sent(fake)).toEqual([]);
   await show();
+  fake.request.mockResolvedValue({ kind: "refused", reason: "no_session" });
   await submit(2);
   await vi.waitFor(() => expect(sent(fake)).toHaveLength(2));
   expect(sent(fake)).toEqual(ids(...both));
+  await finished();
+  for (const id of both) expect(paper().textContent).toContain(`PC.A (${id}): `);
+});
+
+it("ignores a click outside the confirmation and keeps the choices", async () => {
+  const fake = open();
+  await show();
+  await fireEvent.click(check()[1]!);
+  const box = screen.getByRole<HTMLDialogElement>("dialog");
+  box.close = vi.fn();
+  // jsdom gives the dialog a zero-sized rectangle at the origin.
+  const beside = { clientX: 30, clientY: 30 };
+  const press = new MouseEvent("pointerdown", beside);
+  Object.defineProperty(press, "isPrimary", { value: true });
+  box.dispatchEvent(press);
+  await fireEvent.click(box, beside);
+  expect(box.close).not.toHaveBeenCalled();
+  expect(marks()).toEqual([true, false]);
+  expect(sent(fake)).toEqual([]);
 });
 
 it("remembers exclusions and focus through host and client changes", async () => {
@@ -143,6 +163,8 @@ it("remembers exclusions and focus through host and client changes", async () =>
   expect(button(t.selected(0)).disabled).toBe(true);
   expect(marks()).toEqual([false, false, false]);
   expect(document.activeElement).toBe(first);
+  expect(first.disabled).toBe(false);
+  expect(first.getAttribute("aria-disabled")).toBe("true");
   expect(first.labels![0]!.textContent).toContain(t.hostUnknown);
   await fireEvent.click(first);
   fake.link = { ...fake.link, phase: "connecting" };
@@ -156,10 +178,29 @@ it("remembers exclusions and focus through host and client changes", async () =>
   ]);
   await tick();
   expect(marks()).toEqual([true, false, true]);
+  expect(first.getAttribute("aria-disabled")).toBe("false");
   await submit(2);
   await vi.waitFor(() => expect(sent(fake)).toHaveLength(2));
   expect(sent(fake)).toEqual(ids("pc.a", "z.c"));
   expect(fake.link.lobby?.rooms?.rooms[0]?.lead).toBe("pc.a");
+});
+
+it("keeps the confirmed count and marks only this run's requests as asked", async () => {
+  const fake = open(events([...both, "pc.c"]));
+  await fake.launches.ask("restore", "pc.c", "pc");
+  await show();
+  let release!: (answer: Outcome) => void;
+  const last = new Promise<Outcome>((resolve) => (release = resolve));
+  fake.request.mockResolvedValueOnce(done).mockReturnValueOnce(last);
+  await submit(2);
+  await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.c", ...both)));
+  expect(button(t.selected(2)).disabled).toBe(true);
+  const labels = check().map((c) => c.labels![0]!.textContent);
+  expect(labels[0]).toContain(t.asked);
+  expect(labels[1]).toContain(t.asked);
+  expect(labels[2]).toContain(t.previous);
+  release(done);
+  await finished();
 });
 
 it("fixes the checked set, rechecks the host, and continues past refusal", async () => {
@@ -201,13 +242,14 @@ it.each(["connected", "deleted", "unknown", "moved", "across"])(
   },
 );
 
-it.each(["close", "channel", "leave", "role", "login", "forbidden", "unconfirmed"])(
+it.each(["close", "channel", "leave", "conversation", "role", "login", "forbidden", "unconfirmed"])(
   "stops the remaining requests on %s",
   async (reason) => {
     const fake = open();
     const reply = await hold(fake);
     if (reason === "close") await fireEvent.click(dialog().getByText(en.agent.close));
     if (reason === "channel") fake.reconnected(events());
+    if (reason === "conversation") fake.router.place.agent = "pc.a";
     if (reason === "leave") {
       fake.router.place.desk = null;
       await tick();
@@ -329,8 +371,7 @@ it("does not let a late reply undo a later run or close its dialog", async () =>
   expect(sent(fake)).toEqual(ids(...both, "pc.c"));
 });
 
-it("keeps a never-connected start separate and releases failed or dismissed restores", async () => {
-  const fake = open(events([...both, "pc.c"]));
+async function start(fake: FakeApp, room: string) {
   fake.request.mockResolvedValueOnce({ kind: "done", reply: { agent_id: "pc.a", room_id: "r1" } });
   await fake.launches.start({
     host: null,
@@ -345,8 +386,23 @@ it("keeps a never-connected start separate and releases failed or dismissed rest
     network: null,
     approval: null,
     prompt: "",
-    room: "r1",
+    room,
   });
+}
+
+it("allows a restore after arrival even if the start note remains for placement", async () => {
+  const fake = open();
+  await start(fake, "lobby");
+  fake.push(connected("pc.a"));
+  fake.push(["envelope", wire("pc.a", { seq: 3, state: "disconnected" })], failure("pc.a"));
+  expect(fake.launches.notes[0]?.arrived).toBe(true);
+  await show();
+  expect(marks()).toEqual([true, true]);
+});
+
+it("keeps a never-connected start separate and releases failed or dismissed restores", async () => {
+  const fake = open(events([...both, "pc.c"]));
+  await start(fake, "r1");
   fake.push(failure("pc.a"));
   await fake.launches.ask("restore", "pc.b", "pc");
   await fake.launches.ask("restore", "pc.c", "pc");

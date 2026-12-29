@@ -41,7 +41,8 @@ have never connected. A check means both chosen and available now.
 Show unavailable rows unchecked with the reason. They cannot be changed
 but keep their choice and keyboard focus. Even a host absent at opening
 can bring back the check when it connects. Remember explicit exclusions.
-Show the number of checks on the confirmation button.
+Show the number of checks on the confirmation button. Dim the checkbox
+for an unavailable agent and keep the reason legible.
 
 Require an active connection and at least one checked, available row.
 A fold or width change keeps the dialog and choices. Cancel or Escape
@@ -66,7 +67,10 @@ does nothing.
 ## Sending
 
 Confirm once. Freeze only the checked, available ids. Disable a second
-submission and say what closing will stop. Bind the run to the channel,
+submission and say what closing will stop. Keep the confirmed count on
+the button throughout sending. Mark each row as asked as soon as its
+request goes out, including while waiting for its reply. Keep the reason
+on rows blocked by an earlier request. Bind the run to the channel,
 page and login at confirmation. Before each send check these, the
 operator role and the row against the current lists.
 On the list of desks, a move within scope
@@ -97,6 +101,7 @@ a sent request or resume a stopped run.
 Above the page show **one paper per run** while anything remains. Count
 requests awaiting a reply or connection on the first line. Below it
 show one row per problem in the original order, with name and reason.
+Include the id for equal names on the paper.
 Keep these out of the count:
 
 - refusal, host failure, deletion, silence after a minute, loss of
@@ -140,6 +145,7 @@ Reuse the effect, host, deletion, refusal and close messages.
 | Still waiting for a previous request. | 前の依頼の結果待ちです。 |
 | The outcome of the previous request is unknown. Close this dialog and then the note to select this agent. | 前の依頼の結果が分かりません。この画面を閉じ、お知らせを閉じると選べます。 |
 | A note about its start is still open. | 起動のお知らせが残っています。 |
+| Asked. | 依頼しました。 |
 | Sending. Closing stops the remaining requests. | 送信中です。閉じると残りの依頼は送りません。 |
 | Finished sending requests. | 依頼の送信が終わりました。 |
 | Sending stopped. | 送信を中止しました。 |
@@ -159,7 +165,8 @@ Reuse the effect, host, deletion, refusal and close messages.
   both scopes, failed starts, unanswered requests and each way the extra
   wait ends.
 - Hold the first reply, change the next row as in the table, then release
-  it. Assert the exact ordered calls. Check double press, ordinary refusal,
+  it. Check the confirmed count and which rows say “Asked.” while sending.
+  Assert the exact ordered calls. Check double press, ordinary refusal,
   `forbidden`, no reply, leaving and returning, role loss and late replies.
   Close mid-run: no next call, unsent names with reasons, sent notes kept.
 - Reverse report and reply order. Check late failure and individual
