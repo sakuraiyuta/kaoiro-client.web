@@ -159,7 +159,7 @@
 <svelte:window onblur={() => (drag = null)} />
 
 {#snippet settingsButton()}
-  {#if app.operator}
+  {#if app.operator && (narrow.current || present || (lobby.rooms !== null && persona !== null) || settingsOpen)}
     <button class="btn" data-control={id + "-settings"} onclick={() => (settingsOpen = true)}>
       {t.settings.title}
     </button>
