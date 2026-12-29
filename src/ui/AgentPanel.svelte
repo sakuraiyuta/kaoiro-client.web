@@ -90,11 +90,12 @@
   });
 
   function startDrag(event: PointerEvent & { currentTarget: HTMLElement }): void {
+    if (drag) return;
     doubleClick =
       event.isPrimary &&
       event.button === 0 &&
       (event.pointerType === "mouse" || event.pointerType === "pen");
-    if (drag || !doubleClick) return;
+    if (!doubleClick) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.clientX, start: width, preview: width };
@@ -104,6 +105,7 @@
     if (drag?.id !== event.pointerId) return;
     if (event.type === "pointermove") {
       drag.preview = drag.start + drag.x - event.clientX;
+      if (Math.abs(event.clientX - drag.x) > 4) doubleClick = false;
       return;
     }
     if (event.type === "pointerup") choose(width, Math.min(drag.start, cap));
@@ -111,6 +113,7 @@
   }
 
   function resizeByKey(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
     const value = {
       ArrowLeft: width + 16,
       ArrowRight: width - 16,

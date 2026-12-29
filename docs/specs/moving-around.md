@@ -184,8 +184,10 @@ keeps its wrapping and its own scroll regions for code and tables.
   identifies the conversation it controls and exposes the minimum, maximum and
   displayed width. Left widens and Right narrows by 16 px from the displayed
   width. Home takes the minimum, End the maximum. Double-click or Enter restores
-  560 px. If the focused grip disappears, focus goes to the conversation heading
-  by the existing focus rule.
+  560 px. Moving more than 4 px horizontally during the press suppresses the
+  double-click reset. Keys with Alt, Ctrl, Shift or Meta keep their usual action.
+  If the focused grip disappears, focus goes to the conversation heading by the
+  existing focus rule.
 - Only an action that changes the displayed width sets the preference. One width
   is shared by all agents on this page and read from this browser's storage when
   the page loads. If storage is unavailable, the preference lasts for the page.
@@ -216,6 +218,11 @@ dismissal and focus fallback also exercise the existing dialog rules.
 | Choose a wide width, shrink the window, reload and grow it again; also switch agents, open another tab, refuse storage and double-click | Chosen width restored, shared preference, page-only fallback, default after reset | Preference lost on reflow, tied to an agent or reset fails |
 | Navigate with Tab and use all grip keys | Usual initial focus and Close order; range updates and Enter resets; heading takes focus if grip disappears | Keyboard, focus or accessible value regression |
 | Drag, use keys, reset and resize the window in both directions at the end and partway up a long wrapping log | End or same entry near the top; follow state preserved | Stale scroll offset or changed follow mode |
+| Drag slowly at 1.25× and 2× display scaling while reading a wrapping log | The visible entry and offset hold through fractional width changes | Rounded width or cumulative scroll rounding |
+| Resize the window across 640 px while the conversation stays at 560 px | The entry stays in view when the log padding changes | Reflow missed when the outer width is unchanged |
+| Receive new entries during a drag, then remove the entry being read during reflow | The entry keeps its position while present, then the existing fallback picks its successor | A late entry overwrites the anchor, or a vanished anchor prevents fallback |
+| Click the grip briefly, then grab it again and drag before releasing | The dragged width is saved even if the browser emits a double-click | An unintended reset to 560 px |
+| Press an arrow or Home or End with Alt, Ctrl, Shift or Meta | Width is unchanged and the key is not consumed | Browser or platform shortcut is intercepted |
 | Release on the backdrop or beyond the window, then move without pressing | Drag ends; dialog stays open by the existing rule and an ordinary backdrop click still closes it | Stuck drag or a regression in dismissal |
 | Cancel mid-drag, lose capture or window focus, or hide the grip; reload and grow the window | Width before the press, subject to the current cap; no new value saved | Preview retained or saved after cancellation |
 | Clamp a wide saved width, press Left and End against the cap, drag against it, reload and grow the window | Original chosen width returns | A no-op replaces the preference |
