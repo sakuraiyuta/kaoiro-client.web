@@ -457,12 +457,6 @@
         grid-area: 1 / 2;
         align-self: stretch;
       }
-      .work {
-        display: contents;
-      }
-      .work > :global(*) {
-        grid-column: 1 / -1;
-      }
       .work > :global(.matter) {
         grid-area: 1 / 1;
         align-self: stretch;
@@ -470,11 +464,12 @@
       }
     }
   }
-  /* A long name in a choice does not widen the column. */
+  /* Changing display here can lose the scroll anchor while typing. */
   .work {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    display: contents;
+  }
+  .work > :global(*) {
+    grid-column: 1 / -1;
   }
   .work > :global(section) {
     margin-top: 0;

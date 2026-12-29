@@ -55,6 +55,8 @@ whole width. A question asked back is enough for the paper of what waits.
 Everything below has the whole width, from the lead's [report](desk-sheet.md)
 to the last row. Open the [fold for the others](team-work.md#the-paper-with-the-others)
 to read their reports. The message to the lead follows that fold.
+While the operator types a message to the lead, the field stays in view
+as waiting requests arrive or go away.
 
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
