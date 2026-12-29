@@ -28,7 +28,6 @@
   } = $props();
 
   const id = $props.id();
-
   const held = () => busy || hold?.() === true;
 
   function show(dialog: HTMLDialogElement) {
@@ -57,7 +56,9 @@
   {#if startAtHeading}
     <div class="head">
       <h2 {id}>{title}</h2>
-      <button class="btn" disabled={busy} onclick={onclose}>{i18n.t.agent.close}</button>
+      <button type="button" class="btn" disabled={busy} onclick={onclose}>
+        {i18n.t.agent.close}
+      </button>
     </div>
   {:else}
     <h2 {id}>{title}</h2>
