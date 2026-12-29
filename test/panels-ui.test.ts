@@ -270,6 +270,8 @@ describe("the lobby", () => {
     await show(fake, [panel("w"), panel("a")], [report("w", "Old"), report("a", "Ann")], "lobby");
     expect(articles()).toEqual([frame("a"), frame("w")]);
     expect(title("w", 3)).toBeTruthy();
+    // A panel without a table still draws its blocks.
+    expect(frame("w").textContent).toContain(literal);
     before(screen.getByText(en.reports.unchecked), frame("a"));
     expect(frame("a").textContent).toContain(en.reports.left);
     expect(frame("w").textContent).not.toContain(en.reports.left);
