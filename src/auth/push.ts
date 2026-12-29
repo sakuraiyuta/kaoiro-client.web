@@ -1,7 +1,6 @@
 import { isRecord } from "../protocol/parse";
 import type { Json } from "../protocol/types";
 import { refusesToken } from "./api";
-import type { StoredLogin } from "./store";
 
 export interface PushSettings {
   language: "en" | "ja";
@@ -64,7 +63,7 @@ const size = (value: string) => new TextEncoder().encode(value).length;
 
 export async function putPush(
   server: string,
-  login: Pick<StoredLogin, "token" | "receivedAt">,
+  login: { token: string; receivedAt: number },
   key: Uint8Array,
   subscription: Pick<PushSubscription, "endpoint" | "options">,
   settings: PushSettings,

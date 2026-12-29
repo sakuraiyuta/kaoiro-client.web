@@ -1,6 +1,6 @@
+import { accepts, answer } from "./auth/enrollment";
 type Notice = Pick<Notification, "tag" | "title" | "body">;
 
-export {};
 declare const self: ServiceWorkerGlobalScope;
 const registration = self.registration;
 let last: Promise<unknown> = Promise.resolve();
@@ -37,6 +37,14 @@ self.addEventListener("install", (event) => event.waitUntil(self.skipWaiting()))
 self.addEventListener("message", (event) => {
   const { data, source } = event;
   if (!source || !("id" in source)) return;
+  const port = event.ports?.[0];
+  if (port && accepts(data))
+    event.waitUntil(
+      queue(() => answer(data)).then(
+        (r) => port.postMessage(r),
+        () => port.postMessage({ kind: "failed" }),
+      ),
+    );
   if (
     data?.type === "show" &&
     [data.tag, data.title, data.body].every((v) => typeof v === "string")
