@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { isRecord } from "../protocol/parse";
   import { useApp } from "./context";
@@ -6,6 +7,7 @@
   import { externalWebAddress } from "./markdown";
 
   let { persona }: { persona: { id: string; name: string } } = $props();
+  const id = $derived(persona.id);
   const app = useApp();
   const t = $derived(i18n.t.persona);
   const optional = ["description", "author", "homepage"] as const;
@@ -23,13 +25,13 @@
   $effect(() => {
     void again;
     const abort = new AbortController();
-    void read(persona.id, abort.signal);
+    void read(id, abort.signal);
     return () => abort.abort();
   });
 
   async function read(id: string, signal: AbortSignal): Promise<void> {
     view = "loading";
-    const response = await app.readPersona(id, signal);
+    const response = await untrack(() => app.readPersona(id, signal));
     if (signal.aborted) return;
     if (response === "missing" || response?.status === 404) {
       view = "missing";

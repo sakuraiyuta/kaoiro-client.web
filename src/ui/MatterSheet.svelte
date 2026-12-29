@@ -49,7 +49,7 @@
 </script>
 
 {#if app.link.capabilities.matters === "v1" && onDesk}
-  <section class="paper">
+  <section class="paper matter">
     {#if lobby.matters.kind === "unknown"}
       <p>{t.unknown}</p>
     {:else if lobby.matters.kind === "unavailable"}

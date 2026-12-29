@@ -39,7 +39,9 @@ If a reconnect briefly removes the launch fields, details opened from them close
 
 ## What is asked for
 
-`GET /api/personas/:id` with the token, each time the dialog opens. The request sets `cache: "no-store"` and a 10-second timeout at the call site.
+`GET /api/personas/:id` with the token runs only when the dialog opens,
+when the dialog is given a different persona ID, or when the operator presses "Try again".
+The request sets `cache: "no-store"` and a 10-second timeout at the call site.
 
 - **The persona ID, never the sprite set.** The server looks up packs by ID. The dialog shows the image set that the
   pack names, also if the agent has another one.

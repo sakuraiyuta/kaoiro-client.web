@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome } from "../src/protocol/connection";
@@ -565,6 +565,18 @@ describe("the course of the lead", () => {
     const fake = open();
     await show(fake, [report("a", { course: course(count) })]);
     expect(look()).toContain(expected);
+  });
+
+  it("is a band from the start, before its size is told", async () => {
+    const measured = vi
+      .spyOn(HTMLOListElement.prototype, "getBoundingClientRect")
+      .mockImplementation(() => ({ width }) as DOMRect);
+    const fake = open();
+    await lead(fake, "a");
+    sheet(fake, [report("a", { course: course(7) })]);
+    await tick();
+    expect(look()).toContain("band");
+    measured.mockRestore();
   });
 
   it("is a list on a narrow window, also where the parts are wide enough", async () => {

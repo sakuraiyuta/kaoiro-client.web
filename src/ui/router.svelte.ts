@@ -40,12 +40,16 @@ export class Router {
 
   start(signal: AbortSignal): void {
     if (history.state == null) history.replaceState({}, "");
-    addEventListener("hashchange", () => this.#moved(), { signal });
+    // The browser puts a page back to its scrolled place after this event and before
+    // `hashchange`. The page has to be the new one by then.
+    addEventListener("popstate", () => this.#moved(), { signal });
   }
 
   #moved(): void {
     const { desk, agent } = this.place;
-    this.place = parsePlace(location.hash);
+    const next = parsePlace(location.hash);
+    // A link to where the person is comes here too, and nothing is to start again.
+    if (next.desk !== desk || next.agent !== agent) this.place = next;
     // An entry that has a state was visited before. A new one remembers whether the page
     // that a conversation was opened from is right before it.
     if (history.state != null) return;

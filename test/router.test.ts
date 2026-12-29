@@ -34,6 +34,25 @@ describe("the history", () => {
     expect(history.length).toBe(length + 1);
   });
 
+  it("is at the new place before the browser scrolls the page back", async () => {
+    await visit("#/desk/r1");
+    const places: (string | null)[] = [];
+    // The browser scrolls between the two events; this listener comes after the router.
+    addEventListener("popstate", () => places.push(router.place.desk), { signal: abort.signal });
+    await visit("#/");
+    const done = moved();
+    history.back();
+    await done;
+    expect(places).toEqual([null, "r1"]);
+  });
+
+  it("starts nothing again for a link to where the person is", async () => {
+    await visit("#/desk/r1/agent/a");
+    const { place } = router;
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(router.place).toBe(place);
+  });
+
   it("closing one that was opened by its address does not leave the page", async () => {
     abort.abort();
     history.replaceState(null, "", "#/desk/r1/agent/a");

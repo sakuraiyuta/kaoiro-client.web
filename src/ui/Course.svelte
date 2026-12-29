@@ -18,7 +18,13 @@
   });
 </script>
 
-<ol class={look} aria-label={t.course} bind:contentRect={box}>
+<!-- Measured at once too: a list that turns into a band later would move the page. -->
+<ol
+  class={look}
+  aria-label={t.course}
+  bind:contentRect={box}
+  {@attach (list) => void (box = list.getBoundingClientRect())}
+>
   {#each course as step, index (index)}
     <li data-state={step.state}>
       <span class="state">

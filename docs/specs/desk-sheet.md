@@ -2,7 +2,7 @@
 title: Reports on the desk
 description: What a desk shows of the reports that its agents make - where the lead stands, the course, the rows of the others - and the last reports of a closed matter.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [state-sheets, team-work, desk, places, look]
 ---
@@ -126,9 +126,11 @@ An ordered list of up to seven steps with a name, a state and sometimes a note.
   "planned", each with the edge of a bar. The weaker green is a colour of its own in the style sheet, for light and
   dark: it stands out less from the paper than the green of "done", and still has the
   [contrast](look.md#colours) of a bar against it. In a part: shape and word, the name, the note. The width of a part
-  is the inner width of the band itself, less the lines and gaps, divided by the number of steps. Below 110 pixels it
-  is the list instead, also when the band gets narrower because something waits beside it. A scrollbar that comes or
-  goes with the band does not change that width, so the page comes to rest.
+  is the inner width of the band itself, less the lines and gaps, divided by the number of steps. If a part would be
+  narrower than 110 pixels, show the list instead. The lead's report uses the
+  [full width of the board](places.md#pages) whether or not anything waits.
+  A scrollbar that comes or goes with the band does not change that width,
+  so the page comes to rest.
 - **For the lead, narrow** ([phone layout](phone-layout.md)): a list, one step below the other: shape and word, beside
   them the name, below it the note.
 - **For the others**: the steps one after the other in lines that wrap: shape, name, and the note in brackets. The
@@ -215,7 +217,8 @@ even when none of the report rows are good.
 - A course of one and of seven steps, all done, two in progress, names and notes of the largest size, at 360, 640,
   641, 900, 901 and 1440 pixels, with and without something that waits, in both languages, light and dark: nothing
   overlaps, no sideways scrolling, and the contrasts of [look](look.md#colours), measured in the browser. A part of 109,
-  110 and 111 pixels. In a window of one width, something that waits comes and goes: the band and the list change.
+  110 and 111 pixels. At a fixed window width, adding or removing a waiting
+  request leaves the course in the same form (band or list).
 - A band that is taller than the list, in a window where only the band needs a scrollbar that takes width: one of the
   two stays.
 - Texts with `<b>`, a link, a table, a line of 768 bytes without a space, and from right to left: shown as written, no

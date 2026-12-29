@@ -2,7 +2,7 @@
 title: Places
 description: Where things are on the pages, which controls a narrow window folds away, and how the bar at the top stays.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]
 ---
@@ -67,12 +67,23 @@ the agents without a known room, the matters.
 below that.
 
 **A desk.** The wall goes over the whole width and has the way back, the desks beside, the name of the desk with
-its controls, and the people. The first column of the board holds the matter,
-the lead, the [fold for the others](team-work.md#the-paper-with-the-others)
-and the message to the lead. Read the lead's [report](desk-sheet.md) on the
-lead's paper and open the fold to read the other reports.
-What waits has the second column. If nothing waits, the first takes the
-whole width. In a single column, what waits comes first.
+its controls, and the people. The board begins with what waits and the matter.
+Up to 900 pixels, what waits comes first, above the matter. It comes first
+also in the order of the Tab key and for a screen reader at every width.
+
+Above 900 pixels the matter is on the left and what waits on the right.
+What waits takes 630 pixels or half the width of the row including the gap,
+whichever is less. The matter takes the rest after the gap. The two papers
+have the height of the taller one. If only one paper is shown, it has the
+whole width. A question asked back is enough for the paper of what waits.
+
+Everything below has the whole width, from the lead's [report](desk-sheet.md)
+to the last row. Open the [fold for the others](team-work.md#the-paper-with-the-others)
+to read their reports. The message to the lead follows that fold.
+While the operator types a message to the lead and the papers at the top
+are above the window, the field stays where it is as waiting requests
+arrive or go away. If they are in view together with the field, they
+push it down as they grow; the next key brings it back into view.
 
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
@@ -174,6 +185,10 @@ space before の.
 - Each line of the table of the controls, wide and narrow, for an operator and a viewer: there, or not there, as
   before. The lobby without copy and delete.
 - One column and two at 900 and 901 pixels; folds at 640 and 641.
+- On a desk, with and without the matter, the lead's report keeps its width.
+  When something arrives or goes, or the width crosses 900 pixels, the open
+  dialog, the text in the matter form and the message to the lead, and the
+  focus stay as they were. The row above the report can change height.
 - The list of desks with nothing that waits and no open matter is one column; with only something that waits, and with
   only an open matter, it is two. A dialog that is open and the focus stay when the number of columns changes.
 - At 360 by 575 pixels, with three and with ten agents, folds closed, connected, names of up to ten characters:
@@ -198,6 +213,8 @@ space before の.
   page, `scrollIntoView` and PageDown: nothing with the focus, nor its ring, is behind the bar, and no line is skipped.
   A window 499 and 500 pixels high. A bar over half the window: each control is reached and seen. A link of a status
   line that lies under the bar does not get the click. In the print preview the bar is at the start only.
+- In Chrome and Firefox, "back" from the list to a place on a desk that is lower than the end of the list, and to the
+  end of a desk with the course of a report as a band: the page is at the place that was left.
 - The opened menu in a bar that scrolls: grabbing the scrollbar with a mouse and a flick with a finger from the free
   space or a notice move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
 - A phone held upright with the keyboard on the screen, tried by making the window lower than 500 pixels: the bar
