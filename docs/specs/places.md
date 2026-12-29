@@ -44,7 +44,7 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
   size of the text.
 - Dialogs are drawn over it, and nothing else of the page is.
 - A bar that gets higher while the person reads, as by a notice, leaves the page where it is and covers that much more
-  of the top of the view.
+  of the top of the view. When it gets lower again the page stays too, however often the connection is lost.
 - A focus that is set without a scroll (`preventScroll`), as when a control goes away
   ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
   has the focus then.
@@ -86,9 +86,10 @@ to the last row. Open the [fold for the others](team-work.md#the-paper-with-the-
 to read their reports. The message to the lead follows that fold.
 While the operator types a message to the lead and the papers at the top
 are above the window, the field stays where it is as waiting requests
-arrive or go away. If they are in view together with the field, they
-push it down as they grow. The next keystroke that types or moves the caret
-brings the line being written back into view.
+arrive or go away. Any paper above the field that is in view together
+with it, also one with reports, pushes it down as it grows. The next
+keystroke that types or moves the caret brings the line being written back
+into view.
 
 When the start of a new connection [arrives in time](connection.md#connection), the field, its focus, the caret and an
 IME composition stay, as long as the same addressee can be written to and the same rows can be read. For the place on
