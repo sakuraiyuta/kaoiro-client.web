@@ -181,6 +181,7 @@ it("only offers stop during setup, including after a disconnect", async () => {
   expect(toggle().getAttribute("aria-checked")).toBe("true");
   expect(screen.queryByText(en.push.retry)).toBeNull();
   expect(screen.getByText(en.push.offline)).toBeTruthy();
+  expect(toggle().disabled).toBe(false);
   await fireEvent.click(toggle());
   expect(push.stop).toHaveBeenCalledWith("off");
   expect(push.on).not.toHaveBeenCalled();
@@ -211,6 +212,7 @@ it("offers Off but no choice change for a tab-only visit", async () => {
   push.state = { ...initial, choices: saved };
   await fireEvent.click(entry());
   expect(screen.getByText(en.push.keep)).toBeTruthy();
+  expect(toggle().disabled).toBe(false);
   expect(push.prepare).not.toHaveBeenCalled();
   expect(boxes().every((b) => b.disabled)).toBe(true);
   await fireEvent.click(toggle());

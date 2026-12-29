@@ -642,6 +642,8 @@ it("does not renew from a tab-only login while the same owner has a kept login",
   expect(session.view).toMatchObject({ kept: false });
   expect(session.kept("A")).toBe(true);
   await push.visit("open");
+  await vi.waitFor(() => expect(push.busy).toBe(false));
+  expect(push.eligible).toBe(false);
   await push.update();
   await push.update(edit("one"));
   expect(methods()).toEqual([]);
