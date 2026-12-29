@@ -150,7 +150,7 @@
                 <strong>{t.waiting.count(team.waits.all)}</strong>
               </p>
             {/if}
-            <p class="sub">
+            <p class="sub who">
               {#if members.all === 0}
                 {t.desks[emptiness(team, teams.incomplete)]}
               {:else}
@@ -374,6 +374,9 @@
   .sub {
     color: var(--sub);
     font-size: var(--fs-small);
+  }
+  .who {
+    min-height: 2lh;
   }
   .line {
     max-height: 7.2em;

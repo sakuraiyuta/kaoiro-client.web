@@ -108,6 +108,10 @@ sheets, and only for this room:
 "Not confirmed" does not mean that something is on its way: with matters that are unavailable, or after an answer for
 another target, nothing is asked for until that changes. So the line promises nothing.
 
+When a report or a panel of the lead was shown and this room is asked for again, the paper of the lead keeps the height
+it had, so that what is below stays in place. That ends with the answer, at another desk, when the connection is lost,
+and after 5 seconds at the latest.
+
 While the connection is lost there are no reports ([the life of what is
 kept](state-sheets.md#the-life-of-what-is-kept)) and no line: the page says already that the connection is lost.
 
@@ -209,6 +213,8 @@ even when none of the report rows are good.
 - An agent whose name changed after its report, with a seat and without.
 - "Not confirmed" while an answer is on its way, and while the matters are unavailable, so that nothing is asked; "not
   available"; ready and empty; ready with a report of another agent but none of the lead.
+- The kept height: through other events until the answer; for 5 seconds without one; not at another desk, and not where
+  the lead had no report.
 - A report in the waiting room is not shown.
 - A report that changes while the page is open; a new matter; the loss of the connection and the next one.
 - The status line and the report of one agent with different times and a different next step:

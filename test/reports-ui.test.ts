@@ -105,10 +105,16 @@ const course = (count: number): Json[] =>
 
 let asked = 0;
 /** The rows of a room arrive, as the connection would have asked for them. */
-function sheet(fake: FakeApp, rows: Json[], roomId = "r1", target = "m1"): void {
+function sheet(
+  fake: FakeApp,
+  rows: Json[],
+  roomId = "r1",
+  target = "m1",
+  panels: Json[] = [],
+): void {
   const { lobby } = askSheets(fake.link.lobby!, () => `q${++asked}`);
   const { requestId } = lobby.sheets.rooms.get(roomId)!;
-  const payload = { room_id: roomId, request_id: requestId, target, rows };
+  const payload = { room_id: roomId, request_id: requestId, target, rows, panels };
   fake.link = { ...fake.link, lobby: applyEvent(lobby, "state_sheet_snapshot", payload) };
 }
 async function lead(fake: FakeApp, agentId: string): Promise<void> {
@@ -461,6 +467,94 @@ describe("when there are no rows", () => {
     expect(screen.queryByText("reached by b")).toBeNull();
     expect(heading(says("A"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: en.reports.last })).toBeNull();
+  });
+});
+
+describe("the height of the lead's paper while its reports are read again", () => {
+  /** The room is asked for again, because it has another matter. */
+  async function again(fake: FakeApp, id = "m9"): Promise<void> {
+    fake.push(["matters_snapshot", { matters: [matter({ id })] }]);
+    const { lobby } = askSheets(fake.link.lobby!, () => `q${++asked}`);
+    fake.link = { ...fake.link, lobby };
+    await tick();
+    expect(screen.getByText(en.reports.unconfirmed)).toBeTruthy();
+  }
+  const kept = () => leadPaper().style.minHeight;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // jsdom has no layout: the paper is high with the report only.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return { height: this.textContent.includes("reached by") ? 420 : 100 } as DOMRect;
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("stays through other events, and goes when the reports arrive", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    expect(kept()).toBe("");
+    await again(fake);
+    expect(kept()).toBe("420px");
+    fake.router.place = { desk: "r1", agent: "b" };
+    fake.push(lines({ a: line("IDLE") }), ["envelope", wire("b", { state: "thinking", seq: 9 })]);
+    await tick();
+    expect(kept()).toBe("420px");
+    sheet(fake, [], "r1", "m9");
+    await tick();
+    expect(kept()).toBe("");
+  });
+
+  it("goes after five seconds without an answer, counted anew for each reading", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    await again(fake);
+    await vi.advanceTimersByTimeAsync(3000);
+    sheet(fake, [report("a")], "r1", "m9");
+    await tick();
+    await again(fake, "m10");
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(kept()).toBe("420px");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(kept()).toBe("");
+  });
+
+  it.each(["while they are read", "at the same moment"])("is not taken along: %s", async (when) => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    if (when === "while they are read") {
+      await again(fake);
+      expect(kept()).toBe("420px");
+    }
+    fake.router.place = { desk: "r2", agent: null };
+    await tick();
+    expect(screen.getByRole("heading", { name: "Other", level: 1 })).toBeTruthy();
+    const other = screen.getByText(en.reports.unconfirmed).closest("section")!;
+    expect(other.style.minHeight).toBe("");
+  });
+
+  it("stays also for a panel alone, and not on a desk whose lead had neither", async () => {
+    const fake = open("#/desk/r1", EVENTS, { ...SHEETS, panels: "v1" });
+    const panel = {
+      agent_id: "a",
+      revision: 1,
+      reported_at: at(1),
+      title: "",
+      text: "x",
+      surface: {},
+    };
+    await show(fake, [report("b")]);
+    await again(fake);
+    expect(kept()).toBe("");
+    sheet(fake, [report("b")], "r1", "m9", [panel]);
+    await tick();
+    await again(fake, "m10");
+    expect(kept()).toBe("100px");
   });
 });
 

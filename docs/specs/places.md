@@ -63,6 +63,9 @@ all closed matters does not count as something in that column: without anything 
 there is one column, and the link is at its end, where the matters are. One column: what waits, the desks, the lobby,
 the agents without a known room, the matters.
 
+On the tile of a desk, the line with the names and states keeps the height of two lines. A state whose word is longer
+or shorter then does not move what is below.
+
 **A row of what waits** has the face, the state with who, where and when, what it says, and its buttons directly
 below that.
 

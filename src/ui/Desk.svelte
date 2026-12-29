@@ -85,6 +85,20 @@
       ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], confirmed, panels)
       : null,
   );
+  const rereading = $derived(sheet?.kind === "unconfirmed");
+  const reported = $derived(!!reports?.lead || (!!lead && !!panels?.get(lead.agentId)));
+  let leadPaper = $state<HTMLElement>();
+  /** The height of the lead's paper while its reports are read again, for 5 seconds at most. */
+  let kept = $state<string>();
+  let reportedRoom: string | null = null;
+  // Reads only plain values: the events that keep coming must not run it again.
+  $effect.pre(() => {
+    const again = rereading && reportedRoom === pageKey;
+    kept = again ? `${leadPaper?.getBoundingClientRect().height ?? 0}px` : undefined;
+    reportedRoom = reported ? pageKey : null;
+    const timer = again ? setTimeout(() => (kept = undefined), 5000) : undefined;
+    return () => clearTimeout(timer);
+  });
   let original = $state<string | null>(null);
   let previous: string | null = null;
   let owner: PageState;
@@ -243,7 +257,7 @@
       <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
       {#key roomId}<MatterSheet {lobby} {roomId} />{/key}
       {#if team !== undefined && app.operator}
-        <section class="paper">
+        <section class="paper" bind:this={leadPaper} style:min-height={kept}>
           {#if panels === null}<p class="sub">{t.panels.failed}</p>{/if}
           {#if sheet !== null && sheet.kind !== "ready"}
             <p class="sub">{t.reports[sheet.kind]}</p>

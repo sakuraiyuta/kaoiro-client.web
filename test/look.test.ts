@@ -102,6 +102,14 @@ it("keeps the focus ring of an unavailable restore checkbox at full opacity", ()
   expect(dimmed).toEqual(['input[aria-disabled="true"]:not(:focus-visible)']);
 });
 
+it("keeps two lines for the names on a tile of the list of desks", () => {
+  const source = read("Home.svelte");
+  expect(rulesOf(styleOf(source)).filter(({ selector }) => selector === ".who")).toEqual([
+    { selector: ".who", declarations: [{ property: "min-height", value: "2lh" }] },
+  ]);
+  expect(source.match(/class="sub who"/g)).toHaveLength(1);
+});
+
 it("applies the desk layout rules for scroll anchoring unconditionally", () => {
   const source = read("Desk.svelte");
   const { css } = parse(source, { modern: true });
