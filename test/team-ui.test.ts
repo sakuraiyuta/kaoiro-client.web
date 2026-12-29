@@ -490,12 +490,12 @@ describe("rooms", () => {
     const fake = open("#/desk/r1");
     answers(fake, {
       preview_room_delete: done({ closing_count: 0, member_count: 2 }),
-      delete_room: { kind: "refused", reason: "rooms_unavailable" },
+      delete_room: { kind: "refused", reason: "unknown_room" },
     });
     await fireEvent.click(button(en.roomActions.remove));
     await settle();
     await fireEvent.click(button(en.roomActions.deleteGo, dialog()));
-    expect(await screen.findByText(en.reasons.rooms_unavailable!)).toBeTruthy();
+    expect(await screen.findByText(en.reasons.unknown_room!)).toBeTruthy();
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
