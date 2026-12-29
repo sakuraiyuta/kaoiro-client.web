@@ -177,6 +177,9 @@ it("distinguishes a directory-only lead on a tile from a seat", async () => {
 it.each([true, false])("changes the lobby from its controls, narrow %s", async (narrow) => {
   if (narrow) changeMedia("max-width: 640px");
   const app = open([agents, rooms("a", { ...members, w: "else" })], "#/");
+  const heading = screen.getByRole("heading", { name: en.desks.waitingRoom });
+  const lead = () => heading.closest("section")!.querySelector(".choice")?.textContent?.trim();
+  expect(lead()).toBe(t.noLead);
   if (narrow) await fireEvent.click(button(en.desks.lobbyFold));
   await choose();
   expect(screen.getAllByRole("radio")).toHaveLength(1);
@@ -186,6 +189,10 @@ it.each([true, false])("changes the lobby from its controls, narrow %s", async (
   await fireEvent.click(radio("W (w)"));
   await fireEvent.click(save());
   expect(app.request.mock.calls).toEqual([[event, { room_id: "lobby", agent_id: "w" }]]);
+  expect(lead()).toBe(t.noLead);
+  app.lead("w", "lobby");
+  await tick();
+  expect(lead()).toBe("Lead · W (w)");
   expect(field()).toBeNull();
 });
 
@@ -217,6 +224,9 @@ it.each([true, false])("waits for the snapshot, push first %s", async (first) =>
   await fireEvent.click(save());
   expect(save().disabled).toBe(true);
   expect(button(en.matters.cancel).disabled).toBe(true);
+  expect(radio("B (b)").disabled).toBe(true);
+  expect(radio("A (a)").disabled).toBe(true);
+  expect(radio(t.noLead).disabled).toBe(true);
   save().disabled = false;
   await fireEvent.click(save());
   if (first) {
