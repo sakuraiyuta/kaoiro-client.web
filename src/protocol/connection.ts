@@ -262,6 +262,13 @@ export class Connection {
 
   #apply(attempt: Attempt, name: string, payload: unknown): void {
     if (this.#attempt !== attempt) return;
+    // Ignore even a change of target from a server that did not offer panels.
+    if (name === "panel_changed" && !isRecord(payload)) return;
+    if (attempt.capabilities.panels !== "v1") {
+      if (name === "panel_changed") return;
+      if (name === "state_sheet_snapshot" && isRecord(payload))
+        payload = { ...payload, panels: undefined };
+    }
     const before = attempt.lobby;
     attempt.lobby = applyEvent(before, name, payload);
     // A malformed snapshot leaves the agents as they were and does not count.

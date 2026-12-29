@@ -1,5 +1,7 @@
 /** The parts of the kaoiro protocol this client reads. See docs/specs/connection.md. */
 
+import type { Panels } from "./panels";
+
 export type Json = Record<string, unknown>;
 
 /** The id of the waiting room. */
@@ -77,7 +79,7 @@ export interface SheetRow {
 
 /** The state sheet of a room; see "What is kept" in docs/specs/state-sheets.md. */
 export type Sheet =
-  | { kind: "ready"; target: string; rows: readonly SheetRow[] }
+  | { kind: "ready"; target: string; rows: readonly SheetRow[]; panels?: Panels }
   | { kind: "unconfirmed" }
   | { kind: "unavailable" };
 
