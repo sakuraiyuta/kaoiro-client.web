@@ -72,7 +72,10 @@
     <span class="hidden">{t.language}</span>
     <select
       value={i18n.locale}
-      onchange={(event) => (i18n.locale = event.currentTarget.value as Locale)}
+      onchange={(event) => {
+        i18n.locale = event.currentTarget.value as Locale;
+        void app.push.update();
+      }}
     >
       <option value="en">English</option>
       <option value="ja">日本語</option>

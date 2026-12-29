@@ -1,0 +1,309 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { webcrypto } from "node:crypto";
+import { AuthApi } from "../src/auth/api";
+import { digestOf, type PushReply, type PushRequest } from "../src/auth/enrollment";
+import { Session } from "../src/auth/session";
+import { LoginStore } from "../src/auth/store";
+import { Notifier } from "../src/notifier.svelte";
+import { Push } from "../src/push.svelte";
+import { browser, noBrowser } from "./browser";
+
+const server = "https://kaoiro.test";
+const endpoint = "https://relay.test/one";
+const choices = { language: "en", turn_ends: true, excluded: [] } as const;
+const key = new Uint8Array(65);
+key[0] = 4;
+const flush = () => vi.advanceTimersByTimeAsync(0);
+const invalid = () =>
+  new Response(null, {
+    status: 401,
+    headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' },
+  });
+const request = vi.fn<typeof fetch>();
+const answer = vi.fn<(m: PushRequest) => Promise<PushReply>>();
+const unsubscribe = vi.fn(async () => true);
+const subscription = { endpoint, options: { applicationServerKey: key.buffer }, unsubscribe };
+const manager = {
+  getSubscription: vi.fn<() => Promise<typeof subscription | null>>(),
+  subscribe: vi.fn(async () => subscription),
+};
+const stored = (user = "A") => ({
+  user,
+  id: user,
+  token: "value",
+  role: "operator",
+  approvedAt: Date.now(),
+  receivedAt: Date.now(),
+  expiresAt: Date.now() + 200000,
+});
+const view = (matches = true) => ({
+  kind: "state" as const,
+  generation: "first",
+  choices: { ...choices, excluded: [] },
+  matches,
+  expiresAt: Date.now() + 60000,
+});
+const methods = () => request.mock.calls.map(([, init]) => init?.method ?? "refresh");
+const messages = () => answer.mock.calls.map(([m]) => (m.type === "stop" ? m.mode : m.type));
+const ok = async (_url: RequestInfo | URL, init?: RequestInit) => {
+  switch (init?.method) {
+    case "GET":
+      return Response.json({ public_key: Buffer.from(key).toString("base64url") });
+    case "PUT":
+      return Response.json({
+        wait_token: "accepted",
+        expires_at: Math.floor(Date.now() / 1000) + 100,
+      });
+    case "DELETE":
+      return new Response(null, { status: 204 });
+    default:
+      return Response.json({ access_token: "fresh", expires_in: 259200 });
+  }
+};
+let its: ReturnType<typeof browser>;
+let store: LoginStore;
+let session: Session;
+let notifier: Notifier;
+let push: Push;
+let abort: AbortController;
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  vi.stubGlobal("crypto", webcrypto);
+  vi.stubGlobal("fetch", request.mockReset().mockImplementation(ok));
+  its = browser();
+  manager.getSubscription.mockResolvedValue(subscription);
+  its.found = Object.assign(its.registration, {
+    pushManager: manager,
+    update: async () => its.registration,
+  });
+  localStorage.clear();
+  sessionStorage.clear();
+  store = new LoginStore(sessionStorage, localStorage);
+  store.save(stored(), true);
+  session = new Session(new AuthApi(server), store, () => {});
+  session.resume();
+  abort = new AbortController();
+  notifier = new Notifier(null);
+  push = new Push(session, notifier);
+  notifier.start(abort.signal);
+  answer.mockReset().mockImplementation(async (m) => {
+    if (m.type === "stop") return { kind: "stopped" };
+    if (m.type === "save" || m.type === "choices") return { kind: "saved" };
+    return view();
+  });
+  vi.spyOn(notifier, "ask").mockImplementation(answer);
+  push.joined(true);
+});
+afterEach(() => {
+  abort.abort();
+  vi.useRealTimers();
+  noBrowser();
+});
+
+it("starts with consent only on open or sign-in, waiting for privilege", async () => {
+  push.reset();
+  await push.visit("open");
+  expect(methods()).toEqual([]);
+  push.joined(true);
+  await vi.waitFor(() => expect(push.active && !push.busy).toBe(true));
+  expect(methods()).toEqual(["GET", "PUT"]);
+  await push.visit("focus");
+  await push.visit("restore");
+  expect(methods()).toEqual(["GET", "PUT"]);
+  await push.visit("login");
+  await vi.waitFor(() => expect(methods()).toEqual(["GET", "PUT", "GET", "PUT"]));
+});
+
+it("refreshes an old bearer once and joins a refresh without recursively renewing", async () => {
+  store.save({ ...stored(), receivedAt: Date.now() - 60000 }, true);
+  session.resume();
+  await Promise.all([push.update(), session.refreshForPush(false)]);
+  expect(methods()).toEqual(["refresh", "GET", "PUT"]);
+  expect(request.mock.calls.at(-1)?.[1]?.headers).toMatchObject({ Authorization: "Bearer fresh" });
+  request
+    .mockClear()
+    .mockImplementationOnce(ok)
+    .mockResolvedValueOnce(Response.json({ error: "refresh_required" }, { status: 409 }));
+  await push.update();
+  expect(methods()).toEqual(["GET", "PUT", "GET", "refresh", "PUT"]);
+});
+
+it.each([false, true])(
+  "renews from the refreshing tab only with a matching key (%s)",
+  async (matches) => {
+    answer.mockImplementation(async (m) =>
+      m.type === "save" ? { kind: "saved" } : { ...view(matches), expiresAt: 1 },
+    );
+    await vi.advanceTimersByTimeAsync(100000);
+    await vi.waitFor(() => expect(push.busy).toBe(false));
+    expect(methods()).toEqual(matches ? ["refresh", "GET", "PUT"] : ["refresh"]);
+    if (!matches) {
+      await push.update({ ...choices, excluded: ["a"] });
+      expect(messages()).toContain("choices");
+      expect(methods()).toEqual(["refresh"]);
+      expect(manager.subscribe).not.toHaveBeenCalled();
+    }
+  },
+);
+
+it("keeps exclusions on overflow and does not PUT on key change or a stale generation", async () => {
+  await push.update({ ...choices, excluded: Array(257).fill("a") });
+  expect([push.failure, messages()]).toEqual(["too_large", ["state"]]);
+  manager.getSubscription.mockResolvedValueOnce({
+    ...subscription,
+    options: { applicationServerKey: new ArrayBuffer(1) },
+  });
+  await push.update();
+  expect(messages()).toContain("owner");
+  answer.mockResolvedValueOnce(view()).mockResolvedValueOnce({ ...view(), generation: "new" });
+  await push.update();
+  expect(methods()).toEqual(["GET", "GET"]);
+});
+
+it("uses the generation from before the press and never saves a late PUT after Off", async () => {
+  await push.prepare();
+  answer.mockResolvedValueOnce({ kind: "stale" });
+  await push.on();
+  expect(answer).toHaveBeenCalledWith(
+    expect.objectContaining({ reason: "on", generation: "first" }),
+  );
+  expect(push.failure).toBe("again");
+  let resolve!: (r: Response) => void;
+  const held = { promise: new Promise<Response>((r) => (resolve = r)) };
+  request.mockImplementationOnce(ok).mockReturnValueOnce(held.promise);
+  const on = push.on();
+  await vi.waitFor(() => expect(methods()).toContain("PUT"));
+  await push.stop("off");
+  resolve(await ok("", { method: "PUT" }));
+  await on;
+  expect(messages()).not.toContain("save");
+});
+
+it.each(["ticket", "refresh", "persona", "management"])(
+  "stops for %s 401 only with the saved token, even after expiry",
+  async (path) => {
+    for (const current of [false, true]) {
+      store.save(stored(), true);
+      session.resume();
+      store.save({ ...stored(), token: current ? "value" : "other", expiresAt: 1 }, true);
+      answer.mockClear();
+      request.mockImplementation(async () => invalid());
+      if (path === "ticket") {
+        if ((await session.ticket(abort.signal)).kind === "unauthorized") session.end();
+      } else if (path === "refresh") await session.refreshForPush(true);
+      else if (path === "persona") await session.get("/image", {});
+      else {
+        store.save(stored(), true);
+        request.mockImplementationOnce(async () => {
+          store.save({ ...stored(), token: current ? "value" : "other", expiresAt: 1 }, true);
+          return invalid();
+        });
+        await push.prepare();
+      }
+      expect(session.view.kind).toBe("logged_out");
+      expect(messages().includes("owner")).toBe(current);
+    }
+  },
+);
+
+it("captures the old bearer and digest for logout, warns even after fallback, retries only the stop", async () => {
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  session.logOut();
+  expect(session.view.kind).toBe("logged_out");
+  await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledOnce());
+  expect(request.mock.calls[0]?.[1]).toMatchObject({
+    method: "DELETE",
+    headers: { Authorization: "Bearer value" },
+    body: JSON.stringify({ device: await digestOf(endpoint) }),
+  });
+  await push.visit("restore");
+  expect(push.warning).toBe(true);
+  await push.visit("focus");
+  expect(push.warning).toBe(false);
+  expect(messages()).toEqual(["all", "check", "all", "check"]);
+  expect(methods()).toEqual(["DELETE"]);
+});
+
+it("checks the present login on focus after A failed and B arrived", async () => {
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.visit("login");
+  expect(push.warning).toBe(true);
+  store.end("A", true);
+  store.save(stored("B"), true);
+  session.resume();
+  await push.visit("focus");
+  expect(answer).toHaveBeenLastCalledWith(expect.objectContaining({ user: "B", kept: true }));
+  expect(push.warning).toBe(false);
+  expect(methods()).not.toContain("PUT");
+});
+
+it("checks all unexpired kept logins even for a tab-only visit", async () => {
+  store.save({ ...stored(), id: "tab" }, false);
+  store.save({ ...stored("B"), approvedAt: Date.now() + 1 }, true);
+  session.resume();
+  for (const kept of [true, false]) {
+    await push.visit("focus");
+    expect(answer).toHaveBeenLastCalledWith(expect.objectContaining({ user: "A", kept }));
+    store.save({ ...stored(), expiresAt: Date.now() }, true);
+  }
+  await push.update();
+  session.logOut();
+  expect(messages()).toEqual(["check", "check"]);
+  expect(methods()).toEqual([]);
+});
+
+it("sends named stops on permission loss, role loss and another tab's logout", async () => {
+  await flush();
+  its.change("denied");
+  push.joined(false);
+  session.onStorage(new StorageEvent("storage", { storageArea: localStorage, key: null }));
+  expect(messages().filter((m) => m === "owner")).toHaveLength(3);
+});
+
+it("does not renew after a failed refresh or when the token was not actually saved", async () => {
+  store.save({ ...stored(), receivedAt: Date.now() - 60000 }, true);
+  session.resume();
+  request.mockImplementationOnce(ok).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await push.update();
+  expect(methods()).toEqual(["GET", "refresh"]);
+  expect(push.failure).toBe("unavailable");
+  localStorage.clear();
+  await push.prepare();
+  await push.update();
+  expect([push.ready, methods()]).toEqual([false, ["GET", "refresh"]]);
+});
+
+it("bounds subscription after permission, and stops if the browser needs a gesture", async () => {
+  manager.getSubscription.mockResolvedValue(null);
+  manager.subscribe.mockImplementationOnce(() => new Promise(() => {}));
+  await push.prepare();
+  const on = push.on();
+  await vi.advanceTimersByTimeAsync(29999);
+  expect(push.busy).toBe(true);
+  await vi.advanceTimersByTimeAsync(1);
+  await on;
+  expect(push.failure).toBe("failed");
+  manager.subscribe.mockRejectedValueOnce(new DOMException("gesture", "NotAllowedError"));
+  await push.on();
+  expect(push.failure).toBe("again");
+  expect(messages()).toContain("off");
+  expect(methods()).not.toContain("PUT");
+});
+
+it("handles a lost save reply by reading on focus and stops on management 403", async () => {
+  answer
+    .mockResolvedValueOnce(view())
+    .mockResolvedValueOnce(view())
+    .mockResolvedValueOnce({ kind: "failed" });
+  await push.update();
+  expect(push.failure).toBe("uncertain");
+  await push.visit("focus");
+  expect(push.active).toBe(true);
+  expect(methods()).toEqual(["GET", "PUT"]);
+  request.mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await push.update();
+  expect(messages()).toContain("owner");
+  expect(push.eligible).toBe(false);
+  expect(session.view.kind).toBe("logged_in");
+});
