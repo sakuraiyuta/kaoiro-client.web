@@ -1,5 +1,5 @@
 ---
-title: Notifications with all tabs closed
+title: Notifications with tabs closed
 description: Opting in on one browser, receiving a wait and stopping it.
 status: draft
 last_updated: 2026-12-29
@@ -7,267 +7,193 @@ related_adrs: [7]
 related_specs: [notifications, connection, phone-layout, moving-around]
 ---
 
-# Notifications with all tabs closed
+# Notifications with tabs closed
 
-Tell the person on this device when an agent starts waiting for them,
-even after the last tab closes.
+Tell people when an agent starts waiting for them, even with all tabs closed.
 
 ## Scope
 
-Use [Web Push][contract] on this browser profile and client origin, with
-one server and the existing root worker. A push is a hint to look now.
-The server sends no content in it. It can combine waits, delay or lose
-one, and sends at most about once in 30 seconds per subscription.
+Use [Web Push][contract] for one server per client origin and browser profile.
+An empty push asks for the latest eligible wait still live. The server sends
+at most about once in 30 seconds per subscription. Waits can merge or be lost.
 
-| When the server sees | What qualifies |
+| Transition | Notify |
 |---|---|
-| Work followed by a wait for permission or an answer | Always |
-| Work followed by a wait for input | Turn ended, if enabled for this agent |
-| Input wait followed by a permission or answer wait | Always, even with turn ends off |
-| Already waiting at first sight, a repeat, replay, disconnect, mark, later question or error alone | No new push |
+| Work to permission or immediate question | Yes |
+| Work to waiting for input | Turn ended, if enabled for this agent |
+| Waiting for input to permission or immediate question | Yes, even with turn ends off |
+| First sight already waiting, repeat, replay, disconnect, mark, later question or error alone | No |
 
-Work means sending, thinking or using a tool, possibly followed by done
-or error before the wait. Only the latest eligible wait still live at
-lookup counts. No history, preview, extra sound, action buttons, device
-list, remote removal, manifest or delivery guarantee. Quitting the
-browser, power saving, OS settings and network loss can prevent alerts.
+Work means sending, thinking or using a tool, possibly followed by done or error.
+No history, preview, extra sound, actions, device list, remote removal or manifest.
+The OS, quitting the browser, power saving and network loss can prevent delivery.
+Signing in on the bundled dashboard cannot stop this client's notifications.
+Neither can a page opened before this feature was installed.
 
 ### Choices for review
 
-| Choice | Proposed value |
-|---|---|
-| Turn ends at first opt-in | On globally and for every agent |
-| NAME in the shared wait notices and the warning below | Include it. If omitted, drop the name and separator and the warning about names |
-| Devices to verify and support | Chrome on Android and desktop. Allow other capable browsers, including Firefox and Safari Home Screen apps, without promising them |
+- Turn ends initially on globally and for each agent.
+- Include NAME below. If omitted, drop its separator and warning too.
+- Verify and support Chrome on Android and desktop. Allow other capable
+  browsers, including Firefox and Safari Home Screen apps, without promising them.
 
 ## On this browser
 
-Keep the [page switch](notifications.md#the-switch) independent. For an
-operator or admin put **Notification settings** beside it in the bar,
-inside Menu at 360 px and directly visible at 1440 px. Open one dialog,
-focus its title and return to the button or Menu on close. Follow
-[moving around](moving-around.md) and [phone layout](phone-layout.md).
-Stack and wrap names and IDs. Scroll inside the dialog. Keep changes
-across width changes. No controls for viewers.
+| Control | Behaviour |
+|---|---|
+| Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside Menu at 360 px, visible at 1440 px |
+| Dialog | Focus title, wrap names and IDs, scroll inside, retain choices on resize. Apply immediately. [Outside click](moving-around.md#closing-by-a-click-outside) closes. Return focus to entry or Menu |
+| Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
+| On | Get the worker's identity check and public key before enabling the press. Prompt only on a press and subscribe from it. Allow 30 seconds for subscription alone |
+| Off | Stop even during setup, failure or disconnection. Show Checking removal until confirmed or failed, including after logout |
+| Status line | Preparation, confirmed local expiry, failure or reason for pause. Also warn in the bar on failure. Reuse browser, permission, preparing and retry messages |
 
-Show the warnings **before** the separate switch, initially off. A
-tab-only or memory-only login sees the disabled switch and the login
-reason. Require a saved, unexpired **Stay logged in on this browser**
-login, a live privileged join, usable storage, worker, subscription,
-notification and cross-tab coordination APIs. Prepare the worker and
-public key before enabling the press. Do not prompt on load. Ask for
-permission and subscribe from a press. If another gesture is needed,
-offer another press. Never change the page switch.
+| English | Japanese |
+|---|---|
+| Notifications with tabs closed | タブを閉じた後の通知 |
+| Agent names can appear on the lock screen. Use a private device. | ロック画面にエージェント名が出ることがあります。自分専用の端末で使ってください。 |
+| Notifications stop after about three days unless you reopen this client. | この画面を開かないと、約 3 日で通知が止まります。 |
+| If the dashboard also sends notifications, you may get two. | ダッシュボードでも通知をオンにすると、二重に届くことがあります。 |
+| Turn ends / Until TIME | ターンの終了 / TIME まで |
+| Choose “Stay logged in on this browser” when signing in. | ログイン時に「このブラウザでログインしたままにする」を選んでください。 |
+| Cannot save settings in this browser. | このブラウザに設定を保存できません。 |
+| Check the connection and ask the administrator to check the server key and site access. | 通信状況を確認し、サーバーの管理者に鍵とサイトの許可設定の確認を依頼してください。 |
+| Update not confirmed. Will retry next time you open this client. | 更新を確認できませんでした。次に開いたときにやり直します。 |
+| Registration limit reached. Turn off notifications on another device or ask the administrator. | 登録できる台数の上限です。ほかの端末の通知をオフにするか、管理者に相談してください。 |
+| Too many exclusions or too much data. | 除外する人数またはデータ量が上限を超えています。 |
+| The server refused the change. | サーバーが変更を受け付けませんでした。 |
+| Checking removal… | 解除を確認中です… |
+| Could not confirm removal. Clear site data before sharing this device. | 解除を確認できません。端末をほかの人に渡す前に、このサイトのデータを消去してください。 |
 
-Show Preparing until confirmed, then On and the local date and time
-of expiry. Show a failure beside the control and a warning leading
-back here in the bar. Distinguish an unconfirmed update from Off.
-Keep Stop available to the owner during setup or with consent, even offline,
-after permission loss or when an update fails. Do not block logout.
+**Turn ends** controls input waits only. Save choices, send all on each PUT
+and reject oversized changes locally without dropping exclusions.
 
-Use a global **Turn ends** checkbox and one per agent by name and full
-ID. Keep individual choices while the global box is off. List known
-agents and saved exceptions, including absent IDs so they can be
-restored. Forget an exception on confirmed deletion. Apply on change.
-Restore the last confirmed values on refusal. Mark uncertain changes
-and retry the desired settings at reconciliation.
-Never silently drop an exclusion. Refuse an oversized change locally.
+**Exceptions.** Offer a checkbox per known agent or excluded ID, even if absent.
+Show full ID and any known name. Keep choices while globally off. Forget confirmed deletions.
 
-## Whose notifications
+## Ownership and stopping
 
-Keep consent and choices for the exact server, provider and uid. Compare
-the separate identity fields, never the displayed name or an ambiguous
-joined string. Require fresh approval if an old login cannot establish
-them. A choice to keep a login must actually have been saved.
-Keep the login ID separate. A refresh keeps it. A new approval replaces
-it for push only if eligible. Never use a tab's bearer for another login.
-On a different identity invalidate the old enrollment even when the new
-login cannot enroll. A new approval wins over a restored tab. Resolve
-an uncertain owner by stopping and requiring an explicit choice.
-Keep consent in page storage. Keep the worker record separate.
-On sign-in invalidate a different person's record first, including
-any pending opt-in. If this fails, show the removal warning.
-Do not enroll a replacement until the old binding is unusable.
+Only the root worker accesses one IndexedDB record for server, `user` (provider:uid),
+consent, choices, random generation, lookup key, expiry, digest and pending removal.
+Never give it a login or let it renew. Queue messages, display and clicks across
+tabs with `waitUntil`. Compare and write in one transaction. Pages ask for
+their own choices and expiry by message. On opt-in send the consent and owner
+with the current generation before calling subscribe. Reject commands
+from a superseded generation, including a delayed removal.
 
-| Event | Consent and choices | Browser subscription and lookup key |
-|---|---|---|
-| First successful opt-in | Save for this person | Keep the matching pair until expiry |
-| Close every tab or lose the network | Keep | Keep until expiry. No renewal while closed. Reconcile on return |
-| Open, return with the same saved identity, refresh in front, change language or preferences | Keep | Reconcile and renew. If another press is necessary show Off and explain |
-| Explicit Stop or a different person signs in, even in a tab-only login | Erase | Stop before switching owners. Require fresh opt-in |
-| Logout of the owning login, end of kept logins, expiry, current bearer rejected as invalid | Keep | Stop. Only a valid saved login of the same person can resume |
-| Confirmed loss of role or notification permission | Keep | Stop. Recheck eligibility before resuming |
-| Lookup 401 | Keep the login and choices | Discard the rejected key, reconcile on next eligible open |
-| Unrelated tab logs out or an old reply arrives | No change | No change to the current enrollment |
+| Event | Worker action |
+|---|---|
+| A signed-in page opens, is restored, gains focus, signs in or prepares to register | Compare server and user. On mismatch stop and erase consent and choices, even for a tab-only visitor. Reply with the current generation only after cleanup |
+| Off | Stop and erase consent and choices |
+| Kept logout, open without a kept login, expiry, loss of permission, management 403 or live demotion | Stop, keep consent and choices. A lost socket alone does nothing |
+| Bearer 401 with `invalid_token` | Follow [login rules](connection.md#the-life-of-a-login). Stop with consent kept only if the saved token still matches the rejected current token |
+| Tab-only logout, stale result | No change |
+| No tabs or offline | Keep until expiry. No renewal while closed |
 
-A tab-only login of the same person cannot manage or renew a kept
-login's enrollment. A lost socket alone says nothing about role.
-Management 403 or a live viewer join ends eligibility. Lookup 403
-invalidates the pair locally. The next page completes cleanup before
-privileged reconciliation. The worker cannot send DELETE.
-The server checks current access at delivery and lookup. An unremoved
-row can work again if the role returns before expiry.
+Stop starts with one transaction replacing the generation, erasing the key
+and expiry and marking removal pending with the stored digest. Only then read
+the subscription. Save its digest before removing an unbound subscription.
+Close shared notices still listed by the browser. What someone has seen cannot
+be undone. Just before unsubscribing check the current digest
+against the one to remove. Finish pending removal before the next job, even
+after restart. Return the digest to the old owner for DELETE. Never delay logout.
+If both page and worker die before saving the stop, names can appear until the
+next open or expiry.
 
-**Stop** means invalidate pending work, save the endpoint digest for
-removal, erase the worker record, close the shared notices and
-unsubscribe. Without a page, expiry alone makes a key unusable.
-Remove expired state at the next opportunity.
-Try DELETE with the previous login while usable. End local access
-without waiting for the network. Never send DELETE for
-the old subscription with the next person's token. Logout still follows
-[connection](connection.md#the-life-of-a-login), including its rule for
-a current bearer 401 with `invalid_token`. DELETE removes a push row,
-never a login. A late PUT or failed DELETE may leave delivery active
-for up to three days. A wake without a key gets only generic text.
-If local removal cannot be confirmed, warn to clear site data before
-sharing the device. If neither key erasure nor unsubscription can be
-confirmed, old names may still arrive. Never claim a safe handover.
-Already displayed OS notices cannot be recalled.
-
-Serialize ownership changes across tabs and the worker with a shared
-[Web Lock][locks]. Give each change of owner or intent a fresh generation.
-Pages recheck it and the login after every asynchronous step before
-acting. A stale tab cannot issue commands for the replacement owner.
-Do not hold the lock over a prompt or network request. Order browser
-subscribe and unsubscribe so a late cleanup cannot remove a newer pair.
-Commit the cleanup before allowing a new owner to use push. An older
-tab cannot regain ownership by focusing, refreshing or replaying a write.
-Serialize updates to the same subscription, reading the latest choices
-before sending. A refresh for PUT must not trigger another PUT.
-Invalidate on Stop even with a PUT outstanding.
-On next open clean up an orphan subscription before reuse. Missing,
-unreadable or mismatched ownership never authorizes a name.
+Wait five seconds for a worker reply. Never subscribe or PUT without it.
+If stop gets no reply, the page tries `unsubscribe()` once, never `unregister()`. Confirmed
+absence counts as stopped. Otherwise show the site data warning. Late fallback
+can remove a newer subscription. On return discard a stranded key and require
+a press if consent is uncertain. A key alone never authorizes a name.
 
 ## Registration
 
-Follow [the device contract][contract] over HTTPS with credentials
-omitted, no cache and redirects refused. Use the current device bearer
-on all three management methods. Keep endpoints and credentials
-out of URLs, logs, messages to pages and diagnostics.
+Only the same person's eligible kept login can start, by a press or stored
+consent. Register on opt-in, open, eligible return, language or choice change
+and once per login refresh, even hidden, except a refresh for PUT itself.
+Use [the contract][contract] over HTTPS, omit credentials, refuse redirects
+and caching, and keep endpoints and credentials out of URLs and logs.
 
-1. GET `/api/push` with the device bearer before every PUT. It returns
-   only `public_key`. Compare decoded bytes with the subscription's
-   application server key. Unsubscribe on mismatch. If absent,
-   subscribe with the advertised key and `userVisibleOnly: true`. A failed
-   cross-origin request cannot distinguish missing server keys from
-   a network or origin problem.
-2. Use a bearer issued or refreshed within 60 seconds. Join any current
-   refresh of this login. PUT JSON with `endpoint`, `language` (en or ja),
-   `turn_ends` and `excluded` (at most 256 IDs of 1 to 128 UTF-8 bytes,
-   entire JSON at most 16 KiB). Refresh and retry once on 409
-   `refresh_required`. For 409 `limit` explain how to free a slot.
-3. Require 200 with a usable `wait_token` and future Unix seconds
-   `expires_at`. Only PUT extends enrollment, at most about three days
-   and never past 30 days from approval. In IndexedDB give the worker
-   only this key, expiry and subscription binding (fixed server,
-   endpoint digest and generation). Never give it the login or renew
-   there. Publish On only after storage succeeds. On uncertain results
-   including 503 keep a still-valid matching pair, warn and reconcile
-   on next open. Without one, do not claim success or save new consent.
-   Undo a failed first enrollment including an uncertain write. Keep a
-   warning if removal is uncertain.
-4. DELETE `/api/push` with JSON `device`, the lowercase hex SHA-256 of
-   the UTF-8 endpoint. A 204 can mean no match. On invalid input,
-   size or media type report failure without automatic replay.
+1. Use the current device bearer for management. Before every PUT, GET `/api/push`
+   for `public_key` only. Compare decoded bytes with the subscription key.
+   On mismatch have the worker remove the subscription first. After its reply
+   subscribe if absent with that key and `userVisibleOnly: true`. A cross-origin
+   failure can mean network, missing keys or site access.
+2. Join any refresh. Use a bearer at most 60 seconds old. Check the login and
+   generation before PUT. Send `endpoint`, `language` (en or ja), `turn_ends`
+   and `excluded` (256 IDs maximum, each 1–128 UTF-8 bytes, JSON up to 16 KiB).
+   Refresh and retry once on 409 `refresh_required`. Explain 409 `limit`.
+   Report invalid input, size or media type without automatic replay.
+3. On 200 pass `wait_token`, future Unix seconds `expires_at`, digest and
+   generation to the worker. Accept only for current consent, owner, generation
+   and subscription. Show expiry only after commit. Only PUT extends it, up to
+   about three days and never past 30 days from approval. On uncertainty including
+   503 keep a valid matching pair, warn and reconcile on next open.
+4. Try DELETE once with the previous login while usable and JSON `device`,
+   the lowercase hex SHA-256 of the UTF-8 endpoint. A 204 can mean no match.
+   Failed DELETE or late PUT can leave a row for three days. A late PUT for the
+   same endpoint can overwrite the new owner's row, giving generic notices
+   until the next successful PUT.
 
 ## Showing a wait
 
-Keep the worker's ordered handling of events. For every empty push,
-even with a focused page, match the current subscription to the
-unexpired record. GET `/api/push/wait` with `Authorization: PushWait <wait_token>`
-and a two-second deadline including the body. Require 200, en or ja,
-and either null or a known kind with a nonempty string name.
-Under the same lock recheck the binding and
-expiry after lookup and through the request to show. If anything
-fails or changed, ask for a visible generic notice. Never reuse an old
-name. Use the returned language when valid, otherwise the browser's
-English or Japanese, falling back to English.
+On every push, even in focus, match subscription and unexpired key.
+Outside the queue GET `/api/push/wait` with `Authorization: PushWait <wait_token>`
+and a two-second deadline through the body. Require 200, en or ja and null or
+a known kind with a nonempty name. In the queue recheck generation, expiry and
+current subscription immediately before display. Any failure or change means
+generic text, including lookup 401 or 403. Neither ends the login or erases
+the key. Never reuse a name. Use the returned language when valid, otherwise
+browser English or Japanese, then English.
 
-| Result | Title / body in English | Title / body in Japanese |
+| Result | English title / body | Japanese title / body |
 |---|---|---|
 | `waiting_permission` | Action requested - NAME / Waiting for permission | 対応依頼 - NAME / 許可待ち |
 | `waiting_question` | Action requested - NAME / Waiting for an answer | 対応依頼 - NAME / 回答待ち |
 | `waiting_input` | Turn ended - NAME / Waiting for input | ターン終了 - NAME / 入力待ち |
 | Explicit null | kaoiro / The wait appears to have ended | kaoiro / 対応待ちはなくなったようです |
-| Unknown | kaoiro / An agent may need your attention | kaoiro / 対応が必要かもしれません |
+| Generic | kaoiro / An agent may need your attention | kaoiro / 対応が必要かもしれません |
 
-Use the server's name as text (it may be the agent ID). A push
-click closes the notice and opens `/`. Never target another login's
-tab or infer a conversation from a name.
-
-- With push active, route the owning login's ordinary new permission
-  and immediate question notices through the same worker format and
-  tag (name or ID, first 80 code points). Keep the
-  [page rules](notifications.md#what-is-new) for switch, first look,
-  priority and focus. Check the generation again
-  before showing. Drop stale page messages. Keep the sending tab
-  as click target for a page notice. No new page source for turn ends.
-- Use `kaoiro:wait` for both. Replace the visible notice. Do not
-  request another alert for an ended wait or if the same title and body
-  are still present less than three seconds later. Different timing, text,
-  dismissal, worker upgrades, other devices or the bundled dashboard
-  can mean two alerts. There is no shared event ID.
-- Other page notices keep their existing tags and rules. Page focus,
-  clearing or switching off one path must not clear the other path's
-  notices. Track which path last showed the shared tag. Do not enable
-  enrollment until the active worker understands both paths. An old
-  page cannot supply a generation. Ignore unbound messages for the
-  shared tag. Reload old pages to use push. Page-only notifications
-  remain a browser-wide choice and can also reveal names.
-
-## Words
-
-Reuse the login, browser refusal, unavailable, preparing, on and off
-words. Show the warnings together before enabling.
-
-| English | Japanese |
-|---|---|
-| Notification settings / Notify even with all tabs closed | 通知設定 / タブをすべて閉じても通知する |
-| Agent names can appear on the lock screen. Use a private device. | ロック画面にエージェント名が出ることがあります。自分専用の端末で使ってください。 |
-| Notifications stop after about three days unless you reopen this client. | この画面を開かないと、約 3 日で通知が止まります。 |
-| If the built-in dashboard also sends notifications, you may get two. | 本体の画面でも通知をオンにすると、二重に届くことがあります。 |
-| Notifications also arrive while you are looking at this page. | この画面を見ている間も届きます。 |
-| Turn ends / Until TIME / Stop notifications with all tabs closed | ターンの終了 / TIME まで / タブを閉じたときの通知を止める |
-| Choose “Stay logged in on this browser” when signing in. | ログイン時に「このブラウザでログインしたままにする」を選んでください。 |
-| Cannot save the settings in this browser. | このブラウザに設定を保存できません。 |
-| Cannot reach notifications. Check the connection and ask the administrator to check the server key and site access. | 通知を利用できません。通信状況を確認し、サーバーの管理者に鍵とサイトの許可設定の確認を依頼してください。 |
-| Press again to enable notifications. / Update not confirmed. | もう一度押すと通知を有効にできます。 / 更新を確認できませんでした。 |
-| Registration limit reached. Turn off notifications on another device or ask the administrator. | 登録できる台数の上限です。ほかの端末の通知をオフにするか、管理者に相談してください。 |
-| Too many exclusions or too much data. | 除外する人数またはデータ量が上限を超えています。 |
-| The server refused the change. / Sign in again to confirm your identity. | サーバーが変更を受け付けませんでした。 / 本人の確認のため、もう一度ログインしてください。 |
-| Could not confirm removal. Clear site data before sharing this device. | 解除を確認できません。端末をほかの人に渡す前に、このサイトのデータを消去してください。 |
+Show names as text. Push clicks close and open `/`. With push active, ordinary
+page permissions and immediate questions share this format and `kaoiro:wait`
+(name or ID, first 80 code points). Keep [page rules](notifications.md#what-is-told),
+including closing push on focus. Page notices can reveal names. No page turn ends.
+Replace silently for null or identical visible title and body under three seconds
+old. Timing, dismissal, text, upgrades, devices and dashboard can cause duplicates.
 
 ## Deployment
 
-Keep [the host requirements](../guides/deployment.md#host) for
-`/notifications.js`. Build the server origin into the worker. Accept
-no destination from a message or push. Do not intercept page requests.
-Check the [worker response policy][csp] separately from the page.
-The documented header on every response already permits the server.
-If missing or different, the gateway operator must serve the worker
-with the documented CSP before enabling push. For a worker-only
-policy use `default-src 'none'; connect-src https://kaoiro.example.org`
-with the actual server origin. No relay hosts on the page.
-Configure [server push][server] and the exact trusted client origin separately.
+Build the server origin into `/notifications.js`. Ignore supplied destinations.
+Never intercept requests. Check [worker CSP][csp] separately. If the worker
+lacks the [required headers](../guides/deployment.md#host), the gateway operator
+must apply them. Enable [server push][server] and trust the exact client origin.
 
 ## Checked
 
-Each row names a check to run before release and a change it must catch.
-Use disposable identities and endpoints. Unsubscribe and DELETE afterwards.
+Test, commit and independently review each step before the next. Land once
+after all four. Use disposable devices, unsubscribe and DELETE afterwards.
 
-| Step | Observe | Negative control |
+| Step | Check | Faults to catch |
 |---|---|---|
-| 1. HTTP | Real separate origins, preflights, four operations, fresh and old tokens, all refusals above, lost PUT reply, expiry and 30-day cap. Check headers at the receiving server | Send cookies or Bearer on lookup, skip refresh or treat GET as renewal |
-| 2. Ownership | Two tabs, same and different approvals, tab-only return, logout, Stop, expiry, demotion and restoration. Delay subscribe, PUT, lookup and DELETE separately across each change. Let A start a lookup, stop in B, then release A. Expect generic text. Repeat without Stop and expect the live wait. Inspect state after restart and old-tab focus | Accept a stale write or lookup, drop unsubscribe, or let a stale tab renew |
-| 3. Worker | Real relay with zero tabs, focused and hidden tabs, all wait rows, offline cleanup, corrupt storage, permission loss, both page/push orders, 2,999 and 3,000 ms, distinct tags, click and mixed worker versions. Check the browser list, alert requests and destinations | Remove the final identity check, close all tags or always alert again |
-| 4. Settings | Across the selected devices try both languages, 360 and 1440 px, permission grant, denial and dismissal, no keys, storage failure, two logins, every switch combination, long IDs and byte limits. Check the sent choices and actual locked-screen alerts | Show On before commit, renew a tab-only login or mute permission with turn ends |
-| Deployment | Inspect built worker and real headers, try both configured and forbidden destinations | Remove the worker CSP or allow a page-selected origin |
+| 1. HTTP | Separate origins, preflights, received headers, four calls, expiry, 30-day cap, lost replies and refusals | Cookies, Bearer on lookup, skipped refresh, GET as renewal |
+| 2. Worker and build | Table below, real relay with zero tabs, focus, all waits, clicks during lookup, both page/push orders, 2,999 and 3,000 ms, tags, offline cleanup, broken storage, old worker, built origin and actual headers | Arbitrary destinations, missing CSP, stalled clicks, repeat alerts |
+| 3. Pages | Repeat with real logins, demotion, restoration, permission loss and concurrent tabs | Ignoring tab-only visits or hidden refresh, acting on stale 401, recursive PUT, stale writes |
+| 4. Settings | Only expose after stop and logout work. Try both languages, both widths and selected devices through lock-screen delivery, denial, dismissal, absent keys, storage failure, byte limits and all switch combinations | False expiry, tab-only renewal, muting permission with turn ends |
 
-Build in steps 1 to 4 above. Test, commit and independently review each
-before starting the next. Keep the controls out of the page until
-the complete path including Stop and logout works.
+| Step 2 scenario | Expected |
+|---|---|
+| During A's lookup, tab-only B signs in | Generic, no subscription, key or consent. Returning A stays off |
+| B registers before A's lookup returns | Generic, then B on the next push. Reject checking record presence alone |
+| A stops and registers again during lookup | Generic. Checking the owner alone must fail. Without stopping expect A |
+| A's PUT completes after B signs in | B's record or none. Reject the old generation even for the same endpoint |
+| Focus or restore B's earlier tab | Same as tab-only sign-in |
+| A logs out then returns with a kept login | Resume without pressing |
+| A logs out then returns tab-only | Stay stopped |
+| Delay normal cleanup | B waits for acknowledgement, then keeps its subscription. Ignore stale removal |
+| Stop then close the page immediately | Worker finishes. Kill it before the first subscription read and expect a new generation, no key and cleanup before any new job |
+| No worker reply in five seconds | One page unsubscribe. Late removal may interrupt B, never authorize A. Failure warns |
+| Show a name, then stall the next body after headers | Generic at two seconds, never the previous name |
 
 [contract]: https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/reference/protocol/device-authorization.md#web-push
 [server]: https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/reference/configuration/server.md#web-push
-[locks]: https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API
 [csp]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy#csp_in_workers
