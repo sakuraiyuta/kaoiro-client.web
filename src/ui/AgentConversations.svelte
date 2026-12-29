@@ -123,7 +123,7 @@
     const channel = app.channel();
     if (!app.operator || channel === null || !canSend || target === null) return;
     const of = target;
-    target = { ...of, state: "sending" };
+    target = { ...of, state: "sending", reason: undefined };
     const outcome = await app.change("close_conversation", { conversation_id: of.id });
     if (ended || !app.operator) return;
     if (outcome.kind === "unconfirmed") {

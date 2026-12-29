@@ -69,7 +69,7 @@ outcome. There is no separate page note.
 | Unconfirmed, including timeout or loss of connection | Say that the close could not be confirmed. Follow [the connection's reconnect rule](connection.md#requests) and read the list on the new live connection. Keep the result until dismissed, with no retry from this confirmation. |
 
 The client never repeats a close by itself. After a refusal that leaves the confirmation
-open, keep the reason visible.
+open, keep the reason visible until the next press, so that the same reason is announced again.
 
 - On the same live connection the operator can press Close conversation again.
 - As soon as that connection ends, disable the button and show the instruction below
