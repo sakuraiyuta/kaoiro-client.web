@@ -50,8 +50,9 @@ Neither experiment establishes what a screen reader announces.
 ## Room to grow
 
 Keep v1 unchanged. Select the body by catalog ID inside the same frame.
-Unknown IDs fall back to text. A new catalog can add charts, node-link
-graphs or booking calendars with per-part checks and Svelte views.
+Unknown IDs fall back to text. A new catalog could add charts, node-link
+graphs or booking calendars. Decide with that catalog whether to add
+per-part checks and Svelte views.
 For sliders, local calculations and returning a choice to an agent,
 decide under ADR-0006 whether to use the official data model, bindings
 and functions. Its prototype hosted a Svelte card inside an official

@@ -69,7 +69,7 @@ including IDs such as `__proto__`. Never match authors by name.
 - On a readable list, even an empty one, remove the named IDs and the
   author, then insert the whole new panel. Report changes do the same
   for reports alone. Apply in delivery order. Never compare the two
-  revisions. Start fresh for each author, target and replacement.
+  revisions. Check the data afresh for each author, target and replacement.
 - A matter opening, closing or changing identity clears both lists before
   the next read, including between two periods without a matter. Renaming
   it does nothing. A sheet reset restarts live reads. Leaving the room
@@ -192,6 +192,8 @@ Acceptance checks for implementation:
   outcome, reset, removal and independent update above. Close and reopen
   a reading before its answer. Include duplicate, inherited and equal-name
   IDs, missing seats, a move, deletion, a lead change and panels alone.
+  Check a renamed seat, the note before a lead's lone panel and the
+  note above lobby panels. Try an unreadable lobby sheet on the list of desks.
   Two good panels and one missing its title give one notice. In a closed
   matter with all report rows malformed, good panels still appear.
 - Real kaoiro at the [pinned revision][wire]. Write both examples through

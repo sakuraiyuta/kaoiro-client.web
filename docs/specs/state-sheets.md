@@ -18,7 +18,9 @@ This version of the document specifies only the lower layer: what the client ask
 has is no longer good. This layer is built. The bundled dashboard is the model; what this client does is defined
 here, also where it is stricter. What a desk shows of it is said in [reports on the desk](desk-sheet.md).
 
-The [panels draft](panels.md) extends these reads with a second list.
+Live reads also keep [panels](panels.md#two-lists-on-one-sheet) as a
+separate list on the same target. The rules below for rows and dropped
+data describe reports. The panel view and declaration are still pending.
 
 ## What is kept
 
