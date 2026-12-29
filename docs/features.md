@@ -55,11 +55,11 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
-| Read what each agent says about its work, in the same parts for everyone, and open a shortened text in full | Both | - | [Team work](specs/team-work.md) |
+| Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
 | See the lead and their status line, choose or clear the lead for all devices, including in the lobby | Operator | Lead field | [One lead per room](specs/desk-lead.md#what-the-room-says) |
 | Write to the lead, with files | Operator | Lead field | [Attachments at a desk](specs/attachments.md#at-a-desk) |
 | Open a matter with a title and a goal, edit it and close it | Operator | `matters` | [What a matter is](specs/desk.md#what-a-matter-is) |
-| Read where the lead stands, its course, and the reports of the others | Operator | `state_sheet` and `matters` | [Reports on the desk](specs/desk-sheet.md) |
+| Read where the lead stands and its course, and open the reports of the others | Operator | `state_sheet` and `matters` | [Reports on the desk](specs/desk-sheet.md) |
 | Read panels on a desk, in the waiting room or in a closed matter | Operator | `state_sheet`, `matters` and `panels` | [Panels](specs/panels.md) |
 | Read the last reports of a closed matter | Operator | `state_sheet` and `matters` | [A closed matter](specs/desk-sheet.md#a-closed-matter) |
 
