@@ -1,6 +1,9 @@
 /** Keeps the focus on something usable. See docs/specs/moving-around.md. */
 
 const dialogs: HTMLDialogElement[] = [];
+const help = "[data-explanation]:popover-open";
+let tab: KeyboardEvent | undefined;
+export const tabbing = () => tab?.defaultPrevented === false;
 /** What has the focus. A `control` has the same job in every layout of its page. */
 let held: { element: HTMLElement; log: HTMLElement | null; control: string | null } | null = null;
 /** What opened the dialog that just closed. */
@@ -74,6 +77,22 @@ export function atStart(dialog: HTMLDialogElement): void {
 
 /** Watches the page until the signal ends. */
 export function watchFocus(signal: AbortSignal): void {
+  let escape = false;
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Tab") {
+        tab = event;
+        setTimeout(() => (tab = undefined));
+      }
+      if (event.key !== "Escape" || event.isComposing || isOpenList(event.target)) return;
+      const note = document.querySelector<HTMLElement>(help);
+      escape = note !== null || (event.repeat && escape);
+      if (escape) event.preventDefault();
+      note?.hidePopover();
+    },
+    { signal, capture: true },
+  );
   document.addEventListener(
     "focusin",
     ({ target }) => {
@@ -146,7 +165,10 @@ export function modal(light: () => boolean, held: () => boolean = () => false) {
       "pointerdown",
       (event) => {
         const main = event.isPrimary && event.button === 0;
-        press = main && outside(event) ? { x: event.clientX, y: event.clientY } : null;
+        press =
+          main && outside(event) && !dialog.querySelector(help)
+            ? { x: event.clientX, y: event.clientY }
+            : null;
       },
       { signal },
     );
@@ -179,6 +201,7 @@ export function modal(light: () => boolean, held: () => boolean = () => false) {
       { signal },
     );
 
+    document.querySelector<HTMLElement>(help)?.hidePopover();
     dialogs.push(dialog);
     dialog.showModal();
     return () => {

@@ -122,7 +122,8 @@ and if something was started there before from this browser. Another engine open
 has the name of the new desk, empty at first and needed, and one row for each agent that the
 list of the desks has there. The names of those that are not connected arrive after that list,
 or not at all if theirs is cut. A row of which only the id is known shows the id, says that the
-name and the persona are not known yet, and is left out at first.
+name and the persona are not known yet, and is left out at first. Focus starts in the desk name.
+The [mark beside the timestamp](standing-explanations.md#inventory) explains the copied settings.
 
 - **A row shows everything that would be sent** without opening it: persona, name, host,
   directory, engine, model, effort, permission. What is open is named there. "Change" opens

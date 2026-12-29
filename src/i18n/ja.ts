@@ -168,6 +168,16 @@ export const ja: Messages = {
     minus: "マイナス",
     equal: "等しい",
   },
+  explanation: {
+    about: (subject: string) => `${subject} の説明`,
+    status: "作業状況",
+    others: "ほかのエージェントの作業状況",
+    words: "エージェントの記入",
+    source: "エージェントの記入",
+    counts: "件数",
+    permission: "権限",
+    copy: "引き継ぐ設定",
+  },
   reports: {
     where: "いまどこ",
     byLead: (time) => `(まとめ役) が ${time} に報告`,

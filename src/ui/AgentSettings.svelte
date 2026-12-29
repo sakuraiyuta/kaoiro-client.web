@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { onDestroy, tick } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
@@ -495,7 +496,10 @@
             <p role={counted !== null && counted.counts === null ? "alert" : "status"}>
               {moveBody === null ? t.roomUnknown : previewWords(counted)}
             </p>
-            {#if counted?.counts != null}<p class="sub">{i18n.t.roomActions.countsNote}</p>{/if}
+            {#if counted?.counts != null}<Explanation
+                keys={["roomActions.countsNote"]}
+                subject="counts"
+              />{/if}
           {/if}
         {/if}
         {#if models.length > 0 || chosenModel !== null}
@@ -665,6 +669,8 @@
     justify-content: flex-end;
   }
   select {
+    position: relative;
+    z-index: 1;
     min-width: 0;
     max-width: 100%;
     min-height: 40px;

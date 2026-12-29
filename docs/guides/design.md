@@ -36,6 +36,9 @@ and each paper is one subject. Decoration that says nothing stays away from the 
   percentage.
 - "Passed on" is not "done". An outcome that is not known stays as a note until the person closes it.
 - While the connection is lost the page says so and offers nothing that cannot be carried out.
+- Put an explanation on request only when it is the same each time and the person can continue without it.
+  Keep status, results, reasons an action is unavailable, and what an action removes or permits visible.
+  See [standing explanations](../specs/standing-explanations.md) for the current placements.
 
 ## Colour
 

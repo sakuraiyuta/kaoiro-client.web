@@ -521,7 +521,9 @@ describe("the section", () => {
     expect(text()).not.toContain(t.canAsk);
     expect(text()).not.toContain(t.networkNotKnown);
     expect(text()).toContain(t.fixed(l.sandbox));
-    expect(section().queryByRole("button", { hidden: true })).toBeNull();
+    expect(section().getAllByRole("button", { hidden: true })).toEqual([
+      section().getByRole("button", { name: "About the permission" }),
+    ]);
   });
 
   it("names a network that can be changed only with the sandbox, which cannot", () => {

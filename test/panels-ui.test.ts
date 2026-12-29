@@ -128,8 +128,13 @@ describe("panels on the desk", () => {
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
     expect(within(lead).queryByRole("button", { name: en.desk.says("A") })).toBeNull();
     expect(within(lead).getByText(en.desk.linesUnknown)).toBeTruthy();
-    before(within(lead).getByText(en.desk.ownWords), frame("a"));
-    before(frame("a"), screen.getByText(en.desk.says("A")));
+    const status = screen.getByText(en.desk.says("A"));
+    before(frame("a"), status);
+    const aboutStatus = within(lead).getByRole("button", { name: "About the status" });
+    expect(status.nextElementSibling).toBe(aboutStatus);
+    expect(aboutStatus.getAttribute("aria-describedby")).toBe(
+      within(lead).getByText(en.desk.ownWords).id,
+    );
     expect(frame("b").closest("li")).toBe(screen.getByText("Work b").closest("li"));
     before(screen.getByText("Work b"), frame("b"));
     expect(frame("b").textContent).not.toContain("Old");

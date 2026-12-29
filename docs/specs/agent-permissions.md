@@ -79,8 +79,8 @@ The newest state of the agent, under the words "last reported". A state without 
   the engine keeps to this by itself and no sandbox enforces it, as the facts of the agent do.
   For the setting that is in `constraints`, for what is in force in its own `permission`.
 - `rolled_back_to` is not shown.
-- The page adds: "This is the last report. It can be behind.", and where there is a field "Below
-  you can ask for a change." It does not say who asked for the setting, whether it is the newest request, or
+- The [mark at the permission heading](standing-explanations.md#inventory) explains "This is the last report.
+  It can be behind.", and where there is a field "Below you can ask for a change." It does not say who asked for the setting, whether it is the newest request, or
   what comes after a failure.
 
 ## What is said about a mode
@@ -88,8 +88,7 @@ The newest state of the agent, under the words "last reported". A state without 
 - Show the last reported mode. Keep the mode asked for with the
   [result of the latest submission](agent-settings.md#applying).
 - **Nothing tells whether the agent took it**
-  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The page says that
-  next to the two.
+  ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The permission heading's explanation gives this caveat.
 
 ## What is said about the own request
 

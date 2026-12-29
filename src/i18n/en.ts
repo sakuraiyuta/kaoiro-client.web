@@ -170,6 +170,16 @@ export const en = {
     minus: "Minus",
     equal: "Equal",
   },
+  explanation: {
+    about: (subject: string) => `About ${subject}`,
+    status: "the status",
+    others: "what the others say",
+    words: "what the agents wrote",
+    source: "Written by the agents",
+    counts: "the numbers",
+    permission: "the permission",
+    copy: "the copied settings",
+  },
   reports: {
     where: "Where it stands",
     byLead: (time: string) => `(lead), reported at ${time}`,

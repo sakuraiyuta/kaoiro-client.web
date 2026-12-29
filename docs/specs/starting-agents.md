@@ -134,7 +134,8 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
   no field.
 - `bypassPermissions` and `danger-full-access` carry a warning in words next to the field. They
   need no second dialog.
-- The dialog says what is asked for. It does not say that it is in force. For that the lines
+- The [explanation by the permission heading](standing-explanations.md#inventory) describes what is
+  asked for. The lines
   about an agent in its conversation (model, context, id) get one more: the permission as the
   agent reports it now, or that it has not reported any. Codex reports it from its first turn
   on. For a sandbox this names the network as well (used, not used, not reported), and says if

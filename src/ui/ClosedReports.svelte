@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { onMount } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Matter } from "../protocol/types";
@@ -42,7 +43,8 @@
 </div>
 {#if reading?.panels === null}<p>{i18n.t.panels.failed}</p>{/if}
 {#if rows.length}
-  <p class="sub">{t.unchecked}</p>
+  <p class="sub">{i18n.t.explanation.source}</p>
+  <Explanation keys={["reports.unchecked"]} subject="words" />
   <ul>
     {#each rows as row (row.agentId)}
       <li>

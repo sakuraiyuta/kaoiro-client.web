@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState } from "../protocol/types";
@@ -225,7 +226,8 @@
           {#if sheet.panels === null}
             <p class="sub">{t.panels.failed}</p>
           {:else}
-            <p class="sub">{t.reports.unchecked}</p>
+            <p class="sub">{t.explanation.source}</p>
+            <Explanation keys={["reports.unchecked"]} subject="words" />
             {#each authors(lobby, sheet.rows, sheet.panels, teams.lobby) as row (row.agentId)}
               {#if row.panel}
                 <Panel

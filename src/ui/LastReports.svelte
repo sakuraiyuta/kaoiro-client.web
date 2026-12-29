@@ -26,6 +26,8 @@
 
 <style>
   button {
+    position: relative;
+    z-index: 1;
     margin-top: 4px;
   }
 </style>

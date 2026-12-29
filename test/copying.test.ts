@@ -778,6 +778,14 @@ const go = async () => {
 };
 
 describe("the dialog", () => {
+  it("gives native autofocus to the new desk name", async () => {
+    open();
+    await fireEvent.click(button(t.open));
+    await tick();
+    const name = within(dialog()).getByLabelText(t.deskName);
+    expect([...dialog().querySelectorAll("[autofocus]")]).toEqual([name]);
+  });
+
   it("shows what will be sent, sends that, and leads to the desk", async () => {
     const fake = open();
     await begin();

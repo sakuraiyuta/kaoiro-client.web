@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
   import type { Json } from "../protocol/types";
@@ -27,7 +28,6 @@
 
   const app = useApp();
   const deletes = $derived(preview === "preview_room_delete");
-  const t = $derived(i18n.t.roomActions);
   const counts = roomPreview(
     app,
     () => preview,
@@ -56,7 +56,10 @@
   {:else}
     <p role="status">{previewWords(counted)}</p>
   {/if}
-  {#if counted?.counts != null}<p class="sub">{t.countsNote}</p>{/if}
+  {#if counted?.counts != null}<Explanation
+      keys={["roomActions.countsNote"]}
+      subject="counts"
+    />{/if}
   {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
   <div class="actions">
     <button class="btn" disabled={sending} onclick={onclose}>{i18n.t.matters.cancel}</button>
@@ -67,10 +70,6 @@
 </Dialog>
 
 <style>
-  .sub {
-    color: var(--sub);
-    font-size: var(--fs-small);
-  }
   .actions {
     display: flex;
     flex-wrap: wrap;

@@ -104,12 +104,13 @@ other agents and keeps its state across changes to the line or report.
 
 Each visit to a desk starts with this paper closed, for everyone at every width.
 Only its heading is there. Press the button in the heading to show or hide the
-note and all rows, including reports, panels and rows without seats. Closing
+all rows, including reports, panels and rows without seats. The [explanation mark](standing-explanations.md#inventory)
+appears to the right of the fold button while it is open. Closing
 removes them from the page. After reopening, ask again to read a cut line in full.
 
 The [fold](places.md#folds) keeps its state across updates, reconnections
 and changes of width. It has no effect on the lead or on what waits.
-The note says who wrote the lines and warns that a line can refer to a
+The explanation says who wrote the lines and warns that a line can refer to a
 previous desk. The lead's paper has the same note once, even with a
 [report](desk-sheet.md#the-lead).
 
