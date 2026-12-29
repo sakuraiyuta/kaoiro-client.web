@@ -178,15 +178,19 @@ export class Notifier {
       const { port1, port2 } = new MessageChannel();
       const replaced = () => worker !== registration.active;
       let changed = () => {};
+      let poll: ReturnType<typeof setInterval> | undefined;
       const reply = new Promise<PushReply>((resolve) => {
         port1.onmessage = (event) => resolve(event.data);
         changed = () => {
           if (replaced()) resolve(failed);
+          // Chrome can report redundant just before it updates registration.active.
+          else if (worker.state === "redundant") poll ??= setInterval(changed, 50);
         };
         if (repeat) worker.addEventListener("statechange", changed);
         worker.postMessage(message, [port2]);
       });
       const answer = await within(reply, 5000);
+      clearInterval(poll);
       if (repeat) worker.removeEventListener("statechange", changed);
       port1.close();
       return repeat && replaced() ? send(false) : (answer ?? failed);

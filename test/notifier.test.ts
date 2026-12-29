@@ -487,39 +487,47 @@ describe("what is asked of the service worker", () => {
   );
 });
 
-it("does not wait for update to stop, resends once on replacement and times the last dispatch", async () => {
-  const posted: string[] = [];
-  const worker = () =>
-    Object.assign(new EventTarget(), {
-      postMessage: (m: { type: string }, ports: MessagePort[]) => {
-        posted.push(m.type);
-        ports[0]?.close();
-      },
-    });
-  const first = worker();
-  const update = vi.fn(() => new Promise(() => {}));
-  const reg = { active: first, update };
-  its.found = reg;
-  const notifier = new Notifier(null);
-  const owner = { server: "https://kaoiro.test", user: "A" };
-  const check = notifier.ask({ ...owner, type: "check", reason: "open", kept: true });
-  const stop = notifier.ask({ ...owner, type: "stop", mode: "all" });
-  let stopped = false;
-  void stop.then(() => (stopped = true));
-  await vi.advanceTimersByTimeAsync(1999);
-  expect(posted).toEqual(["stop"]);
-  await vi.advanceTimersByTimeAsync(1);
-  expect(posted).toEqual(["stop", "check"]);
-  const second = (reg.active = worker());
-  first.dispatchEvent(new Event("statechange"));
-  await flush();
-  reg.active = worker();
-  second.dispatchEvent(new Event("statechange"));
-  await vi.advanceTimersByTimeAsync(4999);
-  expect(stopped).toBe(false);
-  await vi.advanceTimersByTimeAsync(1);
-  expect(await stop).toEqual({ kind: "failed" });
-  expect(await check).toEqual({ kind: "failed" });
-  expect(posted).toEqual(["stop", "check", "stop"]);
-  expect(update).toHaveBeenCalledOnce();
-});
+it.each([false, true])(
+  "does not wait for update to stop, even if redundant is reported first (%s)",
+  async (early) => {
+    const posted: string[] = [];
+    const worker = () =>
+      Object.assign(new EventTarget(), {
+        state: "activated",
+        postMessage: (m: { type: string }, ports: MessagePort[]) => {
+          posted.push(m.type);
+          ports[0]?.close();
+        },
+      });
+    const first = worker();
+    const update = vi.fn(() => new Promise(() => {}));
+    const reg = { active: first, update };
+    its.found = reg;
+    const notifier = new Notifier(null);
+    const owner = { server: "https://kaoiro.test", user: "A" };
+    const check = notifier.ask({ ...owner, type: "check", reason: "open", kept: true });
+    const stop = notifier.ask({ ...owner, type: "stop", mode: "all" });
+    let stopped = false;
+    void stop.then(() => (stopped = true));
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(posted).toEqual(["stop"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(posted).toEqual(["stop", "check"]);
+    const second = worker();
+    if (!early) reg.active = second;
+    first.state = "redundant";
+    first.dispatchEvent(new Event("statechange"));
+    if (early) reg.active = second;
+    await vi.advanceTimersByTimeAsync(early ? 50 : 0);
+    expect(posted).toEqual(["stop", "check", "stop"]);
+    reg.active = worker();
+    second.dispatchEvent(new Event("statechange"));
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(stopped).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await stop).toEqual({ kind: "failed" });
+    expect(await check).toEqual({ kind: "failed" });
+    expect(posted).toEqual(["stop", "check", "stop"]);
+    expect(update).toHaveBeenCalledOnce();
+  },
+);
