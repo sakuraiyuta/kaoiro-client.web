@@ -86,10 +86,8 @@ export function watchFocus(signal: AbortSignal): void {
       if (event.key !== "Escape" || event.isComposing || isOpenList(event.target)) return;
       const note = document.querySelector<HTMLElement>(help);
       escape = note !== null || (event.repeat && escape);
-      if (escape) {
-        event.preventDefault();
-        note?.hidePopover();
-      }
+      if (escape) event.preventDefault();
+      note?.hidePopover();
     },
     { signal, capture: true },
   );

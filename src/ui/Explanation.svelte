@@ -46,7 +46,7 @@
   aria-describedby={id}
   popovertarget={id}
   onfocus={() => tabbing() && show("tab")}
-  onblur={() => openedBy === "tab" && note.hidePopover()}
+  onblur={() => tabbing() && openedBy === "tab" && note.hidePopover()}
   onpointerenter={(event) => {
     clearTimeout(timer);
     if (event.pointerType === "mouse" && event.buttons === 0) show("mouse");
@@ -95,7 +95,6 @@
     justify-items: start;
   }
   span {
-    text-align: center;
     width: 14px;
     height: 14px;
     border: 1px solid currentColor;
@@ -106,11 +105,14 @@
   p {
     position: fixed;
     position-area: block-end span-inline-start;
-    position-try-fallbacks: flip-block, flip-inline;
-    max-inline-size: min(21rem, 90vw);
+    position-try-fallbacks: flip-block, flip-inline, --explanation-center;
+    inline-size: min(21rem, 82vw);
     max-block-size: min(65dvh, 100%);
     overflow: auto;
     padding: 8px;
+  }
+  @position-try --explanation-center {
+    position-area: none;
   }
   @supports not (left: anchor(right)) {
     button {
