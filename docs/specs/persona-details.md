@@ -28,6 +28,7 @@ others. For a viewer the picture stays a picture. The dialog closes with the rol
 | Conversation | The picture in the head | The persona of the agent is known, also when the agent is not connected |
 
 When a copied row begins sending, its fields disappear and so does its dialog. Focus goes to the copy dialog heading if its opener is gone. The conversation dialog also requires the operator role.
+If a reconnect briefly removes the launch fields, details opened from them close while the launch dialog and its draft stay.
 
 - **The picture shows without a pointer that it can be pressed:** a round sign "i" at its lower right corner, 18 pixels,
   in the colours of a plain button. Hover changes the background; the focus has the usual ring.

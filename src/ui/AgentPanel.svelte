@@ -55,6 +55,20 @@
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
   let settingsOpen = $state(false);
+
+  function openConversation(dialog: HTMLDialogElement) {
+    const show = modal(() => !stopping);
+    const picture = dialog.querySelector<HTMLButtonElement>("[data-persona-picture]");
+    if (!picture || picture.disabled) return show(dialog);
+    // Let the browser find the original focus target and keep the picture in tab order.
+    picture.disabled = true;
+    try {
+      return show(dialog);
+    } finally {
+      picture.disabled = false;
+    }
+  }
+
   $effect(() => {
     const workspace = app.workspace;
     if (!app.operator || workspace?.permissionFocus !== agentId) return;
@@ -202,7 +216,7 @@
     id={id + "-conversation"}
     aria-labelledby={id}
     style:--preferred-width="{preferred}px"
-    {@attach modal(() => !stopping)}
+    {@attach openConversation}
     {onclose}
   >
     <header class="wall">
@@ -213,7 +227,7 @@
           height={narrow.current ? 48 : 104}
         />
       {/snippet}
-      {#if app.operator && persona !== null}
+      {#if app.operator && persona !== null && !persona.placeholder}
         <PersonaTrigger {persona} picture={portrait} />
       {:else}
         {@render portrait()}

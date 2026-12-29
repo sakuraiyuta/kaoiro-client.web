@@ -14,6 +14,8 @@ export interface Persona {
   id: string;
   name: string;
   spriteSet: string;
+  /** The envelope had no persona ID, so the client made one for display. */
+  placeholder?: true;
 }
 
 export interface Envelope {

@@ -60,6 +60,17 @@ const open = () => fireEvent.click(opener());
 const response = (data: Json = answers) => new Response(JSON.stringify(data));
 
 describe("persona details", () => {
+  it("skips the portrait for initial focus and leaves it first in the tab order", () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+      this.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+    };
+    enter();
+    const rename = within(dialog()).getByRole("button", { name: en.change.renameNamed("A") });
+    expect(document.activeElement).toBe(rename);
+    expect(dialog().querySelector("button:enabled")).toBe(opener());
+  });
+
   it("uses the persona ID offline and returns focus to a disconnected agent's portrait", async () => {
     const fake = enter(agent(persona, "disconnected"));
     fake.link = { ...fake.link, phase: "waiting" };
@@ -115,9 +126,13 @@ describe("persona details", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
-  it("offers no control when the persona is unknown", () => {
+  it("leaves a placeholder persona as a plain portrait", () => {
     enter(agent(null));
-    expect(screen.queryByRole("button", { name: t.of(persona.name) })).toBeNull();
+    expect(within(dialog()).queryByRole("button", { name: t.of("a") })).toBeNull();
+    expect(dialog().querySelector(".wall > .face .initial")?.textContent).toBe("a");
+    cleanup();
+    enter(agent({ id: "a" }));
+    expect(within(dialog()).getByRole("button", { name: t.of("a") })).toBeTruthy();
   });
 
   it.each([403, 503, 404])("shows the result of HTTP %d", async (status) => {

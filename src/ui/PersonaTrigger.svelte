@@ -28,6 +28,7 @@
 <button
   type="button"
   class={picture ? "picture" : "btn"}
+  data-persona-picture={picture ? "" : undefined}
   {disabled}
   aria-label={t.of(persona.name)}
   onclick={open}
