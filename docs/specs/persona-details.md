@@ -49,7 +49,7 @@ others. For a viewer the picture stays a picture. The dialog closes with the rol
 | Answer | The dialog says | Japanese |
 |--------|-----------------|----------|
 | None yet | "Loading…", as a status | 読み込み中… |
-| 200 with the asked ID, and text for every field that is always there | The table and the personality below | |
+| 200 with the asked ID, text for every field that is always there, and a list of texts for `states` | The table and the personality below | |
 | 404, or an ID that is not sent: the built-in persona without a pack, or a pack that was removed | "The server has no details of this persona." No retry | このペルソナの詳細情報はサーバーにありません。 |
 | Any other status, no answer, or another form | "The details could not be read." as an alert, with "Try again". The alert goes while it reads again, so that a second failure is announced too | 詳細情報を読み込めませんでした。 / 再試行 |
 
