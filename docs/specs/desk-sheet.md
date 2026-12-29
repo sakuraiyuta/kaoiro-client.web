@@ -31,8 +31,9 @@ A report and a status line are two texts of an agent that can be of different ti
 are shown, each with its own time**, and neither replaces a part of the other.
 
 [Panels](panels.md#where-to-read-it) follow the report of each author
-and can stand alone. A lead's panel comes before the status line. Panels
-in the waiting room appear below its seats on the list of desks.
+and can stand alone. For a confirmed lead with a seat, the panel comes
+before the status line. Panels in the waiting room appear below its seats
+on the list of desks.
 The placement rules below describe the reports themselves.
 
 ## Where each report goes
@@ -40,7 +41,8 @@ The placement rules below describe the reports themselves.
 A **seat** is what the desk shows today: an agent of this room of which the client has a state, also "not connected".
 Each report of the sheet is at exactly one place, the first that fits:
 
-1. its agent is the chosen lead and has a seat: the paper of the lead,
+1. its agent is the [confirmed lead](desk-lead.md#what-the-room-says)
+   and has a seat: the paper of the lead,
 2. its agent has a seat: the row of this agent in the paper with the others,
 3. else a row of its own after those, by the name in the report and then by id. The paper is there as soon as one such
    row is.

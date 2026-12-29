@@ -79,7 +79,8 @@
   );
   let original = $state<string | null>(null);
   let previous: string | null = null;
-  let owner: PageState;
+  // Opening agent settings can recreate PageState without leaving the desk.
+  let owner: string;
   const paused = $derived(original !== null);
   const changed = $derived(paused && team?.room.lead !== undefined && team.room.lead !== original);
   const draft = $derived(
@@ -89,12 +90,12 @@
   );
   $effect.pre(() => {
     const next = leadHere ? confirmed : null;
-    if (page !== owner || !app.operator || (next && next === original)) original = null;
+    if (roomId !== owner || !app.operator || (next && next === original)) original = null;
     else if (previous && previous !== next && document.activeElement?.closest(".talk form")) {
       original = previous;
       if (heading) focusOn(heading);
     }
-    owner = page;
+    owner = roomId;
     previous = next;
   });
 

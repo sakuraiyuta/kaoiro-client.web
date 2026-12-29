@@ -1181,6 +1181,44 @@ describe("the section", () => {
     },
   );
 
+  it("reapplies for the blocked agent without resuming a paused desk input", async () => {
+    const fake = open(stopped(), true, "#/desk/team", [desk]);
+    fake.push(
+      ["envelope", wire("b")],
+      [
+        "rooms_snapshot",
+        { rooms: [{ id: "team", name: "Team" }], memberships: { "pc.a": "team", b: "team" } },
+      ],
+      recovery(),
+    );
+    fake.lead("pc.a", "team");
+    await tick();
+    const input = screen.getByRole("textbox", { name: en.composer.label("PC.A") });
+    input.focus();
+    await fireEvent.input(input, { target: { value: "for A" } });
+    fake.lead("b", "team");
+    await tick();
+    expect(document.activeElement?.tagName).toBe("H1");
+
+    expect(screen.getByRole("button", { name: en.desk.write("B") })).toBeTruthy();
+    await fireEvent.click(screen.getByRole("link", { name: t.openSettings }));
+    fake.router.place = { ...fake.router.place, agent: "pc.a" };
+    await tick();
+    await settle();
+    expect(document.activeElement).toBe(section().getByRole("heading", { name: l.permission }));
+    expect(fake.workspace.permissionFocus).toBeNull();
+    expect(document.querySelector<HTMLFormElement>(".talk form")?.hidden).toBe(true);
+    await fireEvent.click(reapply()!);
+    expect(sent(fake)).toEqual([
+      ["set_permission", { agent_id: "pc.a", sandbox: "workspace-write", network_access: false }],
+    ]);
+    fake.router.place = { ...fake.router.place, agent: null };
+    await tick();
+    expect(screen.getByRole("button", { name: en.desk.write("B") })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(fake.workspace.drafts.get("pc.a")).toBe("for A");
+  });
+
   it("drops the focus target when the agent disconnects before its settings open", async () => {
     const fake = open(stopped(), true, "#/");
     fake.push(recovery());
