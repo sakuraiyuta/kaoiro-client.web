@@ -108,6 +108,8 @@ other; in a narrow one they are where [usage limits](usage-limits.md) and [phone
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
+| [Restore offline agents](restoring-agents.md) across all desks | Next to the heading of the desks | Fold of the list |
+| [Restore offline agents](restoring-agents.md) at this desk | Below the seats, before the individual controls | Below the seats, before the fold of those not connected |
 | Restore and delete an agent that is not connected | Below the seats, as today | Fold of those not connected |
 
 On the page of a desk that the list does not have, the button to start an agent is below the sentence that says so, at
@@ -134,6 +136,9 @@ other. The lobby has no button to copy or delete, as today.
 - The fold of those not connected has what the page has there today for the agents with a seat who are not connected:
   the name, restore and delete. Agents known only by name stay outside, with the link that opens them, and with
   "not connected" or "state not known" as today; their buttons to restore and delete stay next to them.
+- The button to restore several agents at this desk stays outside that
+  fold, even when only agents known by name are offline. On the list,
+  the button in “Actions and order” covers all desks and the lobby.
 - What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.
