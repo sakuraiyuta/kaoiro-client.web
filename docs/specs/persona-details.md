@@ -2,7 +2,7 @@
 title: Persona details
 description: Reading what a persona is, from the start of an agent and from its conversation.
 status: draft
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [starting-agents, moving-around, look, phone-layout, connection]
 ---
@@ -29,6 +29,7 @@ others. For a viewer the picture stays a picture. The dialog closes with the rol
 
 When a copied row begins sending, its fields disappear and so does its dialog. Focus goes to the copy dialog heading if its opener is gone. The conversation dialog also requires the operator role.
 If a reconnect briefly removes the launch fields, details opened from them close while the launch dialog and its draft stay.
+Details opened from the conversation of an agent known only by name also close on reconnect.
 
 - **The picture shows without a pointer that it can be pressed:** a round sign "i" at its lower right corner, 18 pixels,
   in the colours of a plain button. Hover changes the background; the focus has the usual ring.

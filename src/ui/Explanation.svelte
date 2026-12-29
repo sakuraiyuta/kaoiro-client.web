@@ -47,7 +47,6 @@
   function leave(event: PointerEvent) {
     clearTimeout(timer);
     if (event.pointerType !== "mouse") return;
-    lastExit = point(event);
     if (openedBy === "mouse") timer = setTimeout(() => note.hidePopover(), 250);
   }
   function click(event: MouseEvent) {
@@ -86,7 +85,10 @@
   data-explanation={keys.join(" ")}
   bind:this={note}
   onpointerenter={() => clearTimeout(timer)}
-  onpointerleave={leave}
+  onpointerleave={(event) => {
+    if (event.pointerType === "mouse") lastExit = point(event);
+    leave(event);
+  }}
 >
   {keys.map((key) => explanationWords(i18n.t)[key]).join(" ")}
 </p>

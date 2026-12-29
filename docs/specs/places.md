@@ -83,7 +83,8 @@ to read their reports. The message to the lead follows that fold.
 While the operator types a message to the lead and the papers at the top
 are above the window, the field stays where it is as waiting requests
 arrive or go away. If they are in view together with the field, they
-push it down as they grow; the next key brings it back into view.
+push it down as they grow. The next keystroke that types or moves the caret
+brings the line being written back into view.
 
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents

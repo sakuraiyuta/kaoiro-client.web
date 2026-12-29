@@ -4,6 +4,7 @@
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
   import { focusOn } from "./focus";
+  import { narrow } from "./screen";
   import { isStopped, waitingCardTitle, waitingKey, type WaitingCard } from "./waiting";
 
   type Props = {
@@ -26,6 +27,7 @@
         ? t.answerPermission
         : t.answerQuestion,
   );
+  const shortAnswer = $derived(narrow.current && i18n.locale === "en" && items.length === 1);
   let choosing = $state(false);
   let lastQuestions = $state.raw<readonly WaitingCard[]>([]);
   const listed = $derived(questionsPending ? [...items, ...lastQuestions] : items);
@@ -79,16 +81,16 @@
         {@render stop?.()}
         {#if first}
           <button
-            class="btn main"
+            class={["btn main", { "short-answer": shortAnswer }]}
             type="button"
             bind:this={opener}
             data-control={control}
-            aria-label={stopped ? `${label}, ${t.stopped}` : undefined}
+            aria-label={stopped ? `${label}, ${t.stopped}` : shortAnswer ? label : undefined}
             onclick={press}
           >
             <span class="mark" data-level={stopped ? "stopped" : "attention"} aria-hidden="true"
             ></span>
-            {label}
+            {shortAnswer ? t.answer : label}
           </button>
         {/if}
       </div>
@@ -141,6 +143,12 @@
   }
   .controls > .main {
     margin-inline-start: auto;
+  }
+  .short-answer {
+    padding-inline: 4px;
+  }
+  .short-answer .mark {
+    padding-inline: 2px;
   }
   .entry {
     justify-content: space-between;
