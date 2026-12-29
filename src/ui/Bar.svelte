@@ -227,13 +227,15 @@
       flex: 1 1 60%;
       order: 1;
     }
-    .status:empty {
-      display: none;
+    /* Keep the live region available for the next connection message. */
+    .status:not(:has(> span)) {
+      position: absolute;
     }
     .retry {
       order: 1;
     }
     .toggle {
+      margin-left: auto;
       flex: none;
     }
     .menu {
