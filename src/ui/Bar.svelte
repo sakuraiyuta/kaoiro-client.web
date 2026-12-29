@@ -233,6 +233,13 @@
     header {
       gap: 0 10px;
       padding: 8px 14px;
+      justify-content: flex-end;
+    }
+    /* The second row starts here, so that nothing of it stands beside Menu. */
+    header::before {
+      content: "";
+      order: 1;
+      flex-basis: 100%;
     }
     h1 {
       margin-right: auto;
@@ -254,11 +261,11 @@
     .status:not(:has(> span)) {
       position: absolute;
     }
-    .retry {
+    .retry,
+    header > :is([data-control="push"], [role="alert"]) {
       order: 1;
     }
     .toggle {
-      margin-left: auto;
       flex: none;
     }
     .menu {
