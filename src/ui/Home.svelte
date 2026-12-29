@@ -228,6 +228,7 @@
               {#if row.panel}
                 <Panel
                   panel={row.panel}
+                  heading="h3"
                   name={row.displayName}
                   left={hasLeft(lobby, LOBBY, row.agentId)}
                 />

@@ -125,7 +125,8 @@ ID, so the v1 body knows nothing about the frame or the desk.
 
 Use [paper colours and type](look.md) in light and dark. A thin neutral
 edge, source text for metadata and notes, a bold heading with a rule
-below it for the title and normal text for values. No status colours,
+below it for the title and normal text for values. The title is one
+level below the heading of its section or author. No status colours,
 badges, progress bands or button shapes. Even words asking for approval
 are just text. Keep these values out of live announcements of what waits.
 

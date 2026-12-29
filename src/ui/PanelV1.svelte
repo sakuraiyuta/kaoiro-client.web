@@ -2,14 +2,24 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Panel } from "../protocol/panels";
 
-  let { body }: { body: Extract<Panel["body"], { catalogId: string }> } = $props();
+  type Body = Extract<Panel["body"], { catalogId: string }>;
+  let { body, heading }: { body: Body; heading: "h3" | "h4" | "h6" } = $props();
+  const table = $derived(body.blocks.find((p) => p.component === "Table"));
+  const split = $derived(table ? body.blocks.indexOf(table) : body.blocks.length);
   const t = $derived(i18n.t);
   const symbols = { plus: "+", minus: "−", equal: "=" };
 </script>
 
-<h4 dir="auto">{body.title}</h4>
-<!-- Keep the scroll region even when a replacement moves the table. -->
-{#each body.blocks as part, i (part.component === "Table" ? "table" : i)}
+<svelte:element this={heading} class="title" dir="auto">{body.title}</svelte:element>
+
+<!-- Moving a table node can reset its scroll position. Change the blocks around it. -->
+{#each body.blocks.slice(0, split) as part}{@render block(part)}{/each}
+{#if table}
+  {@render block(table)}
+  {#each body.blocks.slice(split + 1) as part}{@render block(part)}{/each}
+{/if}
+
+{#snippet block(part: Body["blocks"][number])}
   {#if part.component === "Text"}
     <p dir="auto">{part.text}</p>
   {:else if part.component === "Steps"}
@@ -53,17 +63,18 @@
       </table>
     </div>
   {/if}
-{/each}
+{/snippet}
 
 <style>
-  h4,
+  .title,
   p,
   bdi {
     display: block;
     overflow: clip;
     white-space: pre-wrap;
   }
-  h4 {
+  .title {
+    font-size: var(--fs-text);
     margin: 0;
     padding-bottom: 6px;
     border-bottom: 1px solid var(--line);

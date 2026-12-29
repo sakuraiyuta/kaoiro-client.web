@@ -227,7 +227,7 @@
             {/if}
             {#if panel}
               {#if !report}<p class="sub">{t.desk.ownWords}</p>{/if}
-              {#key lead.agentId}<Panel {panel} name={lead.displayName} />{/key}
+              {#key lead.agentId}<Panel {panel} name={lead.displayName} heading="h3" />{/key}
             {/if}
             <h2 class={{ below: !!report || !!panel }}>{t.desk.says(lead.displayName)}</h2>
             {#if !report && !panel}<p class="sub">{t.desk.ownWords}</p>{/if}

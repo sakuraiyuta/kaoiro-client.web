@@ -58,7 +58,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | Write to the lead, with files | Operator | - | [Attachments at a desk](specs/attachments.md#at-a-desk) |
 | Open a matter with a title and a goal, edit it and close it | Operator | `matters` | [What a matter is](specs/desk.md#what-a-matter-is) |
 | Read where the lead stands, its course, and the reports of the others | Operator | `state_sheet` and `matters` | [Reports on the desk](specs/desk-sheet.md) |
-| Read panels on a desk, in the lobby or in a closed matter | Operator | `state_sheet`, `matters` and `panels` | [Panels](specs/panels.md) |
+| Read panels on a desk, in the waiting room or in a closed matter | Operator | `state_sheet`, `matters` and `panels` | [Panels](specs/panels.md) |
 | Read the last reports of a closed matter | Operator | `state_sheet` and `matters` | [A closed matter](specs/desk-sheet.md#a-closed-matter) |
 
 ## What waits for you

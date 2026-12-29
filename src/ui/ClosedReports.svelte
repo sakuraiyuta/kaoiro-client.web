@@ -48,7 +48,7 @@
       <li>
         <h5><bdi>{row.displayName}</bdi></h5>
         {#if row.report}<Report row={row.report} />{/if}
-        {#if row.panel}<Panel panel={row.panel} name={row.displayName} />{/if}
+        {#if row.panel}<Panel panel={row.panel} name={row.displayName} heading="h6" />{/if}
       </li>
     {/each}
   </ul>

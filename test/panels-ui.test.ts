@@ -106,6 +106,8 @@ async function show(fake: FakeApp, panels: unknown, rows: Json[] = [], room = "r
 }
 const articles = () => [...document.querySelectorAll("article")];
 const frame = (id: string) => screen.getByText("Title " + id).closest("article")!;
+const title = (id: string, level: number) =>
+  screen.getByRole("heading", { name: "Title " + id, level });
 const before = (a: Element, b: Element) =>
   expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -113,6 +115,8 @@ describe("panels on the desk", () => {
   it("places the lead and other seats, moving the panel with its author", async () => {
     const fake = open();
     await show(fake, [panel("a"), panel("b")], [report("b", "Old")]);
+    expect(title("a", 3)).toBeTruthy();
+    expect(title("b", 4)).toBeTruthy();
     const lead = frame("a").closest("section")!;
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
     before(within(lead).getByText(en.desk.ownWords), frame("a"));
@@ -141,6 +145,7 @@ describe("panels on the desk", () => {
     const fake = open();
     fake.push(["snapshot", { agents: { a: wire("a") } }]);
     await show(fake, [panel("z")]);
+    expect(title("z", 4)).toBeTruthy();
     expect(frame("z").closest("li")!.querySelector("h3")!.textContent).toBe("Zoe");
     fake.push(["agent_deleted", { agent_id: "z" }]);
     await tick();
@@ -200,6 +205,22 @@ describe("panels on the desk", () => {
     expect(document.activeElement).toBe(region);
     expect(region.scrollLeft).toBe(81);
     before(view.getByRole("list"), region);
+    // Chrome resets the scroll position even if the same node is reinserted.
+    const removed: Node[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) removed.push(...record.removedNodes);
+    });
+    observer.observe(article, { childList: true, subtree: true });
+    await change(surface(table, text));
+    const extra = { component: "Text", text: "Another paragraph" };
+    await change(surface(text, extra, table));
+    before(view.getByText(extra.text), region);
+    await change(surface(table, extra, text));
+    observer.disconnect();
+    before(region, view.getByText(extra.text));
+    expect(removed.some((node) => node.contains(region))).toBe(false);
+    expect(view.getByRole("region")).toBe(region);
+    expect(document.activeElement).toBe(region);
     await change(surface(text));
     expect(view.queryByRole("table")).toBeNull();
     expect(view.queryByRole("list")).toBeNull();
@@ -248,6 +269,7 @@ describe("the lobby", () => {
     const fake = open(true);
     await show(fake, [panel("w"), panel("a")], [report("w", "Old"), report("a", "Ann")], "lobby");
     expect(articles()).toEqual([frame("a"), frame("w")]);
+    expect(title("w", 3)).toBeTruthy();
     before(screen.getByText(en.reports.unchecked), frame("a"));
     expect(frame("a").textContent).toContain(en.reports.left);
     expect(frame("w").textContent).not.toContain(en.reports.left);
@@ -312,6 +334,7 @@ describe("panels in a closed matter", () => {
   it.each([true, false])("shows panels independently in both lists, home %s", async (home) => {
     const { fake, reply } = await read(home);
     await reply(answer({ rows: [report("a", "Earlier")], panels: [panel("a"), panel("x")] }));
+    expect(title("a", 6)).toBeTruthy();
     expect(frame("a").textContent).toContain("Earlier");
     before(screen.getByText("Work a"), frame("a"));
     expect(frame("x")).toBeTruthy();
@@ -330,6 +353,7 @@ describe("panels in a closed matter", () => {
     expect(articles()).toHaveLength(0);
     await reply(answer());
     expect(screen.getByText(en.panels.none)).toBeTruthy();
+    before(screen.getByText(en.reports.unchecked), frame("a"));
     expect(articles()).toEqual([frame("a")]);
   });
   it("can show good panels when all reports failed", async () => {
@@ -364,6 +388,7 @@ describe("panels in a closed matter", () => {
     const { reply } = await read(false, false);
     await reply(answer());
     expect(screen.getByText(en.reports.none)).toBeTruthy();
+    expect(screen.queryByText(en.panels.failed)).toBeNull();
     expect(articles()).toHaveLength(0);
   });
 });

@@ -3,7 +3,8 @@
   import { PANEL_V1, type Panel } from "../protocol/panels";
   import PanelV1 from "./PanelV1.svelte";
 
-  let { panel, name, left = false }: { panel: Panel; name: string; left?: boolean } = $props();
+  type Props = { panel: Panel; name: string; heading?: "h3" | "h4" | "h6"; left?: boolean };
+  let { panel, name, heading = "h4", left = false }: Props = $props();
 
   const t = $derived(i18n.t);
   const written = $derived.by(() => {
@@ -29,7 +30,7 @@
     {#if left}<b>{t.reports.left}</b>{/if}
   </p>
   {#if panel.body.catalogId === PANEL_V1}
-    <PanelV1 body={panel.body} />
+    <PanelV1 body={panel.body} {heading} />
   {:else if panel.body.text === null}
     {t.panels.unsafe}
   {:else}
