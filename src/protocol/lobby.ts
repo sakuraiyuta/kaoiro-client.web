@@ -67,6 +67,7 @@ export function emptyLobby(): LobbyState {
     takes: new Map(),
     resetRuns: new Map(),
     hosts: null,
+    modelRead: null,
     reports: new Map(),
     deleted: new Set(),
     dropped: 0,
@@ -275,6 +276,12 @@ const REDUCERS: Record<string, Reducer> = {
       hosts: { hosts: rows, incomplete: payload.hosts_incomplete === true },
       dropped: state.dropped + dropped,
     };
+  },
+
+  catalog_result(state, { request_id: requestId, ok, reason }) {
+    if (typeof requestId !== "string" || typeof ok !== "boolean") return null;
+    const failure = ok ? null : typeof reason === "string" ? reason : "unknown_error";
+    return { ...state, modelRead: { requestId, failure } };
   },
 
   spawn_result(state, payload) {

@@ -324,23 +324,21 @@ describe("the dialog", () => {
     const fake = open();
     await fill();
     await choose(t.model, "opus");
-    await choose(t.effort, "high");
     expect(button(t.go, dialog()).disabled).toBe(false);
-    const engines = [{ id: "claude-code", models: [model("haiku")] }];
-    const less = { ...PC, personas: [persona("fuji", "Fuji")], engines };
+    const less = { ...PC, personas: [persona("fuji", "Fuji")], cwd_allowlist: ["/work/b"] };
     fake.push(hosts([less]));
     await tick();
     expect(field(t.persona).value).toBe("");
-    expect(within(dialog()).getByText(t.gone("opus"))).toBeTruthy();
+    expect(within(dialog()).getByText(t.gone("/work/a"))).toBeTruthy();
     expect(button(t.go, dialog()).disabled).toBe(true);
     // It does not come back by itself either.
     fake.push(hosts());
     await tick();
-    expect(field(t.model).value).toBe("");
+    expect(field(t.directory).value).toBe("");
     expect(button(t.go, dialog()).disabled).toBe(true);
     await choose(t.persona, "fuji");
-    await choose(t.model, "");
-    expect(within(dialog()).queryByText(t.gone("opus"))).toBeNull();
+    await choose(t.directory, "/work/b");
+    expect(within(dialog()).queryByText(t.gone("/work/a"))).toBeNull();
     expect(button(t.go, dialog()).disabled).toBe(false);
   });
 

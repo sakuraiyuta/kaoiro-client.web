@@ -1,11 +1,14 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import type { ModelReads } from "../models.svelte";
   import type { LaunchChoice } from "./choice.svelte";
   import Face from "./Face.svelte";
   import { CLAUDE, type Axis, type Choice } from "./launch";
+  import ModelReading from "./ModelReading.svelte";
 
   /** The fields of a start: of one agent, or of one row of a copied team. */
-  let { choice, disabled }: { choice: LaunchChoice; disabled: boolean } = $props();
+  let { choice, reads, disabled }: { choice: LaunchChoice; reads: ModelReads; disabled: boolean } =
+    $props();
 
   const t = $derived(i18n.t.launch);
   const id = $props.id();
@@ -28,7 +31,7 @@
       id="{id}-{name}"
       {disabled}
       value={draft[name]}
-      aria-describedby={name in lost ? `${id}-${name}-lost` : undefined}
+      aria-describedby={name in lost || name === choice.unlisted ? `${id}-${name}-lost` : undefined}
       onchange={(event) => choice.choose(name, event.currentTarget.value)}
     >
       <option value={null} disabled>{t.choose}</option>
@@ -44,6 +47,8 @@
       <p class="lost" id="{id}-{name}-lost" role="alert">
         {lost[name] == null ? t.changed : t.gone(choice.nameOf(name, lost[name]))}
       </p>
+    {:else if name === choice.unlisted}
+      <p class="lost" id="{id}-{name}-lost">{t.unlisted(draft[name]!)}</p>
     {/if}
   </div>
 {/snippet}
@@ -92,10 +97,13 @@
     {#if host?.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
     {@render field("engine", t.engine)}
     {#if draft.engine !== null}
-      {#if options.model.length > 1 || "model" in lost || host === undefined}
+      {#if options.model.length > 1 || draft.model !== "" || host === undefined}
         {@render field("model", t.model)}
       {/if}
-      {#if options.effort.length > 1 || "effort" in lost || host === undefined}
+      {#if choice.readable !== null}
+        <span></span><ModelReading {reads} {choice} {disabled} />
+      {/if}
+      {#if options.effort.length > 1 || draft.effort !== "" || host === undefined}
         {@render field("effort", t.effort)}
       {/if}
       <h3 class="wide">{t.permission}</h3>

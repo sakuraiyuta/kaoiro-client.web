@@ -66,12 +66,28 @@ export class LaunchChoice {
     this.host?.engines.find((other) => other.id === this.draft.engine),
   );
   readonly axes = $derived.by(() => (this.engine === undefined ? null : axesOf(this.engine)));
-  /** What the lists took away. */
-  readonly #gone = $derived.by(() =>
-    withdrawn(this.draft, this.holes.gone, this.hosts, this.#rooms),
+  /** Where the host can be asked for the models. */
+  readonly readable = $derived.by(() =>
+    this.host !== undefined && this.engine?.readable === true
+      ? { host: this.host.id, engine: this.engine.id }
+      : null,
   );
+  /**
+   * The model, or the effort of a listed model, that the present list does not have. It stays
+   * chosen, since no list proves that it is gone, and nothing can be sent with it.
+   */
+  readonly unlisted = $derived.by((): "model" | "effort" | null => {
+    if (this.engine === undefined) return null;
+    const { gone } = this.holes;
+    return gone.includes("model") ? "model" : gone.includes("effort") ? "effort" : null;
+  });
+  readonly #emptied = $derived.by(() =>
+    this.holes.gone.filter((field) => field !== "model" && field !== "effort"),
+  );
+  /** What the lists took away. */
+  readonly #gone = $derived.by(() => withdrawn(this.draft, this.#emptied, this.hosts, this.#rooms));
   /** Whether the lists leave open if a choice is still offered. */
-  readonly isUnsure = $derived.by(() => this.#gone.length < this.holes.gone.length);
+  readonly isUnsure = $derived.by(() => this.#gone.length < this.#emptied.length);
   /** Whether everything is chosen and offered now. */
   readonly settled = $derived.by(
     () =>

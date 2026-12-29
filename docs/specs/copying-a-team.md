@@ -1,18 +1,17 @@
 ---
 title: Copying a team
 description: Starting a new team with the same composition as one that exists.
-status: draft
-last_updated: 2026-12-27
+status: accepted
+last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [starting-agents, connection, desk]
 ---
 
 # Copying a team
 
-A new piece of work often needs the same kind of team at a new desk. Today that is a new desk
-and one start for each agent, with the same choices typed again. The operator decided on
-2026-12-26 to begin with copying a team
-([open question](../open-questions/team-setup.md)).
+A new piece of work often needs the same kind of team at a new desk. A copy takes over the
+choices of a team that exists, so that they need not be typed again for each agent. Other ways to
+set up a team are an [open question](../open-questions/team-setup.md).
 
 One dialog makes the new desk and starts the agents that are chosen in it. It fills in what
 the client can know, asks for the rest, and shows everything that will be sent before anything
@@ -40,7 +39,9 @@ they were known at that time. **What the agents report later changes nothing in 
 what is sent is what was read.
 
 "Open" below means: the field is empty, says so, and the person has to choose before anything
-can be sent. Every value also has to be one that the chosen host offers now; else it is open.
+can be sent. Every value but the model and the effort also has to be one that the chosen host
+offers now; else it is open. A model or an effort that is not listed is not open: it stays in
+sight and cannot be sent, see "The models" below.
 
 | Field | Filled with | Otherwise |
 |-------|-------------|-----------|
@@ -49,8 +50,8 @@ can be sent. Every value also has to be one that the chosen host offers now; els
 | Name | The name of the agent, if it is not only that of its persona | Empty |
 | Directory | The one that is **saved for restoring** it, see below. Where the agent is now (`ext.cwd`) is not used | Open |
 | Engine | `ext.engine` | Open |
-| Model | `ext.effective.model` if its source is `launch`: chosen for this agent at its start. This is the choice also while the engine runs another one as a fallback | "Default of the engine". If another model is known to run or was set later, the row names it and says that it is not copied |
-| Effort | `ext.effective.effort` in the same way, if the model of the row offers it | "Default of the engine", with the same words |
+| Model | `ext.effective.model` with source `launch` or `config` | "Default of the engine" |
+| Effort | `ext.effective.effort` with source `launch` or `config`, if the model is copied as well | "Default of the engine" |
 | First message | Never | Empty |
 
 **The saved directory.** It normally is the one the agent was started in; for an agent whose
@@ -66,6 +67,29 @@ connection it is not asked for again; what was filled stays.
 
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
+
+**The models.** For the copy, the sources in the table count as choices for this agent,
+whether set at its start or later. Each field has its own source. A source of `default` or
+`env`, a missing source, or any other source leaves that field at the engine default.
+An engine that reports no `ext.effective` (currently Muse) leaves both at engine defaults.
+An effort the engine adjusts after a model switch also counts if reported as `config`.
+While the engine runs a fallback, the row uses the choice in `ext.effective` under the same
+rules. For a known value left out, the note names the value from `ext.effective`, or from
+`ext.model` or `ext.effort` if absent there. The same words apply to either field and reason.
+
+| English | Japanese |
+|---------|----------|
+| (Model / Effort): this agent has “X”. It is not copied. | (モデル / 推論レベル): 現在は「X」です。コピーには引き継ぎません。 |
+
+The model and the effort that the table gives are kept, whatever the host lists at
+that time. From then on [the rules of a start](starting-agents.md#the-models-of-an-engine) apply
+to them. *Sendable* below means what it means there: the default of the engine, or a value that
+is listed now. A row whose model or effort is not sendable says so without being opened, and
+nothing can be sent for it until a list has the value or the person chooses another one.
+
+The hosts are asked as for a start, once for all rows with the same host and engine, as long as
+one of them can still be changed. For an engine that is asked, a row that is not sendable and can
+still be changed also has the button and what is known about reading, without being opened.
 
 **Another host opens everything below it**, also if there is only one directory or engine there
 and if something was started there before from this browser. Another engine opens its permission.
@@ -109,10 +133,11 @@ name and the persona are not known yet, and is left out at first.
   at this desk than these.
 - An agent that joins or leaves the desk while the dialog is open is not added or removed.
 - "Start" is possible when the connection is live, the desk has a name, at least one row is
-  taken, and nothing in a taken row is open.
+  taken, and in every taken row nothing is open and the model and the effort are sendable.
 - `bypassPermissions`, `danger-full-access` and a sandbox that is not chosen here carry their
   warning in the row.
 - A new list of the hosts opens what is no longer offered, in the same way as for one start. The
+  model and the effort stay and follow the rules of [the models](#what-a-row-is-filled-with). The
   row says so if it is not known whether its host is connected.
 
 ## What happens at the start
@@ -142,7 +167,7 @@ was not deleted, and every value of the row is still offered.
 | What is found | Then |
 |---------------|------|
 | All is so | The row counts as asked for, before its request is sent, and is never sent by itself again |
-| A value is no longer offered | This row is not sent. It says what is open. The others go on |
+| A value is not offered, or the model or the effort is not sendable | This row is not sent. It says which. The others go on. Models that are being read are not waited for, and their arrival sends nothing |
 | The connection, the role or the desk is gone | Nothing more is sent, also if the connection is back already |
 
 | Result of a row | Said | Can it be asked for again |
@@ -167,9 +192,11 @@ was not deleted, and every value of the row is still offered.
   are at a desk when it is deleted to the waiting room; one that was moved elsewhere before stays
   there. Where each is, is told by its note and the list of the server, not by this dialog.
 - If the role is taken away, the dialog closes: nothing of it may be seen any more.
-- The dialog cannot be closed while a request waits. Afterwards it can be at any time. If there
-  are rows that can still be asked for, it says first that they are dropped. "Open the desk"
-  closes it in the same way, and leads there if the list still has the desk then.
+- The dialog cannot be closed while the request for the desk or for a row waits. Reading the
+  models does not hold it open, and a result that comes after it was closed changes nothing.
+  Otherwise it can be closed at any time. If there are rows that can still be asked for, it says
+  first that they are dropped. "Open the desk" closes it in the same way, and leads there if the
+  list still has the desk then.
 
 ## Checked
 
@@ -185,6 +212,15 @@ was not deleted, and every value of the row is still offered.
     desk that is made and deleted before it;
   - a row that was sent, and a list of hosts without its directory after that;
   - an agent whose name arrives after the hosts;
+  - an agent with a chosen model and effort at a host that lists only a stand-in: before and after
+    the real list, after a failure, and after the person chose another model; one with an engine
+    that is not asked, without the button; and two rows with the same host and engine, for which
+    one request is sent;
+  - a row with the default and one with a model that is not listed: nothing can be started with
+    both, and the first one can once the other is left out;
+  - closing the dialog while only the models are being read;
+  - a model that is no longer listed when its row comes up, the real list after that, and a new
+    connection after some rows were sent;
   - a reply that is followed by a new connection, a lost role, a deleted desk or a new list of
     hosts before the next row; `ok` without an id; `unknown_room` and an older list with the desk
     after it;
@@ -194,3 +230,14 @@ was not deleted, and every value of the row is still offered.
   changed while it ran, a Codex agent that never worked with a chosen network, one whose sandbox
   was changed while it ran, and one that is not connected. What the runner is asked for is what
   the rows showed.
+
+For the copy of model and effort choices, check before landing:
+
+- With a stand-in server: `launch` and `config` for each field, including mixed sources;
+  `default`, `env`, a missing or unknown source; the choices in `ext.effective` when
+  `ext.model_source` is `fallback`; and the same note for omitted values, including an
+  effort chosen on its own, which stays at the engine default in the copy.
+- With a real server and runner at v2026.12.28.1: start Claude Code and Codex with a chosen
+  model and effort. Copy that desk and check that the runner starts the new agents with
+  those same choices. Switch choices in the original agents and copy again to check that
+  the runner receives the updated values.

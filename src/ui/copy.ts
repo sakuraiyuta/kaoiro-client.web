@@ -2,12 +2,12 @@
 import { isRecord } from "../protocol/parse";
 import type { Envelope, Hosts, Json, LobbyState } from "../protocol/types";
 import { isPresent, LOBBY, modelOf, nameOf, personaOf } from "./desks";
-import { axesOf, CLAUDE, hostOf, OPEN, optionsOf, type Draft } from "./launch";
+import { axesOf, CLAUDE, hostOf, OPEN, type Draft } from "./launch";
 
 /** What the client knows about an agent when the dialog opens. */
 export interface Source {
   draft: Draft;
-  /** The model and the effort that it has without having been started with them. */
+  /** Known model and effort values left out of the copy. */
   notCopied: { model: string | null; effort: string | null };
   /** Values of the agent for which the host takes no choice. */
   notAsked: { sandbox: string | null; approval: string | null };
@@ -52,11 +52,14 @@ function axes(from: Json, permission: "asked" | "reported"): Known {
   return { mode: null, sandbox, approval, network, permission: none ? null : permission };
 }
 
-/** A value of the agent if it was chosen at its start; else what it has instead. */
-function launched(agent: Envelope, field: "model" | "effort") {
+/** A choice for this agent, or the known value if it is left out. */
+function selected(agent: Envelope, field: "model" | "effort") {
   const effective = record(agent.ext.effective);
   const value = text(effective[field]);
-  if (value !== null && effective[`${field}_source`] === "launch") return { value, other: null };
+  const source = effective[`${field}_source`];
+  if (value !== null && (source === "launch" || source === "config")) {
+    return { value, other: null };
+  }
   const now = field === "model" ? modelOf(agent) : text(agent.ext.effort);
   return { value: "", other: value ?? now };
 }
@@ -69,8 +72,8 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
   const engine = present === null ? null : text(present.ext.engine);
   const known = present === null ? { ...OPEN, permission: null } : permissionOf(present, engine);
   const none = { value: "", other: null };
-  const model = present === null ? none : launched(present, "model");
-  const effort = present === null ? none : launched(present, "effort");
+  const model = present === null ? none : selected(present, "model");
+  const effort = present === null ? none : selected(present, "effort");
   const { permission, ...asked } = known;
   const draft: Draft = {
     host: hostOf(agentId),
@@ -85,8 +88,8 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
     ...asked,
   };
 
-  // What is not offered is found as for every start. Two things are special to a copy, as far
-  // as the host is known: an axis without a choice, and an effort that its model does not have.
+  // What is not offered is found as for every start. Two things are special to a copy: an axis
+  // for which the known host takes no choice, and an effort whose model is not copied.
   const notAsked = { sandbox: null as string | null, approval: null as string | null };
   const offered = hosts.hosts.get(hostOf(agentId))?.engines.find(({ id }) => id === engine);
   if (offered !== undefined && offered.id !== CLAUDE) {
@@ -97,7 +100,7 @@ export function sourceOf(lobby: LobbyState, agentId: string, hosts: Hosts): Sour
       draft[axis] = null;
     }
   }
-  if (offered !== undefined && !optionsOf(draft, hosts, []).effort.includes(draft.effort!)) {
+  if (draft.model === "" && draft.effort !== "") {
     effort.other = draft.effort;
     draft.effort = "";
   }
