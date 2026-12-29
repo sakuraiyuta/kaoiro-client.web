@@ -17,6 +17,7 @@ built, or that it is not built or not reviewed yet.
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
+| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
