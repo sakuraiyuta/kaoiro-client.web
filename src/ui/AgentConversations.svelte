@@ -183,8 +183,8 @@
 
 {#if target !== null}
   <Dialog title={t.closeConversation} busy={sending} band="careful" onclose={dismiss}>
-    <p class="target"><strong>{target.names}</strong></p>
-    <p class="target">{target.id}</p>
+    <p><strong>{target.names}</strong></p>
+    <p>{target.id}</p>
     {#if target.state === "unconfirmed"}
       <p role="alert">{t.unconfirmed}</p>
     {:else}
@@ -238,7 +238,7 @@
     border-top: 1px solid var(--line);
   }
   li,
-  .target {
+  p {
     overflow-wrap: anywhere;
   }
   .sub {
