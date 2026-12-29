@@ -47,9 +47,7 @@ grey.
 
 **A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
 other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
-In the settings, a field has its name, its choice and its button in one row if they fit. The buttons for a new
-session and to end the agent are in an edge of their own at the end of the settings. The button to stop the current
-work stays above the field for a message.
+[Agent settings](agent-settings.md) open in a dialog above the conversation.
 
 ## Controls of a desk
 
@@ -89,8 +87,6 @@ other. The lobby has no button to copy or delete, as today.
   the name, restore and delete. Agents known only by name stay outside, with the link that opens them, and with
   "not connected" or "state not known" as today; their buttons to restore and delete stay next to them.
 - What waits, the people, the matter, the work of the others and a conversation are never folded.
-  A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
-  and focuses the permission heading.
 - **A fold has a button only if the person has at least one control in it.** A viewer has the orders and so the
   button of the list and of the desk, with only the orders behind it.
 - A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is

@@ -20,7 +20,8 @@ revision even with the same values.
 
 ## Where to act
 
-The waiting row opens the agent's permission section and focuses its heading.
+The waiting row opens the [agent settings dialog](agent-settings.md) above the
+conversation and focuses its permission heading.
 Only operators can see the recovery section or its waiting-list entry. The entry
 goes away when the agent is known to be unblocked. The reapply button sits beside
 the last reported setting and the values to reapply. Use the existing

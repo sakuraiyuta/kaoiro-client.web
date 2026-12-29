@@ -22,6 +22,7 @@ A click beside a dialog closes it if nothing is lost by that.
 | Dialog | Click outside closes it |
 |--------|---------------|
 | Conversation with an agent | Yes; the unsent text is kept. Not while an interrupt that was asked for in it has no outcome yet |
+| [Agent settings](agent-settings.md#cancelling-and-separate-actions) | Only with an empty draft and no operation under way |
 | Question, tool permission | Only if all of this is true: the connection is live, the agent waits for this request with the content that the card shows, and no answer was given or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays, also when it is not known whether an answer arrived |
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | [Change the lead](desk-lead.md) | Only while the selection is as it was at the start and no request is under way |
@@ -154,7 +155,7 @@ the window changes its size.
 ## Conversation width
 
 Resize the conversation with one agent from its left edge. Its right edge stays in
-place, and the head, settings, log and composer reflow together. The wide layout
+place, and the head, log and composer reflow together. The wide layout
 keeps its wrapping and its own scroll regions for code and tables.
 
 - Widths are in CSS pixels. The available width is the layout viewport's width
@@ -210,7 +211,7 @@ dismissal and focus fallback also exercise the existing dialog rules.
 | Case | Expected | Detects |
 | --- | --- | --- |
 | Drag left and right near the top and bottom of the grip, outside its mark, in both themes | Edge follows the pointer and stops at 400 px or with 160 px of backdrop; grip and focus visible | Wrong edge, limits or invisible control |
-| Long name, open settings, draft, file, wide table and code at 400 px in English and Japanese | Controls reachable and no horizontal overflow of the conversation; wide content scrolls within the log | Clipping or panel-wide horizontal scroll |
+| Long name, draft, file, wide table and code at 400 px in English and Japanese | Controls reachable and no horizontal overflow of the conversation; wide content scrolls within the log | Clipping or panel-wide horizontal scroll |
 | Just above and at 720 px available, with and without a scrollbar, then grow again | Grip hidden at the boundary; widths above and below 560 px neither jump wider on shrink nor lose the choice; compact layout follows its own breakpoint | Off-by-one, scrollbar counted as backdrop, or saved choice lost |
 | Choose a wide width, shrink the window, reload and grow it again; also switch agents, open another tab, refuse storage and double-click | Chosen width restored, shared preference, page-only fallback, default after reset | Preference lost on reflow, tied to an agent or reset fails |
 | Navigate with Tab and use all grip keys | Usual initial focus and Close order; range updates and Enter resets; heading takes focus if grip disappears | Keyboard, focus or accessible value regression |
