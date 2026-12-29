@@ -29,12 +29,34 @@
   });
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
+  let header = $state<HTMLElement>();
+  let height = $state(0);
   const id = $props.id();
+
+  // CSS cannot read the height of the bar, and the page has to keep it free at its top.
+  $effect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--bar-height", `${height}px`);
+    return () => root.style.removeProperty("--bar-height");
+  });
 
   /** Closes the menu when the person turns to something else. */
   function leaving(event: Event): void {
-    const inside = (event.target as Element).closest?.(`#${CSS.escape(id)}`) != null;
-    if (!inside && event.target !== toggle) open = false;
+    const target = event.target as Element;
+    const inside = target.closest?.(`#${CSS.escape(id)}`) != null;
+    // A press on the bar that is on no control is for moving the bar.
+    const bare = header?.contains(target) === true && !target.closest("a, button, select");
+    if (!inside && !bare && target !== toggle) open = false;
+  }
+
+  // The browser moves the page for a focus in the bar, which is in sight anyway. It tells of
+  // that move after the focus, so `was` is still the place before it.
+  let was = scrollY;
+  const stay = () => getComputedStyle(header!).position === "sticky" && scrollTo(0, was);
+
+  function toList({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent): void {
+    // Later than the change of place, so that "back" keeps the place on the desk.
+    if (!(ctrlKey || metaKey || shiftKey || altKey)) setTimeout(() => scrollTo(0, 0));
   }
 
   function onkeydown(event: KeyboardEvent): void {
@@ -44,6 +66,7 @@
   }
 </script>
 
+<svelte:window onscroll={() => (was = scrollY)} />
 <svelte:document
   onpointerdown={open ? leaving : undefined}
   onfocusin={open ? leaving : undefined}
@@ -98,7 +121,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
-<header {onkeydown}>
+<header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
   <h1>{t.appName}</h1>
   <div class="status" role="status">
     {#if app.link.phase === "connecting"}
@@ -115,7 +138,7 @@
     <button class="btn retry" onclick={() => app.retry()}>{t.connection.retry}</button>
   {/if}
   {#if waiting.length > 0}
-    <a class="btn waits" href={placeLink({})}>
+    <a class="btn waits" href={placeLink({})} onclick={toList}>
       {#if stopped > 0}
         <span class="mark" data-level="stopped">
           {narrow.current ? t.waiting.stoppedShort(stopped) : t.waiting.stoppedCount(stopped)}
@@ -210,6 +233,13 @@
     header {
       gap: 0 10px;
       padding: 8px 14px;
+      justify-content: flex-end;
+    }
+    /* The second row starts here, so that nothing of it stands beside Menu. */
+    header::before {
+      content: "";
+      order: 1;
+      flex-basis: 100%;
     }
     h1 {
       margin-right: auto;
@@ -231,11 +261,11 @@
     .status:not(:has(> span)) {
       position: absolute;
     }
-    .retry {
+    .retry,
+    header > :is([data-control="push"], [role="alert"]) {
       order: 1;
     }
     .toggle {
-      margin-left: auto;
       flex: none;
     }
     .menu {
@@ -248,6 +278,22 @@
     }
     .menu[hidden] {
       display: none;
+    }
+  }
+  /* The bar stays in a window that is high enough; docs/specs/places.md has the rules. */
+  @media screen and (min-height: 500px) {
+    header {
+      position: sticky;
+      top: 0;
+      /* Above the links of the tiles, which are at 1. */
+      z-index: 2;
+      max-height: 50dvh;
+      overflow-y: auto;
+      /* The ring of a control in a bar that scrolls is not cut. */
+      scroll-padding: 8px;
+    }
+    :global(html) {
+      scroll-padding-top: calc(var(--bar-height, 0px) + 8px);
     }
   }
 </style>

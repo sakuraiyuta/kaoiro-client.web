@@ -1034,6 +1034,155 @@ describe("the settings of an agent", () => {
     expect(sent(fake, "move_agent")).toEqual([{ agent_id: "a", room_id: "r2" }]);
   });
 
+  describe("after Apply or a confirmation", () => {
+    const results = () =>
+      dialog().querySelector<HTMLElement>("fieldset > [role=status][tabindex='-1']")!;
+    const drafted = (label: string) =>
+      screen.getByLabelText<HTMLSelectElement>(label).selectedOptions[0]!.textContent;
+    const moved: string[] = [];
+    beforeEach(() => {
+      moved.length = 0;
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        moved.push(this.textContent);
+      };
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    });
+
+    it("brings the reason of a refusal into view once its row is there", async () => {
+      const fake = openAgentSettings();
+      answers(fake, { set_effort: { kind: "refused", reason: "agent_busy" } });
+      await choose(en.settings.effort, "high");
+      await applySettings();
+      await settle();
+      expect(document.activeElement).toBe(results());
+      expect(moved.at(-1)).toContain(en.reasons.agent_busy!);
+    });
+
+    it("brings Cancel and Apply into view before the rows, which matter more", async () => {
+      const fake = openAgentSettings();
+      answers(fake, { set_effort: { kind: "refused", reason: "agent_busy" } });
+      await choose(en.settings.effort, "high");
+      await applySettings();
+      await settle();
+      expect(moved).toEqual([
+        expect.stringMatching(`${en.matters.cancel}\\s+${en.settings.apply}`),
+        expect.stringContaining(en.reasons.agent_busy!),
+      ]);
+    });
+
+    it("does not move the page if a new session left no result", async () => {
+      const fake = openAgentSettings();
+      let give = (_: Outcome) => {};
+      fake.request.mockImplementation(() => new Promise((resolve) => (give = resolve)));
+      await choose(en.settings.effort, "high");
+      await applySettings();
+      fake.push(someReport(2, CAPABLE, { session_id: "s2" }));
+      give(done());
+      await settle();
+      expect(document.activeElement).toBe(results());
+      expect(results().textContent.trim()).toBe("");
+      expect(moved).toEqual([]);
+    });
+
+    it.each(["Cancel", "Escape"])("gives the focus back to the button after %s", async (way) => {
+      openAgentSettings();
+      const opener = button(en.settings.newSession);
+      opener.focus();
+      opener.click();
+      await tick();
+      const confirm = dialog();
+      if (way === "Cancel") await fireEvent.click(button(en.matters.cancel, confirm));
+      else await fireEvent(confirm, new Event("close"));
+      await settle();
+      expect(confirm.isConnected).toBe(false);
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it.each([
+      ["accepted", done()],
+      ["refused", { kind: "refused", reason: "agent_busy" } as const],
+    ])("leaves the button only for a session switch that was %s", async (end, outcome) => {
+      const fake = openAgentSettings();
+      answers(fake, { session_reset: outcome });
+      const opener = button(en.settings.newSession);
+      opener.focus();
+      opener.click();
+      await tick();
+      await fireEvent.click(button(en.settings.start, dialog()));
+      await settle();
+      expect(document.activeElement).toBe(end === "accepted" ? results() : opener);
+    });
+
+    const movingTo = async (fake: FakeApp) => {
+      let give = (_: Outcome) => {};
+      fake.request.mockImplementation((event) =>
+        event === "move_agent"
+          ? new Promise((resolve) => (give = resolve))
+          : Promise.resolve(done({ member_count: 1, closing_count: 3 })),
+      );
+      await choose(en.settings.moveTo, "r2");
+      await settle();
+      await applySettings();
+      return async () => {
+        give(done({ closed_count: 3, member_count: 1 }));
+        await settle();
+      };
+    };
+
+    it("tells what a move closed although the session changed meanwhile", async () => {
+      const fake = openAgentSettings();
+      const accept = await movingTo(fake);
+      fake.push(someReport(2, CAPABLE, { session_id: "s2" }));
+      await accept();
+      expect(within(dialog()).getAllByText(en.roomActions.moved(1, 3))).toHaveLength(1);
+      expect(drafted(en.settings.moveTo)).toBe("Other");
+      expect(results().textContent.trim()).toBe("");
+    });
+
+    it("tells what a move closed after the conversation was left", async () => {
+      const fake = openAgentSettings();
+      const accept = await movingTo(fake);
+      fake.router.place = { ...fake.router.place, agent: null };
+      await tick();
+      await accept();
+      expect(screen.getAllByText(en.roomActions.moved(1, 3))).toHaveLength(1);
+    });
+
+    it("drops a move that somebody else made, and names no internal id", async () => {
+      const fake = openAgentSettings();
+      await choose(en.settings.moveTo, "r2");
+      fake.push(rooms({ a: "r2" }));
+      await tick();
+      expect(drafted(en.settings.moveTo)).toBe(en.settings.noChange);
+      await choose(en.settings.moveTo, "r1");
+      const left = [{ id: "r2", name: "Other" }];
+      fake.push(["rooms_snapshot", { rooms: left, memberships: { a: "r2" } }]);
+      await tick();
+      expect(drafted(en.settings.moveTo)).toBe(en.settings.roomUnknown);
+      expect(button(en.settings.apply, dialog()).disabled).toBe(true);
+    });
+
+    it("keeps the name of a chosen model that is not offered now", async () => {
+      const fake = openAgentSettings();
+      await choose(en.settings.model, "beta");
+      fake.push(["envelope", wire("a", { seq: 2, state: "disconnected" })]);
+      await tick();
+      expect(drafted(en.settings.model)).toBe("Beta");
+    });
+
+    it("does not say that it asks for the numbers of a move while offline", async () => {
+      const fake = openAgentSettings();
+      await choose(en.settings.moveTo, "r2");
+      fake.link = { ...fake.link, phase: "waiting" };
+      await tick();
+      expect(within(dialog()).queryByText(en.roomActions.counting)).toBeNull();
+      expect(within(dialog()).getByText(en.settings.offline)).toBeTruthy();
+      expect(drafted(en.settings.moveTo)).toBe("Other");
+    });
+  });
+
   it("shows a change that waits, and one that failed", () => {
     open(
       "#/agent/a",
