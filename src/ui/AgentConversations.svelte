@@ -194,6 +194,9 @@
         <p role="alert">{t.refused(i18n.reason(target.reason))}</p>
       {/if}
     {/if}
+    {#if target.state === "refused" && !canSend}
+      <p role="alert">{t.chooseAgain}</p>
+    {/if}
     <div class="actions">
       <button class="btn" disabled={sending} onclick={dismiss}>
         {target.state === "unconfirmed" ? i18n.t.deskReset.close : i18n.t.matters.cancel}

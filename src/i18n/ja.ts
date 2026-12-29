@@ -572,6 +572,8 @@ export const ja: Messages = {
     notify: "参加者に通知されます。",
     closing: "会話を閉じています…",
     refused: (reason) => `会話を閉じられませんでした (${reason})`,
+    chooseAgain:
+      "接続が切れたか、再接続されました。この確認をキャンセルして、一覧から選び直してください。",
     unconfirmed: "会話を閉じられたか確認できません",
   },
   deskReset: {

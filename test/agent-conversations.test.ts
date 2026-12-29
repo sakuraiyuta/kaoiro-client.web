@@ -421,6 +421,54 @@ async function connected() {
   return { first, transports, finishJoining };
 }
 
+async function refusedClose() {
+  const s = await connected();
+  await click(t.closeConversation, confirm());
+  s.first.requests[1]!.answer({ kind: "error", reply: { reason: "forbidden" } });
+  await vi.advanceTimersByTimeAsync(0);
+  s.first.requests[2]!.answer({ kind: "ok", reply: body([talk(OLD)]) });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(button(t.closeConversation, confirm()).disabled).toBe(false);
+  expect(within(confirm()).queryByText(t.chooseAgain)).toBeNull();
+  return s;
+}
+
+it("requires a fresh choice from the moment a refused close loses its connection", async () => {
+  const s = await refusedClose();
+  const check = () => {
+    expect(
+      within(confirm())
+        .getAllByRole("alert")
+        .map((el) => el.textContent),
+    ).toEqual([t.refused(en.reasons.forbidden!), t.chooseAgain]);
+    expect(button(t.closeConversation, confirm()).disabled).toBe(true);
+  };
+  s.first.handlers.ended();
+  await flush();
+  check();
+  await vi.advanceTimersByTimeAsync(1_000);
+  await s.finishJoining();
+  const requests = s.transports[1]!.requests;
+  requests[0]!.answer({ kind: "ok", reply: body([talk(NEW)]) });
+  await vi.advanceTimersByTimeAsync(0);
+  check();
+  expect(requests.map(({ event }) => event)).toEqual(["list_conversations"]);
+  await click(CANCEL, confirm());
+  await asking();
+  await click(t.closeConversation, confirm());
+  expect(requests[1]!.event).toBe("close_conversation");
+});
+
+it("does not suggest choosing again while retrying or after an unconfirmed retry", async () => {
+  const s = await refusedClose();
+  await click(t.closeConversation, confirm());
+  expect(within(confirm()).queryByText(t.chooseAgain)).toBeNull();
+  s.first.handlers.ended();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(within(confirm()).getByRole("alert").textContent).toBe(t.unconfirmed);
+  expect(within(confirm()).queryByText(t.chooseAgain)).toBeNull();
+});
+
 it("dismisses an unsent confirmation on disconnect and reads on the next connection", async () => {
   const s = await connected();
   s.first.handlers.ended();
@@ -458,6 +506,7 @@ it.each(["timeout", "disconnect"])(
     second.requests[0]!.answer({ kind: "ok", reply: body([closed, talk(NEW)]) });
     await vi.advanceTimersByTimeAsync(0);
     expect(within(confirm()).getByRole("alert").textContent).toBe(t.unconfirmed);
+    expect(within(confirm()).queryByText(t.chooseAgain)).toBeNull();
     expect(
       within(confirm())
         .getAllByRole("button")

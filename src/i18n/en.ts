@@ -581,6 +581,8 @@ export const en = {
     notify: "The participants will be notified.",
     closing: "Closing the conversation…",
     refused: (reason: string) => `Could not close the conversation (${reason})`,
+    chooseAgain:
+      "The connection ended or changed. Cancel this and choose the conversation from the list again.",
     unconfirmed: "It is not known whether the conversation was closed",
   },
   deskReset: {
