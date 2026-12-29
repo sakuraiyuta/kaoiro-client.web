@@ -30,8 +30,10 @@ matters.
 A report and a status line are two texts of an agent that can be of different times and say different things. **Both
 are shown, each with its own time**, and neither replaces a part of the other.
 
-The [panels draft](panels.md) uses the same places for a second,
-independent contribution from each author.
+[Panels](panels.md#where-to-read-it) follow the report of each author
+and can stand alone. A lead's panel comes before the status line. Panels
+in the waiting room appear below its seats on the list of desks.
+The placement rules below describe the reports themselves.
 
 ## Where each report goes
 
@@ -138,13 +140,14 @@ left does not turn them around.
 In both lists of closed matters, that of a team and that of all, each matter has the button "Last reports", if the
 server offers sheets. It opens a part below the matter, and the button then says "Close the reports". Nothing is asked
 for before. **Each opening is one reading**: it asks once, with `read_closed_sheet` and `matter_id`, and only its answer
-counts for this part.
+counts for this part. The same reply can carry [panels](panels.md#where-to-read-it),
+even when none of the report rows are good.
 
 | The reading | Shown in the part |
 |-------------|-------|
 | No answer yet | "The reports are being read." |
 | Rows for this matter, at least one of them good | The good rows by name, as those of the others without a seat but without the mark, and once the note that the agents wrote it and nobody checked it |
-| An answer for this matter whose list of rows is empty | "There are no reports for this matter." |
+| An answer for this matter whose list of rows is empty | "No separate reports." with panels, "There are no reports for this matter." otherwise |
 | Rows, but none of them good; no list; another target or another room than that of the matter; a refusal, whatever its reason; no answer in time | "The reports could not be read." |
 
 - An answer is for this matter if its `target` is the id and its `room_id` the room of the matter in the list. A

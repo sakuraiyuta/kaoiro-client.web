@@ -3,9 +3,26 @@
  * closed matter brought; see docs/specs/desk-sheet.md.
  */
 import type { Outcome } from "../protocol/connection";
+import { parsePanels, type Panels } from "../protocol/panels";
 import { parseSheetRow } from "../protocol/parse";
 import type { LobbyState, Matter, SheetRow } from "../protocol/types";
-import { byName } from "./desks";
+import { byName, nameOf, type Team } from "./desks";
+
+/** The union of the two lists. Only the lobby uses seat names in this ordering. */
+export function authors(lobby: LobbyState, rows: readonly SheetRow[], panels: Panels, team?: Team) {
+  const reports = new Map(rows.map((row) => [row.agentId, row]));
+  const seats = new Map(team?.seats.map((seat) => [seat.agentId, seat.displayName]));
+  const ids = new Set([...reports.keys(), ...(panels?.keys() ?? [])]);
+  return [...ids]
+    .map((agentId) => {
+      const report = reports.get(agentId);
+      const displayName = seats.get(agentId) ?? report?.displayName ?? nameOf(lobby, agentId);
+      return { agentId, displayName, report, panel: panels?.get(agentId) };
+    })
+    .sort(byName);
+}
+
+type Author = ReturnType<typeof authors>[number];
 
 export interface Placed {
   /** The report of the chosen lead, if the lead has a seat. */
@@ -13,11 +30,11 @@ export interface Placed {
   /** The reports of the others that have a seat, by agent. */
   seats: ReadonlyMap<string, SheetRow>;
   /** The reports of agents without a seat, each with whether it is not at this desk any more. */
-  apart: readonly { row: SheetRow; left: boolean }[];
+  apart: readonly { row: Author; left: boolean }[];
 }
 
 /** Whether an agent without a seat is not at this desk any more. */
-function hasLeft(lobby: LobbyState, roomId: string, agentId: string): boolean {
+export function hasLeft(lobby: LobbyState, roomId: string, agentId: string): boolean {
   if (lobby.deleted.has(agentId)) return true;
   const room = lobby.rooms?.memberships.get(agentId);
   if (room !== undefined) return room !== roomId;
@@ -33,38 +50,41 @@ export function placeReports(
   rows: readonly SheetRow[],
   seated: readonly { agentId: string }[],
   leadId: string | null,
+  panels?: Panels,
 ): Placed {
   const seats = new Set(seated.map(({ agentId }) => agentId));
   let lead: SheetRow | undefined;
   const others = new Map<string, SheetRow>();
-  const apart: SheetRow[] = [];
-  for (const row of rows) {
+  const apart: Author[] = [];
+  for (const row of authors(lobby, rows, panels)) {
     if (!seats.has(row.agentId)) apart.push(row);
-    else if (row.agentId === leadId) lead = row;
-    else others.set(row.agentId, row);
+    else if (row.agentId === leadId) lead = row.report;
+    else if (row.report) others.set(row.agentId, row.report);
   }
   return {
     lead,
     seats: others,
-    apart: apart.sort(byName).map((row) => ({ row, left: hasLeft(lobby, roomId, row.agentId) })),
+    apart: apart.map((row) => ({ row, left: hasLeft(lobby, roomId, row.agentId) })),
   };
 }
 
-export type Reading =
-  { kind: "rows"; rows: readonly SheetRow[] } | { kind: "none" } | { kind: "failed" };
+export type Reading = { panels?: Panels } & (
+  { kind: "rows"; rows: readonly SheetRow[] } | { kind: "none" } | { kind: "failed" }
+);
 
 /** What a reply to `read_closed_sheet` brought for the matter that was asked about. */
-export function readingOf(outcome: Outcome, matter: Matter): Reading {
+export function readingOf(outcome: Outcome, matter: Matter, offered = false): Reading {
   if (outcome.kind !== "done") return { kind: "failed" };
   const { target, room_id: roomId, rows: list } = outcome.reply;
   if (target !== matter.id || roomId !== matter.roomId || !Array.isArray(list)) {
     return { kind: "failed" };
   }
-  if (list.length === 0) return { kind: "none" };
+  const panels = offered ? parsePanels(outcome.reply.panels) : undefined;
+  if (list.length === 0) return { kind: "none", panels };
   const rows = new Map<string, SheetRow>();
   for (const row of list.map(parseSheetRow)) {
     if (row !== null && !rows.has(row.agentId)) rows.set(row.agentId, row);
   }
-  if (rows.size === 0) return { kind: "failed" };
-  return { kind: "rows", rows: [...rows.values()].sort(byName) };
+  if (rows.size === 0) return { kind: "failed", panels };
+  return { kind: "rows", panels, rows: [...rows.values()].sort(byName) };
 }

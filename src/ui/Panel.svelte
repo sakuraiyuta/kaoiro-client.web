@@ -1,0 +1,71 @@
+<script lang="ts">
+  import { i18n } from "../i18n/index.svelte";
+  import { PANEL_V1, type Panel } from "../protocol/panels";
+  import PanelV1 from "./PanelV1.svelte";
+
+  let { panel, name, left = false }: { panel: Panel; name: string; left?: boolean } = $props();
+
+  const t = $derived(i18n.t);
+  const written = $derived.by(() => {
+    const date = new Date(panel.reportedAt);
+    return Number.isNaN(date.getTime())
+      ? null
+      : `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  });
+</script>
+
+<article>
+  <p>
+    <strong>{t.panels.only}</strong>
+    {#if name !== panel.agentId}<bdi>{name}</bdi>{/if}
+    <bdi>{panel.agentId}</bdi>
+    {#if written === null}
+      <span>—</span>
+    {:else}
+      <time datetime={panel.reportedAt}>
+        <span>{i18n.moment(panel.reportedAt)}</span> <span>({written})</span>
+      </time>
+    {/if}
+    {#if left}<b>{t.reports.left}</b>{/if}
+  </p>
+  {#if panel.body.catalogId === PANEL_V1}
+    <PanelV1 body={panel.body} />
+  {:else if panel.body.text === null}
+    {t.panels.unsafe}
+  {:else}
+    {#each panel.body.text.split("\n") as line}<div dir="auto">{line}</div>{/each}
+  {/if}
+</article>
+
+<style>
+  article {
+    grid-column: 1 / -1;
+    min-width: 0;
+    contain: inline-size;
+    margin-top: 12px;
+    padding: 12px;
+    overflow: clip;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--line);
+    font-size: var(--fs-text);
+  }
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    margin-bottom: 6px;
+    color: var(--sub);
+    font-size: var(--fs-small);
+  }
+  time span {
+    white-space: nowrap;
+  }
+  bdi,
+  div {
+    white-space: pre-wrap;
+    overflow: clip;
+  }
+  div {
+    min-height: 1lh;
+  }
+</style>
