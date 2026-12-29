@@ -139,8 +139,10 @@ answers their click, and looks before it shows one whether a page of the client 
 **It does one thing after another, in the order in which the requests reach it**, and begins
 the next one when the browser has answered the one before.
 
-It never handles a request of the page, keeps nothing, holds no token and asks no server. A
-new version asks the browser not to wait until the pages of the old one are closed; when it
+It never intercepts network requests. Showing and closing page notifications and handling
+clicks need no saved record or server. The same worker separately handles
+[Web Push](closed-notifications.md), including storage and lookup with a limited key.
+A new version asks the browser not to wait until the pages of the old one are closed; when it
 takes over is up to the browser. It looks at every open page of the client for the focus, also
 at one that was there before it.
 

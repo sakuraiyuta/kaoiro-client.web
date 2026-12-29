@@ -17,14 +17,9 @@ export type PushRequest = Owner &
   );
 
 type State = { generation: string; choices?: PushSettings };
+type Status = { matches: boolean; expiresAt?: number; lost?: boolean; digest?: string };
 export type PushReply =
-  | ({
-      kind: "state";
-      matches: boolean;
-      expiresAt?: number;
-      lost?: boolean;
-      digest?: string;
-    } & State)
+  | ({ kind: "state" } & State & Status)
   | { kind: "stopped"; digest?: string }
   | { kind: "saved" | "stale" | "different" | "failed" };
 
@@ -34,13 +29,11 @@ const text = (x: unknown) => typeof x === "string" && x.length > 0;
 // An empty user means the login screen.
 export function accepts(m: PushRequest) {
   if (m?.server !== SERVER || typeof m.user !== "string") return false;
-  if (m.type === "check")
-    return (
-      typeof m.kept === "boolean" &&
-      (m.reason === "visit" ||
-        m.reason === "open" ||
-        (m.reason === "on" && text(m.user) && text(m.generation)))
-    );
+  if (m.type === "check") {
+    if (typeof m.kept !== "boolean") return false;
+    if (m.reason === "on") return text(m.user) && text(m.generation);
+    return m.reason === "visit" || m.reason === "open";
+  }
   if (!text(m.user)) return false;
   if (m.type === "stop") return ["owner", "off", "all"].includes(m.mode);
   if (m.type === "state") return true;
@@ -184,4 +177,10 @@ export async function answer(m: PushRequest): Promise<PushReply> {
   } else if (!choices) return stale;
   await record(() => next, generation);
   return { kind: "saved" };
+}
+
+export async function liveKey() {
+  const { server, generation, key } = await resume();
+  if (server === SERVER && key && key.digest === (await current()) && key.expiresAt > Date.now())
+    return { generation, ...key };
 }

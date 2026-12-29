@@ -9,6 +9,8 @@ interface Shown {
   tag: string;
   body: string;
   data: unknown;
+  silent?: boolean;
+  renotify?: boolean;
   close: () => void;
 }
 interface Page {
@@ -51,6 +53,7 @@ const save = (generation: string) => ({
   expiresAt: Date.now() + 60000,
 });
 
+const fetchWait = vi.fn<typeof fetch>();
 let sub: string | null;
 let row: Record<string, unknown> | undefined;
 let broken: boolean;
@@ -176,7 +179,10 @@ beforeEach(() => {
       },
     },
   };
-  new Function("self", "indexedDB", code)(self, { open });
+  fetchWait.mockReset();
+  new Function("self", "indexedDB", "fetch", "navigator", code)(self, { open }, fetchWait, {
+    languages: ["de", "ja-JP"],
+  });
 });
 
 const fire = (name: string, event: object) =>
@@ -281,7 +287,7 @@ it("answers a click in its turn, so that the same tag is replaced first", async 
 });
 
 it("handles no request of the page and ignores what it does not know", async () => {
-  expect([...handlers.keys()].sort()).toEqual(["install", "message", "notificationclick"]);
+  expect([...handlers.keys()].sort()).toEqual(["install", "message", "notificationclick", "push"]);
   for (const data of [null, undefined, "show", {}, { type: "constructor" }]) ask("p1", data);
   await settle();
   expect([done, waits]).toEqual([[], []]);
@@ -410,4 +416,206 @@ it("replays failed cleanup before replying and releases the queue only after rem
   expect(await b).toMatchObject({ kind: "state" });
   expect(await next).toEqual(await b);
   expect(row?.pending).toBe(false);
+});
+
+const tag = "kaoiro:wait";
+const named = { kind: "waiting_question", name: "A" };
+const notice = { tag, title: "Action requested - A", body: "Waiting for an answer" };
+const generic = { tag, title: "kaoiro", body: "An agent may need your attention" };
+const reply = (wait: unknown = named, language = "en") => Response.json({ language, wait });
+async function push() {
+  const count = waits.length;
+  fire("push", { data: { server: "https://other.test" } });
+  expect(waits).toHaveLength(count + 1);
+  await waits[count];
+}
+
+it("uses only the built destination, even in focus, and falls back without clearing", async () => {
+  await enroll();
+  pages = [page("p1", true)];
+  fetchWait.mockResolvedValueOnce(reply());
+  await push();
+  expect(fetchWait).toHaveBeenCalledWith(
+    server + "/api/push/wait",
+    expect.objectContaining({
+      headers: { Authorization: "PushWait first" },
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+    }),
+  );
+  expect(code).not.toContain("Bearer");
+  expect(shown).toMatchObject([notice]);
+  for (const status of [401, 403]) {
+    fetchWait.mockResolvedValueOnce(new Response(null, { status }));
+    await push();
+    expect(shown).toMatchObject([{ tag, title: "kaoiro", body: "対応が必要かもしれません" }]);
+  }
+  fetchWait.mockResolvedValueOnce(reply({ kind: "other" }));
+  await push();
+  expect(shown).toMatchObject([generic]);
+  fetchWait.mockResolvedValueOnce(reply(null, "ja"));
+  await push();
+  expect(shown).toMatchObject([
+    { title: "kaoiro", body: "対応待ちはなくなったようです", silent: true },
+  ]);
+  fetchWait.mockResolvedValueOnce(reply({ kind: "waiting_input", name: "😀".repeat(81) }, "ja"));
+  await push();
+  expect(shown).toMatchObject([{ title: "ターン終了 - " + "😀".repeat(80), body: "入力待ち" }]);
+  fetchWait.mockResolvedValueOnce(reply({ kind: "waiting_permission", name: "<u>" }));
+  await push();
+  expect(shown).toMatchObject([
+    { title: "Action requested - <u>", body: "Waiting for permission" },
+  ]);
+  close("p1", true);
+  await settle();
+  expect(shown).toEqual([]);
+});
+
+it("never looks up an expired, missing or mismatched pair or failed pending cleanup", async () => {
+  const generation = await enroll();
+  const expiresAt = Date.now() + 30000;
+  await call({ ...save(generation), expiresAt });
+  const clock = vi.spyOn(Date, "now").mockReturnValue(expiresAt);
+  await push();
+  clock.mockRestore();
+  sub = endpoint + "2";
+  await push();
+  sub = null;
+  await push();
+  sub = endpoint;
+  broken = true;
+  await push();
+  broken = false;
+  remove = async () => {
+    throw Error("offline");
+  };
+  expect(await call(stop)).toEqual({ kind: "failed" });
+  await push();
+  expect(row?.pending).toBe(true);
+  remove = async () => {
+    sub = null;
+    return true;
+  };
+  await push();
+  expect(row?.pending).toBe(false);
+  expect(sub).toBeNull();
+  expect(done).toEqual([...Array(5).fill("show " + tag), "close " + tag, "show " + tag]);
+  expect(fetchWait).not.toHaveBeenCalled();
+  expect(shown).toMatchObject([{ title: "kaoiro" }]);
+});
+
+it.each([
+  "B visits",
+  "B enrolls",
+  "Off",
+  "stop twice",
+  "A returns",
+  "new key",
+  "new expiry",
+  "expires",
+  "subscription",
+  "storage",
+  "unchanged",
+])("rechecks before display during %s", async (change) => {
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  const generation = await enroll();
+  let finish = () => {};
+  const started = new Promise<void>((resolve) =>
+    fetchWait.mockImplementationOnce(() => {
+      resolve();
+      return new Promise((complete) => {
+        finish = () => complete(reply());
+      });
+    }),
+  );
+  const pending = push();
+  await started;
+  switch (change) {
+    case "B visits":
+      await call({ ...visit, kept: false }, "B");
+      break;
+    case "B enrolls":
+      await enroll("B");
+      break;
+    case "Off":
+      await call(off);
+      break;
+    case "stop twice":
+      await call(stop);
+      await call(stop);
+      break;
+    case "A returns":
+      await call(stop);
+      await enroll();
+      break;
+    case "new key":
+      await call({ ...save(generation), waitToken: "second" });
+      break;
+    case "new expiry":
+      await call({ ...save(generation), expiresAt: now + 90000 });
+      break;
+    case "expires":
+      clock.mockReturnValue(now + 60000);
+      break;
+    case "subscription":
+      sub = endpoint + "2";
+      break;
+    case "storage":
+      broken = true;
+      break;
+  }
+  finish();
+  await pending;
+  expect(shown).toMatchObject([change === "unchanged" ? notice : generic]);
+  if (change === "B enrolls") {
+    fetchWait.mockResolvedValueOnce(reply({ ...named, name: "B" }));
+    await push();
+    expect(shown).toMatchObject([{ title: "Action requested - B" }]);
+  }
+});
+
+it("opens the root on a push click while another lookup is in flight", async () => {
+  await enroll();
+  fetchWait.mockResolvedValueOnce(reply());
+  await push();
+  let finish = () => {};
+  const started = new Promise<void>((resolve) =>
+    fetchWait.mockImplementationOnce(() => {
+      resolve();
+      return new Promise((complete) => {
+        finish = () => complete(reply());
+      });
+    }),
+  );
+  const pending = push();
+  await started;
+  fire("notificationclick", { notification: shown[0] });
+  await waits.at(-1);
+  expect(done).toEqual(["show " + tag, "close " + tag, "open /"]);
+  finish();
+  await pending;
+});
+
+it.each([2999, 3000])("shares only identical visible page and push text at %i ms", async (ms) => {
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  await enroll();
+  ask("p1", { type: "show", ...notice });
+  await settle();
+  clock.mockReturnValue(now + ms);
+  fetchWait.mockResolvedValueOnce(reply());
+  await push();
+  const alerts = { ...notice, silent: ms < 3000, renotify: ms >= 3000 };
+  expect(shown).toMatchObject([alerts]);
+  clock.mockReturnValue(now + 2 * ms);
+  ask("p1", { type: "show", ...notice });
+  await settle();
+  expect(shown).toMatchObject([{ ...alerts, data: { page: "p1" } }]);
+  ask("p1", { type: "show", ...notice, body: "different" });
+  await settle();
+  expect(shown[0]?.silent).toBe(false);
+  await call(stop);
+  expect(shown).toEqual([]);
 });

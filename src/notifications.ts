@@ -1,5 +1,9 @@
-import { accepts, answer } from "./auth/enrollment";
-type Notice = Pick<Notification, "tag" | "title" | "body">;
+import { SERVER } from "./config";
+import { waitNotice } from "./i18n/wait";
+import { lookupWait } from "./auth/push";
+import { accepts, answer, liveKey, sharedTag } from "./auth/enrollment";
+
+type Words = ReturnType<typeof waitNotice>;
 
 declare const self: ServiceWorkerGlobalScope;
 const registration = self.registration;
@@ -11,14 +15,50 @@ function queue<T>(act: () => Promise<T>) {
   return job;
 }
 
-async function show({ tag, title, body }: Notice, page: string) {
+async function show({ tag, title, body }: Words & { tag: string }, page: string) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   if (pages.some(({ focused }) => focused)) return;
-  for (const one of await registration.getNotifications()) {
+  const visible = await registration.getNotifications();
+  for (const one of visible) {
     if (one.tag !== tag) one.close();
   }
+  if (tag === sharedTag) return display({ title, body }, visible, page);
   await registration.showNotification(title, { tag, body, data: { page } });
 }
+
+function display(words: Words, visible: Notification[], page?: string, ended = false) {
+  const { title, body } = words;
+  const at = Date.now();
+  const silent =
+    ended ||
+    visible.some(
+      (n) => n.tag === sharedTag && n.title === title && n.body === body && at - n.data?.at < 3000,
+    );
+  const options = { tag: sharedTag, body, silent, renotify: !silent, data: { page, at } };
+  return registration.showNotification(title, options);
+}
+
+async function push() {
+  const first = await queue(liveKey).catch(() => null);
+  const result = first && (await lookupWait(SERVER, first.waitToken));
+  return queue(async () => {
+    const visible = await registration.getNotifications().catch(() => []);
+    const last = first && (await liveKey().catch(() => null));
+    const same =
+      first &&
+      last &&
+      first.generation === last.generation &&
+      first.waitToken === last.waitToken &&
+      first.digest === last.digest &&
+      first.expiresAt === last.expiresAt;
+    const wait = same ? result?.wait : undefined;
+    const preferred = navigator.languages.find((l) => /^(en|ja)\b/i.test(l));
+    const language = result?.language ?? preferred?.slice(0, 2).toLowerCase() ?? "en";
+    return display(waitNotice(language, wait), visible, undefined, wait === null);
+  });
+}
+
+self.addEventListener("push", (event) => event.waitUntil(push()));
 
 async function close(all: boolean, page: string) {
   for (const one of await registration.getNotifications()) {
