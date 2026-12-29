@@ -575,6 +575,7 @@ export const en = {
     open: "Open",
     closed: "Closed",
     turns: (count: number): string => (count === 1 ? "1 turn" : `${count} turns`),
+    started: (time: string) => `Started ${time}`,
     peerClosed: "Closed by a participant",
     closeConversation: "Close conversation",
     notify: "The participants will be notified.",

@@ -156,13 +156,13 @@
     {#if hidden > 0}<p>{t.hidden(hidden)}</p>{/if}
     <ul>
       {#each showClosed ? rows : open as row (row.id)}
-        {const date = $derived(new Date(row.started))}
         <li>
           <p><strong>{names(row)}</strong></p>
           <p class="sub">
             {row.id.slice(0, 8)} · {t.turns(row.turns)} · {t[row.status]}
-            {#if Number.isFinite(date.getTime())}
-              · {date.toLocaleString()}{/if}
+            {#if Number.isFinite(Date.parse(row.started))}
+              · {t.started(i18n.moment(row.started))}
+            {/if}
           </p>
           {#if row.status === "open"}
             <button class="btn careful" onclick={() => ask(row)}>{t.closeConversation}</button>

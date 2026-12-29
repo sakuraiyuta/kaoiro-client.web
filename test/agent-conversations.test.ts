@@ -176,6 +176,26 @@ it("discards a close answer and both dialogs when the operator role ends", async
   expect(s.calls).toHaveLength(2);
 });
 
+it.each([
+  ["en", "Started"],
+  ["ja", "開始"],
+] as const)(
+  "labels the start time in %s and omits a timestamp it cannot read",
+  async (locale, prefix) => {
+    i18n.locale = locale;
+    const words = i18n.t.agentConversations;
+    const serverOf = server();
+    await click(words.title);
+    const valid = talk(NEW);
+    await serverOf.answer(0, listed([valid, { ...talk(OLD), started_at: "unknown date" }]));
+    const dialog = screen.getByRole("dialog", { name: words.title });
+    const [readable, unreadable] = within(dialog).getAllByRole("listitem");
+    expect(readable!.textContent).toContain(prefix + " " + i18n.moment(valid.started_at));
+    expect(unreadable!.textContent).not.toContain(prefix);
+    expect(unreadable!.textContent).toContain(OLD.slice(0, 8));
+  },
+);
+
 it("keeps server order, resolves names and hides only closed rows", async () => {
   const s = server();
   await open();

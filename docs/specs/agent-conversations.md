@@ -35,7 +35,7 @@ The [rules for places](places.md#dialogs-of-these-controls) apply to the dialog 
   a reply without a conversations array gives a load error, with Refresh available while
   live. The error replaces the rows.
 - Keep server order, newest first. Show participant names (IDs if unknown), the ID's first
-  eight characters, turns, status and the readable start time in the browser's locale.
+  eight characters, turns, status and the readable start time in the language chosen in the client.
   Show the reason only for a closed row with `close_reason: "peer_closed"`.
 - The checkbox for closed rows starts off each time the dialog opens. It filters locally.
   Show the count of hidden closed rows, also when the list is incomplete.
@@ -89,6 +89,7 @@ scrolls in the dialog, and keyboard and touch can reach every control.
 | Some conversations cannot be shown | 一部の会話を表示できません |
 | Could not load the conversations | 会話の一覧を取得できませんでした |
 | Open / Closed | 開いている / 閉じている |
+| Started TIME | 開始 TIME |
 | Closed by a participant | 参加者が閉じました |
 | Close conversation | 会話を閉じる |
 | The participants will be notified. | 参加者に通知されます。 |

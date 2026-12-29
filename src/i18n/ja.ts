@@ -566,6 +566,7 @@ export const ja: Messages = {
     open: "開いている",
     closed: "閉じている",
     turns: (count) => `ターン数 ${count}`,
+    started: (time) => `開始 ${time}`,
     peerClosed: "参加者が閉じました",
     closeConversation: "会話を閉じる",
     notify: "参加者に通知されます。",
