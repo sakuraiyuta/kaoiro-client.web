@@ -160,10 +160,11 @@ keeps its wrapping and its own scroll regions for code and tables.
 - Widths are in CSS pixels. The available width is the layout viewport's width
   excluding the page scrollbar. The usual width is 560 px, or the available width
   if smaller. The [compact layout](phone-layout.md) follows the window width.
-- When more than 720 px is available, the width ranges from 400 px to the available
-  width minus 160 px. The displayed width is the chosen width clamped to that range.
-  At 720 px or below the conversation uses its usual width and hides the grip.
-  Growing the window restores as much of the chosen width as fits.
+- When more than 720 px is available, the grip sets widths from 400 px to the
+  available width minus 160 px. At 720 px or below the grip is hidden and the cap
+  drops to 560 px, or the available width if smaller. At every size the displayed
+  width is the smaller of the chosen width and the cap. Shrinking the window
+  cannot widen the panel. Growing the window restores as much of the choice as fits.
 - The grip has a visible mark and focus ring in both colour schemes. Its hit area
   is inside the left edge, in the margin beside the content. Mouse and pen get a
   resize cursor. Touch on the conversation follows the usual scrolling behaviour.
@@ -208,7 +209,7 @@ makes the check fail.
 | --- | --- | --- |
 | Drag left and right at a wide size, in both themes | Edge follows the pointer and stops at 400 px or with 160 px of backdrop; grip and focus visible | Wrong edge, limits or invisible control |
 | Long name, open settings, draft, file, wide table and code at 400 px in English and Japanese | Controls reachable and no horizontal overflow of the conversation; wide content scrolls within the log | Clipping or panel-wide horizontal scroll |
-| Just above and at 720 px available, with and without a scrollbar, then grow again | Grip hidden at the boundary; stored width restored on return; compact layout follows its own breakpoint | Off-by-one, scrollbar counted as backdrop, or saved choice lost |
+| Just above and at 720 px available, with and without a scrollbar, then grow again | Grip hidden at the boundary; widths above and below 560 px neither jump wider on shrink nor lose the choice; compact layout follows its own breakpoint | Off-by-one, scrollbar counted as backdrop, or saved choice lost |
 | Reload, switch agents, open another tab, refuse storage, double-click | Shared preference, page-only fallback, restored default | Storage tied to an agent or written by passive reflow |
 | Navigate with Tab and use all grip keys | Usual initial focus and Close order; range updates and Enter resets; heading takes focus if grip disappears | Keyboard, focus or accessible value regression |
 | Reflow at the end and partway up a long wrapping log, in both directions | At end or same entry near the top; follow state preserved | Reflow leaves stale scroll offsets or changes follow mode |
