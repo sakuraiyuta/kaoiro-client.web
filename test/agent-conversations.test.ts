@@ -239,6 +239,16 @@ it.each([
   expect(actions()).toHaveLength(1);
 });
 
+it("keeps one action per ID if the server repeats a row", async () => {
+  const s = server();
+  await open();
+  await s.answer(0, listed([talk(OLD), talk(OLD, ["other"])]));
+  expect(list().textContent).toContain(t.partial);
+  expect(actions()).toHaveLength(1);
+  await asking();
+  expect(confirm().textContent).toContain("A · B");
+});
+
 it.each([done(), listed({}), refused("forbidden"), { kind: "unconfirmed" }] as Outcome[])(
   "shows a load error over the previous list for $kind",
   async (outcome) => {
