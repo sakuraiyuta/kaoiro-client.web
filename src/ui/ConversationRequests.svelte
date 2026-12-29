@@ -145,6 +145,7 @@
     margin-inline-start: auto;
   }
   .short-answer {
+    flex: none;
     padding-inline: 4px;
   }
   .short-answer .mark {

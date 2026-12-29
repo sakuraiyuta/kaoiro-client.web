@@ -75,6 +75,14 @@ describe("opening a waiting card from a conversation", () => {
     expect(button().textContent!.trim()).toBe(t.answer);
   });
 
+  it("keeps the full name of the short button for a question for later", async () => {
+    enter([agents(wire("a", { state: "thinking" })), rows(later("later-q"))]);
+    changeMedia("max-width: 640px");
+    await tick();
+    const button = within(conversation()).getByRole("button", { name: t.answerQuestion });
+    expect(button.textContent!.trim()).toBe(t.answer);
+  });
+
   it("uses the same draft, request identity and outcome as the waiting list", async () => {
     const fake = enter([PERMISSION], "#/desk/r1");
     await fireEvent.click(screen.getByRole("button", { name: t.look }));

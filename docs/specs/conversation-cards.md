@@ -45,7 +45,8 @@ conversation itself needs to scroll, this can also move the composer on the
 screen.
 
 A question for later can appear alongside Stop. Keep both buttons in the
-same row and let their labels wrap within them. When a question arrives
+same row. Stop and the full answer labels may wrap. The short English
+"Answer" stays on one line. When a question arrives
 during idle and there is room to shrink the log, its new row takes space
 from the bottom, with the same rules for reading and following the end. For
 a disconnected agent, the row is above the note and any Restore button.
