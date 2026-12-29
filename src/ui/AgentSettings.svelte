@@ -669,6 +669,8 @@
     justify-content: flex-end;
   }
   select {
+    position: relative;
+    z-index: 1;
     min-width: 0;
     max-width: 100%;
     min-height: 40px;

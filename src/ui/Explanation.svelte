@@ -25,7 +25,7 @@
   const id = $props.id();
   const labels = $derived(i18n.t.explanation);
   let note: HTMLElement;
-  let openedBy: "mouse" | "tab" | undefined;
+  let openedBy: "mouse" | "keyboard" | undefined;
   let timer: ReturnType<typeof setTimeout>;
   function place(mark: HTMLButtonElement) {
     const subject = mark.previousElementSibling as HTMLElement;
@@ -46,6 +46,12 @@
     if (event.pointerType === "mouse" && openedBy === "mouse")
       timer = setTimeout(() => note.hidePopover(), 250);
   }
+  function click(event: MouseEvent) {
+    clearTimeout(timer);
+    const open = note.matches(":popover-open");
+    if (event.detail > 0 && open && openedBy === "mouse") event.preventDefault();
+    openedBy = event.detail === 0 && !open ? "keyboard" : undefined;
+  }
   onDestroy(() => clearTimeout(timer));
 </script>
 
@@ -56,14 +62,14 @@
   aria-describedby={id}
   popovertarget={id}
   {@attach place}
-  onfocus={() => tabbing() && show("tab")}
-  onblur={() => tabbing() && openedBy === "tab" && note.hidePopover()}
+  onfocus={() => tabbing() && show("keyboard")}
+  onblur={() => openedBy === "keyboard" && note.hidePopover()}
   onpointerenter={(event) => {
     clearTimeout(timer);
     if (event.pointerType === "mouse" && event.buttons === 0) show("mouse");
   }}
   onpointerleave={leave}
-  onclick={() => (openedBy = undefined)}
+  onclick={click}
 >
   <span aria-hidden="true">?</span>
 </button>
@@ -91,19 +97,25 @@
     position-anchor: var(--explanation-edge);
     left: anchor(right);
     top: anchor(center);
-    translate: -24px -50%;
-    inline-size: 40px;
-    block-size: 40px;
+    translate: 2px -50%;
     padding: 0;
     border: 0;
+    border-radius: 50%;
     display: grid;
-    place-items: center end;
     background: transparent;
     color: var(--ink);
   }
-  button.control {
-    translate: 2px -50%;
-    justify-items: start;
+  button:focus-visible {
+    outline-width: 2px;
+    outline-offset: 0;
+  }
+  button::before {
+    content: "";
+    position: absolute;
+    inset: -13px 0 -13px -26px;
+  }
+  button.control::before {
+    inset-inline: 0 -26px;
   }
   span {
     width: 14px;
@@ -115,20 +127,22 @@
   }
   p {
     position: fixed;
-    position-area: block-end span-inline-start;
-    position-try-fallbacks: flip-block, flip-inline, --explanation-center;
+    position-area: block-end span-all;
+    justify-self: anchor-center;
+    position-try-fallbacks: flip-block;
+    margin-block: 4px;
     inline-size: min(21rem, 82vw);
     max-block-size: min(65dvh, 100%);
     overflow: auto;
     padding: 8px;
   }
-  @position-try --explanation-center {
-    position-area: none;
-  }
   @supports not (left: anchor(right)) {
     button {
       position: static;
       translate: none;
+    }
+    button::before {
+      content: none;
     }
   }
 </style>

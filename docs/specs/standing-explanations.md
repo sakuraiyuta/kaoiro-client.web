@@ -2,7 +2,7 @@
 title: Standing explanations
 description: Optional standing explanations open from a small mark beside what they explain.
 status: draft
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 ---
 
 # Standing explanations
@@ -26,22 +26,24 @@ The mark is a normal Tab stop. On opening any dialog, focus starts where it does
 In the copy dialog it starts in the desk name field for mouse and keyboard entry alike.
 
 Use a 14 px mark everywhere, drawn 2 px beyond the last character with a 1 px outline and
-surface ink. A zero-width end anchor keeps the 40 × 40 px button out of line layout. Its
-target may extend left over plain text or into paper or dialog padding. Beside a clickable
-heading, place the whole target after the control. If space is tight, give the original
-control its full target and move the help to adjacent free space. Text position, row height
-and horizontal scrolling stay unchanged. Each mark anchors only to its own subject.
+surface ink. A zero-width end anchor keeps the mark out of line layout. Its 40 × 40 px
+target may extend left over plain text or into padding. Beside a clickable heading,
+extend the target to the right. Adjacent controls have priority where their targets
+meet. The visible circle is always clickable and the focus ring follows the circle.
+Text position, row height and horizontal scrolling stay unchanged. Each mark anchors
+only to its own subject.
 
 Use a native `popover="auto"` and `popovertarget` within the owner's DOM. The browser handles
 toggling by click, tap, Enter and Space, light dismissal, and replacing an open explanation.
-Its top layer clears the scroll container. Position by the mark, fit within the viewport
-and scroll within long text. Where CSS anchor positioning is unavailable, use a readable
+Its top layer clears the scroll container. Place the explanation 4 px below the mark
+or flip it above, keep it within the viewport and scroll within long text.
+Where CSS anchor positioning is unavailable, use a readable
 position within the viewport. [HTML Standard — Popovers](https://html.spec.whatwg.org/multipage/popover.html)
 
 | Input | Behaviour |
 | --- | --- |
-| Mouse | Open on hover. Keep open while over the mark or the explanation and allow selection. Give the pointer 250 ms to cross between them. Close a hover-opened explanation on leaving both. |
-| Keyboard | Open on focus arriving by Tab or Shift+Tab. Initial, restored and programmatically placed focus do not open help. Tab and Shift+Tab leave normally and close focus-opened help. The plain explanation adds zero Tab stops. |
+| Mouse | Open on hover. Keep open while over the mark or the explanation and allow selection. Give the pointer 250 ms to cross between them. Close a hover-opened explanation on leaving both. A click pins hover-opened help. Click again, press outside or press Escape to close. |
+| Keyboard | Open on focus arriving by Tab or Shift+Tab. Initial, restored and programmatically placed focus do not open help. Enter and Space toggle it. Help opened by keyboard closes when the mark loses focus. The plain explanation adds zero Tab stops. |
 | Touch | Native toggle on activation. Focus placed by a tap does not toggle it again. |
 | Outside press | Use native light dismissal. When help is open in a modal, the first outside press dismisses help alone, on the backdrop. The dialog checks whether help was open at pointerdown, before native light dismissal. A press on another help mark opens that explanation through the native control. |
 | Escape | Dismiss the explanation before the modal sees the first press. Suppress its repeats until keyup and keep focus in place. A later press follows the modal's existing rules. Leave text composition and active native pickers to the browser. |
@@ -106,14 +108,14 @@ languages. The 1 px mark outline on paper had 15.25:1 light and 11.04:1 dark con
 
 | Verify on the implemented page | Expected |
 | --- | --- |
-| Desktop and Android Chrome, 360, 640, 641 px and wide, both languages and schemes | Check text and row geometry, long names, settings and counts, the adjacent persona detail “i” and each 40 px target. Check the outline and contrast. Summary, link and button headings keep their hit areas. No added horizontal scroll. |
+| Desktop and Android Chrome, 360, 390, 640, 641, 901 and 1280 px, both languages and schemes | Check text and row geometry, long names, settings and counts, the adjacent persona detail “i” and the edges of adjacent targets. Check the outline and contrast. Each visible circle is clickable. No added horizontal scroll. |
 | Mouse, keyboard, tap and TalkBack | Check the 250 ms crossing, selection, native toggling and fallback placement. The closed mark has its full description. Names of headings and dialogs are unchanged. |
 | Copy and other dialogs opened by mouse or keyboard | Focus starts at the previous control or title, and in Copy at the desk name. Only Tab or Shift+Tab into help opens it by focus. |
 | Normal or busy modal with help open | The first outside press or Escape dismisses help alone. Escape repeats leave the modal open. Check a second press, a different mark, and a newly opened dialog. |
 | Same lead updates; report arrives or goes; other-agent fold opens for operator and viewer | Stable marks keep focus and open state. Moving the lead mark may close help. The fold's mark is present only while expanded. |
 | Exact set of words behind marks | Across both languages and all placements, compare the rendered help keys with the eight-key set above. Including any group 2 or 3 key fails the check. |
 
-Budget at most 200 net source lines. On implementation update `docs/features.md`
+Budget at most 220 net source lines. On implementation update `docs/features.md`
 and these specs: `desk-sheet.md`, `panels.md`, `team-work.md`, `agent-permissions.md`,
 `agent-settings.md`, `starting-agents.md`, `copying-a-team.md` and `moving-around.md`. Preserve attribution and
 time. In `panels.md` specify the report or status heading that owns the lead's note. In
