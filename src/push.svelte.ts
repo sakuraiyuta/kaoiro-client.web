@@ -12,6 +12,7 @@ type Failure =
   | Exclude<Awaited<ReturnType<typeof putPush>>["kind"], "registered">
   | "unavailable"
   | "again"
+  | "prepare"
   | "failed";
 
 /** One page's view of the worker record. Only a fresh open, sign-in or press can start. */
@@ -160,11 +161,15 @@ export class Push {
     this.ready = false;
     const login = this.#session.login;
     if (!login || !this.eligible) return;
-    if (!(await this.#notifier.prepare())) return (this.failure = "unavailable");
+    const worker = await this.#notifier.prepare();
     if (login !== this.#session.login) return;
-    if (!this.state) await this.visit("dialog");
-    if (!this.state) return (this.failure = "unavailable");
-    if (login === this.#session.login && (await this.#key(login))) this.ready = true;
+    if (worker && !this.state) await this.visit("dialog");
+    if (login !== this.#session.login) return;
+    if (!worker || !this.state) return (this.failure = "prepare");
+    if ((await this.#key(login)) && login.id === this.#session.login?.id) {
+      if (this.failure === "prepare" || this.failure === "unavailable") this.failure = undefined;
+      this.ready = true;
+    }
   }
 
   async on(choices?: PushSettings) {
@@ -205,15 +210,15 @@ export class Push {
         const latest = await this.#read();
         if (!current()) return;
         if (!latest?.choices || (state && state.generation !== latest.generation)) {
-          if (edits || state || (this.#later && this.#later !== true)) this.failure ??= "uncertain";
+          if (edits || state?.choices || (this.#later && this.#later !== true))
+            this.failure ??= "uncertain";
           return;
         }
         state = latest;
         if (edits) {
           const failure = await this.#edit(state, user, edits, current);
           if (!current()) return;
-          this.failure = failure;
-          if (failure) return;
+          if (failure) return (this.failure = failure);
         }
         if (!state.matches) return;
       }
@@ -300,7 +305,7 @@ export class Push {
         this.#later = undefined;
         if (later && state) {
           if (!current()) this.failure ??= "uncertain";
-          else await this.#register(state, "update", later === true ? undefined : later);
+          else await this.#register(state, "update", later === true ? edits : later);
         }
       }
     }

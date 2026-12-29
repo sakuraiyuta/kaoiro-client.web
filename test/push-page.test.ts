@@ -538,3 +538,99 @@ it("reports failure if no state comes back for an edit", async () => {
   await push.update(edit("lost"));
   expect(push.failure).toBe("uncertain");
 });
+
+it.each(["language", "refresh", "size"])("keeps an unsaved edit across %s", async (cause) => {
+  const previous = i18n.locale;
+  try {
+    answer.mockImplementation(async (m) => (m.type === "choices" ? { kind: "failed" } : view()));
+    manager.getSubscription.mockImplementationOnce(async () => {
+      if (cause === "language") i18n.locale = previous === "en" ? "ja" : "en";
+      if (cause === "refresh") session.onRefresh?.();
+      else await push.update();
+      return subscription;
+    });
+    await push.update(edit(cause === "size" ? "a".repeat(129) : "a"));
+    expect(push.failure).toBe(cause === "size" ? "too_large" : "uncertain");
+    expect(methods()).toEqual([]);
+  } finally {
+    i18n.locale = previous;
+  }
+});
+
+it("keeps the failed registration visible when only a queued edit succeeds", async () => {
+  answer.mockImplementation(async (m) => (m.type === "choices" ? { kind: "saved" } : view(false)));
+  request.mockImplementationOnce(ok).mockImplementationOnce(async () => {
+    await push.update(edit("one"));
+    return new Response(null, { status: 503 });
+  });
+  await push.visit("open");
+  await vi.waitFor(() => expect(push.busy).toBe(false));
+  expect(push.state?.choices).toEqual(edit("one"));
+  expect(push.failure).toBe("uncertain");
+});
+
+it("does not report a lost edit for a dismissal during a language update", async () => {
+  its.change("default");
+  its.Notification.requestPermission.mockImplementationOnce(async () => {
+    await push.update();
+    return "default";
+  });
+  answer.mockResolvedValue({ ...view(false), choices: undefined });
+  await push.prepare();
+  await push.on();
+  expect(its.Notification.requestPermission).toHaveBeenCalled();
+  expect(push.failure).toBeUndefined();
+});
+
+it("drops queued edits when a new login resets the page", async () => {
+  const before = push.update();
+  await push.update(edit("old"));
+  push.reset();
+  push.joined(true);
+  await before;
+  await push.update();
+  expect(methods()).toEqual(["GET", "PUT"]);
+  expect(messages()).not.toContain("choices");
+});
+
+it("distinguishes local setup from a missing key and clears only those errors on retry", async () => {
+  vi.spyOn(notifier, "prepare").mockResolvedValueOnce(null);
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  request.mockResolvedValueOnce(Response.json({}));
+  for (const reason of ["prepare", "prepare", "unavailable", undefined]) {
+    await push.prepare();
+    expect([push.ready, push.failure]).toEqual([!reason, reason]);
+  }
+  for (const failure of ["prepare", "again", "uncertain"] as const) {
+    push.failure = failure;
+    await push.prepare();
+    expect(push.failure).toBe(failure === "prepare" ? undefined : failure);
+  }
+});
+
+it.each(["expired", "stopped", "permission"])(
+  "resumes a saved choice on reload after %s",
+  async (cause) => {
+    const paused = { ...view(cause === "expired"), expiresAt: 1 };
+    answer.mockImplementation(async (m) => (m.type === "save" ? { kind: "saved" } : paused));
+    if (cause === "permission") its.change("default");
+    await push.visit("focus");
+    expect(push.active).toBe(false);
+    expect(methods()).toEqual([]);
+    await push.visit("open");
+    await vi.waitFor(() => expect(push.busy).toBe(false));
+    if (cause === "permission") {
+      expect(push.active).toBe(false);
+      expect(its.Notification.requestPermission).not.toHaveBeenCalled();
+      its.Notification.requestPermission.mockImplementationOnce(async () => {
+        its.change("granted");
+        return "granted";
+      });
+      await push.prepare();
+      await push.on();
+      expect(its.Notification.requestPermission).toHaveBeenCalledOnce();
+    }
+    expect(push.active).toBe(true);
+    expect(methods()).toContain("PUT");
+  },
+);
