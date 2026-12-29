@@ -33,7 +33,7 @@ async function answer(path: string, found = true): Promise<void> {
   }
 }
 
-const persona = (set: string) => ({ id: set, name: set.toUpperCase(), spriteSet: set });
+const persona = (set: string, id = set) => ({ id, name: id.toUpperCase(), spriteSet: set });
 async function open(state: string) {
   const { container, rerender } = render(Face, { persona: persona("mio"), state, height: 88 });
   await tick();
@@ -41,8 +41,8 @@ async function open(state: string) {
     /** The path of the image that is drawn, or the initial. */
     drawn: () =>
       container.querySelector("img")?.getAttribute("src") ?? container.textContent!.trim(),
-    show: async (state: string, set = "mio") => {
-      await rerender({ persona: persona(set), state });
+    show: async (state: string, set = "mio", id = set) => {
+      await rerender({ persona: persona(set, id), state });
       await tick();
     },
   };
@@ -110,6 +110,25 @@ it("keeps nothing of another persona", async () => {
   expect(face.drawn()).toBe("R");
   // And the first persona starts anew, also while its next image is read.
   await face.show("tool_running");
+  expect(face.drawn()).toBe("M");
+});
+
+it("keeps nothing of another persona with the same images", async () => {
+  const face = await open("thinking");
+  await answer("/mio/thinking");
+  await face.show("tool_running", "mio", "other");
+  expect(reads.has("/mio/tool_running")).toBe(true);
+  expect(face.drawn()).toBe("O");
+});
+
+it("keeps the image while the same persona gets other images, unless it was released", async () => {
+  const face = await open("thinking");
+  await answer("/mio/thinking");
+  await face.show("thinking", "rin", "mio");
+  expect(reads.has("/rin/thinking")).toBe(true);
+  expect(face.drawn()).toBe("blob:1");
+  images.release();
+  await tick();
   expect(face.drawn()).toBe("M");
 });
 
