@@ -153,7 +153,8 @@ that one. A refusal that leaves the result unknown, as `session_reset_pending`, 
 There is no note above the page either: the dialog has said it.
 
 If the person is no operator any more, the dialog closes at once, without a result and without connecting again.
-If the page is left, nothing more is sent.
+If the browser leaves the client or loads it again, nothing more is sent. Going to another desk or to the list of
+desks is no such end: the dialog stays in front, and the run goes on.
 
 ## Checked
 
