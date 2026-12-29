@@ -61,6 +61,14 @@ export async function pushKey(server: string, token: string) {
 
 const size = (value: string) => new TextEncoder().encode(value).length;
 
+export function pushBody(endpoint: string, { language, turn_ends, excluded }: PushSettings) {
+  const body = JSON.stringify({ endpoint, language, turn_ends, excluded });
+  if (excluded.includes("")) return { kind: "invalid" } as const;
+  if (excluded.length > 256 || excluded.some((id) => size(id) > 128) || size(body) > 16384)
+    return { kind: "too_large" } as const;
+  return body;
+}
+
 export async function putPush(
   server: string,
   login: { token: string; receivedAt: number },
@@ -72,11 +80,8 @@ export async function putPush(
   const bytes = current && new Uint8Array(current);
   if (bytes?.length !== key.length || key.some((v, i) => bytes[i] !== v))
     return { kind: "mismatch" } as const;
-  const { language, turn_ends, excluded } = settings;
-  const body = JSON.stringify({ endpoint: subscription.endpoint, language, turn_ends, excluded });
-  if (excluded.includes("")) return { kind: "invalid" } as const;
-  if (excluded.length > 256 || excluded.some((id) => size(id) > 128) || size(body) > 16384)
-    return { kind: "too_large" } as const;
+  const body = pushBody(subscription.endpoint, settings);
+  if (typeof body !== "string") return body;
   const age = Date.now() - login.receivedAt;
   if (!(age >= 0 && age < 60_000)) return { kind: "refresh_required" } as const;
   const result = await manage(server, login.token, "PUT", body);

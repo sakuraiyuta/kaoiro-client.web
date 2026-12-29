@@ -1,3 +1,4 @@
+import type { PushReply, PushRequest } from "./auth/enrollment";
 import type { Notice } from "./ui/news";
 
 const KEY = "kaoiro-client-ng.notifications";
@@ -19,6 +20,8 @@ export class Notifier {
   #setup = $state<"idle" | "running" | "failed">("idle");
   #worker = $state.raw<ServiceWorkerRegistration | null>(null);
   #attempt = 0;
+  #updated?: Promise<unknown>;
+  onLoss?: () => void;
   /** Whether this page asked for a notification that it did not ask to close yet. */
   #hasTold = false;
 
@@ -57,12 +60,9 @@ export class Notifier {
     );
     this.#read();
     // One that is left from an earlier choice still has to close what it showed.
-    void navigator.serviceWorker.getRegistration().then(
-      (found) => {
-        if (found !== undefined) this.#use(found);
-      },
-      () => {},
-    );
+    void this.registration().then((found) => {
+      if (found) this.#use(found);
+    });
   }
 
   /** Another tab may have changed the choice. */
@@ -138,7 +138,9 @@ export class Notifier {
 
   #look(): void {
     const isThere = "Notification" in window && "serviceWorker" in navigator;
+    const previous = this.#permission;
     this.#permission = isThere ? Notification.permission : null;
+    if (previous === "granted" && this.#permission !== previous) this.onLoss?.();
   }
 
   #choose(chosen: boolean): void {
@@ -150,14 +152,53 @@ export class Notifier {
     }
   }
 
+  async prepare() {
+    const worker = await within(activeWorker(), READY_MS);
+    if (worker) this.#use(worker);
+    return worker;
+  }
+
+  async registration() {
+    try {
+      return await navigator.serviceWorker?.getRegistration("/");
+    } catch {
+      return undefined;
+    }
+  }
+
+  async ask(message: PushRequest): Promise<PushReply | undefined> {
+    const registration = await this.registration();
+    if (!registration) return;
+    this.#updated ??= within(update(registration), 2000);
+    if (message.type === "check") await this.#updated;
+    const failed = { kind: "failed" } as const;
+    const send = async (repeat: boolean): Promise<PushReply> => {
+      const worker = registration.active;
+      if (!worker) return failed;
+      const { port1, port2 } = new MessageChannel();
+      const replaced = () => worker !== registration.active;
+      let changed = () => {};
+      const reply = new Promise<PushReply>((resolve) => {
+        port1.onmessage = (event) => resolve(event.data);
+        changed = () => {
+          if (replaced()) resolve(failed);
+        };
+        if (repeat) worker.addEventListener("statechange", changed);
+        worker.postMessage(message, [port2]);
+      });
+      const answer = await within(reply, 5000);
+      if (repeat) worker.removeEventListener("statechange", changed);
+      port1.close();
+      return repeat && replaced() ? send(false) : (answer ?? failed);
+    };
+    return send(message.type === "stop");
+  }
+
   /** Whether the service worker is active in time, and nothing else was chosen meanwhile. */
   async #setUp(): Promise<boolean> {
     const attempt = (this.#attempt += 1);
     this.#setup = "running";
-    let timer;
-    const late = new Promise<null>((resolve) => (timer = setTimeout(resolve, READY_MS, null)));
-    const worker = await Promise.race([activeWorker().catch(() => null), late]);
-    clearTimeout(timer);
+    const worker = await within(activeWorker(), READY_MS);
     if (attempt !== this.#attempt) return false;
     this.#look();
     this.#setup = worker === null ? "failed" : "idle";
@@ -169,13 +210,32 @@ export class Notifier {
 async function activeWorker(): Promise<ServiceWorkerRegistration | null> {
   const registration = await navigator.serviceWorker.register(WORKER);
   if (registration.active) return registration;
+  return activated(registration);
+}
+
+async function update(registration: ServiceWorkerRegistration) {
+  await registration.update();
+  return activated(registration);
+}
+
+function activated(
+  registration: ServiceWorkerRegistration,
+): Promise<ServiceWorkerRegistration | null> {
   const next = registration.installing ?? registration.waiting;
   return new Promise((resolve) => {
     const settle = () => {
       if (next?.state === "activated") resolve(registration);
-      if (next === null || next.state === "redundant") resolve(null);
+      if (next == null || next.state === "redundant") resolve(null);
     };
     next?.addEventListener("statechange", settle);
     settle();
   });
+}
+
+export async function within<T>(job: Promise<T>, ms: number) {
+  let timer;
+  const late = new Promise<null>((resolve) => (timer = setTimeout(resolve, ms, null)));
+  const result = await Promise.race([job.catch(() => null), late]);
+  clearTimeout(timer);
+  return result;
 }
