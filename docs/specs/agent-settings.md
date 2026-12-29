@@ -21,7 +21,9 @@ opens the dialog at the permission heading. On close use the
 Desk, model, effort and [permission](agent-permissions.md) start at No change.
 Every choice can return to No change. Beside it show the latest reported value.
 For model and effort use the pending value if present and the current one otherwise,
-and show an unknown value as such. A matching choice adds no change for that field.
+and show an unknown value as such. A matching desk, model or effort adds no change.
+A complete permission draft is sent even when it matches the last reported
+values. This lets an operator replace an earlier request that is still pending.
 Edited items keep their draft beside new reports. When every permission field
 is back at No change, the group is empty. A nonempty permission draft still
 uses its own [field and completeness rules](agent-permissions.md#what-can-be-changed).
@@ -99,14 +101,18 @@ if the agent accepts it. Show later failures by the usual report rules.
 
 | Outcome | What happens |
 | --- | --- |
-| All requested groups accepted | Close Settings. |
+| All requested groups accepted | Close Settings. If the permission was sent during a recovery block, keep Settings open with the result and the instruction to send again if cancelled. |
+| Reply arrives on a different connection or session | Stop the batch. Keep the draft and ignore that reply for the draft and result rows. |
 | Refused | Stop, show the reason and keep the refused and unsent choices. |
 | Unconfirmed | Stop, remove the unconfirmed group from the draft, and show its result and the [usual note](connection.md#requests). |
 | A prerequisite is lost before a request | Stop and keep that group and the rest unsent. |
 
 Clear accepted groups from the draft as their replies arrive. Show the results
 of the latest submission only, with the requested permission mode when present.
-A result or state report never resends a request.
+A result or state report never resends a request. While sending, focus stays
+inside Settings. If Apply stops with Settings open, focus the results before
+Cancel and Apply in tab order. After Reapply or the close of a session
+confirmation, focus returns to the results area.
 
 ## Cancelling and separate actions
 
@@ -149,6 +155,7 @@ the permission warning.
 | Apply model B and effort; the model is accepted but its report times out, or the request is unconfirmed. Apply again while the agent still reports A, even though A offers the level | Effort stays unsent until B is reported or the operator selects A without resending the model | Effort sent for the wrong model after the model request leaves the draft |
 | Draft a desk with a failed preview and a partial permission, then set those choices to No change | Only the remaining valid group is sent | A failed or partial group traps the draft or sends stale fields |
 | Apply an ordinary permission or Reapply; try to close during Reapply, then reopen while the agent still reports an older revision | Cannot dismiss Reapply in flight; older revision cannot be reapplied in the same session and connection | Dismissal in flight or a lost accepted revision |
+| Request permission with the same values as the in-force report while a different change waits | The new patch is sent; after acceptance during a recovery block, Settings stays open with the resend advice | A pending change cannot be replaced, or the advice disappears |
 | Keep Settings open through an unconfirmed request and a failed switch; also open with a launch note or a session switch pending | Agent notes and reports appear once in the visible dialog, including usable links, then return to the conversation on close | Cause or link hidden behind the dialog, or duplicate notices |
 | Change several groups, leave one untouched, press Apply twice | Changed groups are sent once, in order; all accepted closes the dialog | Duplicate requests or unchanged group sent |
 | Apply model and effort while idle; receive a fresh matching pending model with the level offered | Send the level once before a turn is required | Regression to waiting for model application |
