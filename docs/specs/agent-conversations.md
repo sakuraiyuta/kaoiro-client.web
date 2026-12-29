@@ -25,8 +25,9 @@ of the desk list, in its fold on a narrow window. The list is for the whole serv
 including the lobby, and can be read even while the desks are unknown. The [rules for
 places](places.md#dialogs-of-these-controls) apply to the dialog and its opener.
 
-- Read on opening, on a new live connection while open, on Refresh, and after each close
-  answer or timeout on the same connection. Ask for `list_conversations` without a scope.
+- Read on opening, on a new live connection while open, on Refresh, and after an `ok`
+  or refusal on the connection that sent the close, if it is still live.
+  Ask for `list_conversations` without a scope.
   The dialog owns the results. The latest read on the current live connection wins,
   and closing the list discards its pending reads.
 - Initially show that the list is loading. During a refresh on the same connection, the
@@ -59,22 +60,21 @@ Closing is final for that conversation, and the server notifies its participants
 [dialog and focus rules](moving-around.md#where-the-focus-goes) apply. Cancel has first
 focus.
 
-Confirm sends `close_conversation` with the full `conversation_id` on the connection that
-offered it. While it waits the operator cannot send again or dismiss the confirmation,
-including with Escape or a click outside. Loss of the role still ends the view. An answer
-unlocks the confirmation, as does a timeout or loss of its connection.
+Confirm uses `change()` to send `close_conversation` with the full `conversation_id` on
+the connection that offered it. While it waits the operator cannot send again or dismiss
+the confirmation, including with Escape or a click outside. Loss of the role still ends
+the view. An answer unlocks the confirmation, as does a timeout or loss of its connection.
 
 | Result | Confirmation and list |
 |--------|-----------------------|
 | `ok`, `conversation_closed` or `unknown_conversation_id` | Dismiss the confirmation and read the list again if still on that connection. The list shows what the server now reports. |
 | Other refusal | Leave the reason in the confirmation and read the list again on the same connection. |
-| No answer | Say that the close could not be confirmed. Leave the confirmation dismissible and read the list again on the same connection. A fresh list with the same ID marked closed dismisses this confirmation while it still shows that timeout. Absence alone does not say what happened. |
-| Connection ends while waiting | The close could not be confirmed. Leave the confirmation dismissible. No further close can be sent from it, and any later list comes from the new connection. Ignore a late reply from the old connection. |
+| Unconfirmed, including timeout or loss of connection | Say that the close could not be confirmed. Follow [the connection's reconnect rule](connection.md#requests) and read the list on the new live connection. Keep the result until dismissed, with no retry from this confirmation. |
 
-The client never repeats a close by itself. A retry on the same connection requires a
-press of the button. An earlier read cannot dismiss a confirmation for a later attempt.
-The list uses the read result even after a successful close, so it can still show the
-closed row when the checkbox is on.
+The client never repeats a close by itself. After a refusal, a retry on the same connection
+requires a press of the button. After an unconfirmed close, dismiss the result and use
+an open row from the new list to try again. The list uses the read result even after a
+successful close, so it can still show the closed row when the checkbox is on.
 
 ## Words and size
 
@@ -105,9 +105,10 @@ connection, the short and full identifiers, and reasons given by the server.
 |------|------------------------------|
 | Stand-in server | No control or request for a viewer. Opening, manual refresh, reconnect and each close outcome read on the expected connection. Reverse two replies and deliver one after dismissal or role loss. |
 | Stand-in server | Server order, closed rows and hidden count, an unknown participant, two conversations of the same pair, empty and partial lists, a malformed row, a broken list and a refused or unanswered read. |
-| Stand-in server | Cancel sends nothing. While waiting, double press, Escape and a click outside send no second request. Exercise success, both “already closed” responses, refusal, timeout and disconnection. After timeout compare a closed row, an open row and absence from a cut list. Only the confirmed ID is sent. |
+| Stand-in server | Cancel sends nothing. While waiting, double press, Escape and a click outside cannot send again or dismiss the confirmation. Exercise success, both “already closed” responses and refusal. After a timeout on a live connection, reconnect once. After a disconnect, let the existing reconnect proceed. In both cases read on the new connection, leave the unconfirmed result dismissible and offer no retry within it. Only the confirmed ID is sent. |
 | Real server | With the server used by the bundled dashboard, close one of two open conversations of the same pair. Check the participant notice, the refreshed closed row and the other open row. Check read and close as a viewer at the server boundary. |
 | Browser | At 360 px and wide, in English and Japanese, check long names and IDs, keyboard and touch, focus after a row disappears, and no sideways scroll. |
 
-Negative controls admit a viewer, apply an old read, make a malformed row actionable, and
-allow a second close while a request waits. The corresponding tests must fail.
+Negative controls admit a viewer, apply an old read, make a malformed row actionable,
+allow a second close while a request waits, or bypass reconnect after a timeout.
+The corresponding tests must fail.
