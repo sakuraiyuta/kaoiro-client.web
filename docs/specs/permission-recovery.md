@@ -8,178 +8,141 @@ related_specs: [agent-permissions, connection, first-release, look, places]
 
 # Recovering from a permission block
 
-An operator can go from a stopped row to the agent's permission settings to get the agent
-ready for its next work. This covers one agent at a time. Only Codex gets a button to
-reapply the same values. Grok gets guidance for choosing again in the existing settings.
-An instruction that was cancelled or refused must be sent again by the person if it is
-still needed. The client sends no instruction as part of recovery.
+An operator can open a blocked agent's permission settings from either waiting
+list. Codex offers a button to reapply the same values. Grok offers guidance for
+choosing again. The operator sends a cancelled or refused instruction again if
+needed. The client sends no instruction as part of recovery.
 
-The reference is kaoiro v2026.12.28.1 (`fc71b06c76ebccef9c3aa202e9df8ebf17d05ed2`).
-Use its existing `action_marker_snapshot`, `action_marker_changed`, agent state and
-`set_permission`. Apply the [connection rules](connection.md#requests) for a change.
-The server still checks the operator, the current connection of the agent, its launch
-limits and reset exclusion. Each accepted change gets a new revision, even with the
-same values.
+Use `action_marker_snapshot`, `action_marker_changed`, agent state and
+`set_permission` from kaoiro v2026.12.28.1. The server checks the operator, agent
+connection, launch limits and reset exclusion. An accepted change gets a new
+revision even with the same values.
 
 ## Where to act
 
-The stopped row in either waiting list opens the permission section of that agent's
-settings. Open the settings if folded and move focus to the permission heading. This
-link sends nothing. There is one place to press **Reapply the same permission settings**,
-beside the last reported setting and the values this button would send. No separate
-confirmation is needed. Use the existing [Careful warning](look.md#actions) if the
-sandbox being sent lets the agent do anything on its host.
-
-Only an operator can see the recovery section or its entry from the waiting list.
-When it is known that the agent no longer has a block, the recovery entry goes away.
-The ordinary permission settings remain available. If the client cannot read the
-current state, the settings say so. They cannot send a reapplication while the
-connection or the agent's presence is unknown.
+The waiting row opens the agent's permission section and focuses its heading.
+Only operators can see the recovery section or its waiting-list entry. The entry
+goes away when the agent is known to be unblocked. The reapply button sits beside
+the last reported setting and the values to reapply. Use the existing
+[Careful warning](look.md#actions) for unrestricted sandbox access.
+Ordinary permission settings are available according to their existing rules.
+If the current state or agent presence is unknown, explain that and withhold
+reapplication. Tool permission requests take precedence.
 
 ## What the client knows
 
 | From the current connection | Use |
 |-----------------------------|-----|
-| `permission_recovery` row for the agent | A block reported by Codex or Grok. The row carries the engine and may carry `switch_axes`. For Grok, `gate` can carry its reason, revision and step. No setting values are in the row. |
-| The latest agent state, `permission_control` | For Codex, the requested values, status and revision. A Codex block has no `rolled_back_to` and is `unknown`, or `failed` for `observation_unavailable`, `policy_mismatch` or `approval_policy_mismatch`. |
-| The latest agent state, `permission_gate` | For Grok, the reported stop and why it happened. A current gate is independent of the latest request's status. Use a well-formed gate from the row if the latest report lacks its capability metadata. |
+| `permission_recovery` row for this agent | A reported block with the engine and optional `switch_axes` and Grok `gate`. A present row is usable even in a cut list. |
+| Latest agent state, `permission_control` | For Codex, use `requested`, the status and the revision. The stop is `unknown` with a reason, or `failed` for `observation_unavailable`, `policy_mismatch` or `approval_policy_mismatch`, without `rolled_back_to`. |
+| Latest agent state, `permission_gate` | For Grok, use the current gate even if the request status differs. A well-formed gate from the row can supply it when using the sparse-report path below. |
 
-Check the report against the permission contract, including the revision, requested
-configuration, evidence for its status, and the shape and engine of the row. Do not
-use an earlier report to fill missing values, or take values from the effective
-setting, a fallback, a launch default, or a reply to a request. A missing row
-is not evidence of a stop. A valid row that is present can be used even if the
-list is cut. An envelope of type `permission_request` describes a tool request.
-Its input is not the agent's permission setting.
+For these settings alone, the current row can supply the engine and switch
+capability if the latest report contains neither `engine` nor
+`session_capabilities`. A null or invalid key is present. When both sources name
+an engine, they must agree. Read `switch_axes` by the
+[ordinary choice rules](agent-permissions.md#what-can-be-changed).
 
-For these settings only, the current row may supply the engine and launch limits
-after a sparse report, such as a refused instruction. Use that path only when the
-latest report has neither `engine` nor `session_capabilities`; a key that is present
-with a missing or invalid value is still present. The row must belong to this agent
-on this live connection. It establishes switch support for these settings only. Its engine
-must agree with the report when both are known. Use only recognized axes with
-well-formed limits. For approval, a list of choices,
-if given, must be a non-empty list of distinct known values that includes its limit.
-An absent axes key is the legacy sandbox and network contract. An axes key that is
-present but null, malformed or empty supplies no legacy permission. A well-formed
-map with an unrecognized or malformed axis supplies no permission for that axis.
-Do not use the recovery row to supply capabilities to any other control.
-
-A Codex rollback rules out reapplication. When Grok has a gate, its
-`rolled_back_to` names the fallback the server chose, and does not establish that
-it was applied. Give the reason for the stop when known. If [ordinary permission
-choices](agent-permissions.md#what-can-be-changed) are available, point to them to
-choose and apply permitted values. For a Grok selection above the new launch
-limit, point out that the old combination cannot be selected again. If the choices
-are unavailable here, offer the link to the bundled dashboard. In the Codex
-approval mismatch case, say that the host's Codex approval settings need to be
-checked: reapplying before the mismatch is resolved can lead to the same stop.
+For Grok, `rolled_back_to` does not affect recovery. Give the reason for the stop
+when known and point to the ordinary choices. If Grok's old combination exceeds
+the new launch limits, explain that a permitted combination must be chosen.
+Where the choices are unavailable, link to the bundled dashboard. For a Codex
+approval mismatch, name the approval setting to check before reapplying.
 
 ## Reapplying
 
-Offer the button only for a live Codex agent with both a current recovery row and
-a valid current blocked `permission_control`, with all the fields this button would
-send. When an axis the patch needs is fixed, a required value is missing, or a
-value is outside a current limit, explain why and offer the next step above.
-Show only the fields that would actually be sent:
+A live Codex recovery row and current blocked report are both required. Use the
+typed values of `requested` only. A missing or invalid field needed by the patch
+withholds the button and leads to the ordinary choices or dashboard. Earlier
+reports, `submitted`, `effective`, fallbacks, launch defaults, replies and tool
+permission requests supply no values.
 
-| Codex capabilities | Keys of the patch |
-|--------------------|-------------------|
-| Legacy, or sandbox and network both advertised | The reported `sandbox` and `network_access`, including `false`. This is also the patch when all three axes are advertised. |
-| Only approval advertised | The reported `approval` alone. |
-| Other combinations | No reapply button. |
+Send `approval` alone when approval is the only advertised axis. Otherwise send
+`sandbox` and `network_access`, including `false`. The server enforces which values
+may be applied. Use the ordinary permission value labels and show network only
+at the middle sandbox level. The patch still carries the reported
+`network_access` for the sandbox-and-network pair.
 
-The values and limits on screen must still match at the press, on the same live
-connection and for the same agent and session. If the stop ends, its revision
-changes, a capability changes, or a tool permission request has appeared, discard
-the old offer. Existing tool permission answers take precedence. Send one
-`set_permission` for that agent with the shown patch and the usual protocol
-version. The revision on screen is for identifying the offer, and is not a field of
-the request. Another operator can still change a setting after this client's checks.
-The request cannot require an expected revision from the server.
+On press, use the values currently shown for the agent on this connection and
+session. Use the same send path as an ordinary permission change, with one
+outstanding permission change per agent and the usual protocol version. The
+server request has no expected-revision field. Another operator's newer change
+can race with this press.
 
-A normal permission change uses the same server request and can also release a
-block. The server relays the new revision to the wrapper. Codex releases its wait
-for a selection newer than the blocked revision. Grok releases its wait for a newer
-selection it can take, after its launch-limit and profile checks. Neither result
-follows from the acceptance reply.
+An `ok` acknowledges acceptance. The wrapper still has to apply the new
+revision. A report older than the accepted revision cannot offer reapplication.
+Codex releases the wait for a newer selection. Grok requires a newer selection
+that passes its launch-limit and profile checks. Ordinary changes can release
+both waits.
 
-| Result | What to show and what can be sent next |
-|--------|-----------------------------------------|
-| `ok` | **The server accepted the request.** Use pushed state to show what the agent reports. The old offer does not return while the view catches up. A new offer requires a later blocked report. |
-| Refused | Show the reason in the permission section. Nothing is resent automatically. For `permission_not_ready`, tell the operator to wait for the latest setting and try again if the button is offered. |
-| Unconfirmed | Use the existing permission-change note and reconnect rule, including for `persistence_failed`. Keep the note until dismissed. A fresh live offer is required for a new press. |
+Use the [ordinary permission response rules](agent-permissions.md#what-is-said-about-the-own-request)
+and [connection rules](connection.md#requests), including refusal wording and the
+unconfirmed-change note and reconnect.
 
-Do not use a reply on another connection or for a different agent or session to
-update this view. A newer pushed report takes precedence over an older reply.
-The existing note about an unconfirmed permission change belongs to the login.
-A settings panel that was closed does not reopen for a reply.
+### Differences from the bundled dashboard
 
-### Where this is stricter than the bundled dashboard
-
-- Reapplying requires **both** the current recovery row and the current blocked
-  report with the values. A blocked-looking report alone cannot offer the action.
-- The settings allow **one** permission change at a time for this agent in this
-  client, including reapplication. A reply or a rerender cannot turn a second
-  press into another request for the same server acceptance.
+- The button requires the current recovery row as well as the blocked report.
+- The row supplies capability only when both metadata keys are absent.
+- Reapplying uses the ordinary send path, which allows one change at a time for
+  this agent in the client.
 
 ## Words
 
 | English | Japanese |
 |---------|----------|
 | Open permission settings | 権限の設定を開く |
-| Permission settings must be applied again | 権限の設定を適用し直す必要があります |
-| Values to send again | もう一度送る値 |
-| Reapply the same permission settings | 同じ権限の設定をもう一度適用 |
+| Permission settings must be reapplied | 権限設定の再適用が必要です |
+| Values to reapply | 再適用する値 |
+| Reapply the same permission settings | 同じ権限設定を再適用 |
 | The values to reapply could not be confirmed | 再適用する値を確認できません |
-| The reported values do not fit the current limits | 報告された値は現在の上限に収まりません |
 | Choose permitted values below and apply them | 以下で許可されている値を選び、適用してください |
 | Choose a setting within the launch limits | 起動時の上限に収まる設定を選んでください |
-| Check the Codex approval settings on the host before trying again | やり直す前にホストの Codex の承認設定を確認してください |
-| The server accepted the request | サーバーが依頼を受け付けました |
-| Wait for the latest permission setting | 最新の権限の設定が届くまでお待ちください |
+| Check Codex's approval settings (`approvals_reviewer`) on the host before reapplying | 再適用する前にホストの Codex の承認設定 (`approvals_reviewer`) を確認してください |
+| Send an instruction again if it was cancelled. | 取り消された指示は、必要ならもう一度送ってください。 |
+| It could not be confirmed what was in force | 実際に有効だった権限を確認できませんでした |
+| It stopped before the setting was applied | 設定を適用する前に止まりました |
 
-Reuse the ordinary permission value labels, the refusal words and the page note
-for an unconfirmed change.
+Use the last two reasons for `observation_unavailable` and
+`awaiting_server_next`, respectively.
 
 ## Checked before landing
 
-- A stand-in server exercises both waiting-list links and the same permission section,
-  the viewer, a cut list, a disconnected or reset agent, tool permission precedence,
-  a rejection with sparse metadata, and loss of the role, session or connection.
-  Check the focus and wrapping at 360 px and wide, and keyboard and touch.
-- Pin the exact payload of the legacy pair, the pair with all three axes advertised
-  and the approval-only case. Include `false`, missing values, null axes, malformed
-  approval choices, a limit below the reported value, a rolled-back report, and
-  each accepted and refused block status. Grok can only make an ordinary choice.
+- With a stand-in server, exercise both links, focus and wrapping at 360 px and
+  wide, keyboard and touch, viewer, cut list, disconnected or reset agent, tool
+  request precedence, sparse denial, and loss of role, session or connection.
+- Cover the legacy pair, three axes, approval only, missing values, null axes,
+  malformed choices, rollback, and accepted and refused block statuses. Use
+  distinct `requested`, `submitted` and `effective` in a `policy_mismatch` report,
+  with the latter two broader, and assert the exact requested patch. For
+  unrestricted access with stored network `false`, hide the network label and
+  still send `false`. With a row and empty report `ext`, explain missing values
+  and keep the ordinary choices. After a report without `engine`, check that
+  Grok cannot select no network at the middle level.
 - Change values or revision before the press. Try two presses and an ordinary
-  change during a reapplication. Reverse the reply and a newer report, including
-  one from another operator, and deliver an old reply after reconnect. Exercise all
-  outcomes, the old report still present after `ok`, and a new blocked report
-  after reconnection.
-- Negative controls let a viewer send, let a report without its recovery row send,
-  fill a missing value, send the other axes for an approval-only agent, allow
-  a duplicate, or treat a late reply as current. Each corresponding test must fail.
-- Run the client against an isolated real kaoiro server and runner. Use a real Codex
-  wrapper and a controlled engine boundary to make the permission observation fail.
-  Read the resulting recovery row and control, send once from the settings, and
-  observe the newer revision and whether subsequent work can start. Check a normal
-  choice as a recovery path and a viewer refusal at the server boundary. Check Grok's
-  ordinary choice against its reported gate on a supporting host. The fixture for a reproducible failed observation is unmeasured.
+  change during reapplication. Cover every outcome, an old report after `ok`, a
+  newer report before the reply, a competing operator, and late replies and a
+  new blocked report after reconnect.
+- Negative controls must catch a viewer send, a send without the row, filling a
+  missing value, sending `submitted` or `effective`, the wrong approval-only
+  patch, duplicate sends, and accepting a late reply.
+- At the start of implementation, produce a failed observation with a real Codex
+  wrapper and a controlled engine boundary. Run the client against an isolated
+  real kaoiro server and runner. Read the row and control, reapply once and
+  observe the newer revision and whether work can start. Check an ordinary
+  choice, viewer refusal, and Grok's ordinary choice against its gate.
+  If the failure cannot be reproduced, feed the real server a wrapper report
+  from `protocol/fixtures/permission-recovery.json` and check the revision and
+  values it forwards from the client. Use kaoiro's wrapper tests for whether a
+  newer revision releases the stop.
+
+## Documentation to update with implementation
+
+Cover the reapplication exceptions in `agent-permissions.md` (20–26, 61–62)
+and `first-release.md` (66–68, 141–142). Update the features and spec index,
+waiting-list placement, action levels and request table where this changes them.
 
 ## Implementation records
 
-Update the features and first-release entries, the permission settings and spec index,
-the waiting-list placement and action levels, and the connection's request table where
-the implemented behaviour changes them. The feature uses one permission send path and
-one settings entry. The expected source diff is 190–285 added and deleted lines,
-including wording. This is an estimate, without a prototype.
-
-Source at the pinned version: dashboard `AgentDetail.svelte:633`, `:2094`, `:2217`,
-`:2337`, `:4993` and `protocol.ts:1311`; server `permission_recovery.ex:40`, `:141`,
-`agent_states.ex:1252`, `:1331`, `:1421` and `agents_channel.ex:1118`, `:4515`;
-Codex `wrapper/codex/src/host.ts:1181` and `permission_state.ts:189`; Grok
-`wrapper/grok/src/host.ts:1711` and `permission_state.ts:55`.
 [Permission state](https://github.com/sakuraiyuta/kaoiro/blob/fc71b06c76ebccef9c3aa202e9df8ebf17d05ed2/docs/reference/protocol/permission-state.md#a-block-the-operator-can-end),
 [permission requests](https://github.com/sakuraiyuta/kaoiro/blob/fc71b06c76ebccef9c3aa202e9df8ebf17d05ed2/docs/reference/protocol/permission-requests.md#after-a-rejection-without-metadata),
 and [request rows](https://github.com/sakuraiyuta/kaoiro/blob/fc71b06c76ebccef9c3aa202e9df8ebf17d05ed2/docs/reference/protocol/channels.md#action-needed-markers).
