@@ -12,11 +12,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "KAOIRO_SERVER_ORIGIN=https://kaoiro.test svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "check": "tsc -p tsconfig.worker.json && KAOIRO_SERVER_ORIGIN=https://kaoiro.test svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "verify": "pnpm lint && pnpm check && pnpm test && KAOIRO_SERVER_ORIGIN=https://kaoiro.test pnpm build"
+    "verify": "pnpm lint && pnpm check && pnpm test && KAOIRO_SERVER_ORIGIN=https://kaoiro.test pnpm build && node --check dist/notifications.js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.4.0",

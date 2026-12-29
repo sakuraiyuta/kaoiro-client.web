@@ -85,7 +85,7 @@ For an agent whose line has the form:
 - The time of the line stays, as today.
 - **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
   because it can end inside a link, and "Read all of it" is there for the lead and for the others, also when nothing of the
-  rest came. Nothing is folded that is not folded today.
+  rest came. For the others, open their paper first.
 - **"Read all of it"** asks as today and puts the whole text, first line and all, as Markdown in the place of the parts and
   the rest. It takes only the version that is shown: the same agent, time and number. If the answer has no such
   version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for again.
@@ -93,9 +93,16 @@ For an agent whose line has the form:
 
 ## The paper with the others
 
-It keeps its place, its heading, the agents in it and their order. Its note is new: "Written by the agents themselves
-and not checked. After a move, a status line can be about the desk before." The lead's paper has the same note, once
-also when it has a [report](desk-sheet.md#the-lead).
+Each visit to a desk starts with this paper closed, for everyone at every width.
+Only its heading is there. Press the button in the heading to show or hide the
+note and all rows, including reports, panels and rows without seats. Closing
+removes them from the page. After reopening, ask again to read a cut line in full.
+
+The [fold](places.md#folds) keeps its state across updates, reconnections
+and changes of width. It has no effect on the lead or on what waits.
+The note says who wrote the lines and warns that a line can refer to a
+previous desk. The lead's paper has the same note once, even with a
+[report](desk-sheet.md#the-lead).
 
 In a window of more than 640 pixels a row has two columns: the name with the time, and the rest. In a narrow one they
 are below each other. A row takes the height that its text needs; nothing in it is cut, and a long word breaks.

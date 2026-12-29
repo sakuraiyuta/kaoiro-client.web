@@ -104,6 +104,7 @@ export interface ConnectionOptions {
   fetchTicket: (signal: AbortSignal) => Promise<TicketResult>;
   onChange: (view: ConnectionView) => void;
   onUnauthorized: () => void;
+  onDemotion?: () => void;
   random?: () => number;
 }
 
@@ -152,6 +153,7 @@ export class Connection {
   /** The server says that the role is gone: nothing that is kept stays, and all is read again. */
   revoke(): void {
     if (this.#view.phase === "stopped") return;
+    this.#options.onDemotion?.();
     this.#drop();
     this.#publish({ phase: "connecting", lobby: null, staleSince: null, capabilities: {} });
     this.#connect();
@@ -260,6 +262,7 @@ export class Connection {
         if (!current()) return;
         attempt.joined = true;
         attempt.capabilities = isRecord(reply) ? reply : {};
+        if (attempt.capabilities.action_marker !== "v1") this.#options.onDemotion?.();
         this.#dropRevoked(attempt.capabilities);
         if (attempt.hasSnapshot) this.#live(attempt);
       },

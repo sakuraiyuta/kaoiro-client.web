@@ -37,7 +37,7 @@ export class LoginStore {
 
   load(): { login: StoredLogin; keep: boolean } | null {
     for (const keep of [false, true]) {
-      const [login] = this.#logins(keep)
+      const [login] = this.logins(keep)
         .filter((each) => each.expiresAt > Date.now())
         .sort((a, b) => b.approvedAt - a.approvedAt);
       if (login !== undefined) return { login, keep };
@@ -64,7 +64,7 @@ export class LoginStore {
 
   /** Ends every login kept in the browser. Returns false if one could not be recorded. */
   endKept(): boolean {
-    return this.#logins(true)
+    return this.logins(true)
       .map((login) => this.end(login.id, true))
       .every(Boolean);
   }
@@ -84,7 +84,7 @@ export class LoginStore {
   }
 
   /** The logins that have not ended. Clears away what is over. */
-  #logins(keep: boolean): StoredLogin[] {
+  logins(keep: boolean): StoredLogin[] {
     const area = this.#area(keep);
     if (area === null) return [];
     const keys = Array.from({ length: area.length }, (_, index) => area.key(index) ?? "");

@@ -175,6 +175,7 @@ function open(lines: Record<string, object>, { hash = "#/desk/r1", lead = "a" } 
   const fake = new FakeApp(hash, EVENTS(lines), {}, request);
   fake.lead(lead);
   render(Root, { app: fake.app });
+  if (hash !== "#/") flushSync(() => screen.getByRole("button", { name: en.desk.others }).click());
   return fake;
 }
 

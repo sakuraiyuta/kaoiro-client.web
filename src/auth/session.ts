@@ -46,6 +46,9 @@ export class Session {
   #login: StoredLogin | null = null;
   #keep = false;
   #flow: AbortController | null = null;
+  onStop?: (mode: "all" | "owner") => void;
+  onRefresh?: () => void;
+  #refreshing?: Promise<void>;
   #refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(api: AuthApi, store: LoginStore, onChange: (view: SessionView) => void) {
@@ -61,6 +64,25 @@ export class Session {
   /** The token for a request, or null when logged out. */
   get token(): string | null {
     return this.#login?.token ?? null;
+  }
+
+  get login() {
+    return this.#login;
+  }
+
+  kept(user?: string) {
+    return this.#store
+      .logins(true)
+      .some((l) => (!user || l.user === user) && l.expiresAt > Date.now());
+  }
+
+  get saved() {
+    return (
+      this.#keep &&
+      this.#store
+        .logins(true)
+        .some((l) => l.id === this.#login?.id && l.token === this.#login.token)
+    );
   }
 
   /** Continues a stored login. */
@@ -124,6 +146,7 @@ export class Session {
   /** The person logs out. A kept login takes the other kept ones of the browser with it. */
   logOut(): void {
     const login = this.#login;
+    if (login && this.#keep) this.onStop?.("all");
     const own = login === null || this.#store.end(login.id, this.#keep);
     const others = login === null || !this.#keep || this.#store.endKept();
     this.#leave({ onlyHere: this.#keep && !(own && others) });
@@ -134,6 +157,7 @@ export class Session {
    * another tab may have written a newer token of the same login.
    */
   end(): void {
+    if (this.onStop && this.saved) this.onStop("owner");
     if (this.#login !== null && !this.#keep) this.#store.remove(this.#login.id, false);
     this.#leave({ ended: true });
   }
@@ -145,6 +169,7 @@ export class Session {
     if (change?.kind === "refreshed") {
       this.#use(change.login);
     } else if (change?.kind === "ended") {
+      this.onStop?.("owner");
       // A late refresh of this page may have written the record again.
       this.#store.remove(this.#login.id, true);
       this.#leave();
@@ -192,6 +217,7 @@ export class Session {
   }
 
   #use(login: StoredLogin): void {
+    this.#refreshing = undefined;
     this.#login = login;
     const half = login.receivedAt + (login.expiresAt - login.receivedAt) / 2;
     this.#refreshAt(half);
@@ -205,17 +231,33 @@ export class Session {
     this.#refreshTimer = setTimeout(() => void this.#refresh(), delay);
   }
 
-  async #refresh(): Promise<void> {
+  /** Join the current refresh. A refresh for PUT must not trigger a second PUT. */
+  async refreshForPush(force: boolean) {
+    const login = this.#login;
+    if (!login) return false;
+    const age = Date.now() - login.receivedAt;
+    if (!this.#refreshing && !force && age >= 0 && age < 60_000) return true;
+    await this.#refresh(true);
+    return this.#login !== login && this.#login?.id === login.id;
+  }
+
+  #refresh(forPush = false): Promise<void> {
+    return (this.#refreshing ??= this.#renew(forPush));
+  }
+
+  async #renew(forPush: boolean): Promise<void> {
     const login = this.#login;
     if (login === null) return;
     const result = await this.#api.refresh(login.token, new AbortController().signal);
     if (this.#login !== login) return;
+    this.#refreshing = undefined;
     if (result.kind === "grant") {
       const now = Date.now();
       const { token, expiresInMs } = result.grant;
       const fresh = { ...login, token, receivedAt: now, expiresAt: now + expiresInMs };
       this.#store.save(fresh, this.#keep);
       this.#use(fresh);
+      if (!forPush) this.onRefresh?.();
     } else if (result.kind === "unauthorized") this.end();
     else this.#refreshAt(Date.now() + RETRY_REFRESH_MS);
   }
