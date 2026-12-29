@@ -301,7 +301,10 @@
     margin: -14px 0 calc(14px - var(--grip-height, 0px)) -20px;
     width: 8px;
     cursor: col-resize;
-    background: linear-gradient(var(--edge), var(--edge)) center / 100% 44px no-repeat;
+    background-image: radial-gradient(var(--edge), var(--edge));
+    background-position: center;
+    background-size: 100% 44px;
+    background-repeat: no-repeat;
   }
   .grip:focus-visible {
     outline-offset: -3px;
