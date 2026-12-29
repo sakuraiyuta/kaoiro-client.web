@@ -142,7 +142,7 @@
       translate: none;
     }
     button::before {
-      content: none;
+      display: none;
     }
   }
 </style>
