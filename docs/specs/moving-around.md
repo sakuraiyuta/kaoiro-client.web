@@ -166,8 +166,10 @@ keeps its wrapping and its own scroll regions for code and tables.
   width is the smaller of the chosen width and the cap. Shrinking the window
   cannot widen the panel. Growing the window restores as much of the choice as fits.
 - The grip has a visible mark and focus ring in both colour schemes. Its hit area
-  is 8 px wide, wholly within the left margin. Mouse and pen get a resize cursor.
-  A finger can still scroll from that area.
+  is 8 px wide, wholly within the left margin. It spans the visible height of the
+  log, or of the conversation for viewers, with a 44 px mark at its centre.
+  Mouse and pen get a resize cursor throughout the grip. A finger can still
+  scroll from that area.
 - Press the grip with the primary button of a mouse or pen. The edge moves by the
   pointer's horizontal displacement from that press. Holding it still preserves
   the width at the start. Release it to finish, also past the backdrop or window
@@ -194,8 +196,9 @@ keeps its wrapping and its own scroll regions for code and tables.
 | Accessible name of the grip | Conversation width | 会話の幅 |
 
 Whenever the width changes, by dragging, a key, a reset or resizing the window,
-a log following the end remains there. While reading earlier entries, the first visible entry stays in view with its offset from the log's top
-as far as the entry's new size and scroll range allow. If the entry disappears,
+a log following the end remains there. While reading earlier entries, the first
+visible entry stays in view with its offset from the log's top as far as the
+entry's new size and scroll range allow. If the entry disappears,
 use the [existing fallback](#where-a-conversation-opens). Resizing leaves the
 follow state alone while that entry remains.
 
@@ -206,7 +209,7 @@ dismissal and focus fallback also exercise the existing dialog rules.
 
 | Case | Expected | Detects |
 | --- | --- | --- |
-| Drag left and right at a wide size, in both themes | Edge follows the pointer and stops at 400 px or with 160 px of backdrop; grip and focus visible | Wrong edge, limits or invisible control |
+| Drag left and right near the top and bottom of the grip, outside its mark, in both themes | Edge follows the pointer and stops at 400 px or with 160 px of backdrop; grip and focus visible | Wrong edge, limits or invisible control |
 | Long name, open settings, draft, file, wide table and code at 400 px in English and Japanese | Controls reachable and no horizontal overflow of the conversation; wide content scrolls within the log | Clipping or panel-wide horizontal scroll |
 | Just above and at 720 px available, with and without a scrollbar, then grow again | Grip hidden at the boundary; widths above and below 560 px neither jump wider on shrink nor lose the choice; compact layout follows its own breakpoint | Off-by-one, scrollbar counted as backdrop, or saved choice lost |
 | Choose a wide width, shrink the window, reload and grow it again; also switch agents, open another tab, refuse storage and double-click | Chosen width restored, shared preference, page-only fallback, default after reset | Preference lost on reflow, tied to an agent or reset fails |
@@ -215,7 +218,8 @@ dismissal and focus fallback also exercise the existing dialog rules.
 | Release on the backdrop or beyond the window, then move without pressing | Drag ends; dialog stays open by the existing rule and an ordinary backdrop click still closes it | Stuck drag or a regression in dismissal |
 | Cancel mid-drag, lose capture or window focus, or hide the grip; reload and grow the window | Width before the press, subject to the current cap; no new value saved | Preview retained or saved after cancellation |
 | Clamp a wide saved width, press Left and End against the cap, drag against it, reload and grow the window | Original chosen width returns | A no-op replaces the preference |
-| Swipe up from the grip with one finger at a wide width | Log scrolls and width stays put | A touch resizes or prevents scrolling |
+| Swipe from the top and bottom of the grip with one finger at a wide width | Log scrolls and width stays put | A touch resizes or prevents scrolling |
+| Compare the log with and without the grip, with both short and long histories | Same scroll height; no grip over text or scrollbars | Extra scrolling or blocked content |
 | Select text next to the grip; then drag with a selected range, focused composer, draft and attached file | Selection works beside grip and stays on resize, together with focus, draft and file | Broad event suppression or composer remount |
 
 ## Name of a desk

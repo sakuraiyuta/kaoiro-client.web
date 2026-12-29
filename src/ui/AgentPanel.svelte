@@ -294,16 +294,22 @@
   }
   .grip {
     position: sticky;
-    top: calc(50% - 22px);
+    top: -14px;
     z-index: 1;
-    margin: 0 0 -44px -20px;
+    height: var(--grip-height, 0px);
+    /* Offset the log padding and cancel the grip's height in normal flow. */
+    margin: -14px 0 calc(14px - var(--grip-height, 0px)) -20px;
     width: 8px;
-    height: 44px;
     cursor: col-resize;
-    background: var(--edge);
+    background: linear-gradient(var(--edge), var(--edge)) center / 100% 44px no-repeat;
+  }
+  .grip:focus-visible {
+    outline-offset: -3px;
   }
   dialog > .grip {
     position: absolute;
+    top: 0;
+    height: 100dvh;
     margin: 0;
   }
   dialog::backdrop {

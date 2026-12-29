@@ -93,6 +93,7 @@
   function watchSize(content: HTMLElement) {
     log = content.parentElement!;
     const observer = new ResizeObserver(() => {
+      if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
       if (following) return toEnd();
       if (width !== log.clientWidth && anchor?.node.isConnected) {
         const row = anchor.node.getBoundingClientRect();
