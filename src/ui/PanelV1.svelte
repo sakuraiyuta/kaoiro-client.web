@@ -82,6 +82,8 @@
     font-size: var(--fs-small);
   }
   div {
+    /* Anchor the hidden words for marks inside the scrolling region. */
+    position: relative;
     overflow-x: auto;
   }
   table {
