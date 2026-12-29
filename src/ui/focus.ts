@@ -45,21 +45,19 @@ function settle(): void {
   const from = opener === null ? null : opener.element;
   const control = opener === null ? held!.control : opener.control;
   const log = held?.element.isConnected === false ? held.log : null;
+  const closing = opener;
+  opener = null;
   // The browser may have given the focus back by itself; what has it now stays watched.
   if (disabled || held?.element.isConnected === false) held = null;
-  if (!disabled && !free()) {
-    opener = null;
-    return;
-  }
+  if (!disabled && !free()) return;
   const top = dialogs.at(-1);
   const heading = top
     ? top.querySelector<HTMLElement>("h2")
     : (document.querySelector<HTMLElement>("main h1") ?? document.querySelector("main h2"));
   const places = [from, ...standIns(control), log, heading];
   const place = places.find((element) => usable(element) && (!top || top.contains(element)));
-  if (place === undefined || place === null) return;
-  opener = null;
-  focusOn(place);
+  if (place) focusOn(place);
+  else opener = closing;
 }
 
 /** Moves the focus, also to a heading. */
