@@ -303,6 +303,9 @@
         {/snippet}
         <ConversationRequests
           items={requests}
+          questionsPending={lobby.questions.kind === "unknown" &&
+            app.link.capabilities.operator_questions === "v1"}
+          control={id + "-requests"}
           {name}
           stop={isWorking(agent) ? stopButton : undefined}
           outcome={stopped === null ? undefined : t.agent.stopped[stopped]}

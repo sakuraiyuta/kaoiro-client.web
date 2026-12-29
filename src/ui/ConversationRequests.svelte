@@ -8,11 +8,13 @@
 
   type Props = {
     items: readonly WaitingCard[];
+    questionsPending: boolean;
+    control: string;
     name: string;
     stop?: Snippet;
     outcome?: string;
   };
-  let { items, name, stop, outcome }: Props = $props();
+  let { items, questionsPending, control, name, stop, outcome }: Props = $props();
   const app = useApp();
   const t = $derived(i18n.t.waiting);
   const stopped = $derived(items.some(isStopped));
@@ -25,11 +27,15 @@
         : t.answerQuestion,
   );
   let choosing = $state(false);
+  let lastQuestions = $state.raw<readonly WaitingCard[]>([]);
+  const listed = $derived(questionsPending ? [...items, ...lastQuestions] : items);
   let opener = $state<HTMLButtonElement>();
   let closeCard: (() => void) | undefined;
 
   onDestroy(() => closeCard?.());
   $effect(() => {
+    if (questionsPending) return;
+    lastQuestions = items.filter((item) => item.kind === "question");
     if (items.length === 0) choosing = false;
   });
 
@@ -56,11 +62,13 @@
   }
 
   async function select(item: WaitingCard): Promise<void> {
+    if (questionsPending && item.kind === "question") return;
     choosing = false;
     await tick();
-    if (!app.operator || !opener?.isConnected) return;
+    const current = items.find((entry) => waitingKey(entry) === waitingKey(item));
+    if (!app.operator || !opener?.isConnected || !current) return;
     focusOn(opener);
-    open(item);
+    open(current);
   }
 </script>
 
@@ -74,6 +82,7 @@
             class="btn main"
             type="button"
             bind:this={opener}
+            data-control={control}
             aria-label={stopped ? `${label}, ${t.stopped}` : undefined}
             onclick={press}
           >
@@ -88,7 +97,7 @@
   </div>
 {/if}
 
-{#if choosing && first}
+{#if choosing}
   <Dialog
     title={t.fromAgent(name)}
     light
@@ -96,10 +105,15 @@
     closeAtHeading
     onclose={() => (choosing = false)}
   >
-    {#each items as item (waitingKey(item))}
+    {#each listed as item (waitingKey(item))}
       <div class="entry">
         <p>{waitingCardTitle(item, t)}</p>
-        <button class="btn main" onclick={() => select(item)}>
+        <button
+          class="btn main"
+          type="button"
+          aria-disabled={questionsPending && item.kind === "question" ? true : undefined}
+          onclick={() => select(item)}
+        >
           {item.kind === "card" && item.card.kind === "permission" ? t.look : t.answer}
         </button>
       </div>
@@ -122,8 +136,18 @@
   button {
     min-width: 0;
   }
+  .controls:has(.main) {
+    flex: 1 1 auto;
+  }
+  .controls > .main {
+    margin-inline-start: auto;
+  }
   .entry {
     justify-content: space-between;
     overflow-wrap: anywhere;
+  }
+  .entry > button {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 </style>

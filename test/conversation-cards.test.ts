@@ -192,6 +192,90 @@ describe("opening a waiting card from a conversation", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("retains the question chooser until a new list confirms there are no entries", async () => {
+    const questions = rows(later("one"), later("two"));
+    const fake = enter([agents(wire("a")), questions]);
+    await press(t.inConversation(2));
+    const list = top();
+
+    fake.link = { ...fake.link, phase: "waiting" };
+    await tick();
+    expect(top()).toBe(list);
+    fake.reconnected([rooms, agents(wire("a"))]);
+    await tick();
+    expect(top()).toBe(list);
+    expect(within(list).getByText("Decide two")).toBeTruthy();
+    const pending = within(list).getAllByRole("button", { name: t.answer })[0]!;
+    await fireEvent.click(pending);
+    expect(fake.questions.shown).toBeNull();
+    expect(top()).toBe(list);
+
+    fake.push(questions);
+    await tick();
+    expect(top()).toBe(list);
+    expect(pending.getAttribute("aria-disabled")).toBeNull();
+    fake.push(rows(later("one")));
+    await tick();
+    expect(top()).toBe(list);
+    fake.push(rows());
+    await tick();
+    expect(dialogs()).toHaveLength(1);
+    expect(document.activeElement).toBe(conversation().querySelector("h2"));
+  });
+
+  it.each(["next permission", "unconfirmed answer", "reconnect"])(
+    "returns focus to the recreated opener after %s",
+    async (scene) => {
+      const tool = scene === "next permission";
+      const late = rows(later("late"));
+      const fake = enter(tool ? [PERMISSION] : [agents(wire("a")), late]);
+      const opener = () =>
+        tool
+          ? permissionOpener()
+          : within(conversation()).getByRole("button", { name: t.answerQuestion });
+      const before = opener();
+      await fireEvent.click(before);
+
+      if (tool) {
+        await press(c.deny, top());
+        fake.push(agents(wire("a", { state: "thinking" })));
+      } else {
+        if (scene === "unconfirmed answer") {
+          fake.request.mockResolvedValueOnce({ kind: "unconfirmed" });
+          await fireEvent.input(within(top()).getByLabelText(en.later.comment), {
+            target: { value: "answer" },
+          });
+          await press(en.later.send, top());
+          expect(fake.reconnect).toHaveBeenCalledOnce();
+        } else {
+          fake.link = { ...fake.link, phase: "waiting" };
+          await tick();
+        }
+        fake.reconnected([rooms, agents(wire("a"))]);
+      }
+      await tick();
+      expect(before.isConnected).toBe(false);
+      fake.push(tool ? agents(permission("a", "p2")) : late);
+      await tick();
+      const after = opener();
+      expect(after).not.toBe(before);
+      await dismiss();
+      expect(document.activeElement).toBe(after);
+    },
+  );
+
+  it("moves focus to the card heading when the focused action is moved and disabled", async () => {
+    enter([PERMISSION]);
+    await fireEvent.click(permissionOpener());
+    const deny = permissionButton();
+    deny.focus();
+    const actions = deny.parentElement!;
+    actions.append(deny);
+    deny.disabled = true;
+    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(top().querySelector("h2")));
+  });
+
   it.each(["conversation", "list"] as const)(
     "clears a %s card when the operator role is lost",
     async (origin) => {
@@ -231,6 +315,32 @@ describe("opening a waiting card from a conversation", () => {
     expect(fake.questions.shown).toBeNull();
     expect(dialogs()).toHaveLength(1);
   });
+
+  it.each(["permission", "later question"])(
+    "restores focus when the viewer's page reappears after closing a list %s",
+    async (kind) => {
+      const tool = kind === "permission";
+      const fake = enter(tool ? [PERMISSION] : [agents(wire("a")), rows(later("q"))], "#/desk/r1");
+      const button = screen.getByRole("button", { name: tool ? t.look : t.answer });
+      button.focus();
+      await fireEvent.click(button);
+      expect(dialogs()).toHaveLength(1);
+
+      fake.operator = false;
+      fake.link = { ...fake.link, lobby: null, capabilities: {}, phase: "connecting" };
+      await tick();
+      expect(dialogs()).toHaveLength(0);
+      fake.reconnected([rooms, agents(wire("a"))]);
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Desk",
+          }),
+        ),
+      );
+    },
+  );
 
   it.each(["Back", "deletion"] as const)("closes a conversation card on %s", async (reason) => {
     const fake = enter([PERMISSION]);

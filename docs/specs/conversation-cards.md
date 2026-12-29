@@ -34,9 +34,10 @@ link to the conversation if it is already open and keep Close on the right.
 ## Placement and words
 
 At 360 px and in a wide window, use the row immediately above the composer,
-where Stop the current work goes. There is no reserved space. When a single
-permission replaces Stop and when Stop returns, preserve the row height and
-the composer's position. The row can grow if it also shows the result of
+where Stop the current work goes. There is no reserved space. Keep Stop at the
+left end and the button that opens waiting cards at the right end, whether one
+or both are present. When a single permission replaces Stop and when Stop
+returns, preserve the row height and the composer's position. The row can grow if it also shows the result of
 asking the agent to stop. When reading earlier entries, keep the entry being
 read at the same offset from the top of the log. When following the end,
 keep the newest entry in view. State labels continue to wrap in the header. When the
@@ -68,8 +69,9 @@ component with a list in waiting-list order. Name each request the same way
 as in the waiting list and give it a button that only opens its card. This
 dialog opens at its heading, with Close and dismissal by Escape or a click
 outside. Choosing a card closes the list first. A live change to one entry
-leaves the list open. A change to zero closes it. Loss of connection retains
-the last list until the next live state.
+leaves the list open. A confirmed change to zero closes it. Loss of connection
+retains the last list. While a new question list is pending, keep its last entries
+visible in the chooser and let them be opened again once the new list arrives.
 
 ## While a card is open
 
@@ -84,7 +86,8 @@ an action that becomes disabled or is removed, follow the
 [focus rule](moving-around.md#where-the-focus-goes) for the top dialog. This also
 applies to cards opened from a waiting list and to the operator question
 dialog. Closing the card or list returns focus to the conversation button
-if present, or to the conversation heading if it is gone.
+if present, including a replacement for the original button, or to the
+conversation heading if it is gone.
 
 If a live update settles the request elsewhere, the entry goes away and the
 open card shows its existing ended state with sending unavailable. An unseen
@@ -115,8 +118,8 @@ Comparison with kaoiro's bundled dashboard at
 | --- | --- | --- |
 | Entries and role | Open each kind from both places. Include simultaneous kinds, another agent and each excluded kind. Open as a viewer, then lose and regain the operator role with a list or card open | Show a control to a viewer, mix in another agent or reopen a stale card |
 | Same path | Draft in one place and reopen from the other. Compare request body and count, including a session offer, a duplicate press, a refusal and an unconfirmed send | Send from the entry button or change the action sent by either entry point |
-| Layout | At 360 × 575 and 1440 × 900, including a conversation resized to 400 px, use both languages and a two-digit count. Check the log when reading earlier entries and when following its end, with a composer draft through working → permission-waiting → working. Check a question for later arriving during work and while idle | Change the Stop row height in the one-for-one switch, move the composer, or lose the reading offset within the log |
-| List and focus | Open with two or more entries. Check two → one → zero, losing connection and losing the role. Use Tab, Shift+Tab, outside clicks and Escape. Check focus on opening, when an answer disables or removes the focused action, and when closing with or without the opener | Let Escape dismiss two dialogs or leave focus on the page body after sending |
+| Layout | At 360 × 575 and 1440 × 900, including a conversation resized to 400 px, use both languages and a two-digit count. Check the log when reading earlier entries and when following its end, with a composer draft through working → permission-waiting → working. Check Stop and the waiting button alone and together. Read Answer in a 360 px English list | Place Stop and the waiting button at the same edge, split Answer, move the composer in the one-for-one switch, or lose the reading offset |
+| List and focus | Open with two or more entries. Check two → one → zero, a reconnect before questions arrive, and losing the role. Use Tab, Shift+Tab, outside clicks and Escape. Check focus on opening, when an answer disables or removes the focused action, and when closing with, without or after replacing the opener | Treat a pending list as empty, let Escape dismiss two dialogs, or leave focus on the page body after sending |
 | Live changes and navigation | Settle elsewhere, replace content, lose the link and rejoin with the same or a settled request. Compare against the waiting-list card. Leave by browser Back or delete the agent with the conversation card open | Send for a settled request or keep the conversation card open after leaving |
 
 Estimate for implementation: about 175 net added lines in `src/`, including

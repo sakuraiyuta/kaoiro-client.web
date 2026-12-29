@@ -45,10 +45,12 @@ function settle(): void {
   const from = opener === null ? null : opener.element;
   const control = opener === null ? held!.control : opener.control;
   const log = held?.element.isConnected === false ? held.log : null;
-  opener = null;
   // The browser may have given the focus back by itself; what has it now stays watched.
   if (disabled || held?.element.isConnected === false) held = null;
-  if (!disabled && !free()) return;
+  if (!disabled && !free()) {
+    opener = null;
+    return;
+  }
   const top = dialogs.at(-1);
   const heading = top
     ? top.querySelector<HTMLElement>("h2")
@@ -56,6 +58,7 @@ function settle(): void {
   const places = [from, ...standIns(control), log, heading];
   const place = places.find((element) => usable(element) && (!top || top.contains(element)));
   if (place === undefined || place === null) return;
+  opener = null;
   focusOn(place);
 }
 
@@ -96,7 +99,7 @@ export function watchFocus(signal: AbortSignal): void {
   const observer = new MutationObserver((records) => {
     const element = held?.element;
     const moved =
-      element?.isConnected === true &&
+      usable(element) &&
       free() &&
       records.some(({ removedNodes }) => [...removedNodes].some((node) => node.contains(element)));
     if (moved) focusOn(element);
