@@ -133,8 +133,8 @@ Use the last two reasons for `observation_unavailable` and
 - With a real isolated server, runner, and Codex wrapper, verify recovery after
   a failed observation. After reapplying, verify the new revision and another
   instruction. Also reapply while an instruction waits at the block and verify
-  that it completes. Check an ordinary change and viewer refusal, and Grok's
-  ordinary choice against its gate on a supporting host.
+  that it completes. Check an ordinary change and viewer refusal. Grok was
+  checked with a stand-in server only, not with its real wrapper.
 
 ## References
 
