@@ -3,7 +3,7 @@
   import type { Panel } from "../protocol/panels";
 
   type Body = Extract<Panel["body"], { catalogId: string }>;
-  let { body, heading }: { body: Body; heading: "h3" | "h4" | "h6" } = $props();
+  let { body, heading }: { body: Body; heading: "h2" | "h3" | "h4" | "h6" } = $props();
   const table = $derived(body.blocks.find((p) => p.component === "Table"));
   const split = $derived(table ? body.blocks.indexOf(table) : body.blocks.length);
   const t = $derived(i18n.t);
