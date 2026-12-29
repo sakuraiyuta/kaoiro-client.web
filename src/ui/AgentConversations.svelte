@@ -161,7 +161,7 @@
           <p class="sub">
             {row.id.slice(0, 8)} · {t.turns(row.turns)} · {t[row.status]}
             {#if Number.isFinite(Date.parse(row.started))}
-              · {t.started(i18n.moment(row.started))}
+              · <span class="started">{t.started(i18n.moment(row.started))}</span>
             {/if}
           </p>
           {#if row.status === "open"}
@@ -240,6 +240,9 @@
   li,
   p {
     overflow-wrap: anywhere;
+  }
+  .started {
+    display: inline-block;
   }
   .sub {
     color: var(--sub);

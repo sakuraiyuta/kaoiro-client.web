@@ -190,7 +190,9 @@ it.each([
     await serverOf.answer(0, listed([valid, { ...talk(OLD), started_at: "unknown date" }]));
     const dialog = screen.getByRole("dialog", { name: words.title });
     const [readable, unreadable] = within(dialog).getAllByRole("listitem");
-    expect(readable!.textContent).toContain(prefix + " " + i18n.moment(valid.started_at));
+    const start = prefix + " " + i18n.moment(valid.started_at);
+    expect(readable!.textContent).toContain(start);
+    expect(readable!.querySelector(".started")?.textContent).toBe(start);
     expect(unreadable!.textContent).not.toContain(prefix);
     expect(unreadable!.textContent).toContain(OLD.slice(0, 8));
   },
