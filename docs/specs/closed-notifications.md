@@ -103,7 +103,8 @@ a newer registration. A late kept logout preserves consent.
 Require this page's own valid, saved, privileged kept login to register,
 renew or change choices. Start on a press or, with consent, on open or new
 kept sign-in. Never restart on focus (even a retry) or restore alone.
-Update on language or choice changes and R6 renewal. Never renew while closed.
+Update existing registrations on language or choice changes and R6 renewal.
+Never renew while closed.
 Use HTTPS, `credentials: "omit"`, `cache: "no-store"` and `redirect: "error"` for
 all [push calls][contract]. Keep endpoints and credentials out of URLs and logs.
 
