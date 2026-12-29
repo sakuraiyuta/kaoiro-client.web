@@ -531,3 +531,72 @@ it.each([false, true])(
     expect(update).toHaveBeenCalledOnce();
   },
 );
+
+it.each(["active", "installing", "waiting"])(
+  "sets up both switches without queuing behind a slow update (%s)",
+  async (phase) => {
+    const worker = Object.assign(new EventTarget(), { state: phase, postMessage: vi.fn() });
+    const updating = new Promise<void>(() => {});
+    const update = vi.fn(() => updating);
+    const reg = { active: phase === "active" ? worker : null, [phase]: worker, update };
+    its.found = reg;
+    its.register.mockImplementation(async () => {
+      await updating;
+      return reg;
+    });
+    const notifier = await start();
+    void notifier.ask({
+      type: "check",
+      server: "https://kaoiro.test",
+      user: "A",
+      reason: "open",
+      kept: true,
+    });
+    await flush();
+    expect(update).toHaveBeenCalledOnce();
+    void notifier.press();
+    const prepared = vi.fn();
+    void notifier.prepare().then(prepared);
+    await flush();
+    if (phase !== "active") {
+      expect(notifier.state).toBe("preparing");
+      reg.active = worker;
+      worker.state = "activated";
+      worker.dispatchEvent(new Event("statechange"));
+      await flush();
+    }
+    expect(notifier.state).toBe("on");
+    expect(prepared).toHaveBeenCalledWith(reg);
+    expect(its.register).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(7000);
+  },
+);
+
+it("keeps the digest when the worker changes just after a stop reply", async () => {
+  const postMessage = vi.fn();
+  const first = Object.assign(new EventTarget(), { postMessage });
+  const reg = { active: first, update: async () => reg };
+  its.found = reg;
+  const stopped = { kind: "stopped", digest: "device" };
+  vi.stubGlobal(
+    "MessageChannel",
+    class {
+      port1 = { onmessage: () => {}, close: () => {} };
+      port2 = this.port1;
+    },
+  );
+  postMessage.mockImplementationOnce((_, [port]) => {
+    port.onmessage({ data: stopped });
+    reg.active = Object.assign(new EventTarget(), { postMessage });
+  });
+  const notifier = new Notifier(null);
+  const stop = notifier.ask({
+    type: "stop",
+    server: "https://kaoiro.test",
+    user: "A",
+    mode: "off",
+  });
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await stop).toEqual(stopped);
+  expect(postMessage).toHaveBeenCalledOnce();
+});

@@ -193,7 +193,8 @@ export class Notifier {
       clearInterval(poll);
       if (repeat) worker.removeEventListener("statechange", changed);
       port1.close();
-      return repeat && replaced() ? send(false) : (answer ?? failed);
+      if (repeat && (answer === null || answer === failed) && replaced()) return send(false);
+      return answer ?? failed;
     };
     return send(message.type === "stop");
   }
@@ -212,6 +213,9 @@ export class Notifier {
 }
 
 async function activeWorker(): Promise<ServiceWorkerRegistration | null> {
+  const found = await navigator.serviceWorker.getRegistration("/");
+  if (found?.active) return found;
+  if (found?.installing || found?.waiting) return activated(found);
   const registration = await navigator.serviceWorker.register(WORKER);
   if (registration.active) return registration;
   return activated(registration);

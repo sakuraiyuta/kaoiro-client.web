@@ -28,6 +28,8 @@ export class Push {
   #attempt = 0;
   #stops = new Set<Stop>();
   #retry = false;
+  #retryOpen = false;
+  #later?: PushSettings | true;
 
   constructor(session: Session, notifier: Notifier) {
     this.#session = session;
@@ -48,7 +50,8 @@ export class Push {
   }
 
   reset() {
-    this.#operator = this.ready = this.busy = false;
+    this.#operator = this.ready = this.busy = this.#retryOpen = false;
+    this.#later = undefined;
     this.#pending = this.state = this.failure = undefined;
     this.#attempt++;
   }
@@ -74,7 +77,8 @@ export class Push {
     }
     const login = this.#session.login;
     const user = login?.user ?? "";
-    const open = reason === "open" || reason === "dialog";
+    const open =
+      reason === "open" || reason === "dialog" || (reason === "focus" && this.#retryOpen);
     const signIn = reason === "login" || (reason === "focus" && this.#retry);
     const kept = this.#session.kept(user);
     const reply = await this.#request(
@@ -83,6 +87,7 @@ export class Push {
       signIn,
     );
     if (attempt !== this.#attempt) return;
+    if (open) this.#retryOpen = reply?.kind === "failed";
     this.state = reply?.kind === "state" ? reply : undefined;
     if (this.state?.lost) this.failure = "again";
     if (reason === "open" || reason === "login") {
@@ -95,7 +100,7 @@ export class Push {
     const login = this.#session.login;
     if (!login) return;
     this.#attempt++;
-    this.#pending = undefined;
+    this.#pending = this.#later = undefined;
     this.busy = false;
     const { user } = login;
     const reply = await this.#request({ type: "stop", server, user, mode }, login);
@@ -106,10 +111,9 @@ export class Push {
   // R8. Retry the stop without its bearer, or check whoever is now signed in.
   async #request(message: PushRequest, login?: StoredLogin | null, signIn = false) {
     const reply = await this.#notifier.ask(message);
-    if (!reply) return;
-    let digest = "digest" in reply ? reply.digest : undefined;
+    let digest = reply && "digest" in reply ? reply.digest : undefined;
     if (message.type === "stop" || signIn) {
-      const failed = reply.kind === "failed";
+      const failed = reply?.kind === "failed";
       if (signIn && (failed || login?.id === this.#session.login?.id)) this.#retry = failed;
       if (message.type === "stop") {
         if (failed) this.#stops.add(message);
@@ -168,38 +172,56 @@ export class Push {
   }
 
   async update(choices?: PushSettings) {
-    if (!this.eligible || this.busy) return;
-    const state = await this.#read();
-    if (!state?.choices || !this.eligible) return;
-    if (choices) {
-      const { generation } = state;
-      const user = this.#session.login!.user;
-      const manager = (await this.#notifier.registration())?.pushManager;
-      const sub = await manager?.getSubscription().catch(() => null);
-      const body = pushBody(sub?.endpoint ?? "", choices);
-      if (typeof body !== "string") return (this.failure = body.kind);
-      if (!this.eligible || state !== this.state) return;
-      const request = { server, user, generation, choices };
-      const saved = await this.#notifier.ask({ type: "choices", ...request });
-      if (saved?.kind !== "saved") return (this.failure = "uncertain");
-      if (state !== this.state) return;
-      this.state = { ...state, choices };
+    if (this.busy) {
+      // A language change uses the latest edits, even if the earlier PUT is still running.
+      this.#later = choices ?? this.#later ?? true;
+      return;
     }
-    if (state.matches) await this.#register(state, "update", choices);
+    await this.#register(undefined, "update", choices);
   }
 
-  async #register(state: State, mode: "start" | "on" | "update", edits?: PushSettings) {
+  async #edit(state: State, user: string, choices: PushSettings, current: () => boolean) {
+    const { generation } = state;
+    const manager = (await this.#notifier.registration())?.pushManager;
+    const sub = await manager?.getSubscription().catch(() => null);
+    const body = pushBody(sub?.endpoint ?? "", choices);
+    if (typeof body !== "string") return body.kind;
+    if (!current() || generation !== this.state?.generation) return "uncertain";
+    const saved = await this.#notifier.ask({ type: "choices", server, user, generation, choices });
+    if (!current() || saved?.kind !== "saved" || generation !== this.state?.generation)
+      return "uncertain";
+    this.state = { ...this.state, choices };
+  }
+
+  async #register(state: State | undefined, mode: "start" | "on" | "update", edits?: PushSettings) {
     const first = this.#session.login;
     if (!first || !this.eligible || this.busy || this.warning) return;
     const attempt = ++this.#attempt;
-    const { generation } = state;
     const { user } = first;
     const current = () => attempt === this.#attempt && this.eligible && !this.warning;
-    const base = edits ?? state.choices ?? { turn_ends: true, excluded: [] };
-    const choices = { ...base, language: i18n.locale };
     this.busy = true;
-    this.failure = undefined;
     try {
+      if (mode === "update") {
+        const latest = await this.#read();
+        if (!current()) return;
+        if (!latest?.choices || (state && state.generation !== latest.generation)) {
+          if (edits || state || (this.#later && this.#later !== true)) this.failure ??= "uncertain";
+          return;
+        }
+        state = latest;
+        if (edits) {
+          const failure = await this.#edit(state, user, edits, current);
+          if (!current()) return;
+          this.failure = failure;
+          if (failure) return;
+        }
+        if (!state.matches) return;
+      }
+      if (!state) return;
+      const { generation } = state;
+      const base = edits ?? state.choices ?? { turn_ends: true, excluded: [] };
+      const choices = { ...base, language: i18n.locale };
+      this.failure = undefined;
       if (mode === "on") {
         const permission =
           Notification.permission === "default"
@@ -222,7 +244,6 @@ export class Push {
       if (!manager) return (this.failure = "unavailable");
       if (Notification.permission !== "granted") return await this.stop("owner");
       for (const retry of [false, true]) {
-        if (!current()) return;
         const key = await this.#key(this.#session.login!);
         if (!key || !current()) return;
         let sub = await manager.getSubscription();
@@ -252,7 +273,7 @@ export class Push {
         const login = this.#session.login!;
         const result = await putPush(server, login, key, sub, choices);
         this.#refused(login, result.kind);
-        if (!current() || login !== this.#session.login) return;
+        if (!current() || login.id !== this.#session.login?.id) return;
         if (result.kind === "refresh_required" && !retry) continue;
         if (result.kind === "mismatch") {
           this.failure = "again";
@@ -273,7 +294,15 @@ export class Push {
     } catch {
       if (current()) this.failure = "failed";
     } finally {
-      if (attempt === this.#attempt) this.busy = false;
+      if (attempt === this.#attempt) {
+        this.busy = false;
+        const later = this.#later;
+        this.#later = undefined;
+        if (later && state) {
+          if (!current()) this.failure ??= "uncertain";
+          else await this.#register(state, "update", later === true ? undefined : later);
+        }
+      }
     }
   }
 }

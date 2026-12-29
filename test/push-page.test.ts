@@ -1,3 +1,4 @@
+import { i18n } from "../src/i18n/index.svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
 import { AuthApi } from "../src/auth/api";
@@ -20,7 +21,7 @@ const invalid = () =>
     headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' },
   });
 const request = vi.fn<typeof fetch>();
-const answer = vi.fn<(m: PushRequest) => Promise<PushReply>>();
+const answer = vi.fn<(m: PushRequest) => Promise<PushReply | undefined>>();
 const unsubscribe = vi.fn(async () => true);
 const subscription = { endpoint, options: { applicationServerKey: key.buffer }, unsubscribe };
 const manager = {
@@ -348,4 +349,190 @@ it("keeps the removal warning until the failed Off succeeds, even over another s
   await push.visit("focus");
   expect(push.warning).toBe(false);
   expect(messages()).toEqual(["off", "owner", "state", "off", "check"]);
+});
+
+const edit = (id: string) => ({ ...choices, excluded: [id] });
+
+it.each([
+  ["subscription", false],
+  ["subscription", true],
+  ["choices", false],
+  ["choices", true],
+] as const)("checks the generation at %s across focus (changed: %s)", async (at, changed) => {
+  const focus = async () => {
+    if (changed) answer.mockResolvedValueOnce({ ...view(), generation: "new" });
+    await push.visit("focus");
+  };
+  if (at === "subscription")
+    manager.getSubscription.mockImplementationOnce(async () => {
+      await focus();
+      return subscription;
+    });
+  else
+    answer.mockResolvedValueOnce(view()).mockImplementationOnce(async () => {
+      await focus();
+      return { kind: "saved" };
+    });
+  await push.update(edit("one"));
+  expect(messages().includes("choices")).toBe(!changed || at === "choices");
+  if (changed) {
+    expect([push.failure, methods(), push.state?.generation]).toEqual(["uncertain", [], "new"]);
+  } else {
+    expect(methods()).toEqual(["GET", "PUT"]);
+    expect(push.state?.choices).toEqual(edit("one"));
+  }
+});
+
+it.each([false, true])(
+  "sends only the last edit and language after a busy PUT (%s)",
+  async (editAlso) => {
+    const previous = i18n.locale;
+    try {
+      i18n.locale = "en";
+      request.mockImplementationOnce(ok).mockImplementationOnce(async (...args) => {
+        if (editAlso) {
+          await push.update(edit("one"));
+          await push.update(edit("two"));
+        }
+        i18n.locale = "ja";
+        await push.update();
+        return ok(...args);
+      });
+      await push.update();
+      expect(methods()).toEqual(["GET", "PUT", "GET", "PUT"]);
+      expect(messages().filter((m) => m === "choices")).toHaveLength(editAlso ? 1 : 0);
+      expect(JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body))).toMatchObject({
+        ...(editAlso ? edit("two") : choices),
+        language: "ja",
+      });
+    } finally {
+      i18n.locale = previous;
+    }
+  },
+);
+
+it("reports an edit that cannot follow a PUT across generations", async () => {
+  request.mockImplementationOnce(ok).mockImplementationOnce(async (...args) => {
+    await push.update(edit("one"));
+    answer
+      .mockResolvedValueOnce({ kind: "saved" })
+      .mockResolvedValueOnce({ ...view(), generation: "new" });
+    return ok(...args);
+  });
+  await push.update();
+  expect(messages()).not.toContain("choices");
+  expect(push.failure).toBe("uncertain");
+});
+
+it.each(["A", "B"])(
+  "accepts a successful PUT only for the same login after refresh (%s)",
+  async (id) => {
+    request.mockImplementationOnce(ok).mockImplementationOnce(async (...args) => {
+      const fresh = { ...stored(), id, token: "updated", approvedAt: Date.now() + 1 };
+      store.save(fresh, true);
+      if (id === "A")
+        session.onStorage(
+          new StorageEvent("storage", {
+            storageArea: localStorage,
+            key: "kaoiro-client-ng.login.A",
+            newValue: JSON.stringify(fresh),
+          }),
+        );
+      else session.resume();
+      return ok(...args);
+    });
+    await push.update();
+    expect(session.login?.token).toBe("updated");
+    expect(messages().includes("save")).toBe(id === "A");
+  },
+);
+
+it("blocks starting and continuing a registration on a removal warning", async () => {
+  await push.prepare();
+  request.mockClear().mockImplementationOnce(async (...args) => {
+    answer.mockResolvedValueOnce({ kind: "failed" });
+    await push.visit("login");
+    return ok(...args);
+  });
+  await push.on();
+  expect(push.warning).toBe(true);
+  expect(methods()).toEqual(["GET", "DELETE"]);
+  await push.visit("restore");
+  answer.mockClear();
+  await push.on();
+  expect(messages()).toEqual([]);
+});
+
+it("keeps a failed sign-in warning after an earlier login succeeds late", async () => {
+  let release!: (reply: PushReply) => void;
+  answer.mockImplementationOnce(() => new Promise((r) => (release = r)));
+  const old = push.visit("login");
+  store.end("A", true);
+  store.save(stored("B"), true);
+  session.resume();
+  push.reset();
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.visit("login");
+  release(view());
+  await old;
+  expect(push.warning).toBe(true);
+  await push.visit("focus");
+  expect(push.warning).toBe(false);
+});
+
+it("retries a failed open as open just once without restarting", async () => {
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.visit("open");
+  await push.visit("focus");
+  await push.visit("focus");
+  expect(answer.mock.calls.map(([m]) => m.type === "check" && m.reason)).toEqual([
+    "open",
+    "open",
+    "visit",
+  ]);
+  expect(methods()).toEqual([]);
+});
+
+it("drops failed requests and warnings when the registration has gone", async () => {
+  answer.mockResolvedValue({ kind: "failed" });
+  await push.stop("off");
+  await push.visit("login");
+  expect(push.warning).toBe(true);
+  answer.mockImplementation(async () => undefined);
+  await push.visit("focus");
+  expect(push.warning).toBe(false);
+  await push.visit("focus");
+  expect(messages()).toEqual(["off", "check", "off", "check", "check"]);
+});
+
+it("requires fresh privilege after switching logins", async () => {
+  store.end("A", true);
+  store.save(stored("B"), true);
+  session.resume();
+  push.reset();
+  await push.visit("login");
+  expect(push.eligible).toBe(false);
+  expect(methods()).toEqual([]);
+  push.joined(true);
+  expect(push.eligible).toBe(true);
+  await vi.waitFor(() => expect(methods()).toContain("PUT"));
+});
+
+it("discards pending edits on Off before the next attempt", async () => {
+  request.mockImplementationOnce(ok).mockImplementationOnce(async (...args) => {
+    await push.update(edit("old"));
+    await push.stop("off");
+    return ok(...args);
+  });
+  await push.update();
+  await push.prepare();
+  await push.on();
+  expect(messages()).not.toContain("choices");
+  expect(methods()).toEqual(["GET", "PUT", "GET", "GET", "PUT"]);
+});
+
+it("reports failure if no state comes back for an edit", async () => {
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.update(edit("lost"));
+  expect(push.failure).toBe("uncertain");
 });

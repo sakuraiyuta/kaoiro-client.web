@@ -385,3 +385,13 @@ it("never installs a worker or warns on refused registration lookup or absent AP
     Reflect.deleteProperty(navigator, "serviceWorker");
   }
 });
+
+it("checks a restored login only as an open, even when the worker fails", async () => {
+  stop();
+  app = new App();
+  const ask = vi.spyOn(app.notifier, "ask").mockResolvedValue({ kind: "failed" });
+  stop = app.start();
+  await flush();
+  expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: "open" }));
+  expect(app.push.warning).toBe(false);
+});
