@@ -253,6 +253,11 @@ Loaded with the token, shown as `blob:` URLs, held once per URL for the life of 
 login and released with it, with the parameters the contract asks for. If an image is missing, the
 `idle` image is used, then the initial of the name.
 
+While the image of a new state is being read, a face keeps the one that it shows; the word of the state changes at once.
+The same holds when the persona stays and gets other images. When the reading ends, also without an image, the order
+above applies again. A face that is given a persona with another id, also one with the same images, or whose image was
+released, keeps nothing. The first image of a face can still come after the initial.
+
 ## Security
 
 - The build writes a content security policy into the page: nothing by default,
