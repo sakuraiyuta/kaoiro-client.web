@@ -498,6 +498,33 @@ describe("the focus", () => {
     );
   });
 
+  it.each([true, false])("opens at the end before resizing, history ready %s", async (ready) => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+      const box = this.querySelector("[role=log]")!;
+      Object.defineProperty(box, "scrollHeight", {
+        get: () => box.querySelectorAll("[data-row]").length * 100,
+      });
+    };
+    const history = past({ a: [log("a", 1), log("a", 2)] });
+    const fake = open("#/agent/a", ready ? [ALL, ROOMS, history] : [ALL, ROOMS]);
+    const box = screen.getByRole("log");
+    await tick();
+    if (!ready) {
+      expect(box.scrollTop).toBe(0);
+      fake.push(history);
+      await tick();
+    }
+    expect(box.scrollHeight).toBe(200);
+    expect(box.scrollTop).toBe(200);
+    box.scrollTop = 40;
+    await fireEvent.scroll(box);
+    fake.push(["envelope", log("a", 3)]);
+    await tick();
+    expect(box.scrollHeight).toBe(300);
+    expect(box.scrollTop).toBe(40);
+  });
+
   it("goes to the log if it was in the log", async () => {
     const tools = (second: number, kind: string) =>
       log("a", second, { payload: { kind, tool_name: "Bash", tool_use_id: "t", input: {} } });

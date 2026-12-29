@@ -103,6 +103,7 @@ export type Delivery = "kept" | "handed_over" | "accepted" | "impossible" | "not
 
 /** The texts of a question are Markdown of an agent. */
 export interface QuestionContent {
+  order: boolean;
   decision: string;
   background: string;
   recommendation: string;
@@ -130,11 +131,17 @@ export interface OperatorQuestion {
   roomName: string | null;
   revision: number;
   askedAt: string;
+  matter: string | null | undefined;
   content: QuestionContent;
   state: "open" | "answered" | "withdrawn" | "closed";
   finalAt: string | null;
   withdrawReason: string | null;
-  answer: { option: number | null; comment: string | null; at: string } | null;
+  answer: {
+    order: number[] | null;
+    option: number | null;
+    comment: string | null;
+    at: string;
+  } | null;
   delivery: Delivery | null;
   exchanges: readonly QuestionExchange[];
 }
