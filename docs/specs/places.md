@@ -43,8 +43,8 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
   (`scroll-padding-top`). A script reads it, because the height depends on the width, the language, the notices and the
   size of the text.
 - Dialogs are drawn over it, and nothing else of the page is.
-- A bar that gets higher while the person reads, as by a notice, leaves the page where it is and covers that much more
-  of the top of the view.
+- On a scrolled page, a bar that gets higher or lower, as by a notice, leaves the lines that the person reads where they
+  are, as far as the browser keeps the place. A higher bar covers that much more of the top of the view.
 - A focus that is set without a scroll (`preventScroll`), as when a control goes away
   ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
   has the focus then.
@@ -86,8 +86,9 @@ to the last row. Open the [fold for the others](team-work.md#the-paper-with-the-
 to read their reports. The message to the lead follows that fold.
 While the operator types a message to the lead and the papers at the top
 are above the window, the field stays where it is as waiting requests
-arrive or go away. If they are in view together with the field, they
-push it down as they grow. The next keystroke that types or moves the caret
+arrive or go away. A paper above the field that is in view, also one with
+reports, pushes the field down when it grows below the line that the
+browser keeps in place. The next keystroke that types or moves the caret
 brings the line being written back into view.
 
 When the start of a new connection [arrives in time](connection.md#connection), the field, its focus, the caret and an

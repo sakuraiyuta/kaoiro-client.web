@@ -253,14 +253,11 @@
     a.waits .mark {
       padding-inline: 4px;
     }
-    /* A second row, only while it has something to say. */
+    /* A second row, with no height while it has nothing to say. It is always in the flow:
+       Firefox does not keep the place on the page when a part of it goes out or comes back. */
     .status {
       flex: 1 1 60%;
       order: 1;
-    }
-    /* Keep the live region available for the next connection message. */
-    .status:not(:has(> span)) {
-      position: absolute;
     }
     .retry,
     header > :is([data-control="push"], [role="alert"]) {
