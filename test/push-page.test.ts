@@ -459,7 +459,9 @@ it("blocks starting and continuing a registration on a removal warning", async (
   expect(methods()).toEqual(["GET", "DELETE"]);
   await push.visit("restore");
   answer.mockClear();
+  its.Notification.permission = "default";
   await push.on();
+  expect(its.Notification.requestPermission).not.toHaveBeenCalled();
   expect(messages()).toEqual([]);
 });
 
