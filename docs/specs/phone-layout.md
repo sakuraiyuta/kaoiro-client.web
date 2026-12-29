@@ -13,9 +13,8 @@ The operator sent pictures from a phone on 2026-12-27. The page gets 360 by 575 
 pixels there, without the bars of the browser. In a conversation, about a third of that
 was left for the log, and with a long name less than a fifth.
 
-"Narrow" below means a window of up to 640 pixels of width. In a wider window the
-conversation has at most 560 pixels, and [places](places.md) says where
-its parts are. No function and no information is removed; the text says where it moves. The
+"Narrow" below means a window of up to 640 pixels of width. The [conversation width](moving-around.md#conversation-width) follows its own rule.
+[Places](places.md) says where its parts are. No function and no information is removed; the text says where it moves. The
 controls of a desk and the choices of an order are [folded](places.md#folds).
 
 ## Measure
