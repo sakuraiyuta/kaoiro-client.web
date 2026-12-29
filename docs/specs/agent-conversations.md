@@ -72,9 +72,9 @@ The client never repeats a close by itself. After a refusal that leaves the conf
 open, keep the reason visible.
 
 - On the same live connection the operator can press Close conversation again.
-- While reconnecting, disable that button. The list shows the connection status.
-- Only once a different connection is live, show the instruction below the reason to
-  dismiss the confirmation and choose again from the list. Keep the button disabled.
+- As soon as that connection ends, disable the button and show the instruction below
+  the reason to cancel and choose again from the list. Announce it as an alert without
+  moving focus. Keep the instruction and the disabled button after reconnecting.
 
 An unconfirmed close never shows that instruction. Dismiss the result and use an open
 row from the new list to try again. The list uses the read result even after a successful
@@ -102,7 +102,7 @@ scrolls in the dialog, and keyboard and touch can reach every control.
 | The participants will be notified. | 参加者に通知されます。 |
 | Closing the conversation… | 会話を閉じています… |
 | Could not close the conversation (reason) | 会話を閉じられませんでした (理由) |
-| The connection changed, so dismiss this confirmation and choose the conversation again from the list. | 接続が変わったので、この確認を閉じて一覧から会話を選び直してください。 |
+| The connection ended or changed. Cancel this and choose the conversation from the list again. | 接続が切れたか、再接続されました。この確認をキャンセルして、一覧から選び直してください。 |
 | It is not known whether the conversation was closed | 会話を閉じられたか確認できません |
 
 ## Checked
@@ -112,9 +112,10 @@ scrolls in the dialog, and keyboard and touch can reach every control.
 | Stand-in server | No control or request for a viewer. Read on opening, manual refresh, reconnect and each close outcome on the expected connection. Refresh while reading, reverse two replies and deliver a reply after dismissal or role loss. |
 | Stand-in server | Server order, closed rows and hidden count, an unknown participant, two conversations of the same pair, empty and partial lists, a malformed row, a broken list and a refused or unanswered read. |
 | Stand-in server | Cancel sends nothing. Refresh after opening a confirmation and verify that neither the participants nor the sent ID changes. A double press, Escape and a click outside cannot send again or dismiss a pending close. Check success, both “already closed” responses and refusal. A disconnect before sending dismisses confirmation. A timeout reconnects once, while a disconnect while sending uses the existing reconnect. Both keep the unconfirmed result dismissible with no retry in it, and read on the new connection. |
+| Stand-in server | After a refusal, lose the connection and reconnect. From the loss onward the reason stays, the instruction appears, the button stays disabled and no close is sent. Cancel and choose again to send on the new connection. No instruction on the same connection or after an unconfirmed retry. |
 | Real server | With the server used by the bundled dashboard, close one of two open conversations of the same pair. Check the participant notice, the refreshed closed row and the other open row. Check read and close as a viewer at the server boundary. |
 | Browser | At 360 px and wide, in English and Japanese, check long names and IDs, keyboard and touch, focus after a row disappears, and no sideways scroll. |
 
 Negative controls admit a viewer, apply an old read, make a malformed row actionable,
-allow a second close while a request waits, or bypass reconnect after a timeout.
-The corresponding tests must fail.
+allow a second close while a request waits, allow a retry on a different connection,
+or bypass reconnect after a timeout. The corresponding tests must fail.
