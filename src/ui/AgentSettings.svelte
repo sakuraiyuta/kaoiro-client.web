@@ -141,12 +141,15 @@
   };
   let results = $state.raw<Result[]>([]);
   let resultArea = $state<HTMLDivElement>();
+  let buttons = $state<HTMLDivElement>();
   const focusResults = () => resultArea?.isConnected && focusOn(resultArea);
   async function showResults(): Promise<void> {
     await tick();
     focusResults();
-    // The new rows have pushed themselves down, and the focus does not scroll.
-    if (results.length > 0) resultArea?.scrollIntoView?.({ block: "nearest" });
+    if (results.length === 0) return;
+    // The new rows have pushed all this down, and the focus does not scroll. The
+    // rows come last: they stay in view if there is no space for the buttons too.
+    for (const part of [buttons, resultArea]) part?.scrollIntoView?.({ block: "nearest" });
   }
   const acceptedInBlock = $derived(
     results.some((row) => row.blocked && row.outcome?.kind === "done"),
@@ -557,7 +560,7 @@
             </p>{/if}
         {/each}
       </div>
-      <div class="pick end">
+      <div class="pick end" bind:this={buttons}>
         <button class="btn" onclick={close}>{i18n.t.matters.cancel}</button>
         <button class={["btn", "main", warns && "careful"]} disabled={!ready} onclick={apply}>
           {t.apply}

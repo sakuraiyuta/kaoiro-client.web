@@ -119,10 +119,11 @@ of the latest submission only, with the requested permission mode when present.
 A result or state report never resends a request. While sending, focus stays
 inside Settings. If Apply stops with Settings open, focus the results before
 Cancel and Apply in tab order. Focus them after Reapply as well. If there are
-result rows, scroll them into view. An accepted session switch also moves the
-focus to the results area. When its confirmation is cancelled or the switch is
-refused, the [usual rule](moving-around.md#where-the-focus-goes) returns the focus
-to the button that opened it.
+result rows, scroll them into view together with Cancel and Apply. Where the
+height does not hold both, the rows come first. An accepted session switch also
+moves the focus to the results area. When its confirmation is cancelled or the
+switch is refused, the [usual rule](moving-around.md#where-the-focus-goes)
+returns the focus to the button that opened it.
 
 ## Cancelling and separate actions
 

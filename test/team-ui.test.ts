@@ -1057,7 +1057,19 @@ describe("the settings of an agent", () => {
       await applySettings();
       await settle();
       expect(document.activeElement).toBe(results());
-      expect(moved).toEqual([expect.stringContaining(en.reasons.agent_busy!)]);
+      expect(moved.at(-1)).toContain(en.reasons.agent_busy!);
+    });
+
+    it("brings Cancel and Apply into view before the rows, which matter more", async () => {
+      const fake = openAgentSettings();
+      answers(fake, { set_effort: { kind: "refused", reason: "agent_busy" } });
+      await choose(en.settings.effort, "high");
+      await applySettings();
+      await settle();
+      expect(moved).toEqual([
+        expect.stringMatching(`${en.matters.cancel}\\s+${en.settings.apply}`),
+        expect.stringContaining(en.reasons.agent_busy!),
+      ]);
     });
 
     it("does not move the page if a new session left no result", async () => {
