@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+// @vitest-environment node
+import { notificationScript } from "../vite.config";
 import { beforeEach, expect, it, vi } from "vitest";
 
 interface Shown {
@@ -15,7 +16,7 @@ interface Page {
 }
 type Handler = (event: object) => void;
 
-const code = readFileSync("public/notifications.js", "utf8");
+const code = await notificationScript("https://kaoiro.test");
 /** What the browser was asked for, in the order in which it answered. */
 let done: string[];
 let shown: Shown[];
