@@ -87,27 +87,30 @@
   const canSend = $derived(app.operator && app.link.phase === "live" && !waits);
   const ready = $derived(canSend && request !== null);
   const session = $derived(lobby.sessions.get(agentId) ?? null);
-  const accepted = $derived(app.changes?.permissionRevisions.get(agentId));
+  let accepted = $state.raw<{ generation: number; revision: number } | null>(null);
   const candidate = $derived(agent === undefined ? null : reapplyOf(agent.ext, metadata, now));
   const reapply = $derived(
-    app.link.phase !== "live" ||
-      candidate === null ||
-      isResetting(lobby, agentId) ||
-      agent?.ext.pending_permission != null ||
-      agent?.state === "waiting_permission" ||
-      markers?.requests.includes("permission") ||
-      (accepted?.generation === app.generation &&
-        accepted.session === session &&
-        candidate.revision < accepted.revision)
+    candidate !== null &&
+      accepted?.generation === app.generation &&
+      candidate.revision < accepted.revision
       ? null
       : candidate,
+  );
+  const recoveryHold = $derived(
+    app.link.phase !== "live"
+      ? i18n.t.connection.waiting
+      : isResetting(lobby, agentId)
+        ? i18n.t.settings.resetting
+        : agent?.ext.pending_permission != null
+          ? t.toolFirst
+          : null,
   );
   const gate = $derived(grokRecoveryGate(agent?.ext ?? {}, metadata));
   const opensAll = $derived(reapply?.patch.sandbox === "danger-full-access");
   /** The own request, from "Apply" until the next one or until the settings are closed. */
   let own = $state.raw<{
     mode: string | null;
-    again: boolean;
+    stopped: boolean;
     reply?: { refused: string | null };
   } | null>(null);
   $effect(() => {
@@ -118,9 +121,9 @@
 
   async function apply(again = false): Promise<void> {
     const patch = again ? reapply?.patch : request;
-    if (!canSend || patch == null || now === null) return;
+    if (!canSend || patch == null || now === null || (again && recoveryHold !== null)) return;
     const mode = !again && now.isMode;
-    const mine = { mode: mode ? wanted.mode : null, again };
+    const mine = { mode: mode ? wanted.mode : null, stopped: recovery === true };
     const { changes, generation } = app;
     const sentTo = session;
     own = mine;
@@ -131,23 +134,21 @@
       { agent_id: agentId, ...patch },
       { kind: "setting", agentId, setting: "permission" },
     );
+    if (outcome == null) return;
+    const revision = !mode && outcome.kind === "done" ? revisionOf(outcome.reply.revision) : null;
     if (
-      outcome == null ||
-      app.changes !== changes ||
-      app.generation !== generation ||
-      session !== sentTo
-    )
-      return;
-    if (outcome.kind === "done" && app.link.phase === "live" && !mode) {
-      const revision = revisionOf(outcome.reply.revision);
-      if (revision !== null) {
-        changes?.permissionRevisions.set(agentId, { generation, session: sentTo, revision });
-      }
+      revision !== null &&
+      app.link.phase === "live" &&
+      app.changes === changes &&
+      app.generation === generation &&
+      session === sentTo
+    ) {
+      accepted = { generation: app.generation, revision };
     }
-    // A reply that comes after the settings were closed belongs to nothing that is shown.
-    if (own !== mine || !heading?.isConnected) return;
+    // What the person chose meanwhile is another request.
     if (!again && outcome.kind !== "refused" && !isTouched) wanted = { ...NOTHING };
-    if (outcome.kind === "unconfirmed" || app.link.phase !== "live") return;
+    // A reply that comes after the settings were closed belongs to nothing that is shown.
+    if (own !== mine || outcome.kind === "unconfirmed") return;
     own = { ...mine, reply: { refused: outcome.kind === "refused" ? outcome.reason : null } };
   }
 
@@ -202,8 +203,8 @@
 
   {#if recovery}
     <h4>{t.recoveryHeading}</h4>
-    {#if gate?.reason && Object.hasOwn(t.reasons, gate.reason)}
-      <p>{t.reasons[gate.reason]}{i18n.locale === "ja" ? "。" : "."}</p>
+    {#if gate?.reason && Object.hasOwn(t.recoveryReasons, gate.reason)}
+      <p>{t.recoveryReasons[gate.reason]}</p>
     {/if}
     {#if report?.setting.reason === "approval_policy_mismatch" && metadata?.engine === "codex"}
       <p>{t.checkReviewer}</p>
@@ -219,11 +220,12 @@
       {#if opensAll}<p><strong class="mark" data-level="attention">{l.warnOpen}</strong></p>{/if}
       <button
         class={["btn", opensAll && "careful"]}
-        disabled={!canSend}
+        disabled={!canSend || recoveryHold !== null}
         onclick={() => apply(true)}
       >
         {t.reapply}
       </button>
+      {#if recoveryHold !== null}<p>{recoveryHold}</p>{/if}
     {:else if metadata?.engine !== "grok" && candidate === null}
       <p>{t.valuesMissing}</p>
     {/if}
@@ -233,7 +235,7 @@
       <p>{gate?.overLimit ? t.chooseWithinLimits : t.choosePermission}</p>
     {/if}
   {/if}
-  {#if recovery || (own?.again && own.reply?.refused === null)}<p>{t.sendAgain}</p>{/if}
+  {#if recovery || (own?.stopped && own.reply?.refused === null)}<p>{t.sendAgain}</p>{/if}
 
   {#each shown as field (field)}
     <label for="{id}-{field}">{names[field]}</label>

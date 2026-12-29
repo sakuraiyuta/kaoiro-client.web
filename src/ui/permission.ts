@@ -209,13 +209,9 @@ export function reapplyOf(
 
 export function grokRecoveryGate(ext: Json, row: PermissionRecovery | undefined) {
   if (row?.engine !== "grok") return null;
-  const gate = usesRecoveryMetadata(ext, row) ? row.gate : ext.permission_gate;
-  if (
-    !isRecord(gate) ||
-    gate.status !== "blocked" ||
-    revisionOf(gate.revision) === null ||
-    text(gate.since) === null
-  )
-    return null;
+  const fromRow = usesRecoveryMetadata(ext, row);
+  const gate = fromRow ? row.gate : ext.permission_gate;
+  if (!isRecord(gate) || revisionOf(gate.revision) === null) return null;
+  if (!fromRow && (gate.status !== "blocked" || text(gate.since) === null)) return null;
   return { reason: text(gate.reason), overLimit: gate.step === "next_over_ceiling" };
 }

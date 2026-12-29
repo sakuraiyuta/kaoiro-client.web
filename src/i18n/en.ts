@@ -500,6 +500,11 @@ export const en = {
       observation_unavailable: "it could not be confirmed what was in force",
       awaiting_server_next: "it stopped before the setting was applied",
     } as Record<string, string>,
+    recoveryReasons: {
+      observation_unavailable: "It could not be confirmed what was in force.",
+      awaiting_server_next: "It stopped before the setting was applied.",
+    } as Record<string, string>,
+    toolFirst: "Answer the tool permission first.",
     openSettings: "Open permission settings",
     recoveryHeading: "Permission settings must be reapplied",
     reapply: "Reapply the same permission settings",

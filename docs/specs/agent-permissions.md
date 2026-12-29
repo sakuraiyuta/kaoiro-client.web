@@ -61,8 +61,7 @@ An agent has either a mode or the axes, by what it says itself.
 - The latest envelope of an agent may name no abilities, for example a rejection. What was
   chosen stays in sight then. Sending needs named abilities, which a current
   [recovery row](permission-recovery.md#what-the-client-knows) may supply.
-- If an agent loses its connection, it cannot take a change. A recovery row can still
-  open the section and show the next step.
+- If an agent loses its connection, the section goes, with what was chosen there and not sent.
 
 ## What is said about the axes
 

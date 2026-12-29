@@ -140,10 +140,7 @@
   onDestroy(() => app.changes?.forgetReset(agentId));
 
   /** A cut list does not say that it went away. */
-  const permits = $derived(
-    connected(lobby, agentId) !== false ||
-      lobby.markers?.get(agentId)?.requests.includes("permission_recovery") === true,
-  );
+  const permits = $derived(connected(lobby, agentId) !== false);
   const anything = $derived(
     (rooms !== null && known) ||
       permits ||
@@ -157,8 +154,10 @@
   let permissionHeading: HTMLHeadingElement | undefined = $state();
   $effect(() => {
     const workspace = app.workspace;
+    if (workspace?.permissionFocus !== agentId) return;
+    if (!permits) workspace.permissionFocus = null;
     const heading = permissionHeading;
-    if (workspace?.permissionFocus !== agentId || heading === undefined) return;
+    if (heading === undefined || !permits) return;
     isOpen = true;
     void tick().then(() => {
       if (!heading.isConnected || workspace.permissionFocus !== agentId || !isOpen) return;

@@ -138,7 +138,7 @@ Some of what the first release left out came later:
 
 Still not built:
 
-- user and server settings in the bundled dashboard;
+- user and server settings. They are in the bundled dashboard, which the client links to;
 - A2UI cards.
 
 ## Units

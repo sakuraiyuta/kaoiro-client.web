@@ -27,7 +27,8 @@ the last reported setting and the values to reapply. Use the existing
 [Careful warning](look.md#actions) for unrestricted sandbox access.
 Ordinary permission settings are available according to their existing rules.
 If the current state or agent presence is unknown, explain that and withhold
-reapplication. Tool permission requests take precedence.
+reapplication. Keep the values and disable the button while the client reconnects,
+the agent switches sessions, or a tool permission needs an answer. Show the reason.
 
 ## What the client knows
 
@@ -72,8 +73,9 @@ can race with this press.
 An `ok` acknowledges acceptance. The wrapper still has to apply the new
 revision. A report older than the accepted revision cannot offer reapplication.
 Show the sentence about cancelled instructions with the button, and keep it beside
-the acceptance. Codex releases the wait for a newer selection. Grok requires a newer selection
-that passes its launch-limit and profile checks. Ordinary changes can release
+the acceptance when either change was sent during the block. Codex releases the
+wait for a newer selection. Grok requires a newer selection that passes its
+launch-limit and profile checks. Ordinary changes can release
 both waits.
 
 Use the [ordinary permission response rules](agent-permissions.md#what-is-said-about-the-own-request)
@@ -95,13 +97,14 @@ unconfirmed-change note and reconnect.
 | Permission settings must be reapplied | 権限設定の再適用が必要です |
 | Values to reapply | 再適用する値 |
 | Reapply the same permission settings | 同じ権限設定を再適用 |
-| The values to reapply could not be confirmed | 再適用する値を確認できません |
-| Choose permitted values below and press Change | 以下で許可されている値を選び、「変更」を押してください。 |
-| Choose a setting within the launch limits | 起動時の上限に収まる設定を選んでください |
-| Check Codex's approval settings (`approvals_reviewer`) on the host before reapplying | 再適用する前にホストの Codex の承認設定 (`approvals_reviewer`) を確認してください |
+| The values to reapply could not be confirmed. | 再適用する値を確認できません。 |
+| Choose permitted values below and press Change. | 以下で許可されている値を選び、「変更」を押してください。 |
+| Choose a setting within the launch limits. | 起動時の上限に収まる設定を選んでください。 |
+| Check Codex's approval settings (`approvals_reviewer`) on the host before reapplying. | 再適用する前にホストの Codex の承認設定 (`approvals_reviewer`) を確認してください。 |
 | Send an instruction again if it was cancelled. | 取り消された指示は、必要ならもう一度送ってください。 |
-| it could not be confirmed what was in force | 実際に有効だった権限を確認できませんでした |
-| it stopped before the setting was applied | 設定を適用する前に止まりました |
+| Answer the tool permission first. | 先に、ツールの使用許可に回答してください。 |
+| It could not be confirmed what was in force. | 実際に有効だった権限を確認できませんでした。 |
+| It stopped before the setting was applied. | 設定を適用する前に止まりました。 |
 
 Offer the ordinary choices when the reapply values are unavailable or for Grok.
 Use the last two reasons for `observation_unavailable` and
@@ -127,17 +130,11 @@ Use the last two reasons for `observation_unavailable` and
 - Negative controls must catch a viewer send, a send without the row, filling a
   missing value, sending `submitted` or `effective`, the wrong approval-only
   patch, duplicate sends, and accepting a late reply.
-- At the start of implementation, produce a failed observation with a real Codex
-  wrapper and a controlled engine boundary. Run the client against an isolated
-  real kaoiro server and runner. Read the row and control, reapply once and
-  observe the newer revision and whether work can start. Check an ordinary
-  choice, viewer refusal, and Grok's ordinary choice against its gate.
-
-## Documentation to update with implementation
-
-Cover the reapplication exceptions in `agent-permissions.md` (20–26, 61–62)
-and `first-release.md` (66–68, 141–142). Update the features and spec index,
-waiting-list placement, action levels and request table where this changes them.
+- With a real isolated server, runner, and Codex wrapper, verify recovery after
+  a failed observation. After reapplying, verify the new revision and another
+  instruction. Also reapply while an instruction waits at the block and verify
+  that it completes. Check an ordinary change and viewer refusal, and Grok's
+  ordinary choice against its gate on a supporting host.
 
 ## References
 

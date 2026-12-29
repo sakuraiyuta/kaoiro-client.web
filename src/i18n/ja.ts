@@ -496,6 +496,11 @@ export const ja: Messages = {
       observation_unavailable: "実際に有効だった権限を確認できませんでした",
       awaiting_server_next: "設定を適用する前に止まりました",
     },
+    recoveryReasons: {
+      observation_unavailable: "実際に有効だった権限を確認できませんでした。",
+      awaiting_server_next: "設定を適用する前に止まりました。",
+    },
+    toolFirst: "先に、ツールの使用許可に回答してください。",
     openSettings: "権限設定を開く",
     recoveryHeading: "権限設定の再適用が必要です",
     reapply: "同じ権限設定を再適用",
