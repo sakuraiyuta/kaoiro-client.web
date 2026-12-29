@@ -356,3 +356,16 @@ it("reads persona details by ID with a fresh ten-second request and its real sta
   expect(signal.aborted).toBe(true);
   timeout.mockRestore();
 });
+
+it("ends the login if the persona endpoint refuses its current token", async () => {
+  vi.stubGlobal(
+    "fetch",
+    async () =>
+      new Response(null, {
+        status: 401,
+        headers: { "www-authenticate": 'Bearer error="invalid_token"' },
+      }),
+  );
+  await app.readPersona("pack", new AbortController().signal);
+  expect(app.session.kind).toBe("logged_out");
+});

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Json } from "../src/protocol/types";
@@ -178,8 +178,11 @@ describe("persona details", () => {
     expect(signal.aborted).toBe(true);
     await open();
     await screen.findByText("new");
-    arrive(response({ ...answers, description: "old" }));
+    const old = response({ ...answers, description: "old" });
+    const decode = vi.spyOn(old, "json");
+    arrive(old);
     await tick();
+    expect(decode).not.toHaveBeenCalled();
     expect(screen.queryByText("old")).toBeNull();
   });
 
