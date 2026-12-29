@@ -1,6 +1,6 @@
 <script lang="ts">
   import Explanation from "./Explanation.svelte";
-  import { flushSync } from "svelte";
+  import { flushSync, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState, Room } from "../protocol/types";
@@ -85,20 +85,34 @@
       ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], confirmed, panels)
       : null,
   );
+  const live = $derived(app.link.phase === "live");
   // A room that cannot be asked for is not confirmed either, but is not among these rooms.
-  const rereading = $derived(sheet?.kind === "unconfirmed" && lobby.sheets.rooms.has(roomId));
-  const reported = $derived(!!reports?.lead || (!!lead && !!panels?.get(lead.agentId)));
+  const awaited = $derived(
+    !live || (sheet?.kind === "unconfirmed" && lobby.sheets.rooms.has(roomId)),
+  );
   let leadPaper = $state<HTMLElement>();
-  /** The height of the lead's paper while its reports are read again, for 5 seconds at most. */
-  let kept = $state<string>();
+  let othersPaper = $state<HTMLElement>();
+  /** The heights that these papers had, from the loss of the reports until they are back. */
+  let kept = $state.raw<(string | undefined)[] | null>(null);
+  /** What remains of the 5 seconds of a live connection for which they are kept. */
+  let left = 0;
   let reportedRoom: string | null = null;
-  // Reads only plain values: the events that keep coming must not run it again.
+  // The events that keep coming must not run this again while the reports are lost.
   $effect.pre(() => {
-    const again = rereading && reportedRoom === pageKey;
-    kept = again ? `${leadPaper?.getBoundingClientRect().height ?? 0}px` : undefined;
-    reportedRoom = reported ? pageKey : null;
-    const timer = again ? setTimeout(() => (kept = undefined), 5000) : undefined;
-    return () => clearTimeout(timer);
+    const lost = awaited && reportedRoom === pageKey;
+    const height = (paper?: HTMLElement) => paper && `${paper.getBoundingClientRect().height}px`;
+    kept = lost ? untrack(() => [height(leadPaper), height(othersPaper)]) : null;
+    if (lost) left = 5000;
+    else reportedRoom = sheet?.kind === "ready" ? pageKey : null;
+  });
+  $effect.pre(() => {
+    if (!kept || !live) return;
+    const since = performance.now();
+    const timer = setTimeout(() => (kept = null), left);
+    return () => {
+      clearTimeout(timer);
+      left -= performance.now() - since;
+    };
   });
   let original = $state<string | null>(null);
   let previous: string | null = null;
@@ -254,11 +268,11 @@
     {#if team !== undefined && paper}
       <div class="waits"><WaitingList {lobby} items={waiting} {asked} /></div>
     {/if}
-    <div class="work">
+    <div class={["work", { still: kept }]}>
       <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
       {#key roomId}<MatterSheet {lobby} {roomId} />{/key}
       {#if team !== undefined && app.operator}
-        <section class="paper" bind:this={leadPaper} style:min-height={kept}>
+        <section class="paper" bind:this={leadPaper} style:min-height={kept?.[0]}>
           {#if panels === null}<p class="sub">{t.panels.failed}</p>{/if}
           {#if sheet !== null && sheet.kind !== "ready"}
             <p class="sub">{t.reports[sheet.kind]}</p>
@@ -306,7 +320,7 @@
       {/if}
       {#if team !== undefined}
         {#if others.length > 0 || (reports?.apart.length ?? 0) > 0}
-          <section class="paper">
+          <section class="paper" bind:this={othersPaper} style:min-height={kept?.[1]}>
             <h2>
               <FoldButton
                 {page}
@@ -343,6 +357,8 @@
               </div>
             {/if}
           </section>
+        {:else if kept?.[1]}
+          <section class="paper" style:min-height={kept[1]}></section>
         {/if}
 
         {#if app.operator && (lead !== undefined || (paused ? changed || draft : heldBy))}
@@ -484,6 +500,15 @@
         align-content: start;
       }
     }
+  }
+  /* No anchor for the scroll position while their heights are kept, nor just after: the rows in
+     them move as the reports come back. */
+  section.paper {
+    transition: overflow-anchor 0.1s step-end allow-discrete;
+  }
+  .still > section.paper {
+    overflow-anchor: none;
+    transition: none;
   }
   /* Changing display here can lose the scroll anchor while typing. */
   .work {

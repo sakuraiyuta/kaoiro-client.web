@@ -130,6 +130,7 @@ const take = async (push: Push) => {
 function join(capabilities: Json = SHEETS): void {
   last().on.joined(capabilities);
   emit("snapshot", { agents: { a: wire("a") } });
+  vi.advanceTimersByTime(1_000);
 }
 
 /** A live connection with the room r1 and a matter m1 in it, if not said otherwise. */
@@ -183,6 +184,7 @@ describe("what is asked for", () => {
     expect(lobby().sheets.rooms.size).toBe(0);
   });
 
+  const START = () => emit("history", { agents: {} });
   const steps = {
     join: () => last().on.joined(SHEETS),
     snapshot: () => emit("snapshot", { agents: {} }),
@@ -195,13 +197,12 @@ describe("what is asked for", () => {
     async (...order) => {
       connection.start();
       await flush();
+      START();
       const done = new Set<string>();
       for (const step of order) {
         steps[step]();
         done.add(step);
-        const able = ["join", "snapshot", "matters"].every((needed) => done.has(needed));
-        const expected = able ? (done.has("rooms") ? ["lobby", "r1"] : ["lobby"]) : [];
-        expect(askedFor()).toEqual(expected);
+        expect(askedFor()).toEqual(done.size === order.length ? ["lobby", "r1"] : []);
       }
       const ids = reads().map(({ payload }) => payload.request_id as string);
       expect(new Set(ids).size).toBe(2);
@@ -211,6 +212,22 @@ describe("what is asked for", () => {
           /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
         );
       }
+    },
+  );
+
+  // As above, but the start stays incomplete for longer than it is waited for.
+  it.each(orders(["matters", "rooms"] as const))(
+    "asks for what can be asked for, when the rest comes late: %s, %s",
+    async (...order) => {
+      connection.start();
+      await flush();
+      join();
+      expect(connection.view.phase).toBe("live");
+      expect(askedFor()).toEqual([]);
+      steps[order[0]!]();
+      expect(askedFor()).toEqual(order[0] === "matters" ? ["lobby"] : []);
+      steps[order[1]!]();
+      expect(askedFor()).toEqual(["lobby", "r1"]);
     },
   );
 

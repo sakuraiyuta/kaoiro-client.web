@@ -90,6 +90,11 @@ arrive or go away. If they are in view together with the field, they
 push it down as they grow. The next keystroke that types or moves the caret
 brings the line being written back into view.
 
+When the start of a new connection [arrives in time](connection.md#connection), the field, its focus, the caret and an
+IME composition stay, as long as the same addressee can be written to and the same rows can be read. For the place on
+the page two things are done: the state shown is not replaced before the start is there, and the papers with the
+reports keep their height [for a time](desk-sheet.md#when-there-are-no-rows).
+
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
 take the height of three. A seat is wide enough for "Context 91%" and "5 hours: used up" in one line.

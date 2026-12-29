@@ -115,9 +115,10 @@ switches directly, even with a draft, unless the rule below is active.
 
 When the addressee changes while focus is inside the composer (including
 IME composition), remember just the original agent A. Close the input.
-Focus the page heading, never the new button. While waiting for the room
-list there is no heading. Follow the usual [focus rules](moving-around.md#where-the-focus-goes)
-then. Continued typing and a submit from that focused input cannot
+Focus the page heading, never the new button. While a live connection
+has no room list there is no heading. Follow the usual [focus rules](moving-around.md#where-the-focus-goes)
+then. A new connection with the same lead is no change of the addressee.
+Continued typing and a submit from that focused input cannot
 reach a new agent. This guarantee excludes a change during a press
 of Send without composer focus.
 
@@ -127,8 +128,8 @@ of Send without composer focus.
   and reconnects at this desk within the login and role.
 - Announce "The lead changed" only when the room list explicitly says
   someone other than A or no lead. If A remains lead but disconnects,
-  keep "A is not connected." Say nothing about a change while waiting
-  for the room list on a new connection.
+  keep "A is not connected." Say nothing about a change while a live
+  connection has no room list.
 - Link once to A's conversation if A has draft text or the input
   [holds something](attachments.md#at-a-desk), including just files
   or a held send result. If A is still lead but disconnected, use that

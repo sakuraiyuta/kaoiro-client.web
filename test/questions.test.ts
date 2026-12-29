@@ -59,6 +59,7 @@ const unavailable = () => emit("operator_questions_snapshot", { unavailable: tru
 function join(capabilities: Json = EXCHANGES): void {
   last().on.joined(capabilities);
   last().on.event("snapshot", { agents: { a: wire("a") } });
+  vi.advanceTimersByTime(1_000);
 }
 
 /** A live connection with the questions q and r. */

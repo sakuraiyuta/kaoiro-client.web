@@ -533,6 +533,7 @@ describe("the run", () => {
       const { on } = transports.at(-1)!;
       on.joined({ action_marker: "v1" });
       for (const [name, body] of EVENTS) on.event(name, body);
+      on.event("history", { agents: {} });
     };
     const dialogOf = () => {
       const reset = new DeskReset("r1", {

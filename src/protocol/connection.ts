@@ -9,6 +9,8 @@ const DELAYS = [1_000, 2_000, 5_000, 10_000, 30_000];
 /** A connection that lived this long starts again with the first delay. */
 const STABLE_MS = 30_000;
 const ATTEMPT_TIMEOUT_MS = 20_000;
+/** How long the rest of the start is waited for: any part of it may never come. */
+const START_WAIT_MS = 1_000;
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 export type TicketResult =
@@ -93,11 +95,20 @@ interface Attempt {
   capabilities: Json;
   joined: boolean;
   hasSnapshot: boolean;
+  /** Only the rest of the start is waited for. */
+  settling: boolean;
   timer: ReturnType<typeof setTimeout>;
   liveSince: number | null;
   /** Settles the requests that are open when the attempt ends. */
   pending: Set<() => void>;
 }
+
+/** Whether the rest of the start is there: the rooms, and what the reply to the join promised. */
+const hasStart = ({ capabilities: offered, lobby }: Attempt): boolean =>
+  lobby.rooms !== null &&
+  (offered.action_marker !== "v1" || lobby.historyReceived) &&
+  (offered.matters !== "v1" || lobby.matters.kind !== "unknown") &&
+  (offered.operator_questions !== "v1" || lobby.questions.kind !== "unknown");
 
 export interface ConnectionOptions {
   open: OpenTransport;
@@ -235,6 +246,7 @@ export class Connection {
       capabilities: {},
       joined: false,
       hasSnapshot: false,
+      settling: false,
       timer: setTimeout(() => this.#fail(attempt), ATTEMPT_TIMEOUT_MS),
       liveSince: null,
       pending: new Set(),
@@ -264,7 +276,7 @@ export class Connection {
         attempt.capabilities = isRecord(reply) ? reply : {};
         if (attempt.capabilities.action_marker !== "v1") this.#options.onDemotion?.();
         this.#dropRevoked(attempt.capabilities);
-        if (attempt.hasSnapshot) this.#live(attempt);
+        this.#settle(attempt);
       },
       event: (name, payload) => this.#apply(attempt, name, payload),
       ended: () => {
@@ -294,7 +306,18 @@ export class Connection {
       attempt.hasSnapshot = true;
     }
     if (attempt.liveSince !== null) this.#show(attempt);
-    else if (attempt.joined && attempt.hasSnapshot) this.#live(attempt);
+    else this.#settle(attempt);
+  }
+
+  /** Goes live with the whole start, so that the page changes once, or without what does not come. */
+  #settle(attempt: Attempt): void {
+    if (!attempt.joined || !attempt.hasSnapshot) return;
+    if (hasStart(attempt)) this.#live(attempt);
+    else if (!attempt.settling) {
+      attempt.settling = true;
+      clearTimeout(attempt.timer);
+      attempt.timer = setTimeout(() => this.#live(attempt), START_WAIT_MS);
+    }
   }
 
   /** The state of a role that this person no longer has must not stay on the screen. */

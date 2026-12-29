@@ -115,7 +115,7 @@ attempt fetches a new ticket and builds a new socket, channel and state.
 ```mermaid
 stateDiagram-v2
   [*] --> Connecting
-  Connecting --> Live: joined and first snapshot
+  Connecting --> Live: joined and the start is there
   Connecting --> Waiting: any failure
   Live --> Waiting: closed, error or heartbeat lost
   Waiting --> Connecting: delay over, online, or visible again
@@ -127,9 +127,17 @@ stateDiagram-v2
 
 - The delays are 1, 2, 5, 10 and then 30 seconds, each with up to 30 % added at
   random. They start again after 30 seconds of being live.
-- An attempt is live when the join was accepted **and** a well-formed `snapshot` with
-  the agents arrived. Nothing else is waited for. An attempt that is not live within
-  20 seconds counts as failed.
+- An attempt is live when the join was accepted **and** the start has arrived: a
+  well-formed `snapshot` with the agents, the list of rooms, and, where the join reply
+  has the capability, the history (`action_marker`), the open matters (`matters`) and
+  the questions for later (`operator_questions`). Each only has to be there:
+  "unavailable" counts, and so does a list that the server cut or that lost a malformed
+  row.
+- The rest of the start may never come, and nothing promises the list of rooms. So an
+  attempt waits 20 seconds for the join and the `snapshot`, and when both are there, one
+  second for the rest instead. When the first wait runs out, the attempt counts as
+  failed; when the second does, it is live with what is there. Nothing that arrives
+  meanwhile makes a wait longer.
 - The handlers are registered before the join. An attempt is given up completely
   before the next one starts: its timers, its transport, and each open request, which
   ends once as unconfirmed.
@@ -165,9 +173,10 @@ stateDiagram-v2
   Replies, logs, messages, tasks and results of requests never replace it.
 - *Unknown is not empty.* Rooms, matters, marks, status lines and
   [questions for later](later-questions.md#the-list-of-questions) arrive on their own
-  and may never come. Each is "not received" until it does, "not offered" when the
-  join reply lacks its capability, and marked when the server cut it. A missing
-  membership means that the room is not known, not the lobby.
+  and may never come. A connection can be live without them ([above](#connection)).
+  Each is "not received" until it does, "not offered" when the join reply lacks its
+  capability, and marked when the server cut it. A missing membership means that the
+  room is not known, not the lobby.
 - Matters have a fourth case: the server can say at any time that they are
   *unavailable*. The open matters shown before are then dropped, and the view says
   "unavailable" and offers no action on them until a list arrives again.

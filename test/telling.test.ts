@@ -36,6 +36,7 @@ const parts = {
 function goLive(rows: Json[], capabilities: Json = OPERATOR): void {
   on().joined(capabilities);
   parts.snapshot(...rows);
+  vi.advanceTimersByTime(1_000);
   parts.marks();
   parts.history();
 }
@@ -97,33 +98,46 @@ it("tells the first of several, in the order of the list", () => {
     on().joined(OPERATOR);
     parts.snapshot(wire("a"), question("b", "q1"));
     parts.marks();
+    vi.advanceTimersByTime(1_000);
+    expect(app.link.phase).toBe("live");
     expect(shown()).toEqual([]);
     on().event("history", { agents: { a: [result("a", 1, true)] } });
     expect(its.asked).toMatchObject([{ title: "B: question", body: "2 waiting for you" }]);
   });
 });
 
-it.each([
-  [["snapshot", "marks", "history"]],
-  [["snapshot", "history", "marks"]],
-  [["marks", "history", "snapshot"]],
-  [["history", "snapshot", "marks"]],
-] as const)("looks only when all has arrived: %s", (order) => {
-  const send = {
-    snapshot: () => parts.snapshot(question("a", "q1")),
-    marks: () =>
-      on().event("action_marker_snapshot", {
-        agents: { a: [{ id: "m1", reason: "x", updated_at: at(1) }] },
-        requests: {},
-      }),
-    history: () => on().event("history", { agents: { b: [result("b", 1, true)] } }),
-  };
-  on().joined(OPERATOR);
-  for (const part of order) send[part]();
-  expect(shown()).toEqual([]);
-  envelope(question("a", "q2"));
-  expect(shown()).toEqual(["A: question"]);
-});
+type Part = "snapshot" | "marks" | "history";
+const ORDERS: Part[][] = [
+  ["snapshot", "marks", "history"],
+  ["snapshot", "history", "marks"],
+  ["marks", "history", "snapshot"],
+  ["history", "snapshot", "marks"],
+];
+it.each(ORDERS.flatMap((order) => [[order, "with the rooms"] as const, [order, "late"] as const]))(
+  "looks only when all has arrived: %s, %s",
+  (order, rooms) => {
+    const send = {
+      snapshot: () => parts.snapshot(question("a", "q1")),
+      marks: () =>
+        on().event("action_marker_snapshot", {
+          agents: { a: [{ id: "m1", reason: "x", updated_at: at(1) }] },
+          requests: {},
+        }),
+      history: () => on().event("history", { agents: { b: [result("b", 1, true)] } }),
+    };
+    on().joined(OPERATOR);
+    if (rooms !== "late") on().event("rooms_snapshot", { rooms: [], memberships: {} });
+    for (const part of order) {
+      send[part]();
+      expect(shown()).toEqual([]);
+      if (rooms === "late" && part === "snapshot") vi.advanceTimersByTime(1_000);
+    }
+    expect(app.link.phase).toBe("live");
+    expect(shown()).toEqual([]);
+    envelope(question("a", "q2"));
+    expect(shown()).toEqual(["A: question"]);
+  },
+);
 
 it("tells after a new connection what came up meanwhile, and nothing that was seen", async () => {
   goLive([question("a", "q1")]);

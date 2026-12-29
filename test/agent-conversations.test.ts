@@ -411,6 +411,7 @@ async function connected() {
     const { handlers } = transports.at(-1)!;
     handlers.joined(CAP);
     for (const [event, payload] of AGENTS) handlers.event(event, payload);
+    await vi.advanceTimersByTimeAsync(1_000);
     await flush();
   };
   stop = () => connection.stop();

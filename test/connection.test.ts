@@ -28,6 +28,7 @@ class FakeTransport {
   goLive(agent = "a"): void {
     this.on.joined({ action_marker: "v1" });
     this.on.event("snapshot", { agents: { [agent]: wire(agent) } });
+    vi.advanceTimersByTime(1_000);
   }
 }
 
@@ -76,6 +77,8 @@ describe("becoming live", () => {
     last().on.event("snapshot", { agents: "broken" });
     last().on.joined({ matters: "v1" });
     last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+    last().on.event("matters_snapshot", { matters: [] });
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(connection.view.phase).toBe("connecting");
     last().on.event("snapshot", { agents: {} });
     expect(connection.view.phase).toBe("live");
@@ -85,9 +88,132 @@ describe("becoming live", () => {
     connection.replace();
     await flush();
     last().on.event("snapshot", { agents: {} });
+    last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
     expect(connection.view.phase).toBe("connecting");
     last().on.joined({});
     expect(connection.view.phase).toBe("live");
+  });
+
+  const ALL = { action_marker: "v1", matters: "v1", operator_questions: "v1" };
+  const PARTS: Record<string, [Json, Json]> = {
+    rooms_snapshot: [{ rooms: [], memberships: {} }, { rooms: "broken" }],
+    history: [{ agents: {} }, { agents: "broken" }],
+    matters_snapshot: [{ matters: [] }, { matters: "broken" }],
+    operator_questions_snapshot: [{ questions: [] }, { questions: "broken" }],
+  };
+  it.each(Object.keys(PARTS))(
+    "keeps the old state until %s is there, for a second",
+    async (late) => {
+      const connection = await live();
+      connection.replace();
+      await flush();
+      last().on.joined(ALL);
+      last().on.event("snapshot", { agents: { b: wire("b") } });
+      for (const name of Object.keys(PARTS))
+        if (name !== late) last().on.event(name, PARTS[name]![0]);
+      await vi.advanceTimersByTimeAsync(600);
+      last().on.event("envelope", wire("c"));
+      expect(connection.view.phase).toBe("connecting");
+      expect([...connection.view.lobby!.agents.keys()]).toEqual(["a"]);
+      const early = vi.getTimerCount();
+      await vi.advanceTimersByTimeAsync(399);
+      expect(connection.view.phase).toBe("connecting");
+      await vi.advanceTimersByTimeAsync(1);
+      expect(connection.view.phase).toBe("live");
+      expect([...connection.view.lobby!.agents.keys()]).toEqual(["b", "c"]);
+      expect(early).toBe(1);
+
+      connection.replace();
+      await flush();
+      last().on.joined(ALL);
+      last().on.event("snapshot", { agents: { b: wire("b") } });
+      for (const name of Object.keys(PARTS))
+        if (name !== late) last().on.event(name, PARTS[name]![0]);
+      expect(connection.view.phase).toBe("connecting");
+      last().on.event(late, PARTS[late]![0]);
+      expect(connection.view.phase).toBe("live");
+    },
+  );
+
+  it.each(Object.keys(PARTS))("does not take a broken %s for the start", async (late) => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.joined(ALL);
+    last().on.event("snapshot", { agents: {} });
+    for (const name of Object.keys(PARTS))
+      last().on.event(name, PARTS[name]![name === late ? 1 : 0]);
+    expect(connection.view.phase).toBe("connecting");
+    last().on.event(late, PARTS[late]![0]);
+    expect(connection.view.phase).toBe("live");
+  });
+
+  it("takes for an answer that the matters and the questions are unavailable", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.joined(ALL);
+    last().on.event("snapshot", { agents: {} });
+    for (const name of ["rooms_snapshot", "history"]) last().on.event(name, PARTS[name]![0]);
+    last().on.event("matters_snapshot", { unavailable: true });
+    expect(connection.view.phase).toBe("connecting");
+    last().on.event("operator_questions_snapshot", { unavailable: true });
+    expect(connection.view.phase).toBe("live");
+  });
+
+  it.each([
+    [{}, ["rooms_snapshot"]],
+    [{ matters: "v1" }, ["rooms_snapshot", "matters_snapshot"]],
+    [{ action_marker: "v1" }, ["rooms_snapshot", "history"]],
+  ])("waits only for what the join promised: %j", async (capabilities, names) => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.joined(capabilities);
+    last().on.event("snapshot", { agents: {} });
+    for (const name of names) {
+      expect(connection.view.phase).toBe("connecting");
+      last().on.event(name, PARTS[name]![0]);
+    }
+    expect(connection.view.phase).toBe("live");
+  });
+
+  it("counts the second from when the join and the snapshot are both there, also at the end", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.joined(ALL);
+    await vi.advanceTimersByTimeAsync(19_900);
+    last().on.event("snapshot", { agents: {} });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(connection.view.phase).toBe("connecting");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connection.view.phase).toBe("live");
+  });
+
+  it.each([
+    ["ended", "waiting", ["a"]],
+    ["replace", "connecting", ["a"]],
+    ["revoke", "connecting", undefined],
+    ["stop", "stopped", undefined],
+  ] as const)("is over for the old attempt while it waits: %s", async (how, phase, agents) => {
+    const connection = await live();
+    last().on.ended();
+    const { staleSince } = connection.view;
+    await vi.advanceTimersByTimeAsync(1_000);
+    last().on.joined(ALL);
+    last().on.event("snapshot", { agents: { b: wire("b") } });
+    await vi.advanceTimersByTimeAsync(500);
+    ticket = () => new Promise(() => {});
+    if (how === "ended") last().on.ended();
+    else connection[how]();
+    for (const name of Object.keys(PARTS)) last().on.event(name, PARTS[name]![0]);
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(connection.view.phase).toBe(phase);
+    expect(connection.view.lobby && [...connection.view.lobby.agents.keys()]).toEqual(
+      agents ?? null,
+    );
+    expect(connection.view.staleSince).toBe(agents ? staleSince : null);
   });
 
   it("gives up an attempt that does not become live", async () => {

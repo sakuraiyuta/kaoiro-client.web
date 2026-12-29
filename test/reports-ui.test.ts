@@ -5,7 +5,7 @@ import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import { applyEvent } from "../src/protocol/lobby";
-import { askSheets } from "../src/protocol/sheets";
+import { askSheets, withoutSheets } from "../src/protocol/sheets";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { at, permission, wire } from "./envelope";
@@ -555,7 +555,7 @@ describe("the height of the lead's paper while its reports are read again", () =
     expect(kept()).toBe("");
   });
 
-  it("stays also for a panel alone, and not on a desk whose lead had neither", async () => {
+  it("stays also for a panel alone; a paper that lost nothing keeps its own height", async () => {
     const fake = open("#/desk/r1", EVENTS, { ...SHEETS, panels: "v1" });
     const panel = {
       agent_id: "a",
@@ -567,11 +567,158 @@ describe("the height of the lead's paper while its reports are read again", () =
     };
     await show(fake, [report("b")]);
     await again(fake);
-    expect(kept()).toBe("");
+    expect(kept()).toBe("100px");
     sheet(fake, [report("b")], "r1", "m9", [panel]);
     await tick();
     await again(fake, "m10");
     expect(kept()).toBe("100px");
+  });
+});
+
+describe("the two papers from the loss of the reports until they are back", () => {
+  /** The paper with nothing in it holds a place too. */
+  const heights = () =>
+    [...document.querySelectorAll<HTMLElement>(".work > section.paper:not(.matter)")].map(
+      ({ style }) => style.minHeight,
+    );
+  const still = () => document.querySelector(".work")!.classList.contains("still");
+  let high = 420;
+  const lose = async (fake: FakeApp) => {
+    const lobby = withoutSheets(fake.link.lobby!);
+    fake.link = { ...fake.link, phase: "waiting", lobby };
+    await tick();
+  };
+  /** Live again, and the reports are asked for. */
+  const back = async (fake: FakeApp) => {
+    const { lobby } = askSheets(withoutSheets(fake.link.lobby!), () => `q${++asked}`);
+    fake.link = { ...fake.link, phase: "live", lobby };
+    await tick();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    high = 420;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ height: high }) as DOMRect,
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("keep their heights without a limit while the connection is lost", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    expect([heights(), still()]).toEqual([["", ""], false]);
+    await lose(fake);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
+    await back(fake);
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
+    sheet(fake, [report("a"), report("b")]);
+    await tick();
+    expect([heights(), still()]).toEqual([["", ""], false]);
+  });
+
+  it("take one height and one time of five seconds, however often it is lost", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    await lose(fake);
+    high = 100;
+    await back(fake);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await lose(fake);
+    await vi.advanceTimersByTimeAsync(60_000);
+    // Another element for the same paper.
+    const before = othersPaper();
+    for (const b of ["r2", "r1"]) {
+      fake.push(rooms({ a: "r1", b, w: "lobby" }));
+      await lead(fake, "a");
+    }
+    expect(othersPaper()).not.toBe(before);
+    await back(fake);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([heights(), still()]).toEqual([["", ""], false]);
+    // That was it: only reports that are back can be lost again.
+    await lose(fake);
+    await back(fake);
+    expect([heights(), still()]).toEqual([["", ""], false]);
+    sheet(fake, [report("a")]);
+    await tick();
+    await lose(fake);
+    expect([heights(), still()]).toEqual([["100px", "100px"], true]);
+  });
+
+  it("go at once when it is live again, if the time ran out as it was lost", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    await lose(fake);
+    await back(fake);
+    // Late timers: the time is over, but the loss is handled first.
+    const now = performance.now();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(now + 5_100);
+    await lose(fake);
+    clock.mockRestore();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
+    await back(fake);
+    await vi.advanceTimersByTimeAsync(0);
+    expect([heights(), still()]).toEqual([["", ""], false]);
+    // No new time starts before the reports are back.
+    await lose(fake);
+    expect([heights(), still()]).toEqual([["", ""], false]);
+  });
+
+  it("hold the place of a paper that only the reports of agents without a seat had", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, rooms({ a: "r1", b: "r2", w: "lobby" })]);
+    await show(fake, [report("a"), report("b")]);
+    expect(within(othersPaper()).getByText("reached by b")).toBeTruthy();
+    await lose(fake);
+    expect(heights()).toEqual(["420px", "420px"]);
+    const empty = [...document.querySelectorAll(".work > section.paper")].at(-1)!;
+    expect(empty.childElementCount).toBe(0);
+    await back(fake);
+    expect(heights()).toEqual(["420px", "420px"]);
+    sheet(fake, [report("a"), report("b")]);
+    await tick();
+    expect(heights()).toEqual(["", ""]);
+    expect(within(othersPaper()).getByText("reached by b")).toBeTruthy();
+    await lose(fake);
+    await back(fake);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(heights()).toEqual([""]);
+  });
+
+  it("are over at another desk, and when the desk cannot be asked for", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    await lose(fake);
+    const timers = vi.getTimerCount();
+    fake.router.place = { desk: "r2", agent: null };
+    await tick();
+    expect(still()).toBe(false);
+    fake.router.place = { desk: "r1", agent: null };
+    await tick();
+    expect([heights(), still()]).toEqual([["", ""], false]);
+    await back(fake);
+    sheet(fake, [report("a")]);
+    await tick();
+    await lose(fake);
+    fake.push(["matters_snapshot", { unavailable: true }]);
+    fake.link = { ...fake.link, phase: "live" };
+    await tick();
+    expect([heights(), still()]).toEqual([["", ""], false]);
+    expect(vi.getTimerCount()).toBe(timers);
+  });
+
+  it("have none for a person without reports", async () => {
+    const fake = open("#/desk/r1", EVENTS, { matters: "v1" });
+    await lead(fake, "a");
+    await lose(fake);
+    expect([heights(), still()]).toEqual([["", ""], false]);
   });
 });
 

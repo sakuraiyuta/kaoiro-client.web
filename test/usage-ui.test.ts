@@ -453,6 +453,7 @@ describe("the client as it is started", () => {
     for (const [name, body] of events(agent("a", { five_hour: nearly(95, 30_000) }))) {
       on.event(name, body);
     }
+    await later(1_000);
     render(Root, { app });
     await later(0);
     expect(marks()).toEqual(["5 hours: 95%"]);

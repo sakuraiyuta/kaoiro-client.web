@@ -428,6 +428,7 @@ describe("panels on the live connection", () => {
     await Promise.resolve();
     await Promise.resolve();
     on.joined({});
+    rooms();
     on.event("snapshot", { agents: {} });
     old.event("panel_changed", update);
     expect(lobby().sheets.rooms.size).toBe(0);

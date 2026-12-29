@@ -108,10 +108,12 @@ sheets, and only for this room:
 "Not confirmed" does not mean that something is on its way: with matters that are unavailable, or after an answer for
 another target, nothing is asked for until that changes. So the line promises nothing.
 
-When a report or a panel of the lead was shown and this room is asked for again, the paper of the lead keeps the height
-it had, so that what is below stays in place. That ends with the answer, at another desk, when the connection is lost,
-when the room can no longer be asked for, and after 5 seconds at the latest. Where nothing is asked for, as with
-matters that are unavailable, no height is kept.
+When this room had an answer, also one without rows, and it goes because the connection is lost or the room is asked for
+again, the paper of the lead and that of the others keep the height they had, so that what is below stays in place. A
+paper that was there only for reports stays with nothing in it. This is one wait, however often the connection is lost
+meanwhile: the height is not taken again. It ends with the next answer, after 5 seconds of a live connection in all, at
+another desk, and when the room can no longer be asked for. Where nothing is asked for, as with matters that are
+unavailable, no height is kept.
 
 While the connection is lost there are no reports ([the life of what is
 kept](state-sheets.md#the-life-of-what-is-kept)) and no line: the page says already that the connection is lost.
@@ -214,9 +216,10 @@ even when none of the report rows are good.
 - An agent whose name changed after its report, with a seat and without.
 - "Not confirmed" while an answer is on its way, and while the matters are unavailable, so that nothing is asked; "not
   available"; ready and empty; ready with a report of another agent but none of the lead.
-- The kept height, after a report and after a panel alone: through other events until the answer; for 5 seconds without
-  one; not at another desk; not where the lead had neither; not when the matters become unavailable, also while the
-  reports are read.
+- The kept height of both papers, after a report, after a panel alone and after an answer without rows: through other
+  events until the answer; for as long as the connection is lost; for 5 seconds of a live connection in all, also with a
+  second loss between them; a paper that only an agent without a seat had; not at another desk; not when the matters
+  become unavailable, also while the reports are read.
 - A report in the waiting room is not shown.
 - A report that changes while the page is open; a new matter; the loss of the connection and the next one.
 - The status line and the report of one agent with different times and a different next step:

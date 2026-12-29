@@ -1,10 +1,14 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
+import { en } from "../src/i18n/en";
 import { Launches } from "../src/launches.svelte";
 import type { Outcome, PushReply, TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import { directories, firstDraft } from "../src/ui/launch";
-import { wire } from "./envelope";
+import Root from "../src/ui/Root.svelte";
+import { waitingOf, type Card } from "../src/ui/waiting";
+import { permission, wire } from "./envelope";
 
 interface Transport {
   on: TransportHandlers;
@@ -37,6 +41,7 @@ const OPERATOR = { action_marker: "v1", matters: "v1" };
 function goLive(capabilities: Json = OPERATOR): void {
   last().on.joined(capabilities);
   last().on.event("snapshot", { agents: { a: wire("a") } });
+  vi.advanceTimersByTime(1_000);
 }
 const reset = (event: string, id: string) =>
   last().on.event(`session_reset_${event}`, {
@@ -62,6 +67,8 @@ beforeEach(async () => {
   goLive();
 });
 afterEach(() => {
+  cleanup();
+  location.hash = "";
   stop();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -343,6 +350,7 @@ it("checks on return, but stops only for a missing privilege or demotion", async
   last().on.joined({ action_marker: "v1" });
   expect(ask).toHaveBeenCalledTimes(2);
   last().on.event("snapshot", { agents: { a: wire("a") } });
+  vi.advanceTimersByTime(1_000);
   const change = app.change("set_room_representative", { room_id: "r", agent_id: "a" });
   last()
     .pushes.at(-1)!
@@ -433,4 +441,115 @@ it("ends the login if the persona endpoint refuses its current token", async () 
   );
   await app.readPersona("pack", new AbortController().signal);
   expect(app.session.kind).toBe("logged_out");
+});
+
+describe("while the start of a new connection is not all there", () => {
+  const cards = (): Card[] =>
+    (app.link.lobby ? waitingOf(app.link.lobby, new Set()) : []).flatMap((item) =>
+      item.kind === "card" ? [item.card] : [],
+    );
+  const ids = () => cards().map(({ agentId, requestId }) => `${agentId} ${requestId}`);
+  const decisions = () => last().pushes.filter(({ event }) => event === "permission_decision");
+  const rest = {
+    "all of it arrives": () => {
+      last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+      last().on.event("history", { agents: {} });
+      last().on.event("matters_snapshot", { matters: [] });
+    },
+    "a second is over": () => vi.advanceTimersByTime(1_000),
+  };
+  const came = () => last().on.event("envelope", permission("b", "new", { seq: 2 }));
+  const went = (id: string) => last().on.event("envelope", wire(id, { seq: 3 }));
+
+  it.each(
+    Object.keys(rest).flatMap((end) => [
+      [end, "one comes", came, ["a old", "b new"]] as const,
+      [end, "the old one goes", () => went("a"), []] as const,
+      [end, "one comes and goes", () => (came(), went("b")), ["a old"]] as const,
+    ]),
+  )("shows in the end what waits then: %s, %s", async (end, _, change, expected) => {
+    last().on.event("envelope", permission("a", "old"));
+    const [old] = cards();
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(2_000);
+    const shown = new Set<string>();
+    vi.spyOn(app.workspace!, "observe").mockImplementation(() =>
+      ids().forEach((id) => shown.add(id)),
+    );
+    last().on.joined(OPERATOR);
+    last().on.event("snapshot", { agents: { a: permission("a", "old"), b: wire("b") } });
+    change();
+    expect(app.link.phase).toBe("connecting");
+    expect(ids()).toEqual(["a old"]);
+    void app.workspace!.decide(old!, true);
+    expect(decisions()).toEqual([]);
+    rest[end as keyof typeof rest]();
+    expect(app.link.phase).toBe("live");
+    expect(ids()).toEqual(expected);
+    expect(shown.has("b new")).toBe(expected.some((id) => id === "b new"));
+    for (const card of [old!, ...cards()]) void app.workspace!.decide(card, true);
+    expect(decisions().map(({ payload }) => payload.request_id)).toEqual(
+      expected.map((id) => id.split(" ")[1]),
+    );
+  });
+
+  it("drops all of a role with the reply to the join, also when the snapshot came first", async () => {
+    last().on.event("envelope", permission("a", "old"));
+    app.changes!.add({ kind: "room" });
+    const before = app.changes!;
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(2_000);
+    last().on.event("snapshot", { agents: { a: wire("a") } });
+    expect(ids()).toEqual(["a old"]);
+    last().on.joined({});
+    expect(app.link).toMatchObject({ phase: "connecting", lobby: null, capabilities: {} });
+    expect(app.operator).toBe(false);
+    expect(before.notes).toEqual([]);
+    vi.advanceTimersByTime(1_000);
+    expect(app.link.phase).toBe("live");
+    expect(ids()).toEqual([]);
+  });
+
+  it("keeps the field of a desk, its focus and the caret", async () => {
+    const parts: [string, Json][] = [
+      ["history", { agents: {} }],
+      ["matters_snapshot", { matters: [] }],
+      [
+        "rooms_snapshot",
+        {
+          rooms: [{ id: "r", name: "Team", representative_agent_id: "a" }],
+          memberships: { a: "r" },
+        },
+      ],
+    ];
+    for (const [name, body] of parts) last().on.event(name, body);
+    location.hash = "#/desk/r";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    render(Root, { app });
+    await flush();
+    const field = () =>
+      screen.queryByRole<HTMLTextAreaElement>("textbox", { name: en.composer.label("A") });
+    const before = field()!;
+    before.focus();
+    await fireEvent.input(before, { target: { value: "Good morning" } });
+    before.setSelectionRange(4, 4);
+    const same = () => {
+      expect(field()).toBe(before);
+      expect(document.activeElement).toBe(before);
+      expect(before).toMatchObject({ value: "Good morning", selectionStart: 4, selectionEnd: 4 });
+    };
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(2_000);
+    last().on.joined(OPERATOR);
+    last().on.event("snapshot", { agents: { a: wire("a") } });
+    for (const [name, body] of parts) {
+      await flush();
+      same();
+      last().on.event(name, body);
+    }
+    await flush();
+    expect(app.link.phase).toBe("live");
+    expect(app.generation).toBe(2);
+    same();
+  });
 });
