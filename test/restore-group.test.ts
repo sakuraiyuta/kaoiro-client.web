@@ -185,23 +185,27 @@ it("remembers exclusions and focus through host and client changes", async () =>
   expect(fake.link.lobby?.rooms?.rooms[0]?.lead).toBe("pc.a");
 });
 
-it("keeps the confirmed count and marks only this run's requests as asked", async () => {
-  const fake = open(events([...both, "pc.c"]));
-  await fake.launches.ask("restore", "pc.c", "pc");
-  await show();
-  let release!: (answer: Outcome) => void;
-  const last = new Promise<Outcome>((resolve) => (release = resolve));
-  fake.request.mockResolvedValueOnce(done).mockReturnValueOnce(last);
-  await submit(2);
-  await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.c", ...both)));
-  expect(button(t.selected(2)).disabled).toBe(true);
-  const labels = check().map((c) => c.labels![0]!.textContent);
-  expect(labels[0]).toContain(t.asked);
-  expect(labels[1]).toContain(t.asked);
-  expect(labels[2]).toContain(t.previous);
-  release(done);
-  await finished();
-});
+it.each([done, { kind: "refused", reason: "no_session" } as const])(
+  "keeps the confirmed count and checks only this run's requests after $kind",
+  async (first) => {
+    const fake = open(events([...both, "pc.c"]));
+    await fake.launches.ask("restore", "pc.c", "pc");
+    await show();
+    let release!: (answer: Outcome) => void;
+    const last = new Promise<Outcome>((resolve) => (release = resolve));
+    fake.request.mockResolvedValueOnce(first).mockReturnValueOnce(last);
+    await submit(2);
+    await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.c", ...both)));
+    expect(button(t.selected(2)).disabled).toBe(true);
+    expect(marks()).toEqual([true, true, false]);
+    const labels = check().map((c) => c.labels![0]!.textContent);
+    expect(labels[0]).toContain(t.asked);
+    expect(labels[1]).toContain(t.asked);
+    expect(labels[2]).toContain(t.previous);
+    release(done);
+    await finished();
+  },
+);
 
 it("fixes the checked set, rechecks the host, and continues past refusal", async () => {
   const list = ["pc.a", "second.b", "third.c", "pc.z"];

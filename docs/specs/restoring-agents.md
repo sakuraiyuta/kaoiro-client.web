@@ -37,8 +37,9 @@ Show the effect of Restore (`launch.restoreHint`) before confirmation.
 No standing explanation beside the button.
 
 Initially choose everyone except agents with an open start note who
-have never connected. A check means both chosen and available now.
-Show unavailable rows unchecked with the reason. They cannot be changed
+have never connected. A check means both chosen and available now,
+except that rows already asked in this run stay checked until sending ends.
+Show other unavailable rows unchecked with the reason. They cannot be changed
 but keep their choice and keyboard focus. Even a host absent at opening
 can bring back the check when it connects. Remember explicit exclusions.
 Show the number of checks on the confirmation button. Dim the checkbox

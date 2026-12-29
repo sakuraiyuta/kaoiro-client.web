@@ -108,7 +108,7 @@
       <input
         type="checkbox"
         aria-disabled={blocked}
-        checked={!reason && !omitted.has(id)}
+        checked={asked.has(id) || (!reason && !omitted.has(id))}
         onclick={(event) => {
           if (blocked) event.preventDefault();
           else if (!omitted.delete(id)) omitted.add(id);
