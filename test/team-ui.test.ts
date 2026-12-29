@@ -876,6 +876,24 @@ describe("the settings of an agent", () => {
     },
   );
 
+  it("does not claim acceptance of an effort that matched before it was sent", async () => {
+    const fake = openAgentSettings(settingsEvents(shared));
+    answers(fake, {
+      preview_room_move: done({ member_count: 1, closing_count: 0 }),
+      move_agent: { kind: "refused", reason: "unknown_room" },
+    });
+    await choose(en.settings.moveTo, "r2");
+    await choose(en.settings.model, "beta");
+    await choose(en.settings.effort, "high");
+    await applySettings();
+    fake.push(someReport(2, { ...shared, pending_model: "beta", pending_effort: "high" }));
+    await settle();
+    expect(sent(fake, "set_effort")).toEqual([]);
+    expect(sent(fake, "move_agent")).toEqual([{ agent_id: "a", room_id: "r2" }]);
+    expect(screen.queryByText(/Effort: Accepted/)).toBeNull();
+    expect(screen.getByText(/Model: Accepted/)).toBeTruthy();
+  });
+
   it("ignores the old sequence, a new name and sparse reports while waiting", async () => {
     const oldError = { kind: "model", requested: "beta", reason: "control_rejected" };
     const ext = { ...shared, switch_error: oldError };

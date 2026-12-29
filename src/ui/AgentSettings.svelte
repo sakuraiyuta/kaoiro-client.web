@@ -270,14 +270,15 @@
             canUseEffort(choice, value, afterModel) &&
             (!afterModel || (sentModel !== null && fresh(sentModel)))
           ) {
-            outcome =
-              effort === value
-                ? { kind: "done", reply: {} }
-                : await changes.send(
-                    "set_effort",
-                    { agent_id: agentId, effort: value },
-                    { kind: "setting", agentId, setting: field },
-                  );
+            if (effort === value) {
+              chosenEffort = null;
+              continue;
+            }
+            outcome = await changes.send(
+              "set_effort",
+              { agent_id: agentId, effort: value },
+              { kind: "setting", agentId, setting: field },
+            );
             if (!destroyed && outcome.kind !== "refused") chosenEffort = null;
           }
         } else if (
