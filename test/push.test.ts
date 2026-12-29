@@ -111,7 +111,8 @@ it("requires refresh before sending an old token", async () => {
 });
 
 it("rejects another subscription key before PUT", async () => {
-  for (const other of [null, key.slice(1).buffer, key.slice().fill(0, 64).buffer])
+  const longer = new Uint8Array([...key, 1]);
+  for (const other of [longer.buffer, null, key.slice(1).buffer, key.slice().fill(0, 64).buffer])
     expect(await put(Date.now(), [], other)).toEqual({ kind: "mismatch" });
   expect(request).not.toHaveBeenCalled();
 });
@@ -195,19 +196,24 @@ it("uses generic text for refusals, bad data or a stalled body", async () => {
     reply(status, { language: "ja", wait }, 'Bearer error="invalid_token"');
     expect(await lookupWait(server, waitToken)).toBeNull();
   }
-  for (const data of [
-    null,
-    [],
-    { language: "fr", wait },
-    { language: "en" },
-    ...[{}, false, { ...wait, name: "" }, { ...wait, kind: "unknown" }].map((wait) => ({
-      language: "en",
-      wait,
-    })),
-  ]) {
+  for (const data of [null, [], { language: "fr", wait }]) {
     reply(200, data);
     expect(await lookupWait(server, waitToken)).toBeNull();
   }
+  for (const bad of [undefined, {}, false, { ...wait, name: "" }, { ...wait, kind: "unknown" }]) {
+    reply(200, { language: "ja", wait: bad });
+    expect(await lookupWait(server, waitToken)).toEqual({ language: "ja" });
+  }
+  await stall(() => lookupWait(server, waitToken), 2000, null);
+});
+
+it("limits all management calls to ten seconds including the body", async () => {
+  await stall(() => pushKey(server, token), 10_000, { kind: "unavailable" });
+  await stall(() => put(), 10_000, { kind: "uncertain" });
+  await stall(() => deletePush(server, token, device), 10_000, { kind: "uncertain" });
+});
+
+async function stall(call: () => Promise<unknown>, ms: number, expected: unknown) {
   const timer = new AbortController();
   const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
   request.mockImplementationOnce(
@@ -220,9 +226,11 @@ it("uses generic text for refusals, bad data or a stalled body", async () => {
         }),
       ),
   );
-  const result = lookupWait(server, waitToken);
+  const result = call();
   await Promise.resolve();
-  expect(timeout).toHaveBeenCalledWith(2000);
+  expect(timeout).toHaveBeenCalledWith(ms);
+  expect(request.mock.lastCall?.[1]?.signal).toBe(timer.signal);
+  timeout.mockRestore();
   timer.abort();
-  expect(await result).toBeNull();
-});
+  expect(await result).toEqual(expected);
+}

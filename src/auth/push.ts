@@ -99,7 +99,7 @@ export function deletePush(server: string, token: string, device: string) {
   return manage(server, token, "DELETE", JSON.stringify({ device }));
 }
 
-/** Only this call belongs in the worker. Null means a generic notice. */
+/** Only this call belongs in the worker. Only explicit wait: null means ended. */
 export async function lookupWait(server: string, waitToken: string) {
   try {
     const response = await fetch(server + "/api/push/wait", {
@@ -113,14 +113,14 @@ export async function lookupWait(server: string, waitToken: string) {
     const { language, wait } = data;
     if (language !== "en" && language !== "ja") return null;
     if (wait === null) return { language, wait } as const;
-    if (!isRecord(wait)) return null;
+    if (!isRecord(wait)) return { language } as const;
     const { name, kind } = wait;
     if (
       typeof name !== "string" ||
       !name ||
       (kind !== "waiting_input" && kind !== "waiting_permission" && kind !== "waiting_question")
     )
-      return null;
+      return { language } as const;
     return { language, wait: { name, kind } } as const;
   } catch {
     return null;
