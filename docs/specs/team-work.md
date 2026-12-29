@@ -85,11 +85,20 @@ For an agent whose line has the form:
 - The time of the line stays, as today.
 - **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
   because it can end inside a link, and "Read all of it" is there for the lead and for the others, also when nothing of the
-  rest came. For the others, open their paper first.
+  rest came. Open the fold first if the line is behind one.
 - **"Read all of it"** asks as today and puts the whole text, first line and all, as Markdown in the place of the parts and
   the rest. It takes only the version that is shown: the same agent, time and number. If the answer has no such
   version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for again.
   A newer line, or that the line was cleared, ends the open text, and an answer that comes later changes nothing.
+
+## The lead's status line
+
+While [the lead's report](desk-sheet.md#the-lead) is on the desk, press
+"Status line of NAME" to read or hide the line. Closing removes the text
+from the page. After reopening, ask again to read a cut line in full.
+Without the report, the heading is plain and the line is always there,
+even with a panel. The [fold](places.md#folds) is independent of the
+other agents and keeps its state across changes to the line or report.
 
 ## The paper with the others
 

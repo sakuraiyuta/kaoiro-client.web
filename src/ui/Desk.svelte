@@ -67,7 +67,9 @@
       : [],
   );
   const paper = $derived(waiting.length > 0 || asked.length > 0);
-  const othersId = $props.id();
+  const id = $props.id();
+  const wordsId = `${id}-lead`;
+  const othersId = `${id}-others`;
   const othersOpen = $derived(page.isOpen("others"));
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
   /** Null if the server offers this person no sheets, or the connection is lost. */
@@ -263,9 +265,22 @@
                   heading={report ? "h3" : "h2"}
                 />{/key}
             {/if}
-            <h2 class={{ below: !!report || !!panel }}>{t.desk.says(lead.displayName)}</h2>
+            {const fold = $derived(`lead:${lead.agentId}`)}
+            {const label = $derived(t.desk.says(lead.displayName))}
+            {const showLine = $derived(!report || page.isOpen(fold))}
+            <h2 class={{ below: !!report || !!panel }}>
+              {#if report}
+                <FoldButton {page} name={fold} {label} controls={showLine ? wordsId : undefined} />
+              {:else}
+                {label}
+              {/if}
+            </h2>
             {#if !report}<Explanation keys={["desk.ownWords"]} subject="status" />{/if}
-            <div class="words"><StatusText {lobby} agentId={lead.agentId} inParts /></div>
+            {#if showLine}
+              <div class="words" id={wordsId}>
+                <StatusText {lobby} agentId={lead.agentId} inParts />
+              </div>
+            {/if}
           {/if}
           <Lead room={team.room} />
           {#if !leadHere}<p>{t.desk.addressee}</p>{/if}

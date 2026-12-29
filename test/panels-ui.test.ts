@@ -126,6 +126,8 @@ describe("panels on the desk", () => {
     expect(title("b", 4)).toBeTruthy();
     const lead = frame("a").closest("section")!;
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
+    expect(within(lead).queryByRole("button", { name: en.desk.says("A") })).toBeNull();
+    expect(within(lead).getByText(en.desk.linesUnknown)).toBeTruthy();
     const status = screen.getByText(en.desk.says("A"));
     before(frame("a"), status);
     const aboutStatus = within(lead).getByRole("button", { name: "About the status" });
@@ -140,6 +142,9 @@ describe("panels on the desk", () => {
     await tick();
     before(screen.getByText("Work b"), frame("b"));
     before(frame("b"), screen.getByText(en.desk.says("B")));
+    const current = frame("b");
+    await fireEvent.click(screen.getByRole("button", { name: en.desk.says("B") }));
+    expect(frame("b")).toBe(current);
     expect(frame("a").closest("li")).toBeTruthy();
     expect(screen.getAllByText(en.desk.ownWords)).toHaveLength(2);
     fake.push([

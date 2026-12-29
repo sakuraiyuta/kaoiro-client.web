@@ -81,6 +81,7 @@ This is for every width, in the conversation and on the desk.
 
 ## Bar at the top
 
+- It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
 - One row on a narrow window: the name of the application, what waits, and a button "Menu"
   that shows and hides the language, the [notification controls](places.md#bar),
   the account and the logout. Before the login it has
@@ -91,11 +92,14 @@ This is for every width, in the conversation and on the desk.
   settings even with the menu closed. If the link disappears while the dialog
   is open, closing the dialog returns focus to Menu.
   An unconfirmed removal takes precedence and stays visible even at login.
+  None of these stands beside Menu: Menu stays at the right end, and what waits stands just
+  before it where the two fit on one row.
 - The menu is a part of the page that is shown or hidden, not a dialog. Its button says
   whether it is open. Tab goes from the button through it. Escape closes it from the button
   or from inside, and the focus goes to the button; an Escape that closes the list of
   languages does only that. A click or a focus elsewhere closes it and is not taken away.
-  Choosing a language leaves it open.
+  A press on the bar that is not on a control, such as on its scrollbar, its free space or
+  a notice, leaves it open. Choosing a language leaves it open.
 - What has the focus when the window changes its width or the login ends follows the rule
   in [moving around](moving-around.md).
 

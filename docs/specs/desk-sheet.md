@@ -28,7 +28,7 @@ kept. A room that was deleted has no desk either; the last reports of its matter
 matters.
 
 A report and a status line are two texts of an agent that can be of different times and say different things. Each has its own time.
-Read both directly for the lead or open the paper of the others to read them together.
+Open the lead's status line or the paper of the others to read both together.
 
 [Panels](panels.md#where-to-read-it) follow the report of each author
 and can stand alone. For a confirmed lead with a seat, the panel comes
@@ -74,9 +74,14 @@ The paper of the lead keeps its place. If it has a report, it begins with it:
 | Next step, if there is one | "Next:" and the text, text |
 | Course, if it has steps | [The course](#the-course) |
 
-For a lead with a seat, the status line follows under "Status line of NAME" (see [new words](#new-words)),
-even without a report. The [explanation mark](standing-explanations.md#inventory) goes beside the report
-heading, or beside the status heading when there is no report. On the list of desks the heading is "Lead · NAME".
+For a lead with a seat, "Status line of NAME" follows the report and any panel.
+While "Where it stands" is shown, this heading opens and closes just
+[the status line](team-work.md#the-leads-status-line). The report, course
+and panel stay visible. The choice of lead and the message field stay in place.
+The [explanation mark](standing-explanations.md#inventory) sits beside
+“Where it stands”, separate from the status fold. Without a report, the
+status line and its mark are visible at the status heading. On the list of
+desks the heading is "Lead · NAME".
 The [rules for the lead](desk-lead.md#choose-or-clear) apply there. That page shows no report.
 
 ## The others
@@ -204,8 +209,8 @@ even when none of the report rows are good.
   available"; ready and empty; ready with a report of another agent but none of the lead.
 - A report in the waiting room is not shown.
 - A report that changes while the page is open; a new matter; the loss of the connection and the next one.
-- The status line and the report of one agent with different times and a different next step: both are there. "Show
-  all" of a status line leaves the report as it is.
+- The status line and the report of one agent with different times and a different next step:
+  open the line to read both. "Read all of it" leaves the report as it is.
 - A report that says it waits for the operator changes no row, order or number of what waits.
 - A course of one and of seven steps, all done, two in progress, names and notes of the largest size, at 360, 640,
   641, 900, 901 and 1440 pixels, with and without something that waits, in both languages, light and dark: nothing

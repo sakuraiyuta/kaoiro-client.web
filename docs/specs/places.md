@@ -1,6 +1,6 @@
 ---
 title: Places
-description: Where things are on the pages, and which controls a narrow window folds away.
+description: Where things are on the pages, which controls a narrow window folds away, and how the bar at the top stays.
 status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
@@ -26,6 +26,31 @@ sits next to the [page switch](notifications.md#the-switch). Both move into
 [Menu](phone-layout.md#bar-at-the-top) on a narrow screen. Warnings stay outside it.
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
+
+## The bar at the top
+
+The operator asked on 2026-12-29 for the bar to stay at the top of the window while the page scrolls
+([issue 4](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/4)).
+
+- In a window at least 500 pixels high the bar stays and the page moves below it. In a lower one, such as a phone in
+  landscape or a page zoomed far in, it scrolls away with the page. This is for the screen; a printout is as before.
+- While it stays, it takes at most half of the height of the window. A higher bar, as with several notices or very
+  large text, scrolls in itself, and every control in it, also in the opened menu, can be reached and is seen with its
+  ring when it has the focus.
+- What the browser moves into view does not come to lie behind it: a control that the Tab key reaches in either
+  direction, with its ring, what takes the focus in the usual way, and what `scrollIntoView` shows. PageDown and Space
+  skip no line. The page reads the height of the bar and keeps that much and 8 pixels free at its top
+  (`scroll-padding-top`). A script reads it, because the height depends on the width, the language, the notices and the
+  size of the text.
+- Dialogs are drawn over it, and nothing else of the page is.
+- A bar that gets higher while the person reads, as by a notice, leaves the page where it is and covers that much more
+  of the top of the view.
+- A focus that is set without a scroll (`preventScroll`), as when a control goes away
+  ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
+  has the focus then.
+- Going to another desk still starts at its top.
+- The number of what waits takes the person to the top of the list of desks, also from a scrolled place or a desk, and
+  "back" then returns to the place that was left. A focus that comes into the bar leaves the page where it is.
 
 ## Pages
 
@@ -89,6 +114,7 @@ other. The lobby has no button to copy or delete, as today.
 | Of a desk | "Actions and order" | At the end of the line of its name |
 | Of the list | "Actions and order" | At the end of the line of its heading |
 | Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
+| Of the lead's status line | "Status line of NAME" | In that heading at every width, while "Where it stands" is shown |
 | Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
 | Of those not connected | "2 not connected" | Below the seats |
 
@@ -100,12 +126,18 @@ other. The lobby has no button to copy or delete, as today.
 - What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.
-- The paper of the others has a button whenever it has rows, even for a viewer.
+- Only operators see the [lead's paper](desk-sheet.md#the-lead). Its status line
+  has a button only when the lead has a report. The paper of the others has
+  its own button whenever it has rows, even for a viewer.
   Other folds have a button only if the person has at least one control inside.
   A viewer has the buttons of the list and desk with only the orders behind them.
 - A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is
   open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
   desk is another page.
+- Each lead has a separate fold on that page. The first report for that
+  lead shows the button closed. A change of lead uses the new lead's fold.
+  Returning to a previous lead or getting the report back after a reconnect
+  restores the choice for that lead.
 - The button says whether it is open, also to a screen reader, and its controls follow it in the order of the Tab
   key. Escape does not close it, because it covers nothing.
 - The outcome of an action is told where it is told today, outside the fold.
@@ -161,6 +193,15 @@ space before の.
 - Names of 64 characters, 20 things that wait, no agent, English and Japanese: nothing overlaps, and the page does
   not scroll sideways.
 - The [measures](phone-layout.md#measure) of a narrow window still hold.
+- The bar, in a real browser: the list of desks and a long desk scrolled to the middle and to the end, at 360 and 1440
+  pixels, in both languages and colour schemes, with and without a notice. Tab backwards and forwards through a long
+  page, `scrollIntoView` and PageDown: nothing with the focus, nor its ring, is behind the bar, and no line is skipped.
+  A window 499 and 500 pixels high. A bar over half the window: each control is reached and seen. A link of a status
+  line that lies under the bar does not get the click. In the print preview the bar is at the start only.
+- The opened menu in a bar that scrolls: grabbing the scrollbar with a mouse and a flick with a finger from the free
+  space or a notice move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
+- A phone held upright with the keyboard on the screen, tried by making the window lower than 500 pixels: the bar
+  scrolls away and the page does not jump.
 
 ## Not included
 
