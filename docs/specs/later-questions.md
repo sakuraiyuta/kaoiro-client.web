@@ -64,6 +64,8 @@ asked back **waits for the operator**. All others are **over**: answered, withdr
 A question that waits for the operator is an entry of the list of what waits, on the list of desks and at the desk at
 which its agent sits now, wherever it was asked. An agent without a desk has its place as for any other entry.
 
+The [agent's conversation](conversation-cards.md) opens the same dialog.
+
 | Its field `waiting` | Mark | Counts as stopped |
 |---------------------|------|-------------------|
 | `true` | "Stopped", as for a request | Yes, in the bar, on the card of the desk and in the order of the desks |

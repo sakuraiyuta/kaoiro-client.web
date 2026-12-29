@@ -28,6 +28,7 @@ A click beside a dialog closes it if nothing is lost by that.
 | [Notifications with tabs closed](closed-notifications.md) | Yes. Choices before the first opt-in last only in the dialog. |
 | [Change the lead](desk-lead.md) | Only while the selection is as it was at the start and no request is under way |
 | Start of an agent | Only while everything is as it was at the start and no request is under way |
+| [List of waiting cards in a conversation](conversation-cards.md#placement-and-words) | Yes |
 | [List of agent conversations](agent-conversations.md#opening-and-reading) | Yes |
 | Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
 

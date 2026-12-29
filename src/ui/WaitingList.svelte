@@ -7,7 +7,7 @@
   import Face from "./Face.svelte";
   import { matterLine } from "./later";
   import { waitingLevel } from "./levels";
-  import { agentOf, isStopped, waitingKey, type Waiting } from "./waiting";
+  import { agentOf, isStopped, waitingCardTitle, waitingKey, type Waiting } from "./waiting";
 
   /**
    * `room` names the desk of an agent; without it the list belongs to one desk. `asked` waits
@@ -34,9 +34,8 @@
   function title(item: Waiting): string {
     switch (item.kind) {
       case "card":
-        return item.card.kind === "permission"
-          ? t.permission(item.card.tool)
-          : item.card.questions.map(({ text }) => text).join(" / ");
+      case "question":
+        return waitingCardTitle(item, t);
       case "mark":
         return item.reason;
       case "error":
@@ -45,8 +44,6 @@
         return t.recovery;
       case "unreadable":
         return t.unreadable;
-      case "question":
-        return item.question.content.decision;
     }
   }
 

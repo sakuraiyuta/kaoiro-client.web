@@ -1,3 +1,4 @@
+import type { Messages } from "../i18n/en";
 import { entryKey } from "../protocol/lobby";
 import { isRecord } from "../protocol/parse";
 import { askedBack, awaitsOperator } from "../protocol/questions";
@@ -39,6 +40,15 @@ export type Waiting =
   | { kind: "error"; agentId: string; key: string; text: string | null; since: string }
   /** A question that waits for the operator and holds no call of a tool open. */
   | { kind: "question"; agentId: string; question: OperatorQuestion };
+
+export type WaitingCard = Extract<Waiting, { kind: "card" | "question" }>;
+
+export function waitingCardTitle(item: WaitingCard, t: Messages["waiting"]): string {
+  if (item.kind === "question") return item.question.content.decision;
+  return item.card.kind === "permission"
+    ? t.permission(item.card.tool)
+    : item.card.questions.map(({ text }) => text).join(" / ");
+}
 
 /**
  * What waits for the person, first the agents that cannot go on. `seenErrors` has the

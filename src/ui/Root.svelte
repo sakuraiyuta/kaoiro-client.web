@@ -27,6 +27,12 @@
   const workspace = $derived(app.workspace);
 
   $effect(() => {
+    if (app.operator) return;
+    if (workspace) workspace.card = null;
+    if (app.questions?.shown) app.questions.show(null);
+  });
+
+  $effect(() => {
     document.documentElement.lang = i18n.locale;
   });
   $effect(() => {

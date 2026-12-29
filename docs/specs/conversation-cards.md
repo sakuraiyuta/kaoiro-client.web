@@ -121,7 +121,3 @@ Comparison with kaoiro's bundled dashboard at
 
 Estimate for implementation: about 175 net added lines in `src/`, including
 closing conversation-owned cards when leaving.
-
-With the implementation, link this spec from the affected descriptions in
-[moving around](moving-around.md), [look](look.md), [features](../features.md),
-[phone layout](phone-layout.md) and [operator questions](later-questions.md).

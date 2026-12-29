@@ -779,6 +779,10 @@ export const ja: Messages = {
   },
   unknownReason: (reason) => `サーバーの応答: ${reason}`,
   waiting: {
+    answerPermission: "許可に答える",
+    answerQuestion: "質問に答える",
+    inConversation: (count: number) => `対応待ち ${count} 件`,
+    fromAgent: (name: string) => `${name} の対応待ち`,
     title: (count) => `対応待ち (${count})`,
     short: (all) => `待ち ${all}`,
     count: (all) => `対応待ち ${all} 件`,

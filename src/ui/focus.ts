@@ -39,15 +39,16 @@ function standIns(control: string | null): HTMLElement[] {
 
 /** Gives the focus a new place if what had it is gone. */
 function settle(): void {
-  const lost = opener !== null || (held !== null && !held.element.isConnected);
+  const disabled = held?.element.matches("[data-waiting-card] :disabled") === true;
+  const lost = opener !== null || disabled || held?.element.isConnected === false;
   if (!lost) return;
   const from = opener === null ? null : opener.element;
   const control = opener === null ? held!.control : opener.control;
   const log = held?.element.isConnected === false ? held.log : null;
   opener = null;
   // The browser may have given the focus back by itself; what has it now stays watched.
-  if (held?.element.isConnected === false) held = null;
-  if (!free()) return;
+  if (disabled || held?.element.isConnected === false) held = null;
+  if (!disabled && !free()) return;
   const top = dialogs.at(-1);
   const heading = top
     ? top.querySelector<HTMLElement>("h2")
@@ -101,7 +102,11 @@ export function watchFocus(signal: AbortSignal): void {
     if (moved) focusOn(element);
     else settle();
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ["disabled"],
+  });
   signal.addEventListener("abort", () => observer.disconnect());
 }
 

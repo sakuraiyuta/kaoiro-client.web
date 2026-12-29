@@ -793,6 +793,10 @@ export const en = {
   } as Record<string, string>,
   unknownReason: (reason: string) => `The server answered "${reason}".`,
   waiting: {
+    answerPermission: "Answer the permission request",
+    answerQuestion: "Answer the question",
+    inConversation: (count: number) => `${count} waiting`,
+    fromAgent: (name: string) => `Waiting from ${name}`,
     title: (count: number) => `Waiting for you (${count})`,
     short: (all: number) => `${all} waiting`,
     count: (all: number) => `${all} waiting for you`,
