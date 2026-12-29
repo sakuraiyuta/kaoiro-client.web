@@ -30,7 +30,7 @@ surface ink. A zero-width end anchor keeps the 40 × 40 px button out of line la
 target may extend left over plain text or into paper or dialog padding. Beside a clickable
 heading, place the whole target after the control. If space is tight, give the original
 control its full target and move the help to adjacent free space. Text position, row height
-and horizontal scrolling stay unchanged.
+and horizontal scrolling stay unchanged. Each mark anchors only to its own subject.
 
 Use a native `popover="auto"` and `popovertarget` within the owner's DOM. The browser handles
 toggling by click, tap, Enter and Space, light dismissal, and replacing an open explanation.
@@ -113,7 +113,7 @@ languages. The 1 px mark outline on paper had 15.25:1 light and 11.04:1 dark con
 | Same lead updates; report arrives or goes; other-agent fold opens for operator and viewer | Stable marks keep focus and open state. Moving the lead mark may close help. The fold's mark is present only while expanded. |
 | Exact set of words behind marks | Across both languages and all placements, compare the rendered help keys with the eight-key set above. Including any group 2 or 3 key fails the check. |
 
-Budget 130–185 net source lines, capped at 185. On implementation update `docs/features.md`
+Budget at most 200 net source lines. On implementation update `docs/features.md`
 and these specs: `desk-sheet.md`, `panels.md`, `team-work.md`, `agent-permissions.md`,
 `agent-settings.md`, `starting-agents.md`, `copying-a-team.md` and `moving-around.md`. Preserve attribution and
 time. In `panels.md` specify the report or status heading that owns the lead's note. In

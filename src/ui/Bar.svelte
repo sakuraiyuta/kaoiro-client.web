@@ -60,7 +60,8 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== "Escape" || !open || isOpenList(event.target)) return;
+    if (event.defaultPrevented || event.key !== "Escape" || !open || isOpenList(event.target))
+      return;
     open = false;
     toggle?.focus();
   }

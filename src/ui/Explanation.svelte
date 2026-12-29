@@ -27,6 +27,16 @@
   let note: HTMLElement;
   let openedBy: "mouse" | "tab" | undefined;
   let timer: ReturnType<typeof setTimeout>;
+  function place(mark: HTMLButtonElement) {
+    const subject = mark.previousElementSibling as HTMLElement;
+    const anchor = `--explanation-${id}`;
+    mark.style.setProperty("--explanation-edge", anchor);
+    subject.style.setProperty("--explanation-edge", anchor);
+    return () => {
+      if (subject.style.getPropertyValue("--explanation-edge") === anchor)
+        subject.style.removeProperty("--explanation-edge");
+    };
+  }
   function show(by: typeof openedBy) {
     if (note.matches(":popover-open")) return;
     openedBy = by;
@@ -45,6 +55,7 @@
   aria-label={labels.about(labels[subject])}
   aria-describedby={id}
   popovertarget={id}
+  {@attach place}
   onfocus={() => tabbing() && show("tab")}
   onblur={() => tabbing() && openedBy === "tab" && note.hidePopover()}
   onpointerenter={(event) => {
@@ -73,11 +84,11 @@
     content: "";
     display: inline-block;
     vertical-align: middle;
-    anchor-name: --explanation-edge;
+    anchor-name: var(--explanation-edge);
   }
   button {
     position: absolute;
-    position-anchor: --explanation-edge;
+    position-anchor: var(--explanation-edge);
     left: anchor(right);
     top: anchor(center);
     translate: -24px -50%;
