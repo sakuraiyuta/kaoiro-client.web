@@ -121,7 +121,8 @@ describe("panels on the desk", () => {
     expect(screen.queryByText("Title b")).toBeNull();
     expect(screen.queryByText("Work b")).toBeNull();
     await openOthers();
-    expect(title("a", 3)).toBeTruthy();
+    // Without a report no heading of the lead is before it, and it is no part of the matter.
+    expect(title("a", 2)).toBeTruthy();
     expect(title("b", 4)).toBeTruthy();
     const lead = frame("a").closest("section")!;
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
@@ -146,6 +147,24 @@ describe("panels on the desk", () => {
     await tick();
     expect(frame("b").textContent).toContain("Old");
     expect(within(frame("b").closest("li")!).getAllByText(en.reports.left)).toHaveLength(1);
+  });
+  it("starts the panel of a new lead afresh, without the scroll position of the last", async () => {
+    const fake = open();
+    const wide = { surface: surface(table) };
+    await show(fake, [panel("a", wide), panel("b", wide)]);
+    const last = frame("a");
+    const scrolled = within(last).getByRole("region");
+    scrolled.scrollLeft = 81;
+    // The same lead keeps the position.
+    fake.lead("a");
+    await tick();
+    expect(within(frame("a")).getByRole("region").scrollLeft).toBe(81);
+    fake.lead("b");
+    await tick();
+    expect(title("b", 2)).toBeTruthy();
+    expect(frame("b")).not.toBe(last);
+    expect(within(frame("b")).getByRole("region").scrollLeft).toBe(0);
+    expect(scrolled.isConnected).toBe(false);
   });
   it("places panels by the confirmed lead only, even without a seat", async () => {
     const place = vi.spyOn(reports, "placeReports");
