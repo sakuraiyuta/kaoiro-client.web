@@ -13,7 +13,13 @@
 
   const images = $derived(useApp().workspace?.images);
   const set = $derived(persona?.spriteSet ?? "");
-  const url = $derived(images?.url(set, state) ?? null);
+  /** What this face showed last. Another persona does not keep it. */
+  let last: { set: string; url: string | null } | null = null;
+  const url = $derived.by(() => {
+    const next = images?.url(set, state, last?.set === set ? last.url : null) ?? null;
+    last = { set, url: next };
+    return next;
+  });
   $effect(() => images?.load(set, state));
 </script>
 

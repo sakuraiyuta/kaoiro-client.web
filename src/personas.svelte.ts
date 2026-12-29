@@ -45,13 +45,18 @@ export class PersonaImages {
     this.#addresses = addresses;
   }
 
-  /** The image of the state, else the one of `idle`, else null. */
-  url(spriteSet: string, state: string): string | null {
-    for (const address of this.#choices(spriteSet, state)) {
-      const slot = this.#slots.get(address);
-      if (typeof slot === "object") return slot.url;
-    }
-    return null;
+  /**
+   * The image of the state, else the one of `idle`, else null. While the one that is wanted
+   * is still being read, the image that is `shown` stays if it is one that is held.
+   */
+  url(spriteSet: string, state: string, shown: string | null = null): string | null {
+    const slots = this.#choices(spriteSet, state)
+      .map((address) => this.#slots.get(address))
+      .filter((slot) => slot !== "failed");
+    const reading = slots.length > 0 && typeof slots[0] !== "object";
+    const held = (slot: Slot) => typeof slot === "object" && slot.url === shown;
+    if (reading && [...this.#slots.values()].some(held)) return shown;
+    return slots.find((slot) => typeof slot === "object")?.url ?? null;
   }
 
   /** Loads the image of the state, or the one of `idle` if that does not exist or failed. */
