@@ -114,6 +114,8 @@
       left -= performance.now() - since;
     };
   });
+  const othersHere = $derived(others.length > 0 || !!reports?.apart.length);
+  const othersHeight = $derived(othersHere && !othersOpen ? undefined : kept?.[1]);
   let original = $state<string | null>(null);
   let previous: string | null = null;
   let owner: PageState;
@@ -319,46 +321,46 @@
         </section>
       {/if}
       {#if team !== undefined}
-        {#if others.length > 0 || (reports?.apart.length ?? 0) > 0}
-          <section class="paper" bind:this={othersPaper} style:min-height={kept?.[1]}>
-            <h2>
-              <FoldButton
-                {page}
-                name="others"
-                label={t.desk.others}
-                controls={othersOpen ? othersId : undefined}
-              />
-            </h2>
-            {#if othersOpen}
-              <Explanation keys={["desk.ownWords"]} subject="others" control />
-              <div class="others" id={othersId}>
-                <ul>
-                  {#each others as agent (agent.agentId)}
-                    {const report = $derived(reports?.seats.get(agent.agentId))}
-                    {const panel = $derived(panels?.get(agent.agentId))}
-                    <li>
-                      <h3>{agent.displayName}</h3>
-                      <StatusText {lobby} agentId={agent.agentId} inParts />
-                      {#if report !== undefined}
-                        <div class="report"><Report row={report} /></div>
-                      {/if}
-                      {#if panel}<Panel {panel} name={agent.displayName} />{/if}
-                    </li>
-                  {/each}
-                  {#each reports?.apart ?? [] as { row, left } (row.agentId)}
-                    <li>
-                      <h3><bdi>{row.displayName}</bdi></h3>
-                      {#if left}<p class="left"><b>{t.reports.left}</b></p>{/if}
-                      {#if row.report}<div class="alone"><Report row={row.report} /></div>{/if}
-                      {#if row.panel}<Panel panel={row.panel} name={row.displayName} />{/if}
-                    </li>
-                  {/each}
-                </ul>
-              </div>
+        {#if othersHere || kept?.[1]}
+          <section class="paper" bind:this={othersPaper} style:min-height={othersHeight}>
+            {#if othersHere}
+              <h2>
+                <FoldButton
+                  {page}
+                  name="others"
+                  label={t.desk.others}
+                  controls={othersOpen ? othersId : undefined}
+                />
+              </h2>
+              {#if othersOpen}
+                <Explanation keys={["desk.ownWords"]} subject="others" control />
+                <div class="others" id={othersId}>
+                  <ul>
+                    {#each others as agent (agent.agentId)}
+                      {const report = $derived(reports?.seats.get(agent.agentId))}
+                      {const panel = $derived(panels?.get(agent.agentId))}
+                      <li>
+                        <h3>{agent.displayName}</h3>
+                        <StatusText {lobby} agentId={agent.agentId} inParts />
+                        {#if report !== undefined}
+                          <div class="report"><Report row={report} /></div>
+                        {/if}
+                        {#if panel}<Panel {panel} name={agent.displayName} />{/if}
+                      </li>
+                    {/each}
+                    {#each reports?.apart ?? [] as { row, left } (row.agentId)}
+                      <li>
+                        <h3><bdi>{row.displayName}</bdi></h3>
+                        {#if left}<p class="left"><b>{t.reports.left}</b></p>{/if}
+                        {#if row.report}<div class="alone"><Report row={row.report} /></div>{/if}
+                        {#if row.panel}<Panel panel={row.panel} name={row.displayName} />{/if}
+                      </li>
+                    {/each}
+                  </ul>
+                </div>
+              {/if}
             {/if}
           </section>
-        {:else if kept?.[1]}
-          <section class="paper" style:min-height={kept[1]}></section>
         {/if}
 
         {#if app.operator && (lead !== undefined || (paused ? changed || draft : heldBy))}
@@ -502,7 +504,7 @@
     }
   }
   /* No anchor for the scroll position while their heights are kept, nor just after: the rows in
-     them move as the reports come back. */
+     them move as the reports come back. For that an empty paper stays the same element. */
   section.paper {
     transition: overflow-anchor 0.1s step-end allow-discrete;
   }

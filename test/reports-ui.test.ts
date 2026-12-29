@@ -565,13 +565,15 @@ describe("the height of the lead's paper while its reports are read again", () =
       text: "x",
       surface: {},
     };
+    const shown = () => screen.queryAllByText(en.panels.only).length;
     await show(fake, [report("b")]);
     await again(fake);
-    expect(kept()).toBe("100px");
+    expect([kept(), shown()]).toEqual(["100px", 0]);
     sheet(fake, [report("b")], "r1", "m9", [panel]);
     await tick();
+    expect([kept(), shown()]).toEqual(["", 1]);
     await again(fake, "m10");
-    expect(kept()).toBe("100px");
+    expect([kept(), shown()]).toEqual(["100px", 0]);
   });
 });
 
@@ -630,13 +632,15 @@ describe("the two papers from the loss of the reports until they are back", () =
     await vi.advanceTimersByTimeAsync(3_000);
     await lose(fake);
     await vi.advanceTimersByTimeAsync(60_000);
-    // Another element for the same paper.
-    const before = othersPaper();
-    for (const b of ["r2", "r1"]) {
-      fake.push(rooms({ a: "r1", b, w: "lobby" }));
-      await lead(fake, "a");
-    }
-    expect(othersPaper()).not.toBe(before);
+    // Other elements for the same papers: the desk is gone for a moment.
+    const before = [leadPaper(), othersPaper()];
+    fake.push(["rooms_snapshot", { rooms: [], memberships: {} }]);
+    await tick();
+    expect(heights()).toEqual([]);
+    fake.push(rooms());
+    await lead(fake, "a");
+    expect(leadPaper()).not.toBe(before[0]);
+    expect(othersPaper()).not.toBe(before[1]);
     await back(fake);
     await vi.advanceTimersByTimeAsync(1_999);
     expect([heights(), still()]).toEqual([["420px", "420px"], true]);
@@ -675,21 +679,64 @@ describe("the two papers from the loss of the reports until they are back", () =
   it("hold the place of a paper that only the reports of agents without a seat had", async () => {
     const fake = open("#/desk/r1", [...EVENTS, rooms({ a: "r1", b: "r2", w: "lobby" })]);
     await show(fake, [report("a"), report("b")]);
-    expect(within(othersPaper()).getByText("reached by b")).toBeTruthy();
+    const others = othersPaper();
+    expect(within(others).getByText("reached by b")).toBeTruthy();
     await lose(fake);
     expect(heights()).toEqual(["420px", "420px"]);
-    const empty = [...document.querySelectorAll(".work > section.paper")].at(-1)!;
-    expect(empty.childElementCount).toBe(0);
+    // The same element all the time: a new one would be used for the scroll position at once.
+    const last = () => [...document.querySelectorAll(".work > section.paper")].at(-1);
+    expect(last()).toBe(others);
+    expect(others.childElementCount).toBe(0);
     await back(fake);
     expect(heights()).toEqual(["420px", "420px"]);
     sheet(fake, [report("a"), report("b")]);
     await tick();
     expect(heights()).toEqual(["", ""]);
-    expect(within(othersPaper()).getByText("reached by b")).toBeTruthy();
+    expect(othersPaper()).toBe(others);
+    expect(within(others).getByText("reached by b")).toBeTruthy();
     await lose(fake);
     await back(fake);
     await vi.advanceTimersByTimeAsync(5_000);
     expect(heights()).toEqual([""]);
+    expect(others.isConnected).toBe(false);
+  });
+
+  it("have no kept height for the others while the person has their fold closed", async () => {
+    const fake = open();
+    const fold = () => fireEvent.click(screen.getByRole("button", { name: en.desk.others }));
+    await show(fake, [report("a"), report("b")]);
+    await lose(fake);
+    await fold();
+    expect([heights(), still()]).toEqual([["420px", ""], true]);
+    await fold();
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
+    await fold();
+    await back(fake);
+    expect([heights(), still()]).toEqual([["420px", ""], true]);
+    sheet(fake, [report("a"), report("b")]);
+    await tick();
+    expect([heights(), still()]).toEqual([["", ""], false]);
+  });
+
+  it("hold the place of a paper with nothing in it also if its fold was closed", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, rooms({ a: "r1", b: "r2", w: "lobby" })]);
+    await show(fake, [report("a"), report("b")]);
+    await fireEvent.click(screen.getByRole("button", { name: en.desk.others }));
+    expect(screen.queryByText("reached by b")).toBeNull();
+    await lose(fake);
+    expect(heights()).toEqual(["420px", "420px"]);
+    await back(fake);
+    expect(heights()).toEqual(["420px", "420px"]);
+  });
+
+  it("keep their heights also after an answer without rows", async () => {
+    const fake = open();
+    await show(fake, []);
+    expect(screen.queryByText(en.reports.unconfirmed)).toBeNull();
+    await lose(fake);
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
+    await back(fake);
+    expect([heights(), still()]).toEqual([["420px", "420px"], true]);
   });
 
   it("are over at another desk, and when the desk cannot be asked for", async () => {

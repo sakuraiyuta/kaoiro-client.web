@@ -4,7 +4,7 @@ import type { TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import { waitingOf } from "../src/ui/waiting";
 import { browser, noBrowser } from "./browser";
-import { at, question, result, wire } from "./envelope";
+import { at, permission, question, result, wire } from "./envelope";
 
 const { transports } = vi.hoisted(() => ({ transports: [] as TransportHandlers[] }));
 vi.mock("../src/protocol/channel", () => ({
@@ -146,6 +146,29 @@ it("tells after a new connection what came up meanwhile, and nothing that was se
   expect(shown()).toEqual([]);
   goLive([question("a", "q1"), question("b", "q2")]);
   expect(shown()).toEqual(["B: question"]);
+});
+
+it.each([
+  ["goes again", ["permission", "idle"], []],
+  ["stays", ["permission"], ["B: permission"]],
+])("tells nothing while only the rooms are missing: one that %s", async (_, states, told) => {
+  goLive([wire("a"), wire("b")]);
+  on().ended();
+  await vi.advanceTimersByTimeAsync(3_000);
+  on().joined(OPERATOR);
+  parts.snapshot(wire("a"), wire("b"));
+  parts.marks();
+  parts.history();
+  for (const state of states) {
+    envelope(state === "idle" ? wire("b", { ts: at(2), seq: 3 }) : permission("b", "p1"));
+    expect(shown()).toEqual([]);
+  }
+  vi.advanceTimersByTime(999);
+  expect(app.link.phase).toBe("connecting");
+  expect(shown()).toEqual([]);
+  vi.advanceTimersByTime(1);
+  expect(app.link.phase).toBe("live");
+  expect(shown()).toEqual(told);
 });
 
 it("does not tell a person who is at the page, also not later", () => {

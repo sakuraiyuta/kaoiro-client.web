@@ -132,8 +132,31 @@ describe("becoming live", () => {
       expect(connection.view.phase).toBe("connecting");
       last().on.event(late, PARTS[late]![0]);
       expect(connection.view.phase).toBe("live");
+      // Nothing is left of the second: the page does not get the same state again.
+      expect(vi.getTimerCount()).toBe(0);
+      const { view } = connection;
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(connection.view).toBe(view);
     },
   );
+
+  it("goes on with the same attempt and the same second when asked to try again", async () => {
+    const connection = await live();
+    connection.replace();
+    await flush();
+    last().on.joined(ALL);
+    last().on.event("snapshot", { agents: { b: wire("b") } });
+    await vi.advanceTimersByTimeAsync(500);
+    connection.retryNow();
+    await vi.advanceTimersByTimeAsync(499);
+    expect(connection.view.phase).toBe("connecting");
+    expect(transports).toHaveLength(2);
+    expect(last().closed).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connection.view.phase).toBe("live");
+    expect([...connection.view.lobby!.agents.keys()]).toEqual(["b"]);
+    expect(transports).toHaveLength(2);
+  });
 
   it.each(Object.keys(PARTS))("does not take a broken %s for the start", async (late) => {
     const connection = create();

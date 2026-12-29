@@ -110,7 +110,8 @@ another target, nothing is asked for until that changes. So the line promises no
 
 When this room had an answer, also one without rows, and it goes because the connection is lost or the room is asked for
 again, the paper of the lead and that of the others keep the height they had, so that what is below stays in place. A
-paper that was there only for reports stays with nothing in it. This is one wait, however often the connection is lost
+paper that was there only for reports stays with nothing in it. If the person closes the fold of the others meanwhile,
+their paper has no kept height until the fold is open again. This is one wait, however often the connection is lost
 meanwhile: the height is not taken again. It ends with the next answer, after 5 seconds of a live connection in all, at
 another desk, and when the room can no longer be asked for. Where nothing is asked for, as with matters that are
 unavailable, no height is kept.
