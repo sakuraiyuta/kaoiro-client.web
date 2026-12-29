@@ -73,6 +73,9 @@
   const counted = $derived(preview());
 
   const models = $derived(present === null ? [] : modelChoices(present));
+  const pendingModel = $derived(present?.ext.pending_model);
+  const pendingEffort = $derived(present?.ext.pending_effort);
+  const failedSwitch = $derived(present === null ? null : switchError(present));
   const model = $derived(agent === undefined ? null : reportedModel(agent));
   const effort = $derived(agent === undefined ? null : reportedEffort(agent));
   let chosenModel = $state<string | null>(null);
@@ -116,10 +119,7 @@
   let wanted = $state({ ...NOTHING });
   let permission = $state<AgentPermission>();
   const patch = $derived(permission?.draft() ?? null);
-  const permissionWanted = $derived(
-    Object.values(wanted).some((value) => value !== null) &&
-      (patch === null || !permission?.matches(patch)),
-  );
+  const permissionWanted = $derived(Object.values(wanted).some((value) => value !== null));
   const warns = $derived(
     permissionWanted &&
       (wanted.mode === "bypassPermissions" || wanted.sandbox === "danger-full-access"),
@@ -133,6 +133,11 @@
     blocked?: boolean;
   };
   let results = $state.raw<Result[]>([]);
+  let resultArea = $state<HTMLDivElement>();
+  const focusResults = () => resultArea?.isConnected && focusOn(resultArea);
+  const acceptedInBlock = $derived(
+    results.some((row) => row.blocked && row.outcome?.kind === "done"),
+  );
   const busy = $derived(sending || permissionBusy);
   const hold = $derived(!live ? t.offline : resetting ? t.resetHold : null);
   const waitingEffort = $derived(
@@ -213,20 +218,31 @@
 
   let destroyed = false;
   const blockedNow = () => lobby.markers?.get(agentId)?.requests.includes("permission_recovery");
+  function replyScope() {
+    const from = scope;
+    const changes = app.changes;
+    return () =>
+      !destroyed && !lobby.deleted.has(agentId) && scope === from && app.changes === changes;
+  }
+
   async function reapply(patch: Json) {
     if (busy || hold !== null) return;
+    const owns = replyScope();
+    focusResults();
     results = [];
     const outcome = await app.changes?.permission(agentId, patch, () => app.generation);
-    if (!destroyed && outcome != null) results = [{ field: "permission", outcome, blocked: true }];
+    if (owns() && outcome != null) results = [{ field: "permission", outcome, blocked: true }];
+    focusResults();
   }
 
   async function apply(): Promise<void> {
     const changes = app.changes;
     if (!ready || changes === null) return;
+    focusResults();
     sending = true;
     cleared = false;
     results = [];
-    const from = scope;
+    const owns = replyScope();
     const count = counted;
     const choice = effortTarget;
     const todo: [Field, string | Json | null][] = [
@@ -235,32 +251,22 @@
       ["permission", permissionWanted ? patch : null],
       ["moveTo", moveWanted ? target : null],
     ];
-    const current = () =>
-      !destroyed &&
-      !lobby.deleted.has(agentId) &&
-      live &&
-      !resetting &&
-      scope === from &&
-      app.changes === changes;
+    const current = () => owns() && live && !resetting;
     let stopped = false;
     for (const [field, value] of todo) {
       if (value === null) continue;
       let outcome: Outcome | null = null;
-      let blocked = false;
-      const mode =
-        typeof value === "object" && typeof value.mode === "string" ? value.mode : undefined;
+      const blocked = field === "permission" && blockedNow() === true;
+      let boundary: typeof sentModel = null;
+      const requestedMode = typeof value === "object" ? value.mode : null;
       if (!stopped && current()) {
         if (field === "model" && typeof value === "string" && modelReady) {
-          const boundary = modelBoundary(value);
+          boundary = modelBoundary(value);
           outcome = await changes.send(
             "set_model",
             { agent_id: agentId, model: value },
             { kind: "setting", agentId, setting: field },
           );
-          if (!destroyed && outcome.kind !== "refused") {
-            chosenModel = null;
-            sentModel = boundary;
-          }
         } else if (field === "effort" && typeof value === "string" && choice != null) {
           const afterModel = sentModel !== null && chosenModel === null;
           const ok = !afterModel || (await waitForModel());
@@ -279,33 +285,37 @@
               { agent_id: agentId, effort: value },
               { kind: "setting", agentId, setting: field },
             );
-            if (!destroyed && outcome.kind !== "refused") chosenEffort = null;
           }
         } else if (
           field === "permission" &&
           patch !== null &&
           JSON.stringify(patch) === JSON.stringify(value)
         ) {
-          blocked = blockedNow() === true;
           outcome = await changes.permission(agentId, patch, () => app.generation);
-          if (!destroyed && outcome !== null && outcome.kind !== "refused") wanted = { ...NOTHING };
         } else if (field === "moveTo" && count === preview() && moveBody !== null) {
           outcome = await changes.send("move_agent", moveBody, { kind: "membership", agentId });
-          if (outcome.kind === "done") changes.add(movedNote(agentId, outcome.reply));
-          if (!destroyed && outcome.kind !== "refused") target = null;
         }
       }
       if (destroyed) return;
+      if (outcome !== null && !owns()) break;
+      if (outcome !== null && outcome.kind !== "refused") {
+        if (field === "model") {
+          chosenModel = null;
+          sentModel = boundary;
+        } else if (field === "effort") chosenEffort = null;
+        else if (field === "permission") wanted = { ...NOTHING };
+        else target = null;
+        if (field === "moveTo" && outcome.kind === "done")
+          changes.add(movedNote(agentId, outcome.reply));
+      }
+      const mode = typeof requestedMode === "string" ? requestedMode : undefined;
       results = [...results, { field, mode, outcome: outcome ?? undefined, blocked }];
       stopped ||= outcome?.kind !== "done";
     }
     sending = false;
-    if (!stopped) close();
+    if (owns() && !stopped && !acceptedInBlock) close();
+    else focusResults();
   }
-
-  const pendingModel = $derived(present?.ext.pending_model);
-  const pendingEffort = $derived(present?.ext.pending_effort);
-  const failedSwitch = $derived(present === null ? null : switchError(present));
 
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
@@ -346,7 +356,12 @@
     await app.changes?.reset(agentId, confirming.mode);
     if (destroyed) return;
     sending = false;
+    closeConfirm();
+  }
+
+  function closeConfirm() {
     confirming = null;
+    void tick().then(focusResults);
   }
 
   onDestroy(() => {
@@ -368,6 +383,13 @@
     });
   });
 </script>
+
+<svelte:window
+  onkeydown={(event) => {
+    const inside = resultArea?.closest("dialog")?.contains(document.activeElement);
+    if (busy && event.key === "Tab" && inside) event.preventDefault();
+  }}
+/>
 
 {#snippet notices()}
   <Notes {agentId} />
@@ -421,7 +443,7 @@
       <option value={option.value}>{option.name}</option>
     {/each}
   </select>
-  <p class="sub">{current}</p>
+  <p class="sub current">{current}</p>
 {/snippet}
 
 {#if open}
@@ -489,13 +511,13 @@
         bind:this={permission}
         bind:heading={permissionHeading}
         onreapply={reapply}
-        acceptedInBlock={results.some((row) => row.blocked && row.outcome?.kind === "done")}
+        {acceptedInBlock}
       />
       {#if hold !== null}<p role="status">{hold}</p>{/if}
       {#if waitingEffort && !sending}<p role="status">
           {t.modelWait}
         </p>{/if}
-      <div role="status">
+      <div role="status" bind:this={resultArea} tabindex="-1">
         {#each results as { field, mode, outcome } (field)}
           <p>
             {field === "permission" ? i18n.t.launch.permission : t[field]}:
@@ -552,13 +574,13 @@
     title={mode === "new" ? t.newHeading(name) : t.clearHeading(name)}
     busy={sending}
     band="gone"
-    onclose={() => (confirming = null)}
+    onclose={closeConfirm}
   >
     <p>{mode === "new" ? t.newLoses : t.clearLoses}</p>
     <p>{t.resetKeeps}</p>
     {#if !stillTrue && !sending}<p role="alert"><strong>{t.askAgain}</strong></p>{/if}
     <div class="pick end actions">
-      <button class="btn" disabled={sending} onclick={() => (confirming = null)}>
+      <button class="btn" disabled={sending} onclick={closeConfirm}>
         {i18n.t.matters.cancel}
       </button>
       <button class="btn main gone" disabled={sending || !stillTrue} onclick={reset}>
@@ -587,7 +609,6 @@
     align-items: center;
     padding-bottom: 10px;
   }
-  /* What is not a name or its choice takes the whole row. */
   .fields > :global(:not(label, select)) {
     grid-column: 1 / -1;
   }
@@ -628,11 +649,15 @@
     background: var(--paper);
     color: var(--ink);
   }
+  .fields > .current {
+    grid-column: var(--current-column, 2);
+  }
   @media (max-width: 640px) {
     .settings {
       padding: 0 14px;
     }
     .fields {
+      --current-column: 1;
       grid-template-columns: minmax(0, 1fr);
     }
   }

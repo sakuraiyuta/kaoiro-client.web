@@ -51,9 +51,11 @@
 
 <Dialog title={heading} busy={sending} band={deletes ? "gone" : null} {onclose}>
   {#if note !== null}<p>{note}</p>{/if}
-  <p role={counted !== null && counted.counts === null ? "alert" : "status"}>
-    {previewWords(counted)}
-  </p>
+  {#if counted !== null && counted.counts === null}
+    <p role="alert"><strong>{previewWords(counted)}</strong></p>
+  {:else}
+    <p role="status">{previewWords(counted)}</p>
+  {/if}
   {#if counted?.counts != null}<p class="sub">{t.countsNote}</p>{/if}
   {#if refused !== null}<p role="alert"><strong>{i18n.reason(refused)}</strong></p>{/if}
   <div class="actions">

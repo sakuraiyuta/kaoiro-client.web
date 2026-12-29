@@ -921,6 +921,7 @@ describe("the settings of an agent", () => {
     await choose(en.settings.model, "beta");
     await choose(en.settings.effort, "high");
     await applySettings();
+    await settle();
     const pending = someReport(2, { ...shared, pending_model: "beta" }, { session_id: "s2" });
     if (kind === "session") fake.push(pending);
     else fake.reconnected([rooms(), pending]);
@@ -930,6 +931,37 @@ describe("the settings of an agent", () => {
     expect(button(en.settings.apply, dialog()).disabled).toBe(false);
     await applySettings();
     expect(sent(fake, "set_effort")).toEqual([{ agent_id: "a", effort: "high" }]);
+  });
+
+  it.each([
+    ["set_model", en.settings.model, "beta", "connection"],
+    ["set_effort", en.settings.effort, "high", "session"],
+    ["set_permission", en.launch.sandbox, "danger-full-access", "session"],
+    ["move_agent", en.settings.moveTo, "r2", "connection"],
+  ])("keeps a %s draft for %s=%s across a new %s", async (event, label, value, kind) => {
+    let give = (_: Outcome) => {};
+    const ext = {
+      ...shared,
+      engine: "codex",
+      session_capabilities: { ...shared.session_capabilities, supports_permission_switch: true },
+    };
+    const fake = openAgentSettings(settingsEvents(ext));
+    fake.request.mockImplementation((name) =>
+      name === event
+        ? new Promise((resolve) => (give = resolve))
+        : Promise.resolve(done({ member_count: 1, closing_count: 0 })),
+    );
+    await choose(label, value);
+    await applySettings();
+    expect(sent(fake, event)).toHaveLength(1);
+    if (kind === "connection") fake.reconnected(settingsEvents(ext));
+    else fake.push(someReport(2, ext, { session_id: "new-session" }));
+    await tick();
+    give(done());
+    await settle();
+    expect(screen.getByLabelText<HTMLSelectElement>(label).value).toBe(value);
+    expect(within(dialog()).queryByText(/:\s*(Accepted|The server accepted)/)).toBeNull();
+    expect(sent(fake, event)).toHaveLength(1);
   });
 
   it("updates the effort target when No change is selected or another model is reported", async () => {
