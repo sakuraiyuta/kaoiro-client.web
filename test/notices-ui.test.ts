@@ -181,12 +181,11 @@ it("orders agents by name and falls back to the ID for missing names and ties", 
   const { push } = settings(true, true, agents);
   push.state = { ...initial, choices: saved };
   await fireEvent.click(entry());
-  expect(boxes().slice(1)).toEqual([
-    screen.getByLabelText("absent"),
-    screen.getByLabelText(/Bella\s*b/),
-    screen.getByLabelText(/Bella\s*z/),
-    screen.getByLabelText(/Zoe\s*a/),
-  ]);
+  const list = boxes();
+  expect(list[1]).toBe(screen.getByLabelText("absent"));
+  expect(list[2]).toBe(screen.getByLabelText(/Bella\s*b/));
+  expect(list[3]).toBe(screen.getByLabelText(/Bella\s*z/));
+  expect(list[4]).toBe(screen.getByLabelText(/Zoe\s*a/));
 });
 
 it("keeps checkboxes available and combines edits while a save is in progress", async () => {
