@@ -220,7 +220,7 @@ dismissal and focus fallback also exercise the existing dialog rules.
 | Drag, use keys, reset and resize the window in both directions at the end and partway up a long wrapping log | End or same entry near the top; follow state preserved | Stale scroll offset or changed follow mode |
 | Drag slowly at 1.25× and 2× display scaling while reading a wrapping log | The visible entry and offset hold through fractional width changes | Rounded width or cumulative scroll rounding |
 | Resize the window across 640 px while the conversation stays at 560 px | The entry stays in view when the log padding changes | Reflow missed when the outer width is unchanged |
-| Receive new entries during a drag, then remove the entry being read during reflow | The entry keeps its position while present, then the existing fallback picks its successor | A late entry overwrites the anchor, or a vanished anchor prevents fallback |
+| Receive new entries during a drag, then make two updates in one frame, removing the entry being read in the second | The entry keeps its position while present, then the existing fallback picks its successor | A late entry overwrites the anchor, or a vanished anchor prevents fallback |
 | Click the grip briefly, then grab it again and drag before releasing | The dragged width is saved even if the browser emits a double-click | An unintended reset to 560 px |
 | Press an arrow or Home or End with Alt, Ctrl, Shift or Meta | Width is unchanged and the key is not consumed | Browser or platform shortcut is intercepted |
 | Release on the backdrop or beyond the window, then move without pressing | Drag ends; dialog stays open by the existing rule and an ordinary backdrop click still closes it | Stuck drag or a regression in dismissal |
