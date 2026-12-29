@@ -280,7 +280,7 @@
               />
             </h2>
             {#if othersOpen}
-              <div id={othersId}>
+              <div class="others" id={othersId}>
                 <p class="sub">{t.desk.ownWords}</p>
                 <ul>
                   {#each others as agent (agent.agentId)}
@@ -458,6 +458,9 @@
   }
   h3 {
     font-size: var(--fs-text);
+  }
+  .others {
+    margin-top: 8px;
   }
   .sub {
     color: var(--sub);
