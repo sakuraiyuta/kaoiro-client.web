@@ -10,7 +10,7 @@ export interface PushSettings {
 }
 
 type Refusal = "unauthorized" | "forbidden" | "invalid" | "limit" | "refresh_required";
-type Failure = { kind: Refusal | "unavailable" | "uncertain" };
+type Failure = { kind: Refusal | "too_large" | "uncertain" };
 
 const policy = { credentials: "omit", cache: "no-store", redirect: "error" } as const;
 
@@ -29,30 +29,28 @@ async function manage(
       return { kind: "unauthorized" };
     const { status } = response;
     if (status === 403) return { kind: "forbidden" };
-    if ([400, 413, 415].includes(status)) return { kind: "invalid" };
+    if (status === 413) return { kind: "too_large" };
+    if (status === 400 || status === 415) return { kind: "invalid" };
     if (method === "DELETE" && status === 204) return { kind: "ok", data: {} };
     const data: unknown = await response.json().catch(() => null);
     if (isRecord(data)) {
-      if (
-        method === "PUT" &&
-        status === 409 &&
-        (data.error === "refresh_required" || data.error === "limit")
-      ) {
-        return { kind: data.error };
+      if (method === "PUT" && status === 409) {
+        const { error } = data;
+        if (error === "refresh_required" || error === "limit") return { kind: error };
       }
       if (status === 200 && method !== "DELETE") return { kind: "ok", data };
     }
-    return { kind: "uncertain" };
   } catch {
     // A write can have succeeded even without a reply.
-    return { kind: method === "GET" ? "unavailable" : "uncertain" };
   }
+  return { kind: "uncertain" };
 }
 
 export async function pushKey(server: string, token: string) {
   const result = await manage(server, token, "GET");
-  if (result.kind !== "ok") return result;
-  const key = result.data.public_key;
+  if (result.kind === "unauthorized" || result.kind === "forbidden")
+    return { kind: result.kind } as const;
+  const key = result.kind === "ok" ? result.data.public_key : null;
   if (typeof key === "string" && /^[\w-]{87}=?$/.test(key)) {
     const bytes = atob(key.replaceAll("-", "+").replaceAll("_", "/"));
     if (bytes.charCodeAt(0) === 4) {
@@ -77,8 +75,9 @@ export async function putPush(
     return { kind: "mismatch" } as const;
   const { language, turn_ends, excluded } = settings;
   const body = JSON.stringify({ endpoint: subscription.endpoint, language, turn_ends, excluded });
-  if (excluded.length > 256 || excluded.some((id) => !id || size(id) > 128) || size(body) > 16384)
-    return { kind: "invalid" } as const;
+  if (excluded.includes("")) return { kind: "invalid" } as const;
+  if (excluded.length > 256 || excluded.some((id) => size(id) > 128) || size(body) > 16384)
+    return { kind: "too_large" } as const;
   const age = Date.now() - login.receivedAt;
   if (!(age >= 0 && age < 60_000)) return { kind: "refresh_required" } as const;
   const result = await manage(server, login.token, "PUT", body);

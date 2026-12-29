@@ -76,6 +76,29 @@ it("never treats a GET as renewal, even if it contains a grant", async () => {
   }
 });
 
+it("reports a failed key read as unavailable except for login and privilege refusals", async () => {
+  reply(401, {}, 'Bearer error="invalid_token"');
+  expect(await pushKey(server, token)).toEqual({ kind: "unauthorized" });
+  reply(403, { error: "forbidden" });
+  expect(await pushKey(server, token)).toEqual({ kind: "forbidden" });
+  for (const [status, data] of [
+    [503, { error: "unavailable" }],
+    [409, { error: "refresh_required" }],
+    [400, { error: "invalid" }],
+    [401, { error: "unauthorized" }],
+    [413, { error: "too_large" }],
+    [415, { error: "unsupported_media_type" }],
+    [201, { public_key }],
+  ] as const) {
+    reply(status, data);
+    expect(await pushKey(server, token)).toEqual({ kind: "unavailable" });
+  }
+  reply(200, { state: "disabled" });
+  expect(await pushKey(server, token)).toEqual({ kind: "unavailable" });
+  request.mockResolvedValueOnce(new Response("{"));
+  expect(await pushKey(server, token)).toEqual({ kind: "unavailable" });
+});
+
 it("requires refresh before sending an old token", async () => {
   const now = Date.now();
   vi.spyOn(Date, "now").mockReturnValue(now);
@@ -101,8 +124,9 @@ it("counts exclusions, IDs and the whole JSON in UTF-8", async () => {
     JSON.stringify({ endpoint, ...settings, excluded: [...ids, ""] }),
   ).length;
   const full = [...ids, "あ" + "x".repeat(16384 - length - 3)];
-  for (const excluded of [[""], [id + "x"], [...group, "too many"], [...ids, full.at(-1) + "a"]])
-    expect(await put(Date.now(), excluded)).toEqual({ kind: "invalid" });
+  expect(await put(Date.now(), [""])).toEqual({ kind: "invalid" });
+  for (const excluded of [[id + "x"], [...group, "too many"], [...ids, full.at(-1) + "a"]])
+    expect(await put(Date.now(), excluded)).toEqual({ kind: "too_large" });
   expect(request).not.toHaveBeenCalled();
   for (const excluded of [[id], group, full]) {
     reply(200, grant);
@@ -113,7 +137,7 @@ it("counts exclusions, IDs and the whole JSON in UTF-8", async () => {
 it("distinguishes refusals from possible writes without returning server text", async () => {
   for (const [status, error, kind, challenge] of [
     [400, "invalid", "invalid"],
-    [413, "too_large", "invalid"],
+    [413, "too_large", "too_large"],
     [415, "unsupported_media_type", "invalid"],
     [401, "unauthorized", "unauthorized", 'Bearer realm="kaoiro", error="invalid_token"'],
     [401, "unauthorized", "uncertain"],
@@ -127,8 +151,6 @@ it("distinguishes refusals from possible writes without returning server text", 
     reply(status, { error, endpoint }, challenge);
     expect(await put()).toEqual({ kind });
   }
-  reply(409, { error: "refresh_required" });
-  expect(await pushKey(server, token)).toEqual({ kind: "uncertain" });
   reply(200, grant);
   expect((await deletePush(server, token, device)).kind).toBe("uncertain");
   request.mockRejectedValue(new TypeError(endpoint));
