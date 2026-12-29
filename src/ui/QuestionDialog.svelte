@@ -105,6 +105,7 @@
   {/snippet}
   <dialog
     class="paper"
+    data-waiting-card
     aria-labelledby={id}
     {@attach modal(() => true)}
     {@attach atStart}
@@ -304,9 +305,11 @@
     {/if}
 
     <footer>
-      <a href={app.router.link({ agent: question.agentId })} onclick={() => questions.show(null)}>
-        {over ? i18n.t.waiting.talk : i18n.t.cards.write(nameOf(lobby, question.agentId))}
-      </a>
+      {#if app.router.place.agent !== question.agentId}
+        <a href={app.router.link({ agent: question.agentId })} onclick={() => questions.show(null)}>
+          {over ? i18n.t.waiting.talk : i18n.t.cards.write(nameOf(lobby, question.agentId))}
+        </a>
+      {/if}
       <button type="button" class="btn" onclick={() => questions.show(null)}>
         {i18n.t.agent.close}
       </button>
@@ -428,6 +431,9 @@
   .exchange {
     padding-left: 12px;
     border-left: 3px solid var(--line);
+  }
+  footer > :last-child {
+    margin-inline-start: auto;
   }
   footer {
     display: flex;

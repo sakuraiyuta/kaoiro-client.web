@@ -64,6 +64,8 @@ the output of a tool.
 - The button to stop the work has a row of its own, only while the agent works or the
   outcome of a stop is shown.
 
+The [waiting-card button](conversation-cards.md#placement-and-words) shares the stop row.
+
 ## Field for a message
 
 This is for every width, in the conversation and on the desk.

@@ -42,6 +42,7 @@
 
 <dialog
   class="paper"
+  data-waiting-card
   aria-labelledby={id}
   {@attach modal(() => reachable)}
   {@attach atStart}
@@ -88,7 +89,9 @@
   {/if}
 
   <footer>
-    <a href={app.router.link({ agent: card.agentId })} onclick={close}>{t.write(name)}</a>
+    {#if app.router.place.agent !== card.agentId}
+      <a href={app.router.link({ agent: card.agentId })} onclick={close}>{t.write(name)}</a>
+    {/if}
     <form method="dialog"><button class="btn">{i18n.t.agent.close}</button></form>
   </footer>
 </dialog>
@@ -132,6 +135,9 @@
   }
   .status p {
     margin-top: 10px;
+  }
+  footer > :last-child {
+    margin-inline-start: auto;
   }
   footer {
     display: flex;

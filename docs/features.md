@@ -90,6 +90,7 @@ page.
 |----------|-----|-----------------------|------|
 | Open an agent and see its name, state and id | Both | - | [Conversation](specs/phone-layout.md#conversation) |
 | Resize the conversation from the left edge of a wide window | Both | - | [Conversation width](specs/moving-around.md#conversation-width) |
+| Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |
 | Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |
 | Show or hide the messages between agents, and the tools and system entries | Operator | - | [Conversation](specs/phone-layout.md#conversation) |
 | Write to the agent directly; an unsent text stays while the page is open | Operator | - | [Field for a message](specs/phone-layout.md#field-for-a-message) |
@@ -106,6 +107,7 @@ in order. Session and stop actions have their own confirmations.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent) |
+| Read the persona's details from a start, a copy row or the conversation | Operator | - | [Persona details](specs/persona-details.md) |
 | Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |

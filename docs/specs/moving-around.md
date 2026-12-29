@@ -22,12 +22,14 @@ A click beside a dialog closes it if nothing is lost by that.
 | Dialog | Click outside closes it |
 |--------|---------------|
 | Conversation with an agent | Yes; the unsent text is kept. Not while an interrupt that was asked for in it has no outcome yet |
+| [Persona details](persona-details.md) | Yes |
 | [Agent settings](agent-settings.md#cancelling-and-separate-actions) | Only with an empty draft, no result rows and no operation under way |
 | Question, tool permission | Only if all of this is true: the connection is live, the agent waits for this request with the content that the card shows, and no answer was given or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays, also when it is not known whether an answer arrived |
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | [Notifications with tabs closed](closed-notifications.md) | Yes. Choices before the first opt-in last only in the dialog. |
 | [Change the lead](desk-lead.md) | Only while the selection is as it was at the start and no request is under way |
 | Start of an agent | Only while everything is as it was at the start and no request is under way |
+| [List of waiting cards in a conversation](conversation-cards.md#placement-and-words) | Yes |
 | [List of agent conversations](agent-conversations.md#opening-and-reading) | Yes |
 | Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
 
@@ -57,8 +59,9 @@ or cannot take the focus.
 ## Where the focus goes
 
 A change that the person did not make never takes the focus away from something that is
-still there and can be used. If the thing with the focus is gone, whatever removed it, the
-focus goes to the first of these that is there:
+still there and can be used. If the thing with the focus is gone, the focus goes to the
+first of these that is there. For permission and question cards this also applies when
+the focused action becomes disabled:
 
 1. the log of the conversation, if it was inside the log,
 2. the heading of the dialog on top,

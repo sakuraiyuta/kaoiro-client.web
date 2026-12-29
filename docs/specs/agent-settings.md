@@ -13,7 +13,8 @@ on a wide window and beside the filters on a [phone](phone-layout.md#conversatio
 even when the agent is disconnected on a phone. Both buttons use the same
 `data-control` within that conversation. The dialog names the agent, scrolls
 independently and starts at the heading. A [recovery row](permission-recovery.md#where-to-act)
-opens the dialog at the permission heading. On close use the
+opens the dialog with the permission heading at its top, so that Reapply is in
+sight below it. On close use the
 [usual focus rules](moving-around.md#where-the-focus-goes).
 
 ## The draft
@@ -27,6 +28,11 @@ values. This lets an operator replace an earlier request that is still pending.
 Edited items keep their draft beside new reports. When every permission field
 is back at No change, the group is empty. A nonempty permission draft still
 uses its own [field and completeness rules](agent-permissions.md#what-can-be-changed).
+
+A drafted choice that is not offered any more stays visible by its name and
+cannot be sent. A desk that is not in the list is an unknown desk, and a model
+keeps the name it was chosen by. No internal ID is shown for a desk. If somebody
+else moves the agent to the drafted desk, that draft returns to No change.
 
 For model and effort use the advertised catalog and its alias and
 `resolved_model` matching rules. Keep a chosen level if the newly selected
@@ -55,7 +61,8 @@ A move preview shows the destination and how many conversations may close.
 It is advisory and belongs to the choice, the rooms snapshot by reference
 and the live connection. Ask again automatically when the rooms snapshot or
 connection changes. On failure show the reason; the operator can choose a
-desk again or choose No change. Apply needs a current preview for a drafted
+desk again or choose No change. While the connection is lost nothing is asked,
+and only the reason that Apply is disabled is shown. Apply needs a current preview for a drafted
 move. If that preview is invalidated during Apply, keep the move unsent for
 a later Apply even if the new preview arrives first.
 
@@ -102,7 +109,7 @@ if the agent accepts it. Show later failures by the usual report rules.
 | Outcome | What happens |
 | --- | --- |
 | All requested groups accepted | Close Settings. If the permission was sent during a recovery block, keep Settings open with the result and the instruction to send again if cancelled. |
-| Reply arrives on a different connection or session | Stop the batch. Keep the draft and ignore that reply for the draft and result rows. |
+| Reply arrives on a different connection or session | Stop the batch. Keep the draft and ignore that reply for the draft and result rows. An accepted move still tells how many conversations it closed, also after the conversation was left. |
 | Refused | Stop, show the reason and keep the refused and unsent choices. |
 | Unconfirmed | Stop, remove the unconfirmed group from the draft, and show its result and the [usual note](connection.md#requests). |
 | A prerequisite is lost before a request | Stop and keep that group and the rest unsent. |
@@ -111,8 +118,12 @@ Clear accepted groups from the draft as their replies arrive. Show the results
 of the latest submission only, with the requested permission mode when present.
 A result or state report never resends a request. While sending, focus stays
 inside Settings. If Apply stops with Settings open, focus the results before
-Cancel and Apply in tab order. After Reapply or the close of a session
-confirmation, focus returns to the results area.
+Cancel and Apply in tab order. Focus them after Reapply as well. If there are
+result rows, scroll them into view together with Cancel and Apply. Where the
+height does not hold both, the rows come first. An accepted session switch also
+moves the focus to the results area. When its confirmation is cancelled or the
+switch is refused, the [usual rule](moving-around.md#where-the-focus-goes)
+returns the focus to the button that opened it.
 
 ## Cancelling and separate actions
 
@@ -165,4 +176,8 @@ the permission warning.
 | Connection or session changes during the model wait | Stop with unsent groups; a later Apply uses the new live state | Continuation on a stale report |
 | Refuse one group after accepting another; separately lose the reply for a mode | Show only the latest submission, including the requested mode; outside click retains those results | Lost partial result, duplicate change or an accidental dismissal |
 | Change the selected desk, rooms snapshot or connection while previewing or sending | Fetch fresh counts and ignore late results; a preview invalidated during Apply leaves the move unsent | A stale confirmation authorizes a move |
+| Refuse the last of several groups in a low window or on a phone | The row with the reason is in view | A reason below the edge of the window |
+| Cancel a session confirmation, press Escape in it, or have the switch refused or accepted | Focus on the button that opened it, and on the results area only when accepted | Focus on an empty area |
+| Accept a move after the session changed or the conversation was left | The number of closed conversations is told once | A count that nothing else shows is lost |
+| Somebody else moves the agent to the drafted desk; the drafted desk is deleted; the agent goes away with a model drafted; the connection is lost with a move drafted | No change; an unknown desk; the name of the model; no notice that counts are being asked for | An internal ID, or a notice of a request that is not made |
 | Use mouse, keyboard and touch at 360 px and a wide window, in both languages and schemes | Readable dialog; recovery opens at permission; phone opens even offline; focus returns across width changes | Inaccessible choices, lost focus or missing offline facts |

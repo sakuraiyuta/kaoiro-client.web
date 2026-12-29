@@ -62,6 +62,8 @@ be so. "Change" knows only the first. This spec adds no warning.
 
 A fact about an agent, a thing that waits or the connection has one of six levels.
 
+The [button for waiting cards in a conversation](conversation-cards.md#placement-and-words) uses Forward and the mark of what waits.
+
 | Level | Look | Agent | In the list of what waits | Elsewhere |
 |-------|------|-------|---------------------------|-----------|
 | Stopped | Filled red, ■ | Waits for permission, waits for an answer | A question or permission, permission settings to be applied again, a request that cannot be shown: all that the client counts as stopped | — |

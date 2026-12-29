@@ -15,6 +15,7 @@
   import Notes from "./Notes.svelte";
   import ResetDialog from "./ResetDialog.svelte";
   import QuestionDialog from "./QuestionDialog.svelte";
+  import PersonaDetails from "./PersonaDetails.svelte";
   import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -25,6 +26,12 @@
   const place = $derived(app.router.place);
   const lobby = $derived(app.link.lobby);
   const workspace = $derived(app.workspace);
+
+  $effect(() => {
+    if (app.operator) return;
+    if (workspace) workspace.card = null;
+    if (app.questions?.shown) app.questions.show(null);
+  });
 
   $effect(() => {
     document.documentElement.lang = i18n.locale;
@@ -51,6 +58,9 @@
       {#key place.agent}
         <AgentPanel {lobby} agentId={place.agent} onclose={() => app.router.closeAgent()} />
       {/key}
+    {/if}
+    {#if app.operator && workspace?.personaDetails}
+      <PersonaDetails persona={workspace.personaDetails} />
     {/if}
     {#if workspace?.card && app.operator}
       {#key cardKey(workspace.card)}

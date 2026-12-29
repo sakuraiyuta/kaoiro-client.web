@@ -192,12 +192,18 @@ export class Session {
    * answer; the login ends if the server refuses the token that is still the current one.
    */
   async get(path: string, init: RequestInit): Promise<Response | null> {
+    const response = await this.read(path, init);
+    return response?.ok ? response : null;
+  }
+
+  /** Keeps the status for a caller that distinguishes an absent resource. */
+  async read(path: string, init: RequestInit): Promise<Response | null> {
     const login = this.#login;
     if (login === null) return null;
     const response = await this.#api.get(path, login.token, init);
-    if (response === null || response.ok) return response;
-    if (refusesToken(response) && this.#login?.token === login.token) this.end();
-    return null;
+    if (this.#login?.id !== login.id) return null;
+    if (response && refusesToken(response) && this.#login.token === login.token) this.end();
+    return response;
   }
 
   #begin(granted: Login, keep: boolean): void {

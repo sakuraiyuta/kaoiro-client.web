@@ -3,7 +3,9 @@
   import { i18n } from "../i18n/index.svelte";
   import type { ModelReads } from "../models.svelte";
   import type { LaunchChoice } from "./choice.svelte";
+  import { useApp } from "./context";
   import Face from "./Face.svelte";
+  import PersonaTrigger from "./PersonaTrigger.svelte";
   import { CLAUDE, type Axis, type Choice } from "./launch";
   import ModelReading from "./ModelReading.svelte";
 
@@ -11,6 +13,7 @@
   let { choice, reads, disabled }: { choice: LaunchChoice; reads: ModelReads; disabled: boolean } =
     $props();
 
+  const app = useApp();
   const t = $derived(i18n.t.launch);
   const id = $props.id();
   const { draft, lost, hosts, host, options } = $derived(choice);
@@ -84,7 +87,11 @@
   {#if draft.host !== null}
     {#if host === undefined}<p class="wide sub" role="status">{t.hostUnsure}</p>{/if}
     {#if persona !== null}
-      <span></span><Face {persona} state="idle" height={72} />
+      <span></span>
+      <div class="portrait">
+        <Face {persona} state="idle" height={72} />
+        {#if app.operator}<PersonaTrigger {persona} {disabled} />{/if}
+      </div>
     {/if}
     {@render field("persona", t.persona)}
     <label for="{id}-name">{t.name}</label>
@@ -164,6 +171,11 @@
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 10px 14px;
     align-items: center;
+  }
+  .portrait {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .wide {
     grid-column: 1 / -1;

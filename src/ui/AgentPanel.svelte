@@ -19,10 +19,12 @@
   import AgentFacts from "./AgentFacts.svelte";
   import AgentSettings from "./AgentSettings.svelte";
   import Composer from "./Composer.svelte";
+  import ConversationRequests from "./ConversationRequests.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
   import { contextUse, isPresent, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
+  import PersonaTrigger from "./PersonaTrigger.svelte";
   import { modal } from "./focus";
   import HeldFiles from "./HeldFiles.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
@@ -32,7 +34,7 @@
   import Transcript from "./Transcript.svelte";
   import UsageLines from "./UsageLines.svelte";
   import { seatMark } from "./usage-words";
-  import { waitingOf } from "./waiting";
+  import { agentOf, waitingOf } from "./waiting";
 
   let { lobby, agentId, onclose }: { lobby: LobbyState; agentId: string; onclose: () => void } =
     $props();
@@ -54,6 +56,20 @@
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
   let settingsOpen = $state(false);
+
+  function openConversation(dialog: HTMLDialogElement) {
+    const show = modal(() => !stopping);
+    const picture = dialog.querySelector<HTMLButtonElement>("[data-persona-picture]");
+    if (!picture || picture.disabled) return show(dialog);
+    // Let the browser find the original focus target and keep the picture in tab order.
+    picture.disabled = true;
+    try {
+      return show(dialog);
+    } finally {
+      picture.disabled = false;
+    }
+  }
+
   $effect(() => {
     const workspace = app.workspace;
     if (!app.operator || workspace?.permissionFocus !== agentId) return;
@@ -148,10 +164,17 @@
     }
   });
 
+  const waiting = $derived(waitingOf(lobby, app.workspace?.seenErrors ?? new Set()));
+  const requests = $derived(
+    waiting
+      .filter((item) => item.kind === "card" || item.kind === "question")
+      .filter((item) => agentOf(item) === agentId),
+  );
+
   // Opening the conversation is how a person looks at an error, unless they are elsewhere.
   $effect(() => {
     if (!pageFocus.current) return;
-    for (const item of waitingOf(lobby, app.workspace?.seenErrors ?? new Set())) {
+    for (const item of waiting) {
       if (item.kind === "error" && item.agentId === agentId) {
         app.workspace?.seenErrors.add(item.key);
       }
@@ -201,15 +224,22 @@
     id={id + "-conversation"}
     aria-labelledby={id}
     style:--preferred-width="{preferred}px"
-    {@attach modal(() => !stopping)}
+    {@attach openConversation}
     {onclose}
   >
     <header class="wall">
-      <Face
-        {persona}
-        state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
-        height={narrow.current ? 48 : 104}
-      />
+      {#snippet portrait()}
+        <Face
+          {persona}
+          state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+          height={narrow.current ? 48 : 104}
+        />
+      {/snippet}
+      {#if app.operator && persona !== null && !persona.placeholder}
+        <PersonaTrigger {persona} picture={portrait} />
+      {:else}
+        {@render portrait()}
+      {/if}
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
@@ -266,21 +296,20 @@
         {/snippet}
       </Transcript>
       <div class="write">
-        {#if isWorking(agent) || stopped !== null}
-          <div class="stop">
-            {#if isWorking(agent)}
-              <button
-                class="btn halt"
-                disabled={app.link.phase !== "live" || stopping}
-                onclick={stop}
-              >
-                {t.agent.stop}
-              </button>
-            {/if}
-            <!-- The outcome stays when the agent stops working before the answer arrives. -->
-            {#if stopped !== null}<span role="status">{t.agent.stopped[stopped]}</span>{/if}
-          </div>
-        {/if}
+        {#snippet stopButton()}
+          <button class="btn halt" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+            {t.agent.stop}
+          </button>
+        {/snippet}
+        <ConversationRequests
+          items={requests}
+          questionsPending={lobby.questions.kind === "unknown" &&
+            app.link.capabilities.operator_questions === "v1"}
+          control={id + "-requests"}
+          {name}
+          stop={isWorking(agent) ? stopButton : undefined}
+          outcome={stopped === null ? undefined : t.agent.stopped[stopped]}
+        />
         {#if present}
           <Composer {agentId} {name} headed />
         {:else}
@@ -393,8 +422,7 @@
     padding: 12px 20px 16px;
     border-top: 1px solid var(--line);
   }
-  .back,
-  .stop {
+  .back {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 12px;

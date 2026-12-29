@@ -305,6 +305,21 @@ describe("answers of an earlier login or token", () => {
     expect(stored()?.token).toBe("newer");
   });
 
+  it("discards a read that finishes after a different login starts", async () => {
+    const session = page();
+    await logIn(session, true);
+    const first = stored()!;
+    const pending = session.read("/api/personas/pack", {});
+    const read = last();
+    expect(read.path).toBe("/api/personas/pack");
+    session.logOut();
+    await logIn(session, true, "newer");
+    expect(stored()?.id).not.toBe(first.id);
+    read.answer(200, { id: "pack" });
+    expect(await pending).toBeNull();
+    expect(session.token).toBe("newer");
+  });
+
   it("do not end a login that has a newer token", async () => {
     const session = page();
     await logIn(session, true);
