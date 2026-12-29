@@ -39,6 +39,8 @@ in the head. Reserve the place even when empty, so an arrival or removal
 moves neither the log nor the composer. It is empty and out of the tab order
 when there is no eligible entry. Keep a target at least 40 px high.
 
+At 360 px keep 8 px of row padding on each side, 4 px between filters and 6 px of button padding on each side. In Chrome the Japanese and English buttons used 48 and 74 px in a 329 px row, leaving 63 and 8 px, with the row 41 px high both shown and reserved.
+
 With one entry, the button opens it directly. With several, it opens a small
 list attached to the button over the log, in waiting-list order. The list names
 each permission or question and its buttons only open cards. Opening or
