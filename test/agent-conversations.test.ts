@@ -364,6 +364,10 @@ it("shows a refusal, reads on the same connection, and retries only on a press",
   expect(s.calls).toHaveLength(3);
   await click(t.closeConversation, confirm());
   expect(s.calls[3]).toEqual(["close_conversation", { conversation_id: OLD }]);
+  // An alert that stays with the same words is not announced again.
+  expect(within(confirm()).queryByRole("alert")).toBeNull();
+  await s.answer(3, refused("forbidden"));
+  expect(within(confirm()).getByRole("alert").textContent).toBe(t.refused(en.reasons.forbidden!));
 });
 
 type Push = { event: string; answer: (reply: PushReply) => void };
