@@ -131,10 +131,10 @@ const boxes = () => screen.getAllByRole<HTMLInputElement>("checkbox");
 const saved = { language: "en" as const, turn_ends: true, excluded: ["absent"] };
 const initial = { kind: "state" as const, matches: false, generation: "one" };
 
-function settings(kept = true, loggedIn = true) {
+function settings(kept = true, loggedIn = true, agents = { a: wire("a") }) {
   vi.stubGlobal("PushManager", class {});
   vi.stubGlobal("indexedDB", {});
-  const fake = new FakeApp("#/", [ROOMS, ["snapshot", { agents: { a: wire("a") } }]], {});
+  const fake = new FakeApp("#/", [ROOMS, ["snapshot", { agents }]], {});
   fake.session.kept = kept;
   fake.notifier.start(abort.signal);
   const push = new Push({ saved: true, login: fake.session } as unknown as Session, fake.notifier);
@@ -170,6 +170,46 @@ it("keeps the two switches independent and sends unchecked IDs even with turn en
   expect(push.update).toHaveBeenCalledWith({ ...saved, excluded: [] });
   await fireEvent.click(boxes()[0]!);
   expect(push.update).toHaveBeenLastCalledWith({ ...saved, turn_ends: false });
+});
+
+it("orders agents by name and falls back to the ID for missing names and ties", async () => {
+  const agents = {
+    a: wire("a", { display_name: "Zoe" }),
+    z: wire("z", { display_name: "Bella" }),
+    b: wire("b", { display_name: "Bella" }),
+  };
+  const { push } = settings(true, true, agents);
+  push.state = { ...initial, choices: saved };
+  await fireEvent.click(entry());
+  expect(boxes().slice(1)).toEqual([
+    screen.getByLabelText("absent"),
+    screen.getByLabelText(/Bella\s*b/),
+    screen.getByLabelText(/Bella\s*z/),
+    screen.getByLabelText(/Zoe\s*a/),
+  ]);
+});
+
+it("keeps checkboxes available and combines edits while a save is in progress", async () => {
+  const { push } = settings();
+  push.state = { ...initial, choices: saved };
+  vi.mocked(push.update).mockImplementation(async () => {
+    push.busy = true;
+  });
+  await fireEvent.click(entry());
+  const [turns, agent, absent] = boxes();
+  await fireEvent.click(agent!);
+  expect(boxes().every((box) => !box.disabled)).toBe(true);
+  await fireEvent.click(absent!);
+  expect(agent!.checked).toBe(false);
+  await fireEvent.click(turns!);
+  expect(push.update).toHaveBeenLastCalledWith({ ...saved, turn_ends: false, excluded: ["a"] });
+  expect(agent!.disabled).toBe(true);
+  push.busy = false;
+  await tick();
+  push.busy = true;
+  await tick();
+  expect(boxes().every((box) => box.disabled)).toBe(true);
+  expect(boxes().map((b) => b.checked)).toEqual([true, true, false]);
 });
 
 it("only offers stop during setup, including after a disconnect", async () => {
@@ -229,12 +269,25 @@ it("puts removal ahead of a registration failure even on the login screen", asyn
   expect(screen.queryByText(en.push.title)).toBeNull();
 });
 
+it("keeps preparation and opt-in failures out of the bar without consent", async () => {
+  const { push } = settings();
+  await fireEvent.click(entry());
+  for (const failure of ["unavailable", "limit"] as const) {
+    push.failure = failure;
+    await tick();
+    expect(screen.getByText(en.push[failure])).toBeTruthy();
+    expect(screen.queryByText(en.push.check)).toBeNull();
+  }
+});
+
 it("explains a failed registration in the dialog and disables edits during a warning", async () => {
   const { push } = settings();
+  push.state = { ...initial, choices: saved };
   push.failure = "limit";
   await tick();
   await fireEvent.click(screen.getByText(en.push.check));
   expect(screen.getByText(en.push.limit)).toBeTruthy();
+  push.state = initial;
   push.warning = true;
   await tick();
   expect(toggle().disabled).toBe(true);
@@ -246,7 +299,7 @@ it("keeps the last allowed exclusions when the next change is too large", async 
   const choices = { ...saved, excluded: Array.from({ length: 256 }, (_, i) => String(i)) };
   push.state = { ...initial, choices };
   await fireEvent.click(entry());
-  const box = document.querySelectorAll<HTMLInputElement>("dialog input")[1]!;
+  const box = screen.getByLabelText<HTMLInputElement>(/A\s*a/);
   await fireEvent.click(box);
   expect(box.checked).toBe(true);
   expect(push.failure).toBe("too_large");

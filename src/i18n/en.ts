@@ -35,7 +35,7 @@ export const en = {
   },
   menu: "Menu",
   push: {
-    turns: "Turn ended",
+    turns: "Also notify when a turn ends",
     until: (time: string) => `Until ${time}`,
     title: "Notifications with tabs closed",
     private: "Agent names can appear on the lock screen. Use a private device.",
@@ -53,8 +53,8 @@ export const en = {
     again: "Press again to turn notifications on.",
     warning:
       "Could not confirm that notifications stopped. Before sharing this device, clear this site's data in the browser settings.",
-    agents: "Notify me when these agents finish a turn.",
-    always: "Permission requests and questions still arrive.",
+    agents: "Agents whose finished turns are notified",
+    always: "Permission requests and questions arrive whatever you choose here.",
     retry: "Try again",
     offline: "Not connected.",
     paused: "Notifications are paused.",

@@ -42,9 +42,9 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable On and choice edits with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
 | On | Obtain the generation and public key before enabling On. On opening the dialog without a generation, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |
 | Off | Like stops, always available, even during setup, failure or disconnection. Show On from the press until the attempt ends. A second press stops it. Then show saved consent. Try again resumes paused consent with its choices or repeats failed preparation |
-| Turn ends | Control input waits only. Send all choices on each PUT. Reject oversized changes locally without dropping exclusions |
-| Exceptions | Offer a checkbox per known agent or excluded ID, even if absent. Show full ID and any known name. Checked means notify. Keep choices while turn ends are off. Checking an absent ID removes it from the exceptions and the list |
-| Status line | Preparation, confirmed local expiry, failure or reason for pause. Also warn in the bar on failure. Reuse browser, permission, preparing and retry messages |
+| Turn ends | Control input waits only. Keep focus during edits and queue further changes while saving. Send all choices on each PUT. Reject oversized changes locally without dropping exclusions |
+| Exceptions | Offer a checkbox per known agent or excluded ID, even if absent. Show full ID and any known name. Sort by name, using the ID for missing names and ties. Checked means notify. Keep choices while turn ends are off. Checking an absent ID removes it from the exceptions and the list |
+| Status line | Preparation, confirmed local expiry, failure or reason for pause. Show registration failures in the bar only with saved consent. Always show the removal warning (R8). Reuse browser, permission, preparing and retry messages |
 
 | English | Japanese |
 |---|---|
@@ -52,7 +52,8 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | Agent names can appear on the lock screen. Use a private device. | ロック画面にエージェント名が出ることがあります。自分専用の端末で使ってください。 |
 | Notifications stop after about three days unless you reopen this client. | この画面を開かないと、約 3 日で通知が止まります。 |
 | If the dashboard also sends notifications, you may get two. | ダッシュボードでも通知をオンにすると、二重に届くことがあります。 |
-| Turn ended / Until TIME | ターン終了 / TIME まで |
+| Also notify when a turn ends | ターン終了も知らせる |
+| Until TIME | TIME まで |
 | Choose “Stay logged in on this browser” when signing in. | ログイン時に「このブラウザでログインしたままにする」を選んでください。 |
 | Cannot save settings in this browser. | このブラウザに設定を保存できません。 |
 | Push unavailable. Check the connection and ask the administrator to check the server key and site access. | 通知を利用できません。通信状況を確認し、サーバーの管理者に鍵とサイトの許可設定の確認を依頼してください。 |
@@ -62,8 +63,8 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | The server refused the change. | サーバーが変更を受け付けませんでした。 |
 | Press again to turn notifications on. | もう一度押すと通知がオンになります。 |
 | Could not confirm that notifications stopped. Before sharing this device, clear this site's data in the browser settings. | 通知が止まったか確認できません。端末をほかの人に渡す前に、ブラウザの設定でこのサイトのデータを消去してください。 |
-| Notify me when these agents finish a turn. | 次のエージェントのターンが終わったら通知します。 |
-| Permission requests and questions still arrive. | 許可の依頼と質問は引き続き届きます。 |
+| Agents whose finished turns are notified | ターン終了を知らせるエージェント |
+| Permission requests and questions arrive whatever you choose here. | 許可の依頼と質問は、この選択に関係なく届きます。 |
 | Try again | やり直す |
 | Not connected. | 接続が切れています。 |
 | Notifications are paused. | 通知は停止中です。 |

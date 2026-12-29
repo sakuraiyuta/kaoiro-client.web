@@ -142,7 +142,7 @@
   {/if}
   {#if app.push.warning}
     <span class="mark" role="alert" data-level="fault">{t.push.warning}</span>
-  {:else if app.push.failure && app.operator}
+  {:else if app.push.failure && app.push.state?.choices && app.operator}
     <button class="btn" onclick={() => (settings = true)}>{t.push.check}</button>
   {/if}
 </header>

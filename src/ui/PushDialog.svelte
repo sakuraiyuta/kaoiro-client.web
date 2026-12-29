@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
   import { useApp } from "./context";
-  import { listedName } from "./desks";
+  import { byName, listedName } from "./desks";
   import Dialog from "./Dialog.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
@@ -20,12 +20,18 @@
   const selection = $derived((push.busy && pending) || saved || first);
   const turns = $derived(selection?.turn_ends ?? true);
   const excluded = $derived(selection?.excluded ?? []);
-  const ids = $derived.by(() => {
+  const agents = $derived.by(() => {
     const all = new Set(lobby?.agents.keys());
     for (const id of lobby?.directory?.keys() ?? []) all.add(id);
     for (const id of lobby?.rooms?.memberships.keys() ?? [])
       if (!lobby?.deleted.has(id)) all.add(id);
-    return [...new Set([...all, ...excluded])];
+    for (const id of excluded) all.add(id);
+    return [...all]
+      .map((agentId) => {
+        const name = lobby && listedName(lobby, agentId);
+        return { agentId, name, displayName: name ?? agentId };
+      })
+      .sort(byName);
   });
 
   const reason = $derived.by(() => {
@@ -50,6 +56,7 @@
   const ready = $derived(
     !reason && !preparing && push.ready && !!push.state && push.failure !== "unavailable",
   );
+  const editable = $derived(ready && (!push.busy || !!pending));
   const expiry = $derived(push.state?.matches && push.state.expiresAt);
   const until = $derived(expiry && expiry > now() ? expiry : null);
   const error = $derived.by(() => {
@@ -61,6 +68,10 @@
     return t.refused;
   });
 
+  // Queued edits return immediately. Keep their selection until the queue drains.
+  $effect(() => {
+    if (!push.busy) pending = undefined;
+  });
   function choices(turn_ends = turns, ids = excluded) {
     return { language: i18n.locale, turn_ends, excluded: ids };
   }
@@ -77,9 +88,7 @@
       push.failure = body.kind;
     } else if (saved) {
       pending = value;
-      void push.update(value).finally(() => {
-        if (pending === value) pending = undefined;
-      });
+      void push.update(value);
     } else {
       first = value;
       if (push.failure === "too_large") push.failure = undefined;
@@ -125,20 +134,19 @@
     <input
       type="checkbox"
       checked={turns}
-      disabled={!ready || push.busy}
+      disabled={!editable}
       onchange={(e) => edit(e.currentTarget)}
     />
     {t.turns}
   </label>
   <p>{t.always}</p>
-  {#if ids.length}<strong>{t.agents}</strong>{/if}
-  {#each ids as id (id)}
-    {const name = $derived(lobby && listedName(lobby, id))}
+  {#if agents.length}<strong>{t.agents}</strong>{/if}
+  {#each agents as { agentId: id, name } (id)}
     <label>
       <input
         type="checkbox"
         checked={!excluded.includes(id)}
-        disabled={!ready || push.busy || !turns}
+        disabled={!editable || !turns}
         onchange={(e) => edit(e.currentTarget, id)}
       />
       <span>
@@ -150,6 +158,11 @@
 </Dialog>
 
 <style>
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
   label {
     display: flex;
     align-items: center;
