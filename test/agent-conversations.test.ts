@@ -442,7 +442,10 @@ it("requires a fresh choice from the moment a refused close loses its connection
         .map((el) => el.textContent),
     ).toEqual([t.refused(en.reasons.forbidden!), t.chooseAgain]);
     expect(button(t.closeConversation, confirm()).disabled).toBe(true);
+    expect(button(CANCEL, confirm()).disabled).toBe(false);
+    expect(document.activeElement).toBe(button(CANCEL, confirm()));
   };
+  button(CANCEL, confirm()).focus();
   s.first.handlers.ended();
   await flush();
   check();
