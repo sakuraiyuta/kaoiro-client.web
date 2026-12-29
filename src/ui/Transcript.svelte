@@ -32,6 +32,9 @@
   }
 
   let log: HTMLElement;
+  let content: HTMLElement;
+  /** With its fraction and without the padding: less than a pixel can break a line anew. */
+  const breadth = () => content.getBoundingClientRect().width;
   /** Whether the end stays in view: until the person looks at something else. */
   let following = $state(true);
   // What the last look at the log found, to tell a movement of the person from others.
@@ -53,7 +56,7 @@
   function look(): void {
     top = log.scrollTop;
     size = `${log.scrollHeight} ${log.clientHeight}`;
-    width = log.clientWidth;
+    width = breadth();
     if (!following) anchor = reading();
   }
 
@@ -90,17 +93,21 @@
   }
 
   /** The dialog around this is not shown yet when it is made, and content grows later. */
-  function watchSize(content: HTMLElement) {
+  function watchSize(element: HTMLElement) {
+    content = element;
     log = content.parentElement!;
     const observer = new ResizeObserver(() => {
       if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
       if (following) return toEnd();
-      if (width !== log.clientWidth && anchor?.node.isConnected) {
-        const row = anchor.node.getBoundingClientRect();
+      const held = width !== breadth() && anchor?.node.isConnected ? anchor : undefined;
+      if (held) {
+        const row = held.node.getBoundingClientRect();
         log.scrollTop +=
-          row.top - log.getBoundingClientRect().top - Math.max(anchor.offset, 1 - row.height);
+          row.top - log.getBoundingClientRect().top - Math.max(held.offset, 1 - row.height);
       }
       look();
+      // The rounding of the steps of a drag must not add up.
+      if (held && anchor?.node === held.node) anchor.offset = held.offset;
     });
     observer.observe(log);
     observer.observe(content);
@@ -110,7 +117,7 @@
   function scrolled(): void {
     const { scrollTop, scrollHeight, clientHeight } = log;
     // Keep the pre-reflow anchor until the size observer has used it.
-    if (width !== log.clientWidth) return;
+    if (width !== breadth() || scrollTop === top) return;
     const before = top;
     const person = dragging || performance.now() < hand;
     if (person) byHand();
@@ -129,11 +136,13 @@
   $effect.pre(() => {
     void rows;
     if (untrack(() => following)) return;
-    const before = reading();
+    const before = width === breadth() ? reading() : anchor;
     if (!before) return;
     const { at, edge, offset } = before;
     const old = drawn;
     void tick().then(() => {
+      // The size observer is next and has the anchor from before the reflow.
+      if (!log.isConnected || (width !== breadth() && before.node.isConnected)) return;
       const now = new Map(drawn.map(({ key }, index) => [key, index]));
       const kept = old.slice(at).find(({ key }) => now.has(key));
       const next = kept ? now.get(kept.key)! : drawn.findIndex(({ ts }) => ts >= old[at]!.ts);
