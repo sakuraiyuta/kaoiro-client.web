@@ -9,7 +9,7 @@ dashboard next to the bundled reference dashboard
 [docs/features.md](docs/features.md) says what is built.
 
 [Read-only panels](docs/specs/panels.md) use the A2UI 1.0 wire
-format with a catalog of this project
+format with the v1 catalog of kaoiro
 ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)).
 
 ## Stack

@@ -66,7 +66,7 @@ The client is a static page in TypeScript and [Svelte 5](docs/adr/0006-svelte-5.
 has no server of its own.
 
 Agents can provide [read-only panels](docs/specs/panels.md) in the [A2UI](https://a2ui.org/) format, from a small
-catalog that this project owns ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). They cannot send code. The
+catalog that kaoiro owns ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). They cannot send code. The
 order of what comes is in the [roadmap](docs/plans/roadmap.md).
 
 ## Documentation
