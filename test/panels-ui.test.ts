@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import { PANEL_V1 } from "../src/protocol/panels";
 import { askSheets } from "../src/protocol/sheets";
 import type { Json } from "../src/protocol/types";
+import * as reports from "../src/ui/reports";
 import Root from "../src/ui/Root.svelte";
 import { at, wire } from "./envelope";
 import { FakeApp } from "./fake-app.svelte";
@@ -45,7 +46,7 @@ function open(home = false, offered: Json = capabilities) {
     ],
     offered,
   );
-  fake.leads.choose("r1", "a");
+  fake.lead("a");
   render(Root, { app: fake.app });
   return fake;
 }
@@ -124,7 +125,7 @@ describe("panels on the desk", () => {
     expect(frame("b").closest("li")).toBe(screen.getByText("Work b").closest("li"));
     before(screen.getByText("Work b"), frame("b"));
     expect(frame("b").textContent).not.toContain("Old");
-    fake.leads.choose("r1", "b");
+    fake.lead("b");
     await tick();
     before(screen.getByText("Work b"), frame("b"));
     before(frame("b"), screen.getByText(en.desk.says("B")));
@@ -140,6 +141,37 @@ describe("panels on the desk", () => {
     await tick();
     expect(frame("b").textContent).toContain("Old");
     expect(within(frame("b").closest("li")!).getAllByText(en.reports.left)).toHaveLength(1);
+  });
+  it("places panels by the confirmed lead only, even without a seat", async () => {
+    const place = vi.spyOn(reports, "placeReports");
+    const fake = open();
+    await show(fake, [panel("a"), panel("z")], [report("a"), report("z")]);
+    expect(title("a", 3)).toBeTruthy();
+    expect(place.mock.lastCall?.[4]).toBe("a");
+
+    // Without a seat both IDs would give the same layout. Check the boundary too.
+    for (const [lead, memberships, confirmed] of [
+      ["z", members, null],
+      ["z", { ...members, z: "r1" }, "z"],
+      [null, members, null],
+    ] as const) {
+      fake.push(["rooms_snapshot", { rooms, memberships }]);
+      fake.lead(lead);
+      await tick();
+      expect(place.mock.lastCall?.[4]).toBe(confirmed);
+      expect(articles()).toHaveLength(2);
+      for (const id of ["a", "z"]) {
+        expect(title(id, 4).closest("li")).toBe(screen.getByText("Work " + id).closest("li"));
+      }
+    }
+    fake.lead("a");
+    await tick();
+    expect(title("a", 3)).toBeTruthy();
+    fake.operator = false;
+    fake.link = { ...fake.link, capabilities: {} };
+    await tick();
+    expect(articles()).toHaveLength(0);
+    expect(screen.queryByText(en.desk.says("A"))).toBeNull();
   });
   it("keeps a paper just for an unseated panel and merges names by ID", async () => {
     const fake = open();

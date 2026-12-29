@@ -173,7 +173,7 @@ const line = (head: string, more: object = {}) => ({
 
 function open(lines: Record<string, object>, { hash = "#/desk/r1", lead = "a" } = {}) {
   const fake = new FakeApp(hash, EVENTS(lines), {}, request);
-  fake.leads.choose("r1", lead);
+  fake.lead(lead);
   render(Root, { app: fake.app });
   return fake;
 }

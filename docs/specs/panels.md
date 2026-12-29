@@ -84,7 +84,7 @@ Use the union of report and panel authors, once each. Follow
 
 | Author | Place |
 |--------|-------|
-| Chosen lead with a seat | After the report and course, before the status line. Without a report, omit "Where it stands" and put the panel before the status line |
+| [Confirmed lead](desk-lead.md#what-the-room-says) with a seat | After the report and course, before the status line. Without a report, omit "Where it stands" and put the panel before the status line |
 | Another seat | Below its status line and any report, across the row |
 | No seat | In the same row as its report or a row of its own in the paper of the others, after the seats, by name then ID. Keep this paper even for a lone panel |
 | Lobby | On the list of desks, below the lobby seats and absent agents, before the wide last row. By name then ID. Outside the narrow fold and the scrolling seats. No lobby reports or empty heading |

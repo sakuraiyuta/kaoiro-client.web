@@ -66,6 +66,8 @@
         <summary>{i18n.t.matters.closedHere}</summary>
         <ClosedMatters roomId={note.roomId} />
       </details>
+    {:else if note.kind === "lead"}
+      <p><strong>{i18n.t.desk.uncertain(note.desk, note.choice ?? i18n.t.desk.noLead)}</strong></p>
     {:else if note.kind === "room"}
       <p><strong>{t.uncertain}</strong></p>
     {:else if note.kind === "membership"}

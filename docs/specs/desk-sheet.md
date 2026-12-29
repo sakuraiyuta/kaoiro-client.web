@@ -31,8 +31,9 @@ A report and a status line are two texts of an agent that can be of different ti
 are shown, each with its own time**, and neither replaces a part of the other.
 
 [Panels](panels.md#where-to-read-it) follow the report of each author
-and can stand alone. A lead's panel comes before the status line. Panels
-in the waiting room appear below its seats on the list of desks.
+and can stand alone. For a confirmed lead with a seat, the panel comes
+before the status line. Panels in the waiting room appear below its seats
+on the list of desks.
 The placement rules below describe the reports themselves.
 
 ## Where each report goes
@@ -40,7 +41,8 @@ The placement rules below describe the reports themselves.
 A **seat** is what the desk shows today: an agent of this room of which the client has a state, also "not connected".
 Each report of the sheet is at exactly one place, the first that fits:
 
-1. its agent is the chosen lead and has a seat: the paper of the lead,
+1. its agent is the [confirmed lead](desk-lead.md#what-the-room-says)
+   and has a seat: the paper of the lead,
 2. its agent has a seat: the row of this agent in the paper with the others,
 3. else a row of its own after those, by the name in the report and then by id. The paper is there as soon as one such
    row is.
@@ -72,10 +74,9 @@ The paper of the lead keeps its place. If it has a report, it begins with it:
 | Next step, if there is one | "Next:" and the text, text |
 | Course, if it has steps | [The course](#the-course) |
 
-Below it follows what the paper has today, but the heading over the status line is "Status line of NAME" (see [new
-words](#new-words)), because "report" now means the other text. The note is on the paper once. Without a report, or
-without a lead, the paper is as today but for these words. The list of desks has the same heading over the line of a
-lead, and it gets the same new words there; no report is shown on that page.
+For a lead with a seat, the status line follows under "Status line of NAME" (see [new words](#new-words)),
+even without a report. Show the note once per paper. On the list of desks the heading is "Lead · NAME".
+The [rules for the lead](desk-lead.md#choose-or-clear) apply there. That page shows no report.
 
 ## The others
 
@@ -188,7 +189,8 @@ even when none of the report rows are good.
 
 ## Checked
 
-- Each line of each table. A viewer, and a server without sheets: the desk is as before but for "Status line of NAME".
+- Each line of each table. A viewer sees no lead paper. Without sheets an operator still sees the lead paper
+  and, for a seated lead, "Status line of NAME".
 - The lead with and without a report, next step and course; another lead chosen while it is open; no lead.
 - One agent with a report through these: a seat, a seat that is not connected, no seat but in the room and in the list
   of names, its room not known but in the list of names, another room, deleted while the list of rooms still has it
@@ -225,4 +227,4 @@ even when none of the report rows are good.
 - Marks of what changed since the last look, changes of direction, concerns, results and evidence.
 - What stops the lead, in red, next to where it stands: it needs a tie between a question and a report, which the
   server does not have.
-- The lead that every device shows: [kaoiro issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093).
+- How the lead is chosen across devices: see [one lead per room](desk-lead.md).

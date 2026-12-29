@@ -243,8 +243,8 @@ describe("the field for a message", () => {
   });
 
   it("shows its label on the desk, where nothing else names the agent", async () => {
-    localStorage.setItem("kaoiro-client-ng.leads", '{"r1":"b"}');
-    open("#/desk/r1");
+    open("#/desk/r1").lead("b");
+    await tick();
     expect(screen.getByText(en.composer.label("B")).classList.contains("hidden")).toBe(false);
     cleanup();
     open("#/agent/b");

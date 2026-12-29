@@ -321,6 +321,21 @@ describe("the folds of a narrow window", () => {
     expect(body(en.desks.deskFold).hidden).toBe(true);
   });
 
+  it("keeps the desk fold and unfinished rename across a conversation", async () => {
+    const fake = open("#/desk/r1");
+    await unfold(en.desks.deskFold);
+    await press(en.roomActions.rename);
+    await type(en.roomActions.nameLabel, "Half typed");
+    fake.router.place = { desk: "r1", agent: "pc.a" };
+    await tick();
+    expect(body(en.desks.deskFold).hidden).toBe(false);
+    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    fake.router.place = { desk: "r1", agent: null };
+    await tick();
+    expect(isShut(en.desks.deskFold)).toBe(false);
+    expect(field(en.roomActions.nameLabel).value).toBe("Half typed");
+  });
+
   it("keep their state while the page is open, and not on the next desk", async () => {
     const fake = open("#/desk/r1");
     await unfold(en.desks.deskFold);

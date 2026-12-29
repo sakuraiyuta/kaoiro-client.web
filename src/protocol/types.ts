@@ -31,6 +31,8 @@ export interface Envelope {
 
 export interface Room {
   id: string;
+  /** Absent when the server could not tell us, null when nobody leads. */
+  lead?: string | null;
   /** Null for a lobby that was never named. */
   name: string | null;
 }

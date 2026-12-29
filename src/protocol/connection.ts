@@ -47,7 +47,13 @@ const UNCERTAIN_REASONS = new Set([
 ]);
 
 // A room write may reach disk before the server fails to sync it.
-const ROOM_WRITES = new Set(["create_room", "rename_room", "delete_room", "move_agent"]);
+const ROOM_WRITES = new Set([
+  "create_room",
+  "rename_room",
+  "delete_room",
+  "move_agent",
+  "set_room_representative",
+]);
 
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
@@ -182,6 +188,15 @@ export class Connection {
     attempt.pending.delete(settle);
     if (result.kind === "timeout") return { kind: "unconfirmed" };
     const body = isRecord(result.reply) ? result.reply : {};
+    if (event === "set_room_representative") {
+      if (attempt !== this.#attempt) return { kind: "unconfirmed" };
+      if (result.kind === "error" && body.reason === "forbidden") this.revoke();
+      if (
+        result.kind === "ok" &&
+        (body.room_id !== payload.room_id || body.representative_agent_id !== payload.agent_id)
+      )
+        return { kind: "unconfirmed" };
+    }
     if (result.kind === "ok") {
       // The one reply that says what the server also pushes. Nothing may be offered in between.
       if (event === "delete_agent") this.#apply(attempt, "agent_deleted", payload);

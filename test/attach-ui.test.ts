@@ -33,10 +33,15 @@ function open(agent: Json = TAKES, rows: Json[] = []) {
 
 /** The desk of a team of two that take files; the first one is chosen as the lead. */
 function atDesk() {
-  localStorage.setItem("kaoiro-client-ng.leads", JSON.stringify({ r1: "a" }));
   return setUp("#/desk/r1", [
     ["snapshot", { agents: { a: wire("a", TAKES), b: wire("b", TAKES) } }],
-    ["rooms_snapshot", { rooms: [{ id: "r1", name: "Team" }], memberships: { a: "r1", b: "r1" } }],
+    [
+      "rooms_snapshot",
+      {
+        rooms: [{ id: "r1", name: "Team", representative_agent_id: "a" }],
+        memberships: { a: "r1", b: "r1" },
+      },
+    ],
     ["history", { agents: {} }],
   ]);
 }
@@ -235,8 +240,10 @@ describe("sending", () => {
 });
 
 const gone = (id: string) => ["envelope", wire(id, { state: "disconnected", ext: {} })] as const;
-const pick = (id: string) =>
-  fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: id } });
+async function pick(r: ReturnType<typeof setUp>, id: string) {
+  r.app.lead(id || null);
+  await tick();
+}
 const sendButton = () =>
   screen.getByRole("button", { name: en.composer.send }) as HTMLButtonElement;
 const instructions = (r: ReturnType<typeof setUp>) =>
@@ -256,7 +263,10 @@ const directory = (...ids: string[]) =>
   ] as const;
 const team = [
   "rooms_snapshot",
-  { rooms: [{ id: "r1", name: "Team" }], memberships: { a: "r1", b: "r1" } },
+  {
+    rooms: [{ id: "r1", name: "Team", representative_agent_id: "a" }],
+    memberships: { a: "r1", b: "r1" },
+  },
 ] as const;
 /** A new connection whose lists name `a` in the directory only. */
 const namedOnly = (r: ReturnType<typeof setUp>, more: Json = {}) =>
@@ -293,32 +303,32 @@ describe("at a desk", () => {
   it("keeps a chosen file with the lead it was chosen for", async () => {
     const r = atDesk();
     await r.choose(image());
-    await pick("b");
+    await pick(r, "b");
     expect(screen.queryByText("p.png")).toBeNull();
     expect(sendButton().disabled).toBe(true);
     await fireEvent.input(r.field(), { target: { value: "hi" } });
     await r.send();
     expect(instructions(r)).toEqual([["instruction", { agent_id: "b", text: "hi" }]]);
-    await pick("a");
+    await pick(r, "a");
     expect(screen.getByText("p.png")).toBeTruthy();
   });
 
   it("gives the files of the chooser to the lead it was opened for", async () => {
     const r = atDesk();
     await fireEvent.click(r.button());
-    await pick("b");
+    await pick(r, "b");
     await fireEvent.change(r.input(), { target: { files: [image()] } });
     expect(screen.queryByText("p.png")).toBeNull();
-    await pick("a");
+    await pick(r, "a");
     expect(screen.getByText("p.png")).toBeTruthy();
   });
 
   it("gives the files to a former lead that moved to another desk meanwhile", async () => {
     const r = atDesk();
     await fireEvent.click(r.button());
-    await pick("b");
+    await pick(r, "b");
     const rooms = [
-      { id: "r1", name: "Team" },
+      { id: "r1", name: "Team", representative_agent_id: "b" },
       { id: "r2", name: "Other" },
     ];
     r.app.push(["rooms_snapshot", { rooms, memberships: { a: "r2", b: "r1" } }]);
@@ -334,7 +344,7 @@ describe("at a desk", () => {
   it("loses a choice for a former lead that disconnects meanwhile", async () => {
     const r = atDesk();
     await fireEvent.click(r.button());
-    await pick("b");
+    await pick(r, "b");
     r.app.push(gone("a"));
     await tick();
     await fireEvent.change(r.input(), { target: { files: [image()] } });
@@ -344,6 +354,16 @@ describe("at a desk", () => {
   it.each([
     ["is disconnected", (r: ReturnType<typeof setUp>) => r.app.push(gone("a"))],
     ["is only named by the directory", (r: ReturnType<typeof setUp>) => namedOnly(r)],
+    [
+      "has no confirmed membership",
+      (r: ReturnType<typeof setUp>) => {
+        namedOnly(r);
+        r.app.push([
+          "rooms_snapshot",
+          { ...team[1], memberships: { b: "r1" }, snapshot_incomplete: true },
+        ]);
+      },
+    ],
   ])("links to the conversation of a lead that %s and holds files", async (_, leave) => {
     const r = atDesk();
     const link = () => screen.queryByRole("link", { name: en.attach.held("A") });
@@ -384,11 +404,11 @@ describe("at a desk", () => {
     const r = atDesk();
     await fireEvent.click(r.button());
     const chooser = r.input();
-    await pick("");
+    await pick(r, "");
     await fireEvent.change(chooser, { target: { files: [image()] } });
-    await pick("b");
+    await pick(r, "b");
     expect(screen.queryByText("p.png")).toBeNull();
-    await pick("a");
+    await pick(r, "a");
     expect(screen.queryByText("p.png")).toBeNull();
   });
 
@@ -398,12 +418,12 @@ describe("at a desk", () => {
     r.held.add("attach_close");
     await r.send();
     await vi.waitFor(() => expect(r.answers.attach_close).toBeTruthy());
-    await pick("b");
+    await pick(r, "b");
     r.answers.attach_close!(done);
     await vi.waitFor(() => expect(instructions(r)).toHaveLength(1));
     expect(instructions(r)[0]![1]).toMatchObject({ agent_id: "a" });
     expect(r.say()).not.toContain(en.attach.passedOn(1));
-    await pick("a");
+    await pick(r, "a");
     expect(r.say()).toContain(en.attach.passedOn(1));
   });
 });
@@ -771,4 +791,47 @@ describe("the line about a send", () => {
     await answer(r, done);
     expect(r.field().value).toBe("");
   });
+});
+
+it.each(["another lead", "a disconnect"])("links once for files alone on %s", async (what) => {
+  const r = atDesk();
+  r.button().focus();
+  await r.choose(image());
+  if (what === "another lead") await pick(r, "b");
+  else r.app.push(gone("a"));
+  await tick();
+  expect(document.querySelectorAll(".talk a")).toHaveLength(1);
+  expect(screen.getByRole("link", { name: en.desk.draft("A") }).getAttribute("href")).toBe(
+    "#/desk/r1/agent/a",
+  );
+  expect(screen.queryByText(en.desk.changed) !== null).toBe(what === "another lead");
+  noInput();
+});
+
+it("keeps only A's link when the disconnected B also has a file", async () => {
+  const r = atDesk();
+  await pick(r, "b");
+  await r.choose(image("for-b.png"));
+  await pick(r, "a");
+  await r.choose(image("for-a.png"));
+  r.field().focus();
+  r.app.push(gone("b"));
+  await pick(r, "b");
+  await tick();
+  expect(document.querySelectorAll(".talk a")).toHaveLength(1);
+  expect(screen.getByText(en.desk.draft("A"))).toBeTruthy();
+  expect(r.app.workspace.attachments.trays.get("b")?.[0]?.file.name).toBe("for-b.png");
+});
+
+it("returns a chooser to A during a pause for B", async () => {
+  const r = atDesk();
+  r.button().focus();
+  await fireEvent.click(r.button());
+  const chooser = r.input();
+  await pick(r, "b");
+  noInput();
+  await fireEvent.change(chooser, { target: { files: [image()] } });
+  expect(r.app.workspace.attachments.trays.get("a")?.[0]?.file.name).toBe("p.png");
+  expect(r.app.workspace.attachments.trays.has("b")).toBe(false);
+  expect(screen.getByText(en.desk.draft("A"))).toBeTruthy();
 });

@@ -18,6 +18,8 @@ also describe targets; what is missing of those is under [Not built](#not-built)
 - **Needs from the server.** "-" means the baseline: a server that meets the
   [deployment guide](guides/deployment.md#the-kaoiro-server), from kaoiro `v2026.12.27.1` on. A word in code is the
   capability that the server has to announce. Without it the function is not shown, unless the table says otherwise.
+- **Lead.** The server must include `representative_agent_id` in the room list. This is a field, not a capability.
+  Without it the lead is unknown and the operator can only write in direct conversations.
 - **Capabilities.** `matters`, `action_marker_clear` and `restore_cwd` are part of the baseline.
   `operator_questions` is in kaoiro from `v2026.12.28.1` on. `operator_question_exchanges` and `state_sheet` are on its
   `develop` branch and in no release yet.
@@ -40,7 +42,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
-| See all desks with their agents and the status line of a chosen lead, and the waiting room | Both | - | [Pages](specs/places.md#pages), [phone](specs/phone-layout.md#list-of-desks) |
+| See all desks with their agents and the waiting room | Both | - | [Pages](specs/places.md#pages), [phone](specs/phone-layout.md#list-of-desks) |
 | See how much waits at each desk, and how much of it has stopped an agent | Operator | - | [States](specs/look.md#states) |
 | Order the desks by what waits first or by name, and the agents by name; an operator also by the latest answer. Nothing waits for a viewer, so the first choice is the order of the server there | Both | - | [Order](specs/moving-around.md#order-of-desks-and-agents) |
 | Read and close open matters that have no desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
@@ -54,8 +56,8 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read what each agent says about its work, in the same parts for everyone, and open a shortened text in full | Both | - | [Team work](specs/team-work.md) |
-| Choose the lead of the team; only this browser remembers it | Operator | - | [First release](specs/first-release.md#what-stands-in-for-missing-features) |
-| Write to the lead, with files | Operator | - | [Attachments at a desk](specs/attachments.md#at-a-desk) |
+| See the lead and their status line, choose or clear the lead for all devices, including in the lobby | Operator | Lead field | [One lead per room](specs/desk-lead.md#what-the-room-says) |
+| Write to the lead, with files | Operator | Lead field | [Attachments at a desk](specs/attachments.md#at-a-desk) |
 | Open a matter with a title and a goal, edit it and close it | Operator | `matters` | [What a matter is](specs/desk.md#what-a-matter-is) |
 | Read where the lead stands, its course, and the reports of the others | Operator | `state_sheet` and `matters` | [Reports on the desk](specs/desk-sheet.md) |
 | Read panels on a desk, in the waiting room or in a closed matter | Operator | `state_sheet`, `matters` and `panels` | [Panels](specs/panels.md) |
@@ -158,7 +160,6 @@ from the note after an unconfirmed move.
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |
 | References on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
-| The same lead on every device | [kaoiro issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093) |
 | Notifications while no page of the client is open | [Notifications](specs/notifications.md#what-is-built), [kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077) |
 | Files that an agent sends, and a list of earlier attachments | [Attachments](specs/attachments.md#built-and-not-built) |
 | A richer presentation of the personas | [Roadmap](plans/roadmap.md#experiences) |

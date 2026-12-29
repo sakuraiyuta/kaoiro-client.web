@@ -16,7 +16,8 @@
     agentId,
     name,
     headed = false,
-  }: { agentId: string; name: string; headed?: boolean } = $props();
+    paused = false,
+  }: { agentId: string; name: string; headed?: boolean; paused?: boolean } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.composer);
@@ -54,6 +55,7 @@
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
+    if (paused || !form?.isConnected) return;
     refused = { to: agentId, files: [] };
     void workspace?.send(agentId);
   }
@@ -116,7 +118,7 @@
 
 <svelte:window ondragover={keepPage} {ondrop} />
 
-<form onsubmit={submit} bind:this={form}>
+<form hidden={paused} inert={paused} onsubmit={submit} bind:this={form}>
   <label for={id} class={{ hidden: headed }}>{t.label(name)}</label>
   <div class="files">
     <AttachedFiles
@@ -154,7 +156,10 @@
     placeholder={finger.current ? t.label(name) : t.inside(name)}
     aria-describedby={offered ? undefined : `${id}-why`}
     value={draft}
-    oninput={(event) => workspace?.write(agentId, event.currentTarget.value)}
+    oninput={(event) => {
+      if (paused) event.currentTarget.value = draft;
+      else workspace?.write(agentId, event.currentTarget.value);
+    }}
     {onpaste}
     {onkeydown}></textarea>
   <button
@@ -193,6 +198,9 @@
 </form>
 
 <style>
+  form[hidden] {
+    display: none;
+  }
   form {
     display: grid;
     grid-template:

@@ -359,7 +359,7 @@ describe("requests", () => {
     }
   });
 
-  it.each(["create_room", "rename_room", "delete_room", "move_agent"])(
+  it.each(["create_room", "rename_room", "delete_room", "move_agent", "set_room_representative"])(
     "reads again without retrying %s on rooms_unavailable",
     async (event) => {
       const connection = await live();
@@ -460,5 +460,70 @@ describe("a change whose outcome is not known", () => {
     await sending;
     await flush();
     expect(transports).toHaveLength(1);
+  });
+});
+
+describe("saving a lead", () => {
+  const event = "set_room_representative";
+  const send = (connection: Connection, id: string | null = "a") =>
+    connection.change(event, { room_id: "r1", agent_id: id });
+
+  it.each(["a", null])("requires an exact answer for %s, and no new connection", async (id) => {
+    const connection = await live();
+    const pending = send(connection, id);
+    const push = last().pushes[0]!;
+    expect(push.event).toBe(event);
+    expect(push.payload).toEqual({ version: "0", room_id: "r1", agent_id: id });
+    push.answer({ kind: "ok", reply: { room_id: "r1", representative_agent_id: id } });
+    expect((await pending).kind).toBe("done");
+    expect(connection.view.phase).toBe("live");
+  });
+
+  it.each<PushReply>([
+    { kind: "ok", reply: { room_id: "r2", representative_agent_id: "a" } },
+    { kind: "ok", reply: { room_id: "r1", representative_agent_id: "b" } },
+    { kind: "ok", reply: null },
+    { kind: "error", reply: { reason: "room_change_unconfirmed" } },
+    { kind: "timeout" },
+  ])("reads once without repeating after %j", async (answer) => {
+    const connection = await live();
+    const pending = send(connection);
+    const first = last();
+    first.pushes[0]!.answer(answer);
+    expect((await pending).kind).toBe("unconfirmed");
+    await flush();
+    expect(transports).toHaveLength(2);
+    last().goLive();
+    expect(last().pushes).toEqual([]);
+    expect(first.pushes).toHaveLength(1);
+  });
+
+  it("does not read an omitted agent as confirmation of a clear", async () => {
+    const connection = await live();
+    const pending = send(connection, null);
+    last().pushes[0]!.answer({ kind: "ok", reply: { room_id: "r1" } });
+    expect((await pending).kind).toBe("unconfirmed");
+  });
+
+  it("drops the old role on forbidden, even before the new connection", async () => {
+    const connection = await live();
+    const pending = send(connection);
+    last().pushes[0]!.answer({ kind: "error", reply: { reason: "forbidden" } });
+    await pending;
+    expect(connection.view.lobby).toBeNull();
+    expect(connection.view.capabilities).toEqual({});
+    await flush();
+    expect(transports).toHaveLength(2);
+  });
+
+  it("an answer overtaken by a replacement cannot revoke the next role", async () => {
+    const connection = await live();
+    const pending = send(connection);
+    last().pushes[0]!.answer({ kind: "error", reply: { reason: "forbidden" } });
+    connection.replace();
+    expect((await pending).kind).toBe("unconfirmed");
+    expect(connection.view.lobby).not.toBeNull();
+    await flush();
+    expect(transports).toHaveLength(2);
   });
 });

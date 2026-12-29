@@ -60,6 +60,7 @@ work stays above the field for a message.
 | Start an agent | At a desk and in the lobby: an empty seat after the last one | Fold of the desk, fold of the lobby |
 | Copy the team | Start of the last row of the desk | Fold of the desk |
 | Reset, delete a desk | End of the last row | Fold of the desk, at the end |
+| [Change the lead](desk-lead.md) | On the lead's paper or in the last row of the lobby | On the lead's paper or in the fold of the lobby |
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
@@ -79,7 +80,7 @@ other. The lobby has no button to copy or delete, as today.
 |------|------------|---------------------|
 | Of a desk | "Actions and order" | At the end of the line of its name |
 | Of the list | "Actions and order" | At the end of the line of its heading |
-| Of the lobby | "Start and reset" | At the end of the line of its heading |
+| Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
 | Of those not connected | "2 not connected" | Below the seats |
 
 - The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
@@ -120,7 +121,7 @@ If the width changes while a control has the focus, the same rule holds.
 |---------|----------|
 | Actions for NAME | NAME の操作 |
 | Actions and order | 操作と並び順 |
-| Start and reset | 起動とリセット |
+| Start, lead and reset | 起動・まとめ役・リセット |
 | N not connected | 未接続 N 人 |
 
 A waiting room without a name of its own is "ロビー" in Japanese, and there its last row says "ロビーの操作", without a

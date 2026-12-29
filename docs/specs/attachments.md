@@ -222,7 +222,8 @@ A desk shows nothing of what an input holds for a lead that it does not show con
 that is shown in the conversation. While the client does not see the chosen lead connected
 and its input holds something (a line other than "passed on", a file or a note), the desk
 has one link to that conversation. This goes by the id of the chosen lead alone, also if the
-desk does not show that agent.
+desk does not show that agent. While [writing is paused](desk-lead.md#writing-at-a-desk),
+only the original agent can have a link here, under the rules of that pause.
 
 ## A deleted agent
 

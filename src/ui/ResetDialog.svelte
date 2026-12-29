@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { DeskReset, type ResetRow } from "../resetting.svelte";
   import { useApp } from "./context";
-  import { roomLabel } from "./desks";
+  import { leadOf, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
   import { stateLevel } from "./levels";
@@ -30,10 +30,13 @@
       ({ room }) => room.id === of,
     );
     const ids = team?.seats.map(({ agentId }) => agentId) ?? [];
-    const lead = app.leads.of(of);
+    const lead = current;
     return [...ids.filter((id) => id === lead), ...ids.filter((id) => id !== lead)];
   }
 
+  const lobby = $derived(app.link.lobby);
+  const room = $derived(lobby?.rooms?.rooms.find((r) => r.id === of));
+  const current = $derived(lobby && leadOf(lobby, room));
   const reset = new DeskReset(of, {
     link: () => app.link,
     channel: () => app.channel(),
@@ -95,7 +98,7 @@
             <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
             <Face persona={row.persona} state={agent?.state ?? "disconnected"} height={40} />
             <span class="who">
-              {row.name}{row.agentId === app.leads.of(of) ? ` · ${i18n.t.desk.lead}` : ""}
+              {row.name}{row.agentId === current ? ` · ${i18n.t.desk.lead}` : ""}
               {#if agent !== undefined}
                 <span class="mark" data-level={stateLevel(agent.state)}>
                   {i18n.t.states[agent.state] ?? agent.state}

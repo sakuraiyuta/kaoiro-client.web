@@ -1,6 +1,5 @@
 import { flushSync } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Leads } from "../src/leads.svelte";
 import { PersonaImages } from "../src/personas.svelte";
 import type { Outcome } from "../src/protocol/connection";
 import { Workspace } from "../src/workspace.svelte";
@@ -236,26 +235,5 @@ describe("persona images", () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:1");
     expect(URL.createObjectURL).toHaveBeenCalledOnce();
     expect(store.url("mio", "idle")).toBeNull();
-  });
-});
-
-describe("the lead of a room", () => {
-  beforeEach(() => localStorage.clear());
-
-  it("is remembered by the browser and can be taken back", () => {
-    new Leads(localStorage).choose("r1", "a");
-    const leads = new Leads(localStorage);
-    expect(leads.of("r1")).toBe("a");
-    expect(leads.of("constructor")).toBeNull();
-    leads.choose("r1", null);
-    expect(new Leads(localStorage).of("r1")).toBeNull();
-  });
-
-  it("is nobody when the record is unreadable or storage is refused", () => {
-    localStorage.setItem("kaoiro-client-ng.leads", '{"r1":5');
-    expect(new Leads(localStorage).of("r1")).toBeNull();
-    const leads = new Leads(null);
-    leads.choose("r1", "a");
-    expect(leads.of("r1")).toBe("a");
   });
 });

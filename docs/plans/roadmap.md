@@ -52,7 +52,7 @@ open.
   This client has [answering and asking back](../specs/later-questions.md),
   including [orders and matters](../specs/ordered-answers.md).
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
-  room, so that every device shows the same lead.
+  room, on kaoiro's `develop` branch. This client uses it for [one lead per room](../specs/desk-lead.md).
 - [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): read-only panels
   and the [client hint](https://github.com/sakuraiyuta/kaoiro/issues/2026)
   are on kaoiro's `develop` branch. This client [draws the panels](../specs/panels.md)

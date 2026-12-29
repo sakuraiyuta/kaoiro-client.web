@@ -112,7 +112,7 @@ function sheet(fake: FakeApp, rows: Json[], roomId = "r1", target = "m1"): void 
   fake.link = { ...fake.link, lobby: applyEvent(lobby, "state_sheet_snapshot", payload) };
 }
 async function lead(fake: FakeApp, agentId: string): Promise<void> {
-  fake.leads.choose("r1", agentId);
+  fake.lead(agentId || null);
   await tick();
 }
 async function show(fake: FakeApp, rows: Json[], chosen = "a"): Promise<void> {
@@ -125,7 +125,8 @@ async function show(fake: FakeApp, rows: Json[], chosen = "a"): Promise<void> {
 const heading = (name: string) => screen.queryByRole("heading", { name });
 const paper = (name: string) => screen.getByRole("heading", { name }).closest("section")!;
 /** The paper of the lead has the choice of who leads. */
-const leadPaper = () => screen.getByLabelText(en.desk.chooseLead).closest("section")!;
+const leadPaper = () =>
+  screen.getByRole("button", { name: en.desk.changeLead }).closest("section")!;
 const othersPaper = () => paper(en.desk.others);
 const courseList = (root: HTMLElement = document.body) =>
   within(root).getByRole("list", { name: en.reports.course });
@@ -193,7 +194,7 @@ describe("the paper of the lead", () => {
     const fake = open();
     await show(fake, [report("a"), report("b")]);
     expect(within(leadPaper()).getByText("reached by a")).toBeTruthy();
-    await fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: "b" } });
+    await lead(fake, "b");
     expect(within(leadPaper()).getByText("reached by b")).toBeTruthy();
     expect(within(rowOf(othersPaper(), "A")).getByText("reached by a")).toBeTruthy();
   });

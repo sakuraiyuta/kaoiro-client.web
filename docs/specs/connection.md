@@ -98,9 +98,8 @@ browser remembers the directory of a start of its own when that [request](#reque
 ends as done or unconfirmed: if that is after this removal, the directory is
 remembered again, even if it was chosen and sent before. Nothing is promised where
 the browser refuses its storage, or against a write of another tab at the same
-moment. The choices about how things are shown stay (who leads each desk, the two
-orders, the language, the notification switch), and so does the `ended` record, which
-the logout itself needs.
+moment. The choices about how things are shown stay (the two orders, the language,
+the notification switch), and so does the `ended` record, which the logout itself needs.
 
 ## Connection
 
@@ -195,7 +194,7 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|---------|
 | Done | The server replied `ok` |
 | Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `rooms_unavailable` when creating, renaming or deleting a desk or moving an agent (memory stays unchanged but the write may surface after a server restart), `action_marker_unavailable` when clearing a mark, `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `rooms_unavailable` when creating, renaming or deleting a desk, moving an agent or setting or clearing a lead (memory stays unchanged but the write may surface after a server restart), `action_marker_unavailable` when clearing a mark, `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
 
 The refusals of the [deletion of an agent](changing-agents.md#delete) have a table of their own
 there, which alone says what each of them means.

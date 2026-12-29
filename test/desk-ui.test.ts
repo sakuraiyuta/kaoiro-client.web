@@ -55,11 +55,11 @@ function open(
 ) {
   const capabilities = operator ? { action_marker: "v1", action_marker_clear: "v1" } : {};
   const fake = new FakeApp(hash, events, capabilities, request);
-  if (lead !== null) fake.leads.choose("r1", lead);
+  fake.lead(lead);
   fake.operator = operator;
   fake.link = { ...fake.link, phase };
   render(Root, { app: fake.app });
-  return { app: fake.app, router: fake.router, reconnect: fake.reconnect };
+  return { fake, app: fake.app, router: fake.router, reconnect: fake.reconnect };
 }
 
 describe("the list of desks", () => {
@@ -82,10 +82,10 @@ describe("the list of desks", () => {
 
 describe("a desk", () => {
   it("takes nobody for the lead by itself, and then writes to nobody", async () => {
-    const { app } = open("#/desk/r1");
+    const { fake } = open("#/desk/r1");
     expect(screen.queryByRole("textbox")).toBeNull();
-    await fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: "b" } });
-    expect(app.leads.of("r1")).toBe("b");
+    fake.lead("b");
+    await tick();
     expect(screen.getByRole("textbox", { name: en.composer.label("B") })).toBeTruthy();
   });
 
@@ -133,7 +133,7 @@ describe("a desk", () => {
       EVENTS[1]!,
       ["status_line_snapshot", { agents: { a: line, b: line } }],
     ];
-    open("#/desk/r1", { lead: "a", events });
+    const { fake } = open("#/desk/r1", { lead: "a", events });
     const [readLead] = screen.getAllByRole("button", { name: en.desk.readAll });
     request.mockResolvedValue({
       kind: "done",
@@ -141,7 +141,8 @@ describe("a desk", () => {
     });
     await fireEvent.click(readLead!);
     expect(await screen.findByText("all of A")).toBeTruthy();
-    await fireEvent.change(screen.getByLabelText(en.desk.chooseLead), { target: { value: "b" } });
+    fake.lead("b");
+    await tick();
     expect(screen.getByRole("heading", { name: en.desk.says("B") })).toBeTruthy();
     expect(screen.queryByText("all of A")).toBeNull();
   });
@@ -292,8 +293,8 @@ describe("the conversation with an agent", () => {
 
   it("gives a viewer nothing to change", () => {
     open("#/desk/r1/agent/b", { operator: false, lead: "a" });
-    expect(screen.queryByLabelText(en.desk.chooseLead)).toBeNull();
-    expect(screen.getByRole("heading", { name: en.desk.says("A") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.desk.changeLead })).toBeNull();
+    expect(screen.queryByRole("heading", { name: en.desk.says("A") })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
   });

@@ -42,7 +42,7 @@ const ROOMS: [string, unknown] = [
       { id: "r2", name: "Ant" },
       { id: "r3", name: "Mole" },
     ],
-    memberships: { a: "r1", b: "r1", c: "r2", d: "r3", gone: "r2", w: "lobby" },
+    memberships: { b: "r1", a: "r1", c: "r2", d: "r3", gone: "r2", w: "lobby" },
   },
 ];
 const snapshot = (...agents: Json[]): [string, unknown] => [
@@ -186,11 +186,13 @@ describe("the order of desks and agents", () => {
     expect(screen.queryByRole("option", { name: en.orders.answer })).toBeNull();
   });
 
-  it("keeps the list to choose a lead by name", () => {
+  it("keeps the list to choose a lead by name", async () => {
     localStorage.setItem("kaoiro-client-ng.orders", '{"agents":"answer"}');
-    open("#/desk/r1", [ALL, ROOMS, answered]);
-    const options = within(screen.getByLabelText(en.desk.chooseLead)).getAllByRole("option");
-    expect(options.slice(1).map((option) => (option as HTMLOptionElement).value)).toEqual([
+    open("#/desk/r1", [ALL, ROOMS, answered]).lead(null);
+    await tick();
+    await fireEvent.click(screen.getByRole("button", { name: en.desk.changeLead }));
+    const options = screen.getAllByRole("radio");
+    expect(options.slice(1).map((option) => (option as HTMLInputElement).value)).toEqual([
       "a",
       "b",
     ]);
@@ -354,6 +356,18 @@ describe("a click beside a dialog", () => {
     pointer(dialog!, "pointermove", { clientX: 33, clientY: 33 });
     pointer(dialog!, "click");
     expect(router.closeAgent).toHaveBeenCalledOnce();
+  });
+
+  it("closes a lead choice only while it is unchanged", async () => {
+    open("#/desk/r1", [ALL, ROOMS]).lead(null);
+    await tick();
+    await press(en.desk.changeLead);
+    await fireEvent.click(screen.getByRole("radio", { name: "B (b)" }));
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(1);
+    await fireEvent.click(screen.getByRole("radio", { name: en.desk.noLead }));
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(0);
   });
 
   it("closes a form only while it is as it was", async () => {
