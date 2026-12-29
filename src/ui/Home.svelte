@@ -73,22 +73,35 @@
         <OrderChoice of="agents" answers={teams.answers} />
       {/if}
     {/snippet}
+    {#snippet conversations()}
+      {#if app.operator}
+        <button
+          class="btn"
+          data-control="conversations"
+          onclick={() => page.open({ kind: "conversations" })}
+        >
+          {t.agentConversations.title}
+        </button>
+      {/if}
+    {/snippet}
     {#if narrow.current}
       <!-- A viewer has the orders. -->
       <Fold
         {page}
         name="list"
         label={t.desks.listFold}
-        offered={lobby.rooms !== null}
+        offered={lobby.rooms !== null || app.operator}
         line={heading}
       >
         <RoomControls {page} action="create" />
+        {@render conversations()}
         {@render orders()}
       </Fold>
     {:else}
       <div class="above">
         {@render heading()}
         <RoomControls {page} action="create" />
+        {@render conversations()}
         <span class="orders">{@render orders()}</span>
       </div>
     {/if}

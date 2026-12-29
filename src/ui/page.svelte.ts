@@ -4,6 +4,7 @@ import type { Room } from "../protocol/types";
 /** A dialog of the controls of a page, with what it was opened for. */
 export type Asked =
   | { kind: "create" }
+  | { kind: "conversations" }
   | { kind: "rename"; room: Room }
   | { kind: "delete"; room: Room }
   | { kind: "start"; room: string }

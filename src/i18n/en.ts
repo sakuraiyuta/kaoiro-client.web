@@ -86,7 +86,7 @@ export const en = {
     /** `_unnamed` is for the waiting room without a name of its own, a word of this client. */
     actionsFor: (name: string, _unnamed?: boolean) => `Actions for ${name}`,
     deskFold: "Actions and order",
-    listFold: "Create and order",
+    listFold: "Actions and order",
     lobbyFold: "Start and reset",
   },
   desk: {
@@ -560,6 +560,27 @@ export const en = {
     leave: "Close and drop them",
     stay: "Back",
     close: "Close",
+  },
+  agentConversations: {
+    title: "Agent conversations",
+    refresh: "Refresh",
+    loading: "Loading the conversations…",
+    showClosed: "Show closed conversations too",
+    hidden: (count: number): string =>
+      count === 1 ? "1 closed conversation hidden" : `${count} closed conversations hidden`,
+    noOpen: "No open conversations",
+    none: "No conversations",
+    partial: "Some conversations cannot be shown",
+    loadError: "Could not load the conversations",
+    open: "Open",
+    closed: "Closed",
+    turns: (count: number): string => (count === 1 ? "1 turn" : `${count} turns`),
+    peerClosed: "Closed by a participant",
+    closeConversation: "Close conversation",
+    notify: "The participants will be notified.",
+    closing: "Closing the conversation…",
+    refused: (reason: string) => `Could not close the conversation (${reason})`,
+    unconfirmed: "It is not known whether the conversation was closed",
   },
   deskReset: {
     open: "Reset this desk",

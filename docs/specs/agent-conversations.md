@@ -1,7 +1,7 @@
 ---
 title: Conversations between agents
 description: The operator's list of conversations and closing one at a time.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_specs: [connection, moving-around, places, resetting-a-desk]
 ---

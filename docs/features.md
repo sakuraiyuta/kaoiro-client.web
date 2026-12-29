@@ -112,6 +112,7 @@ Most of this is in the settings of its conversation.
 | Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
 | Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
 | Make a new desk with agents like those of another one, with their model and effort choices as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
+| List the conversations between agents and close them one at a time | Operator | - | [Conversations between agents](specs/agent-conversations.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
 
 ## Notifications
@@ -144,7 +145,6 @@ from the note after an unconfirmed move.
 | Applying the permission again for an agent that is blocked by it | [First release](specs/first-release.md#not-in-the-first-release) |
 | Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
-| Listing conversations between agents and closing single ones | [Moving and deleting](specs/first-release.md#rules-for-the-parts) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 
 **Planned or described, and not built.**
