@@ -130,6 +130,7 @@ They work while a page of the client is open.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See in the title of the page how many things wait | Operator | - | [The title](specs/notifications.md#the-title) |
+| Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) | [Settings](specs/closed-notifications.md#on-this-browser) |
 | Turn on notifications of the browser for new things that wait | Operator | - | [The switch](specs/notifications.md#the-switch) |
 
 ## Everywhere
@@ -162,6 +163,5 @@ from the note after an unconfirmed move.
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |
 | References on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
-| Notifications while no page of the client is open | [Notifications](specs/notifications.md#what-is-built), [kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077) |
 | Files that an agent sends, and a list of earlier attachments | [Attachments](specs/attachments.md#built-and-not-built) |
 | A richer presentation of the personas | [Roadmap](plans/roadmap.md#experiences) |

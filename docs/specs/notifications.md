@@ -28,13 +28,13 @@ opens is up to the browser, and nothing here promises it.
    entries of the list.
 3. An error counts as looked at only while its page has the focus, see below.
 
-Not built: notifications while no page of the client is open, a sound, a choice of kinds,
+Outside this page switch: notifications with tabs closed, a sound, a choice of kinds,
 desks or agents, the end of a turn, a preview of texts, and an arrangement between several
 tabs about which one tells.
 
-The first of these needs the server. Its Web Push belongs to the login of the bundled
-dashboard and takes no device access token
-([kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077)).
+The server accepts Web Push registrations from trusted web clients.
+Use [Notifications with tabs closed](closed-notifications.md) beside the page switch
+to set up Web Push independently.
 
 ## The title
 
@@ -113,6 +113,9 @@ another page of the client that has the focus.
   with an error. If several are new at once, it is the first in the order of the list, which
   starts with the agents that cannot go on.
 - **Text**: how many things wait in all.
+- With a matching, unexpired push registration for this person, permissions and
+  immediate questions use the [shared title, text and tag](closed-notifications.md#showing-a-wait).
+  Other entries keep the page format. The page never announces turn ends.
 - It never contains the text of a question or a mark, the name of a tool or the text of an
   error: it can appear on a lock screen.
 - It says what was the case when it came, and is not changed afterwards.
@@ -137,11 +140,13 @@ that tell the same entry ask the browser for one notification.
 Pages on Android cannot show a notification without one, so it is the only way, on every
 system. It is a file of its own at the root of the client. It shows and closes notifications,
 answers their click, and looks before it shows one whether a page of the client has the focus.
-**It does one thing after another, in the order in which the requests reach it**, and begins
-the next one when the browser has answered the one before.
+**It queues display, close and clicks in arrival order** and waits for the browser's
+answer before the next one. These operations never wait for storage or a subscription.
 
-It never handles a request of the page, keeps nothing, holds no token and asks no server. A
-new version asks the browser not to wait until the pages of the old one are closed; when it
+It never intercepts network requests. Showing and closing page notifications and handling
+clicks need no saved record or server. The same worker separately handles
+[Web Push](closed-notifications.md), including storage and lookup with a limited key.
+A new version asks the browser not to wait until the pages of the old one are closed; when it
 takes over is up to the browser. It looks at every open page of the client for the focus, also
 at one that was there before it.
 

@@ -20,6 +20,16 @@ The reasons are in [ADR-0007](../adr/0007-own-origin-device-login.md).
 If the origin is missing, the login says that there was no answer. The browser hides
 the reason; its console names CORS.
 
+For [notifications with tabs closed](../specs/closed-notifications.md), use a
+server that accepts Web Push from separate trusted web clients. Set
+`KAOIRO_PUSH_VAPID_KEY_PATH` to a dedicated P-256 private key file on the server
+and `KAOIRO_PUSH_CONTACT` to a public HTTPS or mailto contact. Persist
+`KAOIRO_PUSH_SUBSCRIPTIONS_PATH` with the other private stores. Follow the
+[server instructions](https://github.com/sakuraiyuta/kaoiro/blob/e150079fc15832358f4587f71cc4ad464ac41f5f/docs/reference/configuration/server.md#web-push)
+for first use and backups. The exact client origin above must also be the
+origin of the worker. Check the response headers of `/notifications.js`
+separately, including permission to connect to the server in `connect-src`.
+
 ## Build
 
 ```sh
@@ -64,6 +74,9 @@ everybody who uses the client:
 - Approve a login only if you started it yourself just now, and only if both pages
   show the same code.
 - On a device that others can open, do not choose to stay logged in.
+  Notifications can show names on a locked screen. Turn them off in this
+  client before sharing the device. If removal is uncertain, clear this
+  site's data in the browser settings.
 
 A look-alike page can ask for a code of its own and lead to the genuine approval
 page. This login method cannot prevent that: the approval page does not show which
