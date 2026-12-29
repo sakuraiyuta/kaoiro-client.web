@@ -36,15 +36,18 @@ link to the conversation if it is already open and keep Close on the right.
 At 360 px and in a wide window, use the row immediately above the composer,
 where Stop the current work goes. There is no reserved space. When a single
 permission replaces Stop and when Stop returns, preserve the row height and
-the composer's position. Preserve the entry being read and its distance from
-the top of the log. State labels continue to wrap in the header. When the
+the composer's position. The row can grow if it also shows the result of
+asking the agent to stop. When reading earlier entries, keep the entry being
+read at the same offset from the top of the log. When following the end,
+keep the newest entry in view. State labels continue to wrap in the header. When the
 conversation itself needs to scroll, this can also move the composer on the
 screen.
 
 A question for later can appear alongside Stop. Keep both buttons in the
 same row and let their labels wrap within them. When a question arrives
 during idle and there is room to shrink the log, its new row takes space
-from the bottom. Preserve the entry's offset within the log.
+from the bottom, with the same rules for reading and following the end. For
+a disconnected agent, the row is above the note and any Restore button.
 
 | Control or title | English | Japanese |
 | --- | --- | --- |
@@ -53,11 +56,12 @@ from the bottom. Preserve the entry's offset within the log.
 | Two or more entries | {n} waiting | 対応待ち {n} 件 |
 | List title | Waiting from {name} | {名前} の対応待ち |
 
-The visible button text is its accessible name. Use the same words at all
-widths, show the count without truncation, and keep a target at least 40 px
-high. Use the Forward button from [look](look.md). If any offered entry stops
-the agent, draw the red stopped mark. Otherwise use the same mark as for a
-question for later on the waiting list.
+Use the same words at all widths, show the count without truncation, and
+keep a target at least 40 px high. Use the Forward button from [look](look.md).
+The visible text names the button. If any offered entry stops the agent,
+draw the red square without text and append the waiting list's word for
+Stopped (停止中) to the accessible name. For a question for later use the
+waiting list's attention mark.
 
 One entry opens its card directly. Two or more open the existing dialog
 component with a list in waiting-list order. Name each request the same way
@@ -95,6 +99,9 @@ or deleting its agent closes any list or card opened from that conversation.
 
 ## Bundled dashboard
 
+Comparison with kaoiro's bundled dashboard at
+[develop e2e7229](https://github.com/sakuraiyuta/kaoiro/commit/e2e72299fdaa318283d1cdce56a73c0c2e510e9b).
+
 | | Bundled dashboard | This client |
 | --- | --- | --- |
 | Tool permission and tool question | Answer in an expanded panel between the log and composer. It can be collapsed | Open the shared card with a button |
@@ -108,9 +115,12 @@ or deleting its agent closes any list or card opened from that conversation.
 | --- | --- | --- |
 | Entries and role | Open each kind from both places. Include simultaneous kinds, another agent and each excluded kind. Open as a viewer, then lose and regain the operator role with a list or card open | Show a control to a viewer, mix in another agent or reopen a stale card |
 | Same path | Draft in one place and reopen from the other. Compare request body and count, including a session offer, a duplicate press, a refusal and an unconfirmed send | Send from the entry button or change the action sent by either entry point |
-| Layout | At 360 × 575 and 1440 × 900, including a conversation resized to 400 px, use both languages and a two-digit count. Check a scrolled log and a composer draft through working → permission-waiting → working. Check a question for later arriving during work and while idle | Change the Stop row height in the one-for-one switch, move the composer, or lose the reading offset within the log |
+| Layout | At 360 × 575 and 1440 × 900, including a conversation resized to 400 px, use both languages and a two-digit count. Check the log when reading earlier entries and when following its end, with a composer draft through working → permission-waiting → working. Check a question for later arriving during work and while idle | Change the Stop row height in the one-for-one switch, move the composer, or lose the reading offset within the log |
 | List and focus | Open with two or more entries. Check two → one → zero, losing connection and losing the role. Use Tab, Shift+Tab, outside clicks and Escape. Check focus on opening, when an answer disables or removes the focused action, and when closing with or without the opener | Let Escape dismiss two dialogs or leave focus on the page body after sending |
 | Live changes and navigation | Settle elsewhere, replace content, lose the link and rejoin with the same or a settled request. Compare against the waiting-list card. Leave by browser Back or delete the agent with the conversation card open | Send for a settled request or keep the conversation card open after leaving |
+
+Estimate for implementation: about 175 net added lines in `src/`, including
+closing conversation-owned cards when leaving.
 
 With the implementation, link this spec from the affected descriptions in
 [moving around](moving-around.md), [look](look.md), [features](../features.md),
