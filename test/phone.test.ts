@@ -132,11 +132,14 @@ describe("the menu", () => {
 
   it("holds the language, the account and the logout", async () => {
     const app = open("#/");
+    const update = vi.fn();
+    Object.assign(app, { push: { update } });
     expect(screen.queryByRole("button", { name: en.account.logOut })).toBeNull();
     await fireEvent.click(toggle());
     expect(isOpen()).toBe(true);
     expect(screen.getByText("x:y")).toBeTruthy();
     await fireEvent.change(screen.getByLabelText(en.language), { target: { value: "ja" } });
+    expect(update).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: ja.menu }).getAttribute("aria-expanded")).toBe(
       "true",
     );

@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { i18n } from "../i18n/index.svelte";
-  import { modal } from "./focus";
+  import { atStart, modal } from "./focus";
 
   let {
     title,
     busy = false,
     light = false,
+    focusTitle = false,
     band = null,
     hold,
     onclose,
@@ -17,6 +18,7 @@
     busy?: boolean;
     /** A click beside the dialog closes it, because nothing would be lost. */
     light?: boolean;
+    focusTitle?: boolean;
     /** The level of the button that carries it out, if that is careful or gone. */
     band?: "gone" | "halt" | "careful" | null;
     /** Asks the person something first if it returns true. The dialog stays then. */
@@ -42,6 +44,7 @@
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
   {@attach modal(() => light && !busy, held)}
+  {@attach focusTitle ? atStart : undefined}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
 >
