@@ -215,6 +215,8 @@ it("only offers stop during setup, including after a disconnect", async () => {
   const { push, fake } = settings();
   await fireEvent.click(entry());
   push.starting = push.busy = true;
+  await tick();
+  expect(screen.getByText(t.states.preparing)).toBeTruthy();
   fake.link = { ...fake.link, phase: "waiting" };
   await tick();
   expect(toggle().getAttribute("aria-checked")).toBe("true");
@@ -301,9 +303,35 @@ it("keeps the last allowed exclusions when the next change is too large", async 
   const box = screen.getByLabelText<HTMLInputElement>(/A\s*a/);
   await fireEvent.click(box);
   expect(box.checked).toBe(true);
-  expect(push.failure).toBe("too_large");
+  expect(screen.getByText(en.push.too_large)).toBeTruthy();
+  expect(screen.queryByText(en.push.check)).toBeNull();
+  expect(push.failure).toBeUndefined();
   expect(push.update).not.toHaveBeenCalled();
   expect(push.state.choices?.excluded).toHaveLength(256);
+  await fireEvent.click(screen.getByLabelText("1"));
+  expect(screen.queryByText(en.push.too_large)).toBeNull();
+});
+
+it("keeps expiry and errors visible during an edit and distinguishes a failed update", async () => {
+  const { push } = settings();
+  const expiresAt = Date.now() + 120000;
+  push.state = { ...initial, choices: saved, matches: true, expiresAt };
+  await fireEvent.click(entry());
+  push.failure = "uncertain";
+  push.busy = true;
+  await tick();
+  expect(screen.queryByText(t.states.preparing)).toBeNull();
+  expect(screen.getByText(en.push.uncertain)).toBeTruthy();
+  expect(screen.getByText(en.push.until(i18n.dayTime(expiresAt)))).toBeTruthy();
+  push.busy = false;
+  push.failure = "unavailable";
+  await tick();
+  expect(screen.getByText(en.push.cannotUpdate)).toBeTruthy();
+  expect(screen.queryByText(en.push.unavailable)).toBeNull();
+  expect(screen.getByText(en.push.until(i18n.dayTime(expiresAt)))).toBeTruthy();
+  push.state = { ...push.state, expiresAt: 1 };
+  await tick();
+  expect(screen.getByText(en.push.unavailable)).toBeTruthy();
 });
 
 it("requires a new preparation after a missing key and keeps the switch off during a read", async () => {

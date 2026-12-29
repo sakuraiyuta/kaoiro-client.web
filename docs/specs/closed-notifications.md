@@ -38,13 +38,13 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | Control | Behaviour |
 |---|---|
 | Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside Menu at 360 px, visible at 1440 px |
-| Dialog | Focus title, wrap names and IDs, scroll inside, retain choices on resize. Apply immediately. [Outside click](moving-around.md#closing-by-a-click-outside) closes. Return focus to entry or Menu |
+| Dialog | Focus title, wrap names and IDs, scroll inside, retain choices on resize. Apply immediately. [Outside click](moving-around.md#closing-by-a-click-outside) closes. Return focus to the opener or, if it has disappeared, the entry or Menu |
 | Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable On and choice edits with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
-| On | Obtain the generation and public key before enabling On. On opening the dialog without a generation, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |
+| On | Obtain the generation and public key before enabling On. Prepare automatically when a blocking condition clears. On opening the dialog without a generation, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |
 | Off | Like stops, always available, even during setup, failure or disconnection. Show On from the press until the attempt ends. A second press stops it. Then show saved consent. Try again resumes paused consent with its choices or repeats failed preparation |
-| Turn ends | Control input waits only. Keep focus during edits and queue further changes while saving. Send all choices on each PUT. Reject oversized changes locally without dropping exclusions |
+| Turn ends | Control input waits only. Keep focus during edits and queue further changes while saving. Send all choices on each PUT. Reject oversized changes locally without dropping exclusions. Show the size error for a reverted checkbox only in the dialog |
 | Exceptions | Offer a checkbox per known agent or excluded ID, even if absent. Show full ID and any known name. Sort by name, using the ID for missing names and ties. Checked means notify. Keep choices while turn ends are off. Checking an absent ID removes it from the exceptions and the list |
-| Status line | Preparation, confirmed local expiry, failure or reason for pause. Show registration failures in the bar only with saved consent. Always show the removal warning (R8). Reuse browser, permission, preparing and retry messages |
+| Status line | Show preparation only on opening, preparing again or switching on. Show expiry and current errors during edits. Show the reason for a pause. Show registration failures in the bar only with saved consent. Clear the prompt to press again when a fresh read confirms an active registration. Always show the removal warning (R8). Reuse browser, permission, preparing and retry messages |
 
 | English | Japanese |
 |---|---|
@@ -57,6 +57,7 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | Choose “Stay logged in on this browser” when signing in. | ログイン時に「このブラウザでログインしたままにする」を選んでください。 |
 | Cannot save settings in this browser. | このブラウザに設定を保存できません。 |
 | Push unavailable. Check the connection and ask the administrator to check the server key and site access. | 通知を利用できません。通信状況を確認し、サーバーの管理者に鍵とサイトの許可設定の確認を依頼してください。 |
+| Cannot update notification settings. Check the connection and try again. | 通知設定を更新できません。通信状況を確認して、やり直してください。 |
 | Update not confirmed. Will retry next time you open this client. | 更新を確認できませんでした。次に開いたときにやり直します。 |
 | Registration limit reached. Turn off notifications on another device or ask the administrator. | 登録できる台数の上限です。ほかの端末の通知をオフにするか、管理者に相談してください。 |
 | Too many exclusions or too much data. | 除外する人数またはデータ量が上限を超えています。 |
@@ -118,7 +119,7 @@ all [push calls][contract]. Keep endpoints and credentials out of URLs and logs.
 
 | Management with the device bearer | Action |
 |---|---|
-| Before every PUT | GET `/api/push` for `public_key` only. Compare base64url-decoded bytes to `subscription.options.applicationServerKey`. If ticket works but push fetch fails like a network error, report push unavailable |
+| Before every PUT | GET `/api/push` for `public_key` only. Compare base64url-decoded bytes to `subscription.options.applicationServerKey`. For a network failure fetching the key, report an update failure if the registration is still active and push unavailable otherwise |
 | Key mismatch | Send a named stop keeping consent and **end this attempt**. To avoid undoing a concurrent stop, defer the contract's resubscription until next open. If turning on, ask for another press. Delivery can pause until then |
 | No subscription on a fresh attempt | Subscribe with the advertised key and `userVisibleOnly: true` |
 | PUT `/api/push` | Join any refresh. Use a bearer issued or refreshed within 60 seconds. Recheck login and generation. Send JSON (16 KiB maximum) with `endpoint`, `language` (en or ja), boolean `turn_ends` and `excluded` (up to 256 IDs of 1–128 UTF-8 bytes each) |

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
   import { pushBody, type PushSettings } from "../auth/push";
   import { i18n } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
@@ -50,8 +50,9 @@
     await push.prepare();
     preparing = false;
   }
-  onMount(() => {
-    if (!reason) void prepare();
+  // Also when the connection or the permission comes back while the dialog is open.
+  $effect(() => {
+    if (!reason) untrack(() => void prepare());
   });
   const ready = $derived(
     !reason && !preparing && push.ready && !!push.state && push.failure !== "unavailable",
@@ -59,12 +60,14 @@
   const editable = $derived(ready && (!push.busy || !!pending));
   const expiry = $derived(push.state?.matches && push.state.expiresAt);
   const until = $derived(expiry && expiry > now() ? expiry : null);
+  let rejected = $state<"too_large" | "invalid">();
   const error = $derived.by(() => {
-    const f = push.failure;
+    const f = rejected ?? push.failure;
     if (!f || (saved && f === "again")) return "";
     if (f === "prepare" || f === "failed") return n.states.failed;
     if (f === "too_large" || f === "again" || f === "limit") return t[f];
-    if (f === "unavailable" || f === "uncertain") return t[f];
+    if (f === "unavailable") return until ? t.cannotUpdate : t.unavailable;
+    if (f === "uncertain") return t.uncertain;
     return t.refused;
   });
 
@@ -85,8 +88,11 @@
     const body = pushBody("", value);
     if (typeof body !== "string") {
       box.checked = !box.checked;
-      push.failure = body.kind;
-    } else if (saved) {
+      rejected = body.kind;
+      return;
+    }
+    rejected = undefined;
+    if (saved) {
       pending = value;
       void push.update(value);
     } else {
@@ -95,6 +101,7 @@
     }
   }
   function press() {
+    rejected = undefined;
     if (on || push.busy) {
       first = undefined;
       void push.stop("off");
@@ -118,7 +125,7 @@
   </button>
   <div role="status">
     {#if reason}{reason}
-    {:else if preparing || (push.busy && on)}{n.states.preparing}
+    {:else if preparing || push.starting}{n.states.preparing}
     {:else}
       {#if error}<p>{error}</p>{/if}
       {#if until}{t.until(i18n.dayTime(until))}

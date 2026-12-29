@@ -88,7 +88,9 @@ This is for every width, in the conversation and on the desk.
   only the language.
 - A second row, only while there is something to say: the state of the connection with the
   time of what is shown, the button to connect now, and an expiring login. They can all be
-  there at once. A notification failure links to the settings even with the menu closed.
+  there at once. With saved consent, a registration failure links to the notification
+  settings even with the menu closed. If the link disappears while the dialog
+  is open, closing the dialog returns focus to Menu.
   An unconfirmed removal takes precedence and stays visible even at login.
 - The menu is a part of the page that is shown or hidden, not a dialog. Its button says
   whether it is open. Tab goes from the button through it. Escape closes it from the button

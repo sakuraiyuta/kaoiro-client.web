@@ -45,6 +45,7 @@ export const en = {
     storage: "Cannot save settings in this browser.",
     unavailable:
       "Push unavailable. Check the connection and ask the administrator to check the server key and site access.",
+    cannotUpdate: "Cannot update notification settings. Check the connection and try again.",
     uncertain: "Update not confirmed. Will retry next time you open this client.",
     limit:
       "Registration limit reached. Turn off notifications on another device or ask the administrator.",

@@ -143,7 +143,9 @@
   {#if app.push.warning}
     <span class="mark" role="alert" data-level="fault">{t.push.warning}</span>
   {:else if app.push.failure && app.push.state?.choices && app.operator}
-    <button class="btn" onclick={() => (settings = true)}>{t.push.check}</button>
+    <button class="btn" data-control="push" onclick={() => (settings = true)}>
+      {t.push.check}
+    </button>
   {/if}
 </header>
 
@@ -168,6 +170,9 @@
     flex: 1 1 200px;
     flex-wrap: wrap;
     gap: 0 14px;
+  }
+  .status:not(:has(> span)) {
+    flex-basis: 0;
   }
   a.btn {
     text-decoration: none;

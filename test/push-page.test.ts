@@ -162,9 +162,30 @@ it("keeps exclusions on overflow and does not PUT on key change or a stale gener
   expect(methods()).toEqual(["GET", "GET"]);
 });
 
+it("clears only the stale prompt on reading an active registration", async () => {
+  await push.prepare();
+  answer.mockResolvedValueOnce({ kind: "stale" }).mockResolvedValueOnce({
+    ...view(),
+    generation: "second",
+  });
+  await push.on();
+  expect([push.state?.generation, push.active, push.failure]).toEqual(["second", true, undefined]);
+  expect(methods()).toEqual(["GET"]);
+
+  push.failure = "again";
+  answer.mockResolvedValueOnce({ ...view(), expiresAt: Date.now() });
+  await push.visit("focus");
+  expect(push.failure).toBe("again");
+  await push.visit("focus");
+  expect(push.failure).toBeUndefined();
+  push.failure = "uncertain";
+  await push.visit("focus");
+  expect(push.failure).toBe("uncertain");
+});
+
 it("uses the generation from before the press and never saves a late PUT after Off", async () => {
   await push.prepare();
-  answer.mockResolvedValueOnce({ kind: "stale" });
+  answer.mockResolvedValueOnce({ kind: "stale" }).mockResolvedValueOnce(view(false));
   await push.on();
   expect(answer).toHaveBeenCalledWith(
     expect.objectContaining({ reason: "on", generation: "first" }),
@@ -287,6 +308,7 @@ it("bounds subscription after permission, and stops if the browser needs a gestu
   await on;
   expect(push.failure).toBe("failed");
   manager.subscribe.mockRejectedValueOnce(new DOMException("gesture", "NotAllowedError"));
+  answer.mockImplementation(async (m) => (m.type === "stop" ? { kind: "stopped" } : view(false)));
   await push.on();
   expect(push.failure).toBe("again");
   expect(messages()).toContain("off");

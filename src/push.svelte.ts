@@ -90,8 +90,7 @@ export class Push {
     );
     if (attempt !== this.#attempt) return;
     if (open) this.#retryOpen = reply?.kind === "failed";
-    this.state = reply?.kind === "state" ? reply : undefined;
-    if (this.state?.lost) this.failure = "again";
+    this.#observe(reply);
     if (reason === "open" || reason === "login") {
       this.#pending = this.state;
       this.#resume();
@@ -143,12 +142,19 @@ export class Push {
     if (kind === "forbidden") this.joined(false);
   }
 
+  #observe(reply: PushReply | undefined) {
+    this.state = reply?.kind === "state" ? reply : undefined;
+    if (this.state?.lost) this.failure = "again";
+    else if (this.failure === "again" && this.active) this.failure = undefined;
+    return this.state;
+  }
+
   async #read() {
     const login = this.#session.login;
     if (!login) return;
     const reply = await this.#notifier.ask({ server, user: login.user, type: "state" });
     if (this.#session.login?.id !== login.id) return;
-    return (this.state = reply?.kind === "state" ? reply : undefined);
+    return this.#observe(reply);
   }
 
   async #key(login: StoredLogin) {

@@ -24,6 +24,8 @@ in a wide window, and nothing is left out in a narrow one.
 For operators, [Notifications with tabs closed](closed-notifications.md#on-this-browser)
 sits next to the [page switch](notifications.md#the-switch). Both move into
 [Menu](phone-layout.md#bar-at-the-top) on a narrow screen. Warnings stay outside it.
+When the connection and login status is empty, it gives up its reserved width
+so the link to waiting requests has room.
 
 ## Pages
 
