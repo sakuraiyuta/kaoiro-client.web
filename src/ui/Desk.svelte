@@ -10,6 +10,7 @@
   import CopyTeam from "./CopyTeam.svelte";
   import { leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import Fold from "./Fold.svelte";
+  import FoldButton from "./FoldButton.svelte";
   import { focusOn } from "./focus";
   import Lead from "./Lead.svelte";
   import LastRow from "./LastRow.svelte";
@@ -65,6 +66,8 @@
       : [],
   );
   const paper = $derived(waiting.length > 0 || asked.length > 0);
+  const othersId = $props.id();
+  const othersOpen = $derived(page.isOpen("others"));
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
   /** Null if the server offers this person no sheets, or the connection is lost. */
   const sheet = $derived(
@@ -254,7 +257,11 @@
             {/if}
             {#if panel}
               {#if !report}<p class="sub">{t.desk.ownWords}</p>{/if}
-              {#key lead.agentId}<Panel {panel} name={lead.displayName} heading="h3" />{/key}
+              {#key lead.agentId}<Panel
+                  {panel}
+                  name={lead.displayName}
+                  heading={report ? "h3" : "h2"}
+                />{/key}
             {/if}
             <h2 class={{ below: !!report || !!panel }}>{t.desk.says(lead.displayName)}</h2>
             {#if !report && !panel}<p class="sub">{t.desk.ownWords}</p>{/if}
@@ -268,28 +275,41 @@
       {#if team !== undefined}
         {#if others.length > 0 || (reports?.apart.length ?? 0) > 0}
           <section class="paper">
-            <h2>{t.desk.others}</h2>
-            <p class="sub">{t.desk.ownWords}</p>
-            <ul>
-              {#each others as agent (agent.agentId)}
-                {const report = $derived(reports?.seats.get(agent.agentId))}
-                {const panel = $derived(panels?.get(agent.agentId))}
-                <li>
-                  <h3>{agent.displayName}</h3>
-                  <StatusText {lobby} agentId={agent.agentId} inParts />
-                  {#if report !== undefined}<div class="report"><Report row={report} /></div>{/if}
-                  {#if panel}<Panel {panel} name={agent.displayName} />{/if}
-                </li>
-              {/each}
-              {#each reports?.apart ?? [] as { row, left } (row.agentId)}
-                <li>
-                  <h3><bdi>{row.displayName}</bdi></h3>
-                  {#if left}<p class="left"><b>{t.reports.left}</b></p>{/if}
-                  {#if row.report}<div class="alone"><Report row={row.report} /></div>{/if}
-                  {#if row.panel}<Panel panel={row.panel} name={row.displayName} />{/if}
-                </li>
-              {/each}
-            </ul>
+            <h2>
+              <FoldButton
+                {page}
+                name="others"
+                label={t.desk.others}
+                controls={othersOpen ? othersId : undefined}
+              />
+            </h2>
+            {#if othersOpen}
+              <div class="others" id={othersId}>
+                <p class="sub">{t.desk.ownWords}</p>
+                <ul>
+                  {#each others as agent (agent.agentId)}
+                    {const report = $derived(reports?.seats.get(agent.agentId))}
+                    {const panel = $derived(panels?.get(agent.agentId))}
+                    <li>
+                      <h3>{agent.displayName}</h3>
+                      <StatusText {lobby} agentId={agent.agentId} inParts />
+                      {#if report !== undefined}
+                        <div class="report"><Report row={report} /></div>
+                      {/if}
+                      {#if panel}<Panel {panel} name={agent.displayName} />{/if}
+                    </li>
+                  {/each}
+                  {#each reports?.apart ?? [] as { row, left } (row.agentId)}
+                    <li>
+                      <h3><bdi>{row.displayName}</bdi></h3>
+                      {#if left}<p class="left"><b>{t.reports.left}</b></p>{/if}
+                      {#if row.report}<div class="alone"><Report row={row.report} /></div>{/if}
+                      {#if row.panel}<Panel panel={row.panel} name={row.displayName} />{/if}
+                    </li>
+                  {/each}
+                </ul>
+              </div>
+            {/if}
           </section>
         {/if}
 
@@ -442,6 +462,9 @@
   }
   h3 {
     font-size: var(--fs-text);
+  }
+  .others {
+    margin-top: 8px;
   }
   .sub {
     color: var(--sub);

@@ -113,10 +113,16 @@ const before = (a: Element, b: Element) =>
   expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
 describe("panels on the desk", () => {
+  const openOthers = () => fireEvent.click(screen.getByRole("button", { name: en.desk.others }));
+
   it("places the lead and other seats, moving the panel with its author", async () => {
     const fake = open();
     await show(fake, [panel("a"), panel("b")], [report("b", "Old")]);
-    expect(title("a", 3)).toBeTruthy();
+    expect(screen.queryByText("Title b")).toBeNull();
+    expect(screen.queryByText("Work b")).toBeNull();
+    await openOthers();
+    // Without a report no heading of the lead is before it, and it is no part of the matter.
+    expect(title("a", 2)).toBeTruthy();
     expect(title("b", 4)).toBeTruthy();
     const lead = frame("a").closest("section")!;
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
@@ -142,10 +148,29 @@ describe("panels on the desk", () => {
     expect(frame("b").textContent).toContain("Old");
     expect(within(frame("b").closest("li")!).getAllByText(en.reports.left)).toHaveLength(1);
   });
+  it("starts the panel of a new lead afresh, without the scroll position of the last", async () => {
+    const fake = open();
+    const wide = { surface: surface(table) };
+    await show(fake, [panel("a", wide), panel("b", wide)]);
+    const last = frame("a");
+    const scrolled = within(last).getByRole("region");
+    scrolled.scrollLeft = 81;
+    // The same lead keeps the position.
+    fake.lead("a");
+    await tick();
+    expect(within(frame("a")).getByRole("region").scrollLeft).toBe(81);
+    fake.lead("b");
+    await tick();
+    expect(title("b", 2)).toBeTruthy();
+    expect(frame("b")).not.toBe(last);
+    expect(within(frame("b")).getByRole("region").scrollLeft).toBe(0);
+    expect(scrolled.isConnected).toBe(false);
+  });
   it("places panels by the confirmed lead only, even without a seat", async () => {
     const place = vi.spyOn(reports, "placeReports");
     const fake = open();
     await show(fake, [panel("a"), panel("z")], [report("a"), report("z")]);
+    await openOthers();
     expect(title("a", 3)).toBeTruthy();
     expect(place.mock.lastCall?.[4]).toBe("a");
 
@@ -177,6 +202,8 @@ describe("panels on the desk", () => {
     const fake = open();
     fake.push(["snapshot", { agents: { a: wire("a") } }]);
     await show(fake, [panel("z")]);
+    expect(screen.queryByText("Title z")).toBeNull();
+    await openOthers();
     expect(title("z", 4)).toBeTruthy();
     expect(frame("z").closest("li")!.querySelector("h3")!.textContent).toBe("Zoe");
     fake.push(["agent_deleted", { agent_id: "z" }]);
@@ -264,6 +291,7 @@ describe("panels on the desk", () => {
       panel("b", { surface: {}, text: "hidden\u202e" }),
       panel("z"),
     ]);
+    await openOthers();
     expect(articles()).toHaveLength(3);
     const first = articles()[0]!;
     expect(first.textContent).toContain("—");
@@ -279,6 +307,7 @@ describe("panels on the desk", () => {
   it.each([{}, { panels: [] }])("adds nothing to reports for %j", async ({ panels }: Json) => {
     const fake = open();
     await show(fake, panels, [report("a")]);
+    await openOthers();
     expect(screen.getByText("Work a")).toBeTruthy();
     expect(articles()).toHaveLength(0);
     expect(screen.queryByText(en.panels.failed)).toBeNull();
@@ -287,6 +316,7 @@ describe("panels on the desk", () => {
   it("places one failure above the lead, keeping reports until the sheet fails", async () => {
     const fake = open();
     await show(fake, [panel("a"), panel("b"), panel("x", { title: undefined })], [report("a")]);
+    await openOthers();
     before(screen.getByText(en.panels.failed), screen.getByText("Work a"));
     expect(articles()).toHaveLength(0);
     fake.push(["state_sheet_snapshot", { unavailable: true }]);

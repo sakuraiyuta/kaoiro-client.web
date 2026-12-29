@@ -85,8 +85,8 @@ Use the union of report and panel authors, once each. Follow
 | Author | Place |
 |--------|-------|
 | [Confirmed lead](desk-lead.md#what-the-room-says) with a seat | After the report and course, before the status line. Without a report, omit "Where it stands" and put the panel before the status line |
-| Another seat | Below its status line and any report, across the row |
-| No seat | In the same row as its report or a row of its own in the paper of the others, after the seats, by name then ID. Keep this paper even for a lone panel |
+| Another seat | Open the paper of the others to read the panel below its status line and any report, across the row |
+| No seat | In the same row as its report or a row of its own in the paper of the others, after the seats, by name then ID. Keep the heading even for a lone panel. Open the paper to read it |
 | Lobby | On the list of desks, below the lobby seats and absent agents, before the wide last row. By name then ID. Outside the narrow fold and the scrolling seats. No lobby reports or empty heading |
 | Closed matter | In "Last reports" in either list, after each author's report if present, by name then ID, without a departure mark |
 
@@ -126,7 +126,9 @@ ID, so the v1 body knows nothing about the frame or the desk.
 Use [paper colours and type](look.md) in light and dark. A thin neutral
 edge, source text for metadata and notes, a bold heading with a rule
 below it for the title and normal text for values. The title is one
-level below the heading of its section or author. No status colours,
+level below the heading of its section or author. A lead's panel without
+a report has no such heading before it, so its title is on the level of a
+section. No status colours,
 badges, progress bands or button shapes. Even words asking for approval
 are just text. Keep these values out of live announcements of what waits.
 

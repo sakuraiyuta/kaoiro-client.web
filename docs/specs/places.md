@@ -14,8 +14,8 @@ papers on it. The operator chose this on 2026-12-28 together with the [look](loo
 to its dangerous buttons, and wanted the controls of a desk and the choices of an order folded away on a phone.
 
 **What does not change.** Every control is there for the same people and under the same conditions as today, and
-does the same. The lead stays first, and the orders are those of [moving around](moving-around.md). Nothing is folded
-in a wide window, and nothing is left out in a narrow one.
+does the same. The lead stays first, and the orders are those of [moving around](moving-around.md).
+The work of the other agents folds at every width. Nothing is left out in a narrow window.
 
 "Narrow" is up to 640 pixels, as in [phone layout](phone-layout.md). Two columns need more than 900 pixels.
 
@@ -67,10 +67,12 @@ the agents without a known room, the matters.
 below that.
 
 **A desk.** The wall goes over the whole width and has the way back, the desks beside, the name of the desk with
-its controls, and the people. On the board, two columns: the matter, the lead, what the others are doing, the
-message to the lead; and what waits. The [reports](desk-sheet.md) of the agents stand in the paper of the lead and in
-that of the others. If nothing waits, the first takes the whole width. One column: what waits comes first, then the
-others in this order.
+its controls, and the people. The first column of the board holds the matter,
+the lead, the [fold for the others](team-work.md#the-paper-with-the-others)
+and the message to the lead. Read the lead's [report](desk-sheet.md) on the
+lead's paper and open the fold to read the other reports.
+What waits has the second column. If nothing waits, the first takes the
+whole width. In a single column, what waits comes first.
 
 **The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
 thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
@@ -114,6 +116,7 @@ other. The lobby has no button to copy or delete, as today.
 | Of a desk | "Actions and order" | At the end of the line of its name |
 | Of the list | "Actions and order" | At the end of the line of its heading |
 | Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
+| Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
 | Of those not connected | "2 not connected" | Below the seats |
 
 - The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
@@ -121,11 +124,12 @@ other. The lobby has no button to copy or delete, as today.
 - The fold of those not connected has what the page has there today for the agents with a seat who are not connected:
   the name, restore and delete. Agents known only by name stay outside, with the link that opens them, and with
   "not connected" or "state not known" as today; their buttons to restore and delete stay next to them.
-- What waits, the people, the matter, the work of the others and a conversation are never folded.
+- What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.
-- **A fold has a button only if the person has at least one control in it.** A viewer has the orders and so the
-  button of the list and of the desk, with only the orders behind it.
+- The paper of the others has a button whenever it has rows, even for a viewer.
+  Other folds have a button only if the person has at least one control inside.
+  A viewer has the buttons of the list and desk with only the orders behind them.
 - A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is
   open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
   desk is another page.
