@@ -81,6 +81,8 @@ describe("the list of desks", () => {
 });
 
 describe("a desk", () => {
+  const toggleOthers = () => fireEvent.click(screen.getByRole("button", { name: en.desk.others }));
+
   it("takes nobody for the lead by itself, and then writes to nobody", async () => {
     const { fake } = open("#/desk/r1");
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -89,8 +91,9 @@ describe("a desk", () => {
     expect(screen.getByRole("textbox", { name: en.composer.label("B") })).toBeTruthy();
   });
 
-  it("marks a status line as the agent's own words and reads a whole one as Markdown", () => {
+  it("marks a status line as the agent's own words and reads a whole one as Markdown", async () => {
     open("#/desk/r1", { lead: "a" });
+    await toggleOthers();
     expect(screen.getByRole("heading", { name: en.desk.says("A") })).toBeTruthy();
     // The paper of the lead and the one with the others both say so.
     expect(screen.getAllByText(en.desk.ownWords)).toHaveLength(2);
@@ -99,6 +102,7 @@ describe("a desk", () => {
 
   it("shows a cut status line as text, and all of it when asked", async () => {
     const { app } = open("#/desk/r1", { lead: "a" });
+    await toggleOthers();
     expect(screen.getByText("cut [link](https://exam…")).toBeTruthy();
     request.mockResolvedValue({
       kind: "done",
@@ -111,6 +115,11 @@ describe("a desk", () => {
     expect((await screen.findByRole("link", { name: "link" })).getAttribute("href")).toBe(
       "https://example.org",
     );
+    await toggleOthers();
+    await toggleOthers();
+    expect(screen.queryByRole("link", { name: "link" })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: en.desk.readAll }));
+    expect(await screen.findByRole("link", { name: "link" })).toBeTruthy();
     const next = { seq: 8, head: "newer", truncated: true, updated_at: at(2) };
     const lobby = applyEvent(app.link.lobby!, "status_line", { agent_id: "b", ...next });
     app.link = { ...app.link, lobby };
@@ -118,9 +127,10 @@ describe("a desk", () => {
     expect(screen.queryByRole("link", { name: "link" })).toBeNull();
   });
 
-  it("does not take the line of another agent for the whole list", () => {
+  it("does not take the line of another agent for the whole list", async () => {
     const line = { agent_id: "a", seq: 1, head: "mine", truncated: false, updated_at: at(1) };
     open("#/desk/r1", { events: [EVENTS[0]!, EVENTS[1]!, ["status_line", line]] });
+    await toggleOthers();
     expect(screen.getByText("mine")).toBeTruthy();
     expect(screen.getByText(en.desk.lineUnknown)).toBeTruthy();
     expect(screen.queryByText(en.desk.noLine)).toBeNull();
@@ -134,6 +144,7 @@ describe("a desk", () => {
       ["status_line_snapshot", { agents: { a: line, b: line } }],
     ];
     const { fake } = open("#/desk/r1", { lead: "a", events });
+    await toggleOthers();
     const [readLead] = screen.getAllByRole("button", { name: en.desk.readAll });
     request.mockResolvedValue({
       kind: "done",
@@ -147,12 +158,13 @@ describe("a desk", () => {
     expect(screen.queryByText("all of A")).toBeNull();
   });
 
-  it("tells a line that is missing from a cut list from one that was not written", () => {
+  it("tells a line that is missing from a cut list from one that was not written", async () => {
     const cut: [string, unknown] = [
       "status_line_snapshot",
       { agents: { a: { seq: 1, cleared: true, updated_at: at(1) } }, snapshot_incomplete: true },
     ];
     open("#/desk/r1", { lead: "a", events: [EVENTS[0]!, EVENTS[1]!, cut] });
+    await toggleOthers();
     expect(screen.getByText(en.desk.noLine)).toBeTruthy();
     expect(screen.getByText(en.desk.lineUnknown)).toBeTruthy();
   });
@@ -177,6 +189,7 @@ describe("a desk", () => {
 
   it("does not show a text that belongs to another version of the line", async () => {
     open("#/desk/r1", { lead: "a" });
+    await toggleOthers();
     request.mockResolvedValue({
       kind: "done",
       reply: { entries: [{ seq: 8, text: "newer", updated_at: at(1) }] },

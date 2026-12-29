@@ -29,12 +29,16 @@ with `client_id` `kaoiro-client-ng`.
 - The choice to stay logged in says that such a login can last up to 30 days, and
   that the server's operator has to be asked if the device is lost.
 - The two `POST` requests are plain forms without added headers. Requests with the
-  token are `GET` with `Authorization`. None sends credentials of the browser.
+  token use `Authorization` and `GET`, also `PUT` and `DELETE` for
+  [Web Push](closed-notifications.md). None sends credentials of the browser.
 - Polling waits `interval` seconds, and five more after each `slow_down`. A network
   failure during polling is retried at the next interval until the code expires.
   `invalid_grant` ends the attempt, also when the answer to an earlier poll was lost.
 - Leaving the login stops the polling.
-- The token is refreshed once half of its lifetime has passed. Below twelve hours of
+- The token is refreshed once half of its lifetime has passed, or earlier for a
+  push registration that needs a fresh token. Only the refreshing page renews an
+  existing registration, even while hidden, except on refresh for PUT itself.
+  Below twelve hours of
   remaining life the client says that a new approval will be needed. A failed refresh
   is tried again later.
 - The token never goes into a URL, a log or an error message.
@@ -83,8 +87,10 @@ depends on something read before**:
 
 ### What a logout does, and what it does not
 
-**A logout removes this browser's copy of the login and nothing on the server.** The
-client sends no request, and the server keeps no list of tokens. A copy of a token
+**A logout removes this browser's copy of the login without revoking it.**
+The server keeps no list of tokens. Kept logout also stops Web Push locally,
+keeping consent, and tries to delete the registration without waiting for it.
+A copy of a token
 stays valid for three days after it was issued or last refreshed, and refreshing it
 keeps that up until thirty days after the first token of the login was issued. One
 token cannot be revoked by itself. What can be done instead is in the guide:

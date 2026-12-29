@@ -5,6 +5,7 @@ import { Changes } from "./changes.svelte";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
 import { Launches } from "./launches.svelte";
 import { Notifier } from "./notifier.svelte";
+import { Push } from "./push.svelte";
 import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
 import { LaterQuestions } from "./questions.svelte";
@@ -40,7 +41,9 @@ export class App {
   /** Counts the connections that went live; answers count for one only. */
   generation = $state(0);
 
+  readonly push: Push;
   #session: Session;
+  #restoring = true;
   #connection: Connection;
   #hiddenSince: number | null = null;
   #loginId: string | null = null;
@@ -49,7 +52,9 @@ export class App {
   constructor() {
     const store = new LoginStore(storage("sessionStorage"), storage("localStorage"));
     this.#session = new Session(new AuthApi(SERVER), store, (view) => this.#onSession(view));
+    this.push = new Push(this.#session, this.notifier);
     this.#connection = new Connection({
+      onDemotion: () => this.push.joined(false),
       open: channelTransport(SOCKET_URL, VERSION),
       fetchTicket: (signal) => this.#session.ticket(signal),
       onChange: (view) => this.#onLink(view),
@@ -66,7 +71,17 @@ export class App {
     window.addEventListener("storage", (event) => this.#onStorage(event), { signal });
     window.addEventListener("online", () => this.#connection.retryNow(), { signal });
     document.addEventListener("visibilitychange", () => this.#onVisibility(), { signal });
+    window.addEventListener("focus", () => void this.push.visit("focus"), { signal });
+    window.addEventListener(
+      "pageshow",
+      (e) => {
+        if (e.persisted) void this.push.visit("restore");
+      },
+      { signal },
+    );
     this.#session.resume();
+    this.#restoring = false;
+    void this.push.visit("open");
     return () => {
       abort.abort();
       this.#session.cancel();
@@ -135,6 +150,8 @@ export class App {
     if (id === this.#loginId) return;
     // Nothing of one login is shown to the next, also when another tab changed it.
     this.#loginId = id;
+    this.push.reset();
+    if (id && !this.#restoring) void this.push.visit("login");
     this.#connection.stop();
     this.workspace?.end();
     this.workspace = null;
@@ -169,6 +186,7 @@ export class App {
     if (revoked) this.notifier.closeOwn();
     this.#tell();
     if (becameLive) {
+      if (this.operator) this.push.joined(true);
       this.generation += 1;
       void this.workspace?.images.refresh();
     }
@@ -184,7 +202,7 @@ export class App {
     const [first] = this.#news.look(lobby, waiting);
     if (waiting.length === 0) this.notifier.closeOwn();
     if (first === undefined || document.hasFocus()) return;
-    this.notifier.tell(noticeOf(lobby, first, waiting.length));
+    this.notifier.tell(noticeOf(lobby, first, waiting.length, this.push.active));
   }
 
   #renewChanges(): void {

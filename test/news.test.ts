@@ -194,6 +194,11 @@ describe("what is told", () => {
       ["c: asks for you", t.body(4)],
       ["d: ended with an error", t.body(4)],
     ]);
+    expect(items.map((item) => noticeOf(lobby, item, 4, true))).toEqual([
+      { tag: "kaoiro:wait", title: "Action requested - A", body: "Waiting for an answer" },
+      { tag: "kaoiro:wait", title: "Action requested - B", body: "Waiting for permission" },
+      ...notices.slice(2),
+    ]);
     expect(JSON.stringify(notices)).not.toMatch(/Which one|Bash|secret|limit/);
     expect(new Set(notices.map(({ tag }) => tag)).size).toBe(4);
     i18n.locale = "ja";

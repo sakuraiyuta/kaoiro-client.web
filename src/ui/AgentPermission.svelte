@@ -106,18 +106,6 @@
   );
   const gate = $derived(grokRecoveryGate(agent?.ext ?? {}, metadata));
   const opensAll = $derived(reapply?.patch.sandbox === "danger-full-access");
-  export const matches = (patch: Json) =>
-    !recovery &&
-    Object.entries(patch).every(
-      ([field, value]) =>
-        value ===
-        (field === "mode"
-          ? mode
-          : field === "network_access"
-            ? inForce?.network
-            : inForce?.[field as "approval" | "sandbox"]),
-    );
-
   const known = (words: Record<string, string>, value: string) =>
     Object.hasOwn(words, value) ? words[value]! : value;
   function valueOf(field: Field, value: string): string {

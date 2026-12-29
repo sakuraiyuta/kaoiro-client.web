@@ -331,6 +331,71 @@ it("leaves a previous browser lead alone, including on a storage event", async (
   expect(localStorage.getItem(key)).toBe('{"r1":"b"}');
 });
 
+it("checks on return, but stops only for a missing privilege or demotion", async () => {
+  const ask = vi.spyOn(app.notifier, "ask");
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+  expect(ask.mock.calls.map(([m]) => m.type)).toEqual(["check", "check"]);
+  app.reconnect();
+  await flush();
+  last().on.joined({ action_marker: "v1" });
+  expect(ask).toHaveBeenCalledTimes(2);
+  last().on.event("snapshot", { agents: { a: wire("a") } });
+  const change = app.change("set_room_representative", { room_id: "r", agent_id: "a" });
+  last()
+    .pushes.at(-1)!
+    .answer({ kind: "error", reply: { reason: "forbidden" } });
+  await change;
+  expect(ask).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "owner" }));
+  ask.mockClear();
+  await flush();
+  last().on.joined({});
+  expect(ask).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "owner" }));
+});
+
+it("never installs a worker or warns on refused registration lookup or absent APIs", async () => {
+  const register = vi.fn();
+  const getRegistration = vi.fn(async () => {
+    throw Error("denied");
+  });
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: { register, getRegistration },
+  });
+  try {
+    const post = vi.fn();
+    vi.stubGlobal(
+      "MessageChannel",
+      class {
+        port2 = { postMessage: post };
+      },
+    );
+    await app.push.visit("login");
+    await app.push.visit("restore");
+    await app.push.visit("focus");
+    goLive({});
+    app.logOut();
+    await flush();
+    expect(app.session.kind).toBe("logged_out");
+    expect(getRegistration).toHaveBeenCalled();
+    expect([register.mock.calls, post.mock.calls, app.push.warning]).toEqual([[], [], false]);
+  } finally {
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  }
+});
+
+it("checks a restored login only as an open, even when the worker fails", async () => {
+  stop();
+  app = new App();
+  const ask = vi.spyOn(app.notifier, "ask").mockResolvedValue({ kind: "failed" });
+  stop = app.start();
+  await flush();
+  expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: "open" }));
+  expect(app.push.warning).toBe(false);
+});
+
 it("reads persona details by ID with a fresh ten-second request and its real status", async () => {
   const timed = new AbortController();
   const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timed.signal);

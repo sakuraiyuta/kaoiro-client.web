@@ -59,7 +59,7 @@
   }
 </script>
 
-<Dialog {title} light startAtHeading {onclose}>
+<Dialog {title} light focusTitle closeAtHeading {onclose}>
   {#if view === "loading"}
     <p role="status">{t.loading}</p>
   {:else if view === "missing"}

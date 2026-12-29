@@ -14,5 +14,6 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
+  "exclude": ["src/notifications.ts"],
   "include": ["src", "test", "vite.config.ts"]
 }

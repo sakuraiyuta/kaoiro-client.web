@@ -872,7 +872,7 @@ describe("the section", () => {
     expect(reapply()?.disabled).toBe(false);
   });
 
-  it("clears the ordinary choice and shows acceptance after the first session begins", async () => {
+  it("keeps the draft and omits the old reply when the first session begins", async () => {
     let give: (outcome: Outcome) => void = () => {};
     const fake = open(CODEX);
     fake.push(row(CODEX, { session_id: null }));
@@ -886,9 +886,9 @@ describe("the section", () => {
     expect(fake.link.lobby!.sessions.get("pc.a")).toBe("first-session");
     give({ kind: "done", reply: { revision: 3 } });
     await settle();
-    expect(modal()).toBeNull();
-    show();
-    expect(field(l.sandbox).selectedIndex).toBe(0);
+    expect(modal()).not.toBeNull();
+    expect(field(l.sandbox).value).toBe("read-only");
+    expect(text()).not.toContain(t.accepted);
   });
 
   it("does not record a recovery revision from an earlier connection or session", async () => {
@@ -907,7 +907,7 @@ describe("the section", () => {
       give({ kind: "done", reply: { revision: 30 } });
       await settle();
       expect(reapply()?.disabled).toBe(false);
-      expect(text()).toContain(t.accepted);
+      expect(text()).not.toContain(t.accepted);
     }
   });
 
@@ -1021,6 +1021,37 @@ describe("the section", () => {
     expect(text()).not.toContain(t.accepted);
   });
 
+  it("sends the in-force values to replace a different pending permission", async () => {
+    const effective = observed("read-only", false);
+    const fake = open({ ...CODEX, ...control("pending", "danger-full-access", { effective }) });
+    await choose(l.sandbox, "read-only");
+    expect(go().disabled).toBe(false);
+    await fireEvent.click(go());
+    await settle();
+    expect(sent(fake)).toEqual([["set_permission", { agent_id: "pc.a", sandbox: "read-only" }]]);
+    expect(modal()).toBeNull();
+  });
+
+  it("keeps resend advice after Apply only when permission was sent during a block", async () => {
+    for (const blocked of [false, true]) {
+      let give: (outcome: Outcome) => void = () => {};
+      const fake = open(blocked ? stopped() : CODEX);
+      if (blocked) fake.push(recovery());
+      await tick();
+      fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+      await choose(l.sandbox, "read-only");
+      await fireEvent.click(go());
+      fake.push(noRecovery);
+      give(DONE);
+      await settle();
+      if (blocked) {
+        expect(text()).toContain(t.sendAgain);
+        expect(text()).toContain(t.accepted);
+      } else expect(modal()).toBeNull();
+      cleanup();
+    }
+  });
+
   it("does not offer the earlier revision when reopening after Apply", async () => {
     const fake = open(stopped());
     fake.push(recovery());
@@ -1030,7 +1061,7 @@ describe("the section", () => {
     fake.request.mockResolvedValueOnce({ kind: "done", reply: { revision: 3 } });
     await fireEvent.click(go());
     await settle();
-    expect(modal()).toBeNull();
+    await fireEvent.click(within(modal()!).getByRole("button", { name: en.agent.close }));
     show();
     expect(reapply()).toBeNull();
     fake.push(row(stopped(), { session_id: "new-session" }));

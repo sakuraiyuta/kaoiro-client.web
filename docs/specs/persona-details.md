@@ -96,7 +96,7 @@ the [usual rule](moving-around.md#where-the-focus-goes) applies. The draft of th
 ## Implementation
 
 Both controls open the same dialog outside the launch forms. It uses
-`Dialog` with `startAtHeading`. Removing the control ends the read.
+`Dialog` with `focusTitle` and `closeAtHeading`. Removing the control ends the read.
 
 With it: a row in the table of [moving around](moving-around.md#closing-by-a-click-outside), in [features](../features.md) and at the
 persona field of [starting agents](starting-agents.md#start-an-agent).
