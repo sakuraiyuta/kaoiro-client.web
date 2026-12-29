@@ -25,10 +25,12 @@ or “{subject} の説明” and point its `aria-describedby` to the same text e
 The mark is a normal Tab stop. On opening any dialog, focus starts where it does today.
 In the copy dialog it starts in the desk name field for mouse and keyboard entry alike.
 
-Overlay a 14 px visible mark 2 px beyond the last character, with a 40 × 40 px hit area
-extending back toward the text. Use a zero-width end anchor and keep the button outside line
-layout. It may extend into paper or dialog padding. Keep it clear of other controls and
-leave text position, row height and horizontal scrolling unchanged.
+Use a 14 px mark everywhere, drawn 2 px beyond the last character with a 1 px outline and
+surface ink. A zero-width end anchor keeps the 40 × 40 px button out of line layout. Its
+target may extend left over plain text or into paper or dialog padding. Beside a clickable
+heading, place the whole target after the control. If space is tight, give the original
+control its full target and move the help to adjacent free space. Text position, row height
+and horizontal scrolling stay unchanged.
 
 Use a native `popover="auto"` and `popovertarget` within the owner's DOM. The browser handles
 toggling by click, tap, Enter and Space, light dismissal, and replacing an open explanation.
@@ -99,11 +101,12 @@ In the same Chrome, the overlaid mark on the client at `1846fd4` and 360 px gave
 height or text shift. Japanese names of 13, 31 and 49 characters, English names of 21 and
 51 characters, and the settings permission heading in both languages all passed. The extra
 full-line English case with 19.22 px of room crossed the paper edge by 2.78 px with a 20 px
-mark. The 14 px mark left 3.22 px, with a 40 px square hit area, no overlaps and no scroll.
+mark. The 14 px mark left 3.22 px. The open fold button kept a 2 px gap from help in both
+languages. The 1 px mark outline on paper had 15.25:1 light and 11.04:1 dark contrast.
 
 | Verify on the implemented page | Expected |
 | --- | --- |
-| Desktop and Android Chrome, 360, 640, 641 px and wide, both languages and schemes | Check text and row geometry, long names, settings and counts, the adjacent persona detail “i” and each 40 px target. No added horizontal scroll or overlap with another control. |
+| Desktop and Android Chrome, 360, 640, 641 px and wide, both languages and schemes | Check text and row geometry, long names, settings and counts, the adjacent persona detail “i” and each 40 px target. Check the outline and contrast. Summary, link and button headings keep their hit areas. No added horizontal scroll. |
 | Mouse, keyboard, tap and TalkBack | Check the 250 ms crossing, selection, native toggling and fallback placement. The closed mark has its full description. Names of headings and dialogs are unchanged. |
 | Copy and other dialogs opened by mouse or keyboard | Focus starts at the previous control or title, and in Copy at the desk name. Only Tab or Shift+Tab into help opens it by focus. |
 | Normal or busy modal with help open | The first outside press or Escape dismisses help alone. Escape repeats leave the modal open. Check a second press, a different mark, and a newly opened dialog. |
