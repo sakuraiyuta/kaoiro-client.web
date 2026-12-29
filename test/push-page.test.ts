@@ -307,3 +307,45 @@ it("handles a lost save reply by reading on focus and stops on management 403", 
   expect(push.eligible).toBe(false);
   expect(session.view.kind).toBe("logged_in");
 });
+
+it("does not enroll on an edit, a locale change or a refresh without consent", async () => {
+  answer.mockResolvedValue({ ...view(false), choices: undefined });
+  await push.update({ ...choices, excluded: ["one"] });
+  await push.update();
+  await vi.advanceTimersByTimeAsync(100000);
+  expect(messages()).toEqual(["state", "state", "state"]);
+  expect(methods()).toEqual(["refresh"]);
+});
+
+it("ignores a refusal of the previous login after a new sign-in", async () => {
+  let finish!: (reply: Response) => void;
+  request.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+  answer.mockResolvedValueOnce({ kind: "stopped", digest: await digestOf(endpoint) });
+  session.logOut();
+  await flush();
+  store.save(stored("B"), true);
+  session.resume();
+  finish(invalid());
+  await flush();
+  expect(session.login?.user).toBe("B");
+  expect(messages()).toEqual(["all"]);
+});
+
+it("does not schedule another renewal on a refresh for PUT", async () => {
+  const renew = vi.fn();
+  session.onRefresh = renew;
+  expect(await session.refreshForPush(true)).toBe(true);
+  expect(renew).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(129600000);
+  expect(renew).toHaveBeenCalledOnce();
+});
+
+it("keeps the removal warning until the failed Off succeeds, even over another successful stop", async () => {
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.stop("off");
+  await push.stop("owner");
+  expect(push.warning).toBe(true);
+  await push.visit("focus");
+  expect(push.warning).toBe(false);
+  expect(messages()).toEqual(["off", "owner", "state", "off", "check"]);
+});
