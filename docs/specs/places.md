@@ -198,6 +198,8 @@ space before の.
   page, `scrollIntoView` and PageDown: nothing with the focus, nor its ring, is behind the bar, and no line is skipped.
   A window 499 and 500 pixels high. A bar over half the window: each control is reached and seen. A link of a status
   line that lies under the bar does not get the click. In the print preview the bar is at the start only.
+- In Chrome and Firefox, "back" from the list to a place on a desk that is lower than the end of the list, and to the
+  end of a desk with the course of a report as a band: the page is at the place that was left.
 - The opened menu in a bar that scrolls: grabbing the scrollbar with a mouse and a flick with a finger from the free
   space or a notice move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
 - A phone held upright with the keyboard on the screen, tried by making the window lower than 500 pixels: the bar
