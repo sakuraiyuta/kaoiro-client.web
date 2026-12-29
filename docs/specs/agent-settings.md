@@ -3,57 +3,64 @@ title: Agent settings
 description: Drafting and applying changes to one agent from its conversation.
 status: draft
 last_updated: 2026-12-29
-related_specs: [agent-permissions, permission-recovery, places, phone-layout, starting-agents]
+related_specs: [agent-permissions, connection, moving-around, permission-recovery, places, phone-layout, starting-agents]
 ---
 
 # Agent settings
 
-An operator opens Settings from one conversation. On a wide window the button is
-beside Rename, and on a [phone](phone-layout.md#conversation) it is beside the
-log filters. The dialog sits above the conversation, scrolls independently, and
-names the agent in its heading. It opens at the heading. A
-[recovery row](permission-recovery.md#where-to-act) opens the same dialog at
-the permission heading. Closing it returns focus by the
-[usual rules](moving-around.md#where-the-focus-goes), including after a change
-to the window width.
+An operator opens Settings from one conversation. The button sits beside Rename
+on a wide window and beside the filters on a [phone](phone-layout.md#conversation),
+even when the agent is disconnected on a phone. Both buttons use the same
+`data-control` within that conversation. The dialog names the agent, scrolls
+independently and starts at the heading. A [recovery row](permission-recovery.md#where-to-act)
+opens the dialog at the permission heading. On close use the
+[usual focus rules](moving-around.md#where-the-focus-goes).
 
 ## The draft
 
-The dialog collects the desk, model, effort and [permission](agent-permissions.md).
-Each row shows what is known now, a choice where one is available, and its result
-after Apply. A read-only or unknown value is labelled as such. The heading of the
-conversation or a note beside its log still shows later reports such as a pending
-switch, failure or reset, including when Settings is closed.
+Desk, model, effort and [permission](agent-permissions.md) start at No change.
+Every choice can return to No change. Beside it show the latest reported value.
+For model and effort use the pending value if present and the current one otherwise,
+and show an unknown value as such. A matching choice adds no change for that field.
+Edited items keep their draft beside new reports. When every permission field
+is back at No change, the group is empty. A nonempty permission draft still
+uses its own [field and completeness rules](agent-permissions.md#what-can-be-changed).
 
-For model and effort use the agent's advertised catalog, including the existing
-alias and resolved-model matching rules. Offer levels for the chosen model when
-the catalog names them and the engine can switch effort. On a change of model,
-keep the chosen level if the new model offers it. If the catalog shows that it
-does not, clear the level and explain why. If the choices are unknown, keep the
-selection visible and wait for the catalog before sending it. An untouched effort
-follows what the agent reports. Changing only the model sends no effort value.
-If the agent has no level control by design, show no level control.
+For model and effort use the advertised catalog and its alias and
+`resolved_model` matching rules. Keep a chosen level if the newly selected
+model offers it. Clear it with a message if incompatible; when its choices
+are unknown, keep the level visible and wait for the catalog.
 
-- Untouched rows follow reports. Edited rows keep the draft beside the latest
-  reported value. A desk or model choice that is already current needs no request.
-  The same is true for an effort that is already current on the chosen model.
-  [Permission fields](agent-permissions.md#what-can-be-changed) start empty and
-  keep their own completeness rules.
-- Settings address this agent. During a lost connection or session reset, keep
-  the draft and disable Apply with a reason. Once the agent's available choices
-  are known again, the operator can continue the same draft. On deletion, use
-  the [usual deletion behaviour](changing-agents.md#in-every-case).
+The effort targets the model selected in this dialog, or the model on which
+the level was chosen if the dialog has no explicit model selection. Keep that
+target after a model request is accepted or unconfirmed. No change takes the
+model request out of the draft while leaving the effort target. Select a model
+to change that target. Selecting the reported model (pending if present) changes
+the target without sending a model request. Send effort only when the effective
+choice in the report (`pending_model`, or the current model if none) matches
+the target and its catalog offers the level. With no pending model, the report
+must also show a compatible effort or have no explicit effort. The same rule
+governs every Apply.
 
-- A desk choice shows the destination and the existing preview of how many
-  conversations may close, in the dialog. Preview is read-only and advisory.
-  Its answer belongs to the choice, current rooms snapshot and connection.
-  Changing any of them invalidates the old preview, including a late reply.
-  Wait for a usable preview before Apply. If it becomes stale during Apply,
-  leave the move unsent for review. The server counts again when it moves.
-- An unrestricted permission displays the existing warning next to the choice
-  and gives Apply the careful treatment. The move preview and permission warning
-  share this dialog. The operator can cancel or change the draft before either
-  request is sent.
+A lost connection or session reset keeps the draft and disables Apply with a
+reason. Apply is available again when the choices are known. Deletion follows
+the [usual behaviour](changing-agents.md#in-every-case).
+
+A move preview shows the destination and how many conversations may close.
+It is advisory and belongs to the choice, the rooms snapshot by reference
+and the live connection. Ask again automatically when the rooms snapshot or
+connection changes. On failure show the reason; the operator can choose a
+desk again or choose No change. Apply needs a current preview for a drafted
+move. If that preview is invalidated during Apply, keep the move unsent for
+a later Apply even if the new preview arrives first.
+
+An unrestricted permission uses the existing warning text beside the choice
+and the `.careful` class on Apply. Show both warnings and previews inline.
+
+The notes about this agent, including unconfirmed changes and launch notes,
+and the pending, failed, effort-reset and session-switch reports, have one
+presentation. Show it inside the dialog while open and in its usual place
+in the conversation while closed.
 
 ## Applying
 
@@ -74,89 +81,77 @@ passed on the request. The permission reply has the
 [usual meaning](agent-permissions.md#what-is-said-about-the-own-request).
 A successful move reports the saved membership change and how many conversations it closed.
 
-If the batch includes a model and its effort, wait after submitting the model for
-a report made after that request on the same connection and session. Once the
-server has accepted the model request, the effort can proceed when either of
-these conditions holds and the target model's catalog still offers the chosen
-level:
+After sending a model, use only a `state_change` from the same connection and
+session, with a `seq` greater than the state seen before sending. Keep this
+boundary for later Apply presses in that scope. A new object, a sparse report
+or an older switch error does not count. Give the draft rule at most the normal
+request timeout to become true. A new model or effort-reset failure, a changed
+session or connection, or the timeout stops the batch.
 
-- The latest report names the requested model as `pending_model`.
-- The target is the reported current model, with no pending model. The reported
-  effort is compatible with it, or the report has no explicit effort.
-
-An early reset notice or the server's receipt alone does not qualify. Check the
-latest report immediately before sending the level. A reported model or effort
-reset failure, or a session change during this wait, stops the batch and leaves
-the effort and later groups unsent. If neither condition is met within the
-normal request timeout, leave them unsent and enable review of the remaining
-draft. Apply can continue once a qualifying report is available. An effort-only
-change uses the model it was chosen for, including a reported pending model.
-The same catalog and current-state checks apply.
-
-Check the live agent and applicable choices before each request, including the
-move preview and permission limits. The effort request carries the level alone.
-A model can fail or be replaced after the client sees it pending, or a turn can
-start before the effort reaches the agent. The level can then take effect later,
-including under a different model if the agent accepts it. Show later failure
-reports by the ordinary rules. A report never causes an automatic send or retry.
+Before each request check the latest relevant state, including the effort
+target, move preview and permission limits. The effort request carries only
+a level. A turn may start or a pending model may fail or change between the
+check and delivery, so a level can take effect later or under another model
+if the agent accepts it. Show later failures by the usual report rules.
 
 | Outcome | What happens |
 | --- | --- |
-| All requested groups accepted | Close Settings. Later agent reports still show pending changes and failures outside it. |
-| Server refuses a request | Stop. Show the reason, keep the refused and unsent choices in the draft, and show the earlier accepted groups apart from it. |
-| Outcome unconfirmed | Stop. Show the existing [unconfirmed note](connection.md#requests) and mark that group separately from the unsent choices. Remove it from Apply until current state is available and the operator makes a fresh choice. Never repeat it automatically. |
-| A prerequisite changes before a request | Stop before that request. Explain which group needs review and keep it and the later choices unsent. |
+| All requested groups accepted | Close Settings. |
+| Refused | Stop, show the reason and keep the refused and unsent choices. |
+| Unconfirmed | Stop, remove the unconfirmed group from the draft, and show its result and the [usual note](connection.md#requests). |
+| A prerequisite is lost before a request | Stop and keep that group and the rest unsent. |
 
-Earlier accepted groups are cleared from the draft as their replies arrive.
-Nothing rolls them back. A result row remains visible while reviewing a partial
-Apply. A second Apply sends only eligible changes still in the draft. Later
-reports describe observed state, with the existing notices and without claiming
-that a reply proves application or reopening a closed dialog.
+Clear accepted groups from the draft as their replies arrive. Show the results
+of the latest submission only, with the requested permission mode when present.
+A result or state report never resends a request.
 
 ## Cancelling and separate actions
 
-Cancel, Close and Escape discard unsent choices without sending a change.
-Clicking outside can close only when the draft is empty and no operation is
-under way. While Apply is running, dismissal and separate actions are disabled.
+Cancel, Close and Escape discard unsent choices. Clicking outside closes only
+with an empty draft, no result rows and no operation under way. During Apply
+or [Reapply](permission-recovery.md#reapplying), block dismissal and other
+actions. Keep the permission revision by the same recovery rule for both
+operations.
 
 Give new session, clear session and [stop the agent](starting-agents.md#stop)
-their own group below the settings. They keep their own confirmation and are
-independent of Apply. The conversation's interrupt button stays above the
-composer. On a phone the dialog also contains Rename. The
-[reapply control](permission-recovery.md#reapplying) remains beside permission
-recovery and keeps its own request and result. While it is sending, Apply waits.
-These actions send none of the settings draft.
+their own group below the draft, with their existing confirmations. The
+interrupt button stays above the composer. On a phone, Settings also contains
+Rename. Reapply remains beside permission recovery. These controls send none
+of the settings draft.
 
 ## Words
 
-Reuse the existing labels for each field, Apply, Cancel, Close, the move count,
-its advisory note, and the permission warning.
+Reuse the field labels, Cancel, Close, the move count, its advisory note and
+the permission warning.
 
 | Use | English | Japanese |
 | --- | --- | --- |
 | Open | Settings | 設定 |
 | Heading | Settings for {name} | {name} の設定 |
+| Empty choice | No change | 変更しない |
 | Current reported value | Current: {value} | 現在の値: {value} |
-| Choices unknown | Effort choices for this model are not available yet. | このモデルの推論レベルはまだ選べません。 |
+| Submit | Apply | 反映 |
+| Choices unknown | The effort levels available for this model are not known yet. | このモデルで使える推論レベルがまだ分かりません。 |
 | Selection cleared | The selected effort is not offered for this model. | 選んだ推論レベルは、このモデルでは使えません。 |
 | Accepted request | Accepted | 受け付け済み |
 | Unsent group | Not sent | 未送信 |
-| Waiting for a model report | Apply the remaining settings after the agent reports the new model as pending or current. | 新しいモデルの予約または適用の報告が届いたら、残りの設定を反映してください。 |
+| Model report timed out | The switch to the new model cannot be confirmed yet. Wait a little, then press Apply again to send the remaining settings. | 新しいモデルへの切り替えをまだ確認できません。少し待ってから、もう一度「反映」を押すと、残りの設定を送ります。 |
 | Connection not live | Settings can be applied when the connection returns. | 再接続すると設定を反映できます。 |
-| Reset under way | Settings can be applied after the session reset. | セッションのリセット後に設定を反映できます。 |
+| Reset under way | Settings can be applied when the session switch is finished. | セッションの切り替えが終わると、設定を反映できます。 |
 
 ## Checks
 
 | Case | Expect | Detects |
 | --- | --- | --- |
-| Change several groups, leave one untouched, press Apply twice | One request for each changed group, in order, and close after acceptance | Duplicate request or an untouched setting sent |
-| Apply model and effort while idle; receive a matching pending model with the level offered | Send the level once before a turn is required | Regression to waiting for the model to take effect |
-| Apply model and effort; receive a different pending model, incompatible old effort, early reset or an acceptance alone | Wait; a compatible report of the target with no pending model allows the level | Old-model validation or sending before the target is known |
-| Choose a level first, then change model | Keep it if offered, clear it with a reason if incompatible, and hold it if the catalog is unknown | Unnecessary clearing or an invalid level sent |
-| Timeout, failure or session change during the model wait | Show what was accepted and leave the rest unsent; release the dialog and let a later Apply continue | Locked dialog or automatic continuation on a stale report |
-| Refuse permission after accepting model; time out on a different run | Display both results; stop before moving; a fresh Apply cannot duplicate the accepted or unresolved request | Lost partial result, duplicate change or unintended move |
-| Pick a desk, replace the choice or change rooms while preview is pending | Old preview is ignored; current counts and permission warning are visible before Apply | Stale confirmation or nested dialog for a move |
-| Edit while reports change, reconnect or reset the session | Latest values beside edits and focus preserved; keep the draft while Apply is unavailable, then continue | Draft overwritten, focus stolen or Apply blocked after reset |
-| Open from a recovery row and reapply or invoke a separate action | Permission heading focused; existing request and confirmation rules work; draft is not sent | Recovery or destructive control folded into Apply |
-| Cancel, Escape, Close or outside click, including during Apply | Explicit dismissal discards the unsent draft; outside click closes a clean idle dialog; busy dialog stays open | Draft sent, lost on an outside click, or state discarded during Apply |
-| Mouse, keyboard and touch, 360 px and a wide window, in both languages and colour schemes | Button reachable, visible focus, and scrolling dialog with statuses outside | Phone layout, focus, or inaccessible results |
+| Apply model B and effort; the model is accepted but its report times out, or the request is unconfirmed. Apply again while the agent still reports A, even though A offers the level | Effort stays unsent until B is reported or the operator selects A without resending the model | Effort sent for the wrong model after the model request leaves the draft |
+| Draft a desk with a failed preview and a partial permission, then set those choices to No change | Only the remaining valid group is sent | A failed or partial group traps the draft or sends stale fields |
+| Apply an ordinary permission or Reapply; try to close during Reapply, then reopen while the agent still reports an older revision | Cannot dismiss Reapply in flight; older revision cannot be reapplied in the same session and connection | Dismissal in flight or a lost accepted revision |
+| Keep Settings open through an unconfirmed request and a failed switch; also open with a launch note or a session switch pending | Agent notes and reports appear once in the visible dialog, including usable links, then return to the conversation on close | Cause or link hidden behind the dialog, or duplicate notices |
+| Change several groups, leave one untouched, press Apply twice | Changed groups are sent once, in order; all accepted closes the dialog | Duplicate requests or unchanged group sent |
+| Apply model and effort while idle; receive a fresh matching pending model with the level offered | Send the level once before a turn is required | Regression to waiting for model application |
+| Apply model and effort; receive the old sequence, a new name or a sparse report, then a fresh compatible report | Wait for the fresh state; an old switch error does not stop Apply | Identifying a report by object identity or using stale state |
+| Choose a level first, then change model | Keep it if offered, clear it if incompatible and hold it if unknown | Unneeded clearing or an invalid level sent |
+| Connection or session changes during the model wait | Stop with unsent groups; a later Apply uses the new live state | Continuation on a stale report |
+| Refuse one group after accepting another; separately lose the reply for a mode | Show only the latest submission, including the requested mode; outside click retains those results | Lost partial result, duplicate change or an accidental dismissal |
+| Change the selected desk, rooms snapshot or connection while previewing or sending | Fetch fresh counts and ignore late results; a preview invalidated during Apply leaves the move unsent | A stale confirmation authorizes a move |
+| Use mouse, keyboard and touch at 360 px and a wide window, in both languages and schemes | Readable dialog; recovery opens at permission; phone opens even offline; focus returns across width changes | Inaccessible choices, lost focus or missing offline facts |

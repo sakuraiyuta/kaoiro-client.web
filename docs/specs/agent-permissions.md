@@ -85,9 +85,8 @@ The newest state of the agent, under the words "last reported". A state without 
 
 ## What is said about a mode
 
-- The mode that the agent reported last. From "Apply" on also which one was asked for here,
-  whatever the reply is and also without one, as long as the line about the
-  [own request](#what-is-said-about-the-own-request) would stay.
+- Show the last reported mode. Keep the mode asked for with the
+  [result of the latest submission](agent-settings.md#applying).
 - **Nothing tells whether the agent took it**
   ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The page says that
   next to the two.
