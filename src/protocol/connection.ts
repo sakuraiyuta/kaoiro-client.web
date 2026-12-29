@@ -46,6 +46,9 @@ const UNCERTAIN_REASONS = new Set([
   "room_change_unconfirmed",
 ]);
 
+// A room write may reach disk before the server fails to sync it.
+const ROOM_WRITES = new Set(["create_room", "rename_room", "delete_room", "move_agent"]);
+
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
   "forbidden",
@@ -188,6 +191,7 @@ export class Connection {
     // A start that got this far without a confirmed desk was not passed on to the host.
     const uncertain =
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
+      (reason === "rooms_unavailable" && ROOM_WRITES.has(event)) ||
       (event === "set_permission" && reason === "persistence_failed") ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
       (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
@@ -258,6 +262,13 @@ export class Connection {
 
   #apply(attempt: Attempt, name: string, payload: unknown): void {
     if (this.#attempt !== attempt) return;
+    // Ignore even a change of target from a server that did not offer panels.
+    if (name === "panel_changed" && !isRecord(payload)) return;
+    if (attempt.capabilities.panels !== "v1") {
+      if (name === "panel_changed") return;
+      if (name === "state_sheet_snapshot" && isRecord(payload))
+        payload = { ...payload, panels: undefined };
+    }
     const before = attempt.lobby;
     attempt.lobby = applyEvent(before, name, payload);
     // A malformed snapshot leaves the agents as they were and does not count.

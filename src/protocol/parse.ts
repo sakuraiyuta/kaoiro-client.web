@@ -152,7 +152,9 @@ function parseContent(value: unknown): QuestionContent | null {
       : [],
   );
   if (options.length !== rows.length) return null;
+  if (value.order != null && (value.order !== true || options.length === 0)) return null;
   return {
+    order: value.order === true,
     decision,
     background,
     recommendation,
@@ -171,11 +173,33 @@ function parseExchange(value: unknown): QuestionExchange | null {
   return { text: asked, reply, delivery };
 }
 
-function parseAnswer(value: unknown): OperatorQuestion["answer"] | undefined {
+export function completeOrder(value: unknown, size: number): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length === size &&
+    value.every((n) => count(n) && n <= size) &&
+    new Set(value).size === size
+  );
+}
+
+function parseAnswer(
+  value: unknown,
+  content: QuestionContent,
+): OperatorQuestion["answer"] | undefined {
   if (value === null) return null;
   if (!isRecord(value) || !text(value.at) || !textOrNull(value.comment)) return undefined;
-  if (value.option !== null && !count(value.option)) return undefined;
-  return { option: value.option, comment: value.comment, at: value.at };
+  const option = content.order ? null : value.option;
+  if (option !== null && !count(option)) return undefined;
+  const order = value.order ?? null;
+  if (order !== null && (!content.order || !completeOrder(order, content.options.length)))
+    return undefined;
+  return { option, order, comment: value.comment, at: value.at };
+}
+
+function matterAtAsking(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value) || !filled(value.id)) return null;
+  return filled(value.title) ? value.title : value.id;
 }
 
 export function parseOperatorQuestion(value: unknown): OperatorQuestion | null {
@@ -189,9 +213,10 @@ export function parseOperatorQuestion(value: unknown): OperatorQuestion | null {
   if (!textOrNull(final_at) || !textOrNull(withdraw_reason)) return null;
   if (delivery !== null && !isDelivery(delivery)) return null;
   const content = parseContent(value.content);
-  const answer = parseAnswer(value.answer);
+  if (content === null) return null;
+  const answer = parseAnswer(value.answer, content);
   const rows = value.exchanges ?? [];
-  if (content === null || answer === undefined || !Array.isArray(rows)) return null;
+  if (answer === undefined || !Array.isArray(rows)) return null;
   const exchanges = rows.flatMap((row) => parseExchange(row) ?? []);
   if (exchanges.length !== rows.length) return null;
   return {
@@ -201,6 +226,7 @@ export function parseOperatorQuestion(value: unknown): OperatorQuestion | null {
     roomName: room_name,
     revision,
     askedAt: asked_at,
+    matter: matterAtAsking(value.matter),
     content,
     state: state as OperatorQuestion["state"],
     finalAt: final_at,

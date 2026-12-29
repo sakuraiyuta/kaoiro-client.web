@@ -1,5 +1,7 @@
 /** The parts of the kaoiro protocol this client reads. See docs/specs/connection.md. */
 
+import type { Panels } from "./panels";
+
 export type Json = Record<string, unknown>;
 
 /** The id of the waiting room. */
@@ -77,7 +79,7 @@ export interface SheetRow {
 
 /** The state sheet of a room; see "What is kept" in docs/specs/state-sheets.md. */
 export type Sheet =
-  | { kind: "ready"; target: string; rows: readonly SheetRow[] }
+  | { kind: "ready"; target: string; rows: readonly SheetRow[]; panels?: Panels }
   | { kind: "unconfirmed" }
   | { kind: "unavailable" };
 
@@ -101,6 +103,7 @@ export type Delivery = "kept" | "handed_over" | "accepted" | "impossible" | "not
 
 /** The texts of a question are Markdown of an agent. */
 export interface QuestionContent {
+  order: boolean;
   decision: string;
   background: string;
   recommendation: string;
@@ -128,11 +131,17 @@ export interface OperatorQuestion {
   roomName: string | null;
   revision: number;
   askedAt: string;
+  matter: string | null | undefined;
   content: QuestionContent;
   state: "open" | "answered" | "withdrawn" | "closed";
   finalAt: string | null;
   withdrawReason: string | null;
-  answer: { option: number | null; comment: string | null; at: string } | null;
+  answer: {
+    order: number[] | null;
+    option: number | null;
+    comment: string | null;
+    at: string;
+  } | null;
   delivery: Delivery | null;
   exchanges: readonly QuestionExchange[];
 }

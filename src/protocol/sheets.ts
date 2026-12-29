@@ -3,6 +3,7 @@
  * see docs/specs/state-sheets.md. The connection sends the requests.
  */
 import type { Reducer } from "./lobby";
+import { parsePanel, parsePanels } from "./panels";
 import { parseSheetRow } from "./parse";
 import { LOBBY, type AskedRoom, type Json, type LobbyState } from "./types";
 import type { Sheet, SheetRow, Sheets } from "./types";
@@ -92,7 +93,12 @@ export const SHEET_REDUCERS: Record<string, Reducer> = {
     const counted = { ...state, dropped: state.dropped + list.length - rows.size };
     const asked = state.sheets.rooms.get(roomId);
     if (asked?.requestId !== requestId || !fits(target, roomId, asked.matterId)) return counted;
-    const sheet: Sheet = { kind: "ready", target, rows: [...rows.values()] };
+    const sheet: Sheet = {
+      kind: "ready",
+      target,
+      rows: [...rows.values()],
+      panels: parsePanels(payload.panels),
+    };
     return withRoom(counted, roomId, { ...asked, requestId: null, sheet });
   },
 
@@ -107,7 +113,29 @@ export const SHEET_REDUCERS: Record<string, Reducer> = {
     if (asked.sheet.target !== target) return withRoom(state, roomId, null);
     const gone = new Set<unknown>([...removed, row.agentId]);
     const rows = [...asked.sheet.rows.filter(({ agentId }) => !gone.has(agentId)), row];
-    return withRoom(state, roomId, { ...asked, sheet: { kind: "ready", target, rows } });
+    return withRoom(state, roomId, { ...asked, sheet: { ...asked.sheet, rows } });
+  },
+
+  panel_changed(state, payload) {
+    const { room_id: roomId, target, removed } = payload;
+    if (typeof roomId !== "string" || typeof target !== "string") return state;
+    const asked = state.sheets.rooms.get(roomId);
+    if (asked?.sheet.kind !== "ready") return state;
+    const sheet = asked.sheet;
+    if (payload.unavailable === true) {
+      if (target !== sheet.target) return withRoom(state, roomId, null);
+      return withRoom(state, roomId, { ...asked, sheet: { ...sheet, panels: null } });
+    }
+    const row = parsePanel(payload.row);
+    if (!row || !Array.isArray(removed) || !removed.every((id) => typeof id === "string"))
+      return state;
+    if (target !== sheet.target) return withRoom(state, roomId, null);
+    if (!sheet.panels) return state;
+    const panels = new Map(sheet.panels);
+    for (const id of removed) panels.delete(id);
+    panels.delete(row.agentId);
+    panels.set(row.agentId, row);
+    return withRoom(state, roomId, { ...asked, sheet: { ...sheet, panels } });
   },
 
   state_sheet_reset(state) {

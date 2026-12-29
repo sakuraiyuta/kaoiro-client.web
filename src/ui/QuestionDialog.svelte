@@ -8,7 +8,7 @@
   import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { atStart, modal } from "./focus";
-  import { overWords } from "./later";
+  import { matterLine, overWords } from "./later";
   import Markdown from "./Markdown.svelte";
   import { inlineMarkdown } from "./markdown";
 
@@ -64,6 +64,7 @@
     questions.write(question!, change);
   }
 
+  const optionKey = (e: KeyboardEvent) => e.key === "Enter" && e.preventDefault();
   function answer(event: SubmitEvent): void {
     event.preventDefault();
     void questions.answer(question!);
@@ -86,6 +87,22 @@
 
 {#if question !== undefined && draft !== undefined}
   {const content = $derived(question.content)}
+  {#snippet ranked(numbers: number[])}
+    <ol>
+      {#each numbers as n}
+        {const option = $derived(content.options[n - 1])}
+        {#if option}
+          <li>
+            <b>{@render inline(option.label)}</b>
+            {#if content.options.some((other) => other !== option && other.label === option.label)}
+              <span class="sub">{t.optionNumber(n)}</span>
+              <Markdown text={option.description} />
+            {/if}
+          </li>
+        {/if}
+      {/each}
+    </ol>
+  {/snippet}
   <dialog
     class="paper"
     aria-labelledby={id}
@@ -104,6 +121,9 @@
         {/if}
         <p class="kind">{t.of(nameOf(lobby, question.agentId))}</p>
         <h2 {id}>{@render inline(content.decision)}</h2>
+        {#if question.matter !== undefined}
+          <p class="sub">{matterLine(question.matter)}</p>
+        {/if}
       </div>
       <Face
         persona={personaOf(lobby, question.agentId)}
@@ -123,6 +143,7 @@
         <p><strong>{overWords(question)}</strong></p>
         {#if question.answer !== null}
           {const picked = $derived(content.options[(question.answer.option ?? 0) - 1])}
+          {#if question.answer.order}{@render ranked(question.answer.order)}{/if}
           {#if picked !== undefined}<p>{@render inline(picked.label)}</p>{/if}
           {#if question.answer.comment !== null}<Markdown text={question.answer.comment} />{/if}
         {/if}
@@ -137,27 +158,70 @@
       {@render part(t.background, content.background)}
       {#if content.options.length > 0}
         <fieldset disabled={held}>
-          <legend>{t.options}</legend>
+          <legend>{content.order && !over ? t.order : t.options}</legend>
+          {#if content.order && !over}
+            <p>{t.hint}</p>
+          {/if}
           {#each content.options as option, index (index)}
+            {const n = index + 1}
+            {const rank = $derived(draft.order.indexOf(n) + 1)}
             <label class="option">
-              {#if !over}
+              {#if !over && content.order}
+                <input
+                  type="checkbox"
+                  onkeydown={optionKey}
+                  checked={rank > 0}
+                  onchange={() =>
+                    write({
+                      order: rank ? draft.order.filter((i) => i !== n) : [...draft.order, n],
+                    })}
+                />
+              {:else if !over}
                 <input
                   type="radio"
+                  onkeydown={optionKey}
                   name="{id}-option"
                   checked={draft.option === index + 1}
                   onchange={() => write({ option: index + 1 })}
                 />
               {/if}
               <span>
+                {#if content.order && !over}
+                  <span class="position">{t.optionNumber(n)} · <b>{t.rank(rank)}</b></span>
+                {/if}
                 <b>{@render inline(option.label)}</b>
                 <Markdown text={option.description} />
               </span>
             </label>
           {/each}
-          {#if !over}
+          {#if !over && content.order}
+            <p role="status">
+              {t.placed(draft.order.length, content.options.length)}
+              <span class="unseen">
+                {#each draft.order as number, index}
+                  {" · "}{t.rank(index + 1)} · {t.optionNumber(number)}
+                {/each}
+              </span>
+            </p>
+            <button
+              type="button"
+              class="btn"
+              disabled={!draft.order.length}
+              onclick={(event) => {
+                write({ order: [] });
+                event.currentTarget.form?.querySelector("input")?.focus();
+              }}
+            >
+              {t.startOver}
+            </button>
+            {#if app.link.capabilities.operator_question_exchanges !== "v1"}
+              <p>{t.unsupportedOrder}</p>
+            {/if}
+          {:else if !over}
             <label class="option">
               <input
                 type="radio"
+                onkeydown={optionKey}
                 name="{id}-option"
                 checked={draft.option === 0}
                 onchange={() => write({ option: 0 })}
@@ -194,11 +258,7 @@
           readonly={held}
           value={draft.comment}
           oninput={(event) => write({ comment: event.currentTarget.value })}></textarea>
-        <button
-          class="btn main"
-          disabled={!questions.sendable(question) ||
-            (draft.option === 0 && draft.comment.trim() === "")}
-        >
+        <button class="btn main" disabled={!questions.canAnswer(question)}>
           {t.send}
         </button>
       {/if}
@@ -229,6 +289,12 @@
       {/if}
     </form>
 
+    {#if over && draft.revision === question.revision && draft.order.length && draft.order.join() !== question.answer?.order?.join()}
+      <section>
+        <h3>{t.notRecorded}</h3>
+        {@render ranked(draft.order)}
+      </section>
+    {/if}
     {#if over && (draft.comment !== "" || draft.askText !== "")}
       <section>
         <h3>{t.youWrote}</h3>
@@ -279,6 +345,9 @@
     font-size: var(--fs-subject);
     line-height: 1.5;
   }
+  h2 + p {
+    margin-top: 4px;
+  }
   h3,
   legend,
   form > label {
@@ -316,6 +385,20 @@
   .option:has(:checked) {
     border-color: var(--act);
     background: var(--mine);
+  }
+  ol {
+    padding-inline-start: 1.6em;
+    list-style: decimal;
+  }
+  .position b {
+    font-size: var(--fs-text);
+  }
+  .position {
+    display: block;
+    font-size: var(--fs-small);
+  }
+  fieldset p[role="status"] {
+    margin: 8px 0;
   }
   .option span {
     min-width: 0;

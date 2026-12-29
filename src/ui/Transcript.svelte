@@ -122,6 +122,12 @@
     });
   });
   $effect(() => {
+    // The first entries can appear before the first resize notification.
+    if (!drawn.length && rows.length) {
+      queueMicrotask(() => {
+        if (following && log.isConnected) toEnd();
+      });
+    }
     drawn = rows;
   });
 
