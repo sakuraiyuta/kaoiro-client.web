@@ -69,6 +69,26 @@ function open(hash: string, events: Events, answer?: (event: string) => Promise<
   return fake;
 }
 
+describe("conversation width", () => {
+  it("keeps keyboard changes for the next conversation when storage refuses", async () => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    open("#/agent/a", [ALL, ROOMS]);
+    const grip = () => screen.getByRole("separator", { name: en.agent.width });
+    expect(grip().getAttribute("aria-valuenow")).toBe("560");
+    await fireEvent.keyDown(grip(), { key: "ArrowLeft" });
+    expect(grip().getAttribute("aria-valuenow")).toBe("576");
+    expect(write).toHaveBeenCalledWith("kaoiro-client-ng.conversation-width", "576");
+    cleanup();
+    open("#/agent/b", [ALL, ROOMS]);
+    expect(grip().getAttribute("aria-valuenow")).toBe("576");
+    await fireEvent.keyDown(grip(), { key: "Enter" });
+    expect(grip().getAttribute("aria-valuenow")).toBe("560");
+  });
+});
+
 describe("the order of desks and agents", () => {
   const listing = (events: Events, choice: Json = {}, operator = true) => {
     localStorage.setItem("kaoiro-client-ng.orders", JSON.stringify(choice));

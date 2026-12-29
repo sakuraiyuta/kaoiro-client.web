@@ -161,6 +161,7 @@ export const ja: Messages = {
   agent: {
     openTalk: (name) => `${name} と話す`,
     close: "閉じる",
+    width: "会話の幅",
     stop: "現在の作業を停止",
     stopped: {
       done: "停止を依頼しました。",

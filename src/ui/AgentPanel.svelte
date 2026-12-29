@@ -1,3 +1,16 @@
+<script module lang="ts">
+  const MIN = 400;
+  const NORMAL = 560;
+  const KEY = "kaoiro-client-ng.conversation-width";
+  let chosen = $state(NORMAL);
+  try {
+    const saved = Number(localStorage.getItem(KEY));
+    if (Number.isFinite(saved) && saved >= MIN) chosen = saved;
+  } catch {
+    // A page without storage still remembers the choice.
+  }
+</script>
+
 <script lang="ts">
   import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
@@ -41,6 +54,68 @@
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
 
+  let available = $state(document.documentElement.clientWidth);
+  let drag = $state<{ id: number; x: number; start: number; preview: number } | null>(null);
+  let doubleClick = false;
+  const cap = $derived(Math.max(NORMAL, available - 160));
+  const preferred = $derived(Math.max(MIN, drag?.preview ?? chosen));
+  const width = $derived(Math.min(available, cap, preferred));
+
+  function choose(value: number, from = width): void {
+    const bounded = Math.max(MIN, Math.min(value, cap));
+    if (bounded === from) return;
+    chosen = bounded;
+    try {
+      localStorage.setItem(KEY, String(chosen));
+    } catch {
+      // The page keeps the choice in memory.
+    }
+  }
+
+  $effect(() => {
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      available = root.clientWidth;
+      if (cap === NORMAL) drag = null;
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  });
+
+  function startDrag(event: PointerEvent & { currentTarget: HTMLElement }): void {
+    doubleClick =
+      event.isPrimary &&
+      event.button === 0 &&
+      (event.pointerType === "mouse" || event.pointerType === "pen");
+    if (drag || !doubleClick) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, start: width, preview: width };
+  }
+
+  function trackDrag(event: PointerEvent): void {
+    if (drag?.id !== event.pointerId) return;
+    if (event.type === "pointermove") {
+      drag.preview = drag.start + drag.x - event.clientX;
+      return;
+    }
+    if (event.type === "pointerup") choose(width, Math.min(drag.start, cap));
+    drag = null;
+  }
+
+  function resizeByKey(event: KeyboardEvent): void {
+    const value = {
+      ArrowLeft: width + 16,
+      ArrowRight: width - 16,
+      Home: MIN,
+      End: cap,
+      Enter: NORMAL,
+    };
+    if (!Object.hasOwn(value, event.key)) return;
+    event.preventDefault();
+    choose(value[event.key as keyof typeof value]);
+  }
+
   async function stop(): Promise<void> {
     if (stopping) return;
     stopping = true;
@@ -74,9 +149,43 @@
   });
 </script>
 
+<svelte:window onblur={() => (drag = null)} />
+
+{#snippet grip()}
+  {#if cap > NORMAL}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (adjustable separator) -->
+    <div
+      class="grip"
+      role="separator"
+      tabindex="0"
+      aria-orientation="vertical"
+      aria-label={t.agent.width}
+      aria-controls={id + "-conversation"}
+      data-control={id}
+      aria-valuemin={MIN}
+      aria-valuemax={cap}
+      aria-valuenow={width}
+      onpointerdown={startDrag}
+      onpointermove={trackDrag}
+      onpointerup={trackDrag}
+      onpointercancel={trackDrag}
+      onlostpointercapture={trackDrag}
+      onkeydown={resizeByKey}
+      ondblclick={() => doubleClick && choose(NORMAL)}
+    ></div>
+  {/if}
+{/snippet}
+
 <!-- Nothing can be done with a deleted one, also not before the page went to its desk. -->
 {#if !isDeleted}
-  <dialog class="paper" aria-labelledby={id} {@attach modal(() => !stopping)} {onclose}>
+  <dialog
+    class="paper"
+    id={id + "-conversation"}
+    aria-labelledby={id}
+    style:--preferred-width="{preferred}px"
+    {@attach modal(() => !stopping)}
+    {onclose}
+  >
     <header class="wall">
       <Face
         {persona}
@@ -85,7 +194,7 @@
       />
       <div>
         <div class="name">
-          <h2 {id}>{name}</h2>
+          <h2 {id} data-control={id}>{name}</h2>
           {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
         </div>
         {#if agent !== undefined}
@@ -127,7 +236,7 @@
       </div>
     {/if}
     {#if app.operator}
-      <Transcript {lobby} {agentId}>
+      <Transcript {lobby} {agentId} {grip}>
         {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
       </Transcript>
       <div class="write">
@@ -161,13 +270,16 @@
           {/if}
         {/if}
       </div>
+    {:else}
+      {@render grip()}
     {/if}
   </dialog>
 {/if}
 
 <style>
   dialog {
-    width: min(560px, 100vw);
+    /* Apply the viewport limit in the same layout pass as the compact styles. */
+    width: min(var(--preferred-width), 100%, max(560px, 100% - 160px));
     height: 100dvh;
     max-width: none;
     max-height: none;
@@ -179,6 +291,20 @@
   dialog[open] {
     display: flex;
     flex-direction: column;
+  }
+  .grip {
+    position: sticky;
+    top: calc(50% - 22px);
+    z-index: 1;
+    margin: 0 0 -44px -20px;
+    width: 8px;
+    height: 44px;
+    cursor: col-resize;
+    background: var(--edge);
+  }
+  dialog > .grip {
+    position: absolute;
+    margin: 0;
   }
   dialog::backdrop {
     background: var(--veil);
