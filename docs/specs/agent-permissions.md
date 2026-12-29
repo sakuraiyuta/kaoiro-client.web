@@ -28,9 +28,9 @@ the page does not know.
 ## Not included
 
 - An agent that is not connected.
-- Applying the same permission again for an agent that is blocked. The mark for it does not say
-  which values these are. The list of those waiting keeps its link to the bundled dashboard.
-  Nothing here says whether an agent is blocked.
+- [Recovery from a permission block](permission-recovery.md) is a separate draft. The waiting
+  row names the stop and can carry launch limits. It has no setting values. To reapply a
+  setting, the client needs the values from the agent's permission control.
 - Several agents at once.
 
 ## What can be changed
