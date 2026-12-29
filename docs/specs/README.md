@@ -15,7 +15,7 @@ built, or that it is not built or not reviewed yet.
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
-| [panels](panels.md) | draft | Read-only panels on live and closed state sheets |
+| [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
@@ -27,8 +27,10 @@ built, or that it is not built or not reviewed yet.
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | accepted | Starting, stopping and restoring one agent |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
+| [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
+| [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |

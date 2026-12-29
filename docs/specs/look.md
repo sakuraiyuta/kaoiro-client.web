@@ -36,8 +36,8 @@ The first line that fits decides:
 | "Allow this once" and "Deny" of a permission card | Plain, both. Neither is pushed |
 | Delete a desk, delete an agent, reset a desk, start a new session with or without clearing the screen: the button that opens the dialog and the one in it that carries it out | Gone |
 | Stop the current work, end an agent, end its process: the same two, or the only one | Careful, ■ |
-| Close a matter: the same two | Careful, ◆ |
-| "Start", "Create and start", the button that starts one row of a copy again, and "Change" at the permission of an agent, while the client shows its warning about a choice that this button would send | Careful, ◆. "Create and start": if one of the agents has the warning. The button of a row: if this row has it |
+| Close a matter or a conversation between agents: the same two | Careful, ◆ |
+| "Start", "Create and start", the button that starts one row of a copy again, and "Change" or "Reapply" at the permission of an agent, while the client shows its warning about a choice that this button would send | Careful, ◆. "Create and start": if one of the agents has the warning. The button of a row: if this row has it |
 | Get a code and open the approval page at the login; send a message; send the answer to a question; save or create in a form for a name, a title or a goal; "Move" in its dialog; "Start" in the dialog; "Create and start"; "Open the desk" after a copy | Forward |
 | In the list of what waits: the button of a row that is [stopped](#states) | Forward |
 | Every other button, so also to cancel, to go back, to decline, to close a result, and to drop what was not started and close | Plain |

@@ -136,8 +136,8 @@ stateDiagram-v2
 - Events of an attempt that was given up are ignored.
 - The join declares the client's name and version
   ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
-  The [panels draft](panels.md#connection) specifies when to declare
-  support for drawing panels.
+  Each join also declares [support for drawing panels](panels.md#connection)
+  with `features: ["panels.v1"]`, before the server replies with its capabilities.
 
 ## State
 
@@ -153,7 +153,8 @@ stateDiagram-v2
   at once, before the new one arrives.
 - Each event is checked at the entry. A malformed event, or a malformed row of a
   map or list, is dropped and counted; it never stops the others. Unknown events
-  and fields are ignored.
+  and fields are ignored. [Panels](panels.md#two-lists-on-one-sheet) specify
+  the exceptions to counting for their lists and change events.
 - The latest state of an agent is its last state envelope, in the order received.
   Replies, logs, messages, tasks and results of requests never replace it.
 - *Unknown is not empty.* Rooms, matters, marks, status lines and
@@ -222,12 +223,13 @@ there, which alone says what each of them means.
 |---------|------------|---------------------|
 | Instruction, interrupt, model, effort | Passed on to the agent's computer | The transcript and the state of the agent |
 | Answer to a permission or question | Passed on. It can come too late | The request disappears from the state of the agent |
+| [Changing or reapplying permissions](permission-recovery.md#reapplying) | Accepted, with a new revision | The agent's permission report |
 | Start, restore, stop of an agent | Passed on to its host | The state of the agent, and what the host reports ([starting agents](starting-agents.md#what-is-known-after-a-request)) |
 | Reading the models of an engine | Passed on to the host | The models in the list of the hosts; a failure in `catalog_result` ([starting agents](starting-agents.md#the-models-of-an-engine)) |
 | Name of an agent | Saved | The directory, and the state of the agent |
 | Deletion of an agent | Deleted | `agent_deleted` |
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
-| Closing a conversation between agents | Closed | The list of the conversations, when it is asked for again |
+| [Closing a conversation between agents](agent-conversations.md#closing-one) | Closed | The list of the conversations, which is read again. The confirmation itself shows a refusal or an unconfirmed result |
 | Matter, room, mark | Saved | The next snapshot |
 
 ## Roles and capabilities

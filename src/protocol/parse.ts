@@ -261,13 +261,22 @@ const REQUEST_KINDS: readonly string[] = [
 ] satisfies OperatorRequest[];
 
 export function parseMarkers(markers: unknown, requests: unknown): AgentMarkers {
+  const rows = list(requests).filter(isRecord);
+  const recovery = rows.find(({ kind }) => kind === "permission_recovery");
+  const engine = recovery?.engine;
   return {
     markers: list(markers).flatMap((row) => parseMarker(row) ?? []),
-    requests: list(requests).flatMap((row) =>
-      isRecord(row) && text(row.kind) && REQUEST_KINDS.includes(row.kind)
-        ? (row.kind as OperatorRequest)
-        : [],
+    requests: rows.flatMap(({ kind }) =>
+      text(kind) && REQUEST_KINDS.includes(kind) ? (kind as OperatorRequest) : [],
     ),
+    ...(recovery &&
+      (engine === "codex" || engine === "grok") && {
+        recovery: {
+          engine,
+          ...("switch_axes" in recovery && { switchAxes: recovery.switch_axes }),
+          gate: recovery.gate,
+        },
+      }),
   };
 }
 

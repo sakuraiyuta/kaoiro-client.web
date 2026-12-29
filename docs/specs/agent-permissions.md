@@ -19,18 +19,18 @@ Only operators see any of this.
 
 **The page shows the last report about the agent, and concludes nothing from it.** It keeps no
 history of its own, does not match a report to a request, never says that a request worked, and
-does not say what the next work will use: no message tells that for sure.
+does not say what the next work will use: no message tells that for sure. An accepted
+[permission change](permission-recovery.md#reapplying) withholds reapplication while
+the report is older than its accepted revision.
 
 **It sends the fields that the person chose, and nothing else.** No report fills a field. What
 has no field is not sent. The server puts such a part together with what it has stored, which
-the page does not know.
+the page does not know. [Reapplying](permission-recovery.md#reapplying) is a separate
+action that sends the reported requested values and leaves the ordinary fields as typed.
 
 ## Not included
 
 - An agent that is not connected.
-- Applying the same permission again for an agent that is blocked. The mark for it does not say
-  which values these are. The list of those waiting keeps its link to the bundled dashboard.
-  Nothing here says whether an agent is blocked.
 - Several agents at once.
 
 ## What can be changed
@@ -59,7 +59,8 @@ An agent has either a mode or the axes, by what it says itself.
   of a [start](starting-agents.md#permission). Next to `bypassPermissions` it also says that the
   agent does not take it if its start did not allow it.
 - The latest envelope of an agent may name no abilities, for example a rejection. What was
-  chosen stays in sight then, and nothing can be sent until the agent names them again.
+  chosen stays in sight then. Sending needs named abilities, which a current
+  [recovery row](permission-recovery.md#what-the-client-knows) may supply.
 - If an agent loses its connection, the section goes, with what was chosen there and not sent.
 
 ## What is said about the axes

@@ -1,6 +1,6 @@
 /** What an agent says about its permission, and the request for another one. */
 import { isRecord } from "../protocol/parse";
-import type { Envelope, Json } from "../protocol/types";
+import type { Envelope, Json, PermissionRecovery } from "../protocol/types";
 import { MODES, SANDBOXES } from "./launch";
 
 /** From the narrowest to the widest, as the limits of the host count them. */
@@ -53,8 +53,15 @@ function networks(max: unknown, isGrok: boolean): readonly Offer[] | undefined {
 }
 
 /** Null if the newest state of the agent does not name its abilities. */
-export function abilitiesOf({ ext }: Envelope): Abilities | null {
-  const { session_capabilities: capabilities, permission, permission_control: control } = ext;
+export function abilitiesOf({ ext }: Envelope, recovery?: PermissionRecovery): Abilities | null {
+  const fromRow = usesRecoveryMetadata(ext, recovery);
+  const capabilities = fromRow
+    ? {
+        supports_permission_switch: true,
+        ...("switchAxes" in recovery && { permission_switch_axes: recovery.switchAxes }),
+      }
+    : ext.session_capabilities;
+  const { permission, permission_control: control } = ext;
   if (!isRecord(capabilities)) return null;
   const constraints = isRecord(control) ? control.constraints : null;
   const isMode =
@@ -64,7 +71,7 @@ export function abilitiesOf({ ext }: Envelope): Abilities | null {
     );
   if (isMode) return { isMode, fields: { mode: MODES.map((value) => ({ value, no: null })) } };
   if (capabilities.supports_permission_switch !== true) return { isMode, fields: {} };
-  const isGrok = ext.engine === "grok";
+  const isGrok = (fromRow ? recovery.engine : ext.engine) === "grok";
   if (!("permission_switch_axes" in capabilities)) {
     const sandbox = upTo(SANDBOXES, SANDBOXES.at(-1));
     return { isMode, fields: { sandbox, network: networks(true, isGrok) } };
@@ -158,4 +165,53 @@ export function reportOf({ ext }: Envelope): { setting: Setting; inForce: Axes |
             advisory: found.enforcement === "advisory",
           },
   };
+}
+
+/** The row supplies limits only for a report that omitted both kinds of metadata. */
+function usesRecoveryMetadata(
+  ext: Json,
+  recovery: PermissionRecovery | undefined,
+): recovery is PermissionRecovery {
+  return recovery !== undefined && !("engine" in ext) && !("session_capabilities" in ext);
+}
+
+export const revisionOf = (value: unknown): number | null =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+
+const failureReasons = ["observation_unavailable", "policy_mismatch", "approval_policy_mismatch"];
+
+/** An operator can reapply only the requested values of a current Codex block. */
+export function reapplyOf(
+  ext: Json,
+  row: PermissionRecovery | undefined,
+  abilities: Abilities | null,
+) {
+  if (row?.engine !== "codex" || abilities === null || abilities.isMode) return null;
+  if (ext.engine !== "codex" && !usesRecoveryMetadata(ext, row)) return null;
+  const control = ext.permission_control;
+  if (!isRecord(control) || "rolled_back_to" in control) return null;
+  const { status, requested, reason } = control;
+  const revision = revisionOf(control.revision);
+  const blocked =
+    status === "unknown"
+      ? text(reason) !== null
+      : status === "failed" && failureReasons.includes(text(reason) ?? "");
+  if (!blocked || revision === null || !isRecord(requested)) return null;
+  const { sandbox, network, approval } = abilities.fields;
+  if (approval && !sandbox && !network) {
+    const value = APPROVALS.find((value) => value === requested.approval);
+    return value === undefined ? null : { patch: { approval: value }, revision };
+  }
+  const value = SANDBOXES.find((value) => value === requested.sandbox);
+  if (value === undefined || typeof requested.network_access !== "boolean") return null;
+  return { patch: { sandbox: value, network_access: requested.network_access }, revision };
+}
+
+export function grokRecoveryGate(ext: Json, row: PermissionRecovery | undefined) {
+  if (row?.engine !== "grok") return null;
+  const fromRow = usesRecoveryMetadata(ext, row);
+  const gate = fromRow ? row.gate : ext.permission_gate;
+  if (!isRecord(gate) || revisionOf(gate.revision) === null) return null;
+  if (!fromRow && (gate.status !== "blocked" || text(gate.since) === null)) return null;
+  return { reason: text(gate.reason), overLimit: gate.step === "next_over_ceiling" };
 }

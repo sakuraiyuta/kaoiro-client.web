@@ -8,8 +8,8 @@ dashboard next to the bundled reference dashboard
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).
 [docs/features.md](docs/features.md) says what is built.
 
-Planned, not built: UI that agents describe as data, in the A2UI 1.0 wire
-format with a catalog of this project
+[Read-only panels](docs/specs/panels.md) use the A2UI 1.0 wire
+format with the v1 catalog of kaoiro
 ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)).
 
 ## Stack

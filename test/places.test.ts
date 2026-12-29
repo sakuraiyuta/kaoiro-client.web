@@ -285,6 +285,7 @@ describe("the folds of a narrow window", () => {
     open("#/");
     expect(held(en.desks.listFold)).toEqual([
       en.roomActions.create,
+      en.agentConversations.title,
       en.orders.desks,
       en.orders.agents,
     ]);

@@ -56,6 +56,11 @@
     return "since" in item ? item.since : null;
   }
 
+  function openPermission(event: MouseEvent, agentId: string): void {
+    if (!app.operator || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (app.workspace) app.workspace.permissionFocus = agentId;
+  }
+
   const canClear = $derived(app.link.capabilities.action_marker_clear === "v1");
 </script>
 
@@ -105,7 +110,15 @@
                 <button class="btn main" onclick={() => app.questions?.show(item.question.id)}>
                   {t.answer}
                 </button>
-              {:else if item.kind === "recovery" || item.kind === "unreadable"}
+              {:else if item.kind === "recovery"}
+                <a
+                  class="btn main"
+                  href={app.router.link({ agent: agentId })}
+                  onclick={(event) => openPermission(event, agentId)}
+                >
+                  {i18n.t.permission.openSettings}
+                </a>
+              {:else if item.kind === "unreadable"}
                 <a class="btn main" href={SERVER} target="_blank" rel="noopener noreferrer">
                   {t.dashboard}
                 </a>

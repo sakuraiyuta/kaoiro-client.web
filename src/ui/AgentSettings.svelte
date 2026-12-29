@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { connected } from "../launches.svelte";
@@ -11,6 +11,7 @@
   import Dialog from "./Dialog.svelte";
   import { isPresent, modelOf, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
+  import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
   import Notes from "./Notes.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
@@ -150,6 +151,21 @@
   // Something may be asked about in here while a new connection has not told it all again.
   let shown = $state(false);
   let isOpen = $state(false);
+  let permissionHeading: HTMLHeadingElement | undefined = $state();
+  $effect(() => {
+    const workspace = app.workspace;
+    if (workspace?.permissionFocus !== agentId) return;
+    if (!permits) workspace.permissionFocus = null;
+    const heading = permissionHeading;
+    if (heading === undefined || !permits) return;
+    isOpen = true;
+    void tick().then(() => {
+      if (!heading.isConnected || workspace.permissionFocus !== agentId || !isOpen) return;
+      workspace.permissionFocus = null;
+      focusOn(heading);
+      heading.scrollIntoView?.({ block: "nearest" });
+    });
+  });
   $effect(() => {
     if (anything) shown = true;
   });
@@ -269,7 +285,9 @@
           <p role="status">{sent.refused === null ? t.passedOn : i18n.reason(sent.refused)}</p>
         {/if}
 
-        {#if permits}<AgentPermission {lobby} {agentId} open={isOpen} />{/if}
+        {#if permits}
+          <AgentPermission {lobby} {agentId} open={isOpen} bind:heading={permissionHeading} />
+        {/if}
 
         <!-- What ends something, apart from what only changes it. -->
         <div class="ends">

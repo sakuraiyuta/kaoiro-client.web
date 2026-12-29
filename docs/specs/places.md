@@ -63,6 +63,7 @@ work stays above the field for a message.
 | [Change the lead](desk-lead.md) | On the lead's paper or in the last row of the lobby | On the lead's paper or in the fold of the lobby |
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
+| [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
 | Restore and delete an agent that is not connected | Below the seats, as today | Fold of those not connected |
 
 On the page of a desk that the list does not have, the button to start an agent is below the sentence that says so, at
@@ -78,7 +79,7 @@ other. The lobby has no button to copy or delete, as today.
 | Fold | Its button | Where the button is |
 |------|------------|---------------------|
 | Of a desk | "Actions and order" | At the end of the line of its name |
-| Of the list | "Create and order" | At the end of the line of its heading |
+| Of the list | "Actions and order" | At the end of the line of its heading |
 | Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
 | Of those not connected | "2 not connected" | Below the seats |
 
@@ -88,6 +89,8 @@ other. The lobby has no button to copy or delete, as today.
   the name, restore and delete. Agents known only by name stay outside, with the link that opens them, and with
   "not connected" or "state not known" as today; their buttons to restore and delete stay next to them.
 - What waits, the people, the matter, the work of the others and a conversation are never folded.
+  A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
+  and focuses the permission heading.
 - **A fold has a button only if the person has at least one control in it.** A viewer has the orders and so the
   button of the list and of the desk, with only the orders behind it.
 - A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is
@@ -118,7 +121,6 @@ If the width changes while a control has the focus, the same rule holds.
 |---------|----------|
 | Actions for NAME | NAME の操作 |
 | Actions and order | 操作と並び順 |
-| Create and order | 作成と並び順 |
 | Start, lead and reset | 起動・まとめ役・リセット |
 | N not connected | 未接続 N 人 |
 

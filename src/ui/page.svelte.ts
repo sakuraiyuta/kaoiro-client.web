@@ -5,6 +5,7 @@ import type { Room } from "../protocol/types";
 export type Asked =
   | { kind: "lead"; room: Room }
   | { kind: "create" }
+  | { kind: "conversations" }
   | { kind: "rename"; room: Room }
   | { kind: "delete"; room: Room }
   | { kind: "start"; room: string }

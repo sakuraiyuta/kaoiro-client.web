@@ -26,7 +26,8 @@ A click beside a dialog closes it if nothing is lost by that.
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | [Change the lead](desk-lead.md) | Only while the selection is as it was at the start and no request is under way |
 | Start of an agent | Only while everything is as it was at the start and no request is under way |
-| Confirmation of a move, a deletion, a session reset, closing a matter, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
+| [List of agent conversations](agent-conversations.md#opening-and-reading) | Yes |
+| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
 
 - "Outside" is the darkened area around the dialog on top. Dialogs below and the page
   take no clicks at that time.

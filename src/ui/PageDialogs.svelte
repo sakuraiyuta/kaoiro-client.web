@@ -4,6 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Room } from "../protocol/types";
   import { useApp } from "./context";
+  import AgentConversations from "./AgentConversations.svelte";
   import CopyDialog from "./CopyDialog.svelte";
   import { roomLabel } from "./desks";
   import LeadDialog from "./LeadDialog.svelte";
@@ -79,6 +80,8 @@
     />
   {:else if asked.kind === "lead"}
     <LeadDialog room={asked.room} desk={labelOf(asked.room)} onclose={() => own.close()} />
+  {:else if asked.kind === "conversations"}
+    <AgentConversations onclose={() => own.close()} />
   {:else if asked.kind === "start"}
     <StartDialog room={asked.room} onclose={() => own.close()} />
   {:else}
