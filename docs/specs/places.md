@@ -44,7 +44,7 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
   size of the text.
 - Dialogs are drawn over it, and nothing else of the page is.
 - A bar that gets higher while the person reads, as by a notice, leaves the page where it is and covers that much more
-  of the top of the view. When it gets lower again the page stays too, however often the connection is lost.
+  of the top of the view. When it gets lower again the page stays too.
 - A focus that is set without a scroll (`preventScroll`), as when a control goes away
   ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
   has the focus then.
