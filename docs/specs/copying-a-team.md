@@ -50,8 +50,8 @@ sight and cannot be sent, see "The models" below.
 | Name | The name of the agent, if it is not only that of its persona | Empty |
 | Directory | The one that is **saved for restoring** it, see below. Where the agent is now (`ext.cwd`) is not used | Open |
 | Engine | `ext.engine` | Open |
-| Model | `ext.effective.model` if its source is `launch`: chosen for this agent at its start. This is the choice also while the engine runs another one as a fallback | "Default of the engine". If another model is known to run or was set later, the row names it and says that it is not copied |
-| Effort | `ext.effective.effort` in the same way, if the model is copied as well | "Default of the engine", with the same words |
+| Model | `ext.effective.model` with source `launch` or `config` | "Default of the engine" |
+| Effort | `ext.effective.effort` with source `launch` or `config`, if the model is copied as well | "Default of the engine" |
 | First message | Never | Empty |
 
 **The saved directory.** It normally is the one the agent was started in; for an agent whose
@@ -68,7 +68,20 @@ connection it is not asked for again; what was filled stays.
 The agent has to be connected for the engine, the model, the effort and the permission. For
 the others the page says that only the host, the persona, the name and the directory are known.
 
-**The models.** The model and the effort that the table gives are kept, whatever the host lists at
+**The models.** For the copy, the sources in the table count as choices for this agent,
+whether set at its start or later. Each field has its own source. A source of `default` or
+`env`, a missing source, or any other source leaves that field at the engine default.
+An engine that reports no `ext.effective` (currently Muse) leaves both at engine defaults.
+An effort the engine adjusts after a model switch also counts if reported as `config`.
+While the engine runs a fallback, the row uses the choice in `ext.effective` under the same
+rules. For a known value left out, the note names the value from `ext.effective`, or from
+`ext.model` or `ext.effort` if absent there. The same words apply to either field and reason.
+
+| English | Japanese |
+|---------|----------|
+| (Model / Effort): this agent has “X”. It is not copied. | (モデル / 推論レベル): 現在は「X」です。コピーには引き継ぎません。 |
+
+The model and the effort that the table gives are kept, whatever the host lists at
 that time. From then on [the rules of a start](starting-agents.md#the-models-of-an-engine) apply
 to them. *Sendable* below means what it means there: the default of the engine, or a value that
 is listed now. A row whose model or effort is not sendable says so without being opened, and
@@ -217,3 +230,14 @@ was not deleted, and every value of the row is still offered.
   changed while it ran, a Codex agent that never worked with a chosen network, one whose sandbox
   was changed while it ran, and one that is not connected. What the runner is asked for is what
   the rows showed.
+
+For the copy of model and effort choices, check before landing:
+
+- With a stand-in server: `launch` and `config` for each field, including mixed sources;
+  `default`, `env`, a missing or unknown source; the choices in `ext.effective` when
+  `ext.model_source` is `fallback`; and the same note for omitted values, including an
+  effort chosen on its own, which stays at the engine default in the copy.
+- With a real server and runner at v2026.12.28.1: start Claude Code and Codex with a chosen
+  model and effort. Copy that desk and check that the runner starts the new agents with
+  those same choices. Switch choices in the original agents and copy again to check that
+  the runner receives the updated values.

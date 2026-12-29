@@ -1,6 +1,11 @@
 import { i18n } from "../i18n/index.svelte";
 import type { LobbyState, OperatorQuestion } from "../protocol/types";
 
+export function matterLine(matter: string | null): string {
+  const t = i18n.t.later;
+  return matter === null ? t.unknownMatter : t.matter(matter);
+}
+
 /** When a question that is over ended; an answer that is still kept has its own time. */
 export const endedAt = ({ finalAt, answer, askedAt }: OperatorQuestion): string =>
   finalAt ?? answer?.at ?? askedAt;

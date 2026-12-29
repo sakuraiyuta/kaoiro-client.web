@@ -73,6 +73,8 @@ page.
 | Allow a tool once or deny it, after reading what the tool would do | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
+| Read the matter at the time of asking, if recorded | Operator | `operator_questions` | [Matter at asking](specs/ordered-answers.md#matter-at-the-time-of-asking) |
+| Rank all options when asked for an order | Operator | also `operator_question_exchanges` (without it the question is visible but no answer can be sent) | [Ordered answers](specs/ordered-answers.md) |
 | Ask back about such a question before deciding | Operator | also `operator_question_exchanges` | [Asking back](specs/later-questions.md#asking-back) |
 | Look up such questions that are over, and whether the answer arrived | Operator | `operator_questions` | [Questions that are over](specs/later-questions.md#questions-that-are-over) |
 | See that an agent asks for you, and mark that as done | Operator | `action_marker_clear`, for "done" only | [Clearing a mark](specs/first-release.md#rules-for-the-parts) |
@@ -113,7 +115,7 @@ Most of this is in the settings of its conversation.
 |----------|-----|-----------------------|------|
 | Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
 | Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
-| Make a new desk with agents like those of another one, with their models as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
+| Make a new desk with agents like those of another one, with their model and effort choices as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
 
 ## Notifications
@@ -153,10 +155,11 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Interactive UI from agents in A2UI: free panels, work report cards, review cards | [Roadmap](plans/roadmap.md), [kaoiro issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094) |
+| Read-only panels from agents | [Panels](specs/panels.md) |
+| Interactive UI from agents in A2UI: work report cards, review cards | [Roadmap](plans/roadmap.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |
-| Putting options in order as an answer, and references on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
+| References on a question | [Question card](specs/question-card.md), [not included](specs/later-questions.md#not-included) |
 | Notifications while no page of the client is open | [Notifications](specs/notifications.md#what-is-built), [kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077) |
 | Files that an agent sends, and a list of earlier attachments | [Attachments](specs/attachments.md#built-and-not-built) |
 | A richer presentation of the personas | [Roadmap](plans/roadmap.md#experiences) |

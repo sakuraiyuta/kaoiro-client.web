@@ -47,13 +47,16 @@ open.
   matters ([reports on the desk](../specs/desk-sheet.md)). Separate from them,
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.
 - [Issue 2053](https://github.com/sakuraiyuta/kaoiro/issues/2053): questions that hold no
-  turn open. Answering is in kaoiro `v2026.12.28.1`, asking back is on its `develop`
-  branch. This client has them
-  ([questions for later](../specs/later-questions.md)).
+  turn open. Answering is in kaoiro `v2026.12.28.1`. Asking back,
+  ordered answers and the recorded matter are on its `develop` branch.
+  This client has [answering and asking back](../specs/later-questions.md),
+  including [orders and matters](../specs/ordered-answers.md).
 - [Issue 2093](https://github.com/sakuraiyuta/kaoiro/issues/2093): the representative of a
   room, on kaoiro's `develop` branch. This client uses it for [one lead per room](../specs/desk-lead.md).
-- [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): free panels in A2UI,
-  display only, with a small catalog. It waits for issue 2092.
+- [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): read-only panels
+  and the [client hint](https://github.com/sakuraiyuta/kaoiro/issues/2026)
+  are on kaoiro's `develop` branch. See the [draft](../specs/panels.md)
+  for this client.
 
 ## Documentation for users
 

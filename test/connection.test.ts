@@ -299,6 +299,11 @@ describe("requests", () => {
       ["x", { kind: "error", reply: null }, { kind: "refused", reason: "unknown_error" }],
       ["x", { kind: "timeout" }, { kind: "unconfirmed" }],
       [
+        "delete_room",
+        { kind: "error", reply: { reason: "unknown_room" } },
+        { kind: "refused", reason: "unknown_room" },
+      ],
+      [
         "x",
         { kind: "error", reply: { reason: "matter_change_unconfirmed" } },
         { kind: "unconfirmed" },
@@ -353,6 +358,32 @@ describe("requests", () => {
       expect(await result).toEqual(outcome);
     }
   });
+
+  it.each(["create_room", "rename_room", "delete_room", "move_agent"])(
+    "reads again without retrying %s on rooms_unavailable",
+    async (event) => {
+      const connection = await live();
+      const first = last();
+      const pending = connection.change(event, {});
+      first.pushes[0]!.answer({ kind: "error", reply: { reason: "rooms_unavailable" } });
+      expect(await pending).toEqual({ kind: "unconfirmed" });
+      await flush();
+      expect(transports).toHaveLength(2);
+      last().goLive();
+      expect(first.pushes).toHaveLength(1);
+      expect(last().pushes).toEqual([]);
+    },
+  );
+
+  it.each(["preview_room_move", "preview_room_delete", "spawn", "open_matter"])(
+    "keeps rooms_unavailable as a refusal for %s",
+    async (event) => {
+      const connection = await live();
+      const pending = connection.request(event, {});
+      last().pushes[0]!.answer({ kind: "error", reply: { reason: "rooms_unavailable" } });
+      expect(await pending).toEqual({ kind: "refused", reason: "rooms_unavailable" });
+    },
+  );
 
   it("take a deletion in from its reply, and nothing brings the agent back", async () => {
     const connection = await live();

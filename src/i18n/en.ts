@@ -534,7 +534,7 @@ export const en = {
     looking: "Asking for the saved directory…",
     missing: (fields: string) => `Still to choose: ${fields}`,
     notCopied: (field: string, value: string) =>
-      `${field}: this agent has “${value}”. That was not chosen at its start and is not copied.`,
+      `${field}: this agent has “${value}”. It is not copied.`,
     notAsked: (field: string, value: string, isAsked: boolean) =>
       `${field}: ${isAsked ? "this agent was asked to have" : "this agent has"} “${value}”. Its host takes no choice for it, so it is not asked for.`,
     permission: {
@@ -780,6 +780,17 @@ export const en = {
     send: "Send this answer",
     background: "Background",
     options: "Options",
+    matter: (name: string) => `Matter at asking · ${name}`,
+    unknownMatter: "Matter unknown",
+    order: "Put all options in order",
+    hint: "Check options in order, or leave all unchecked to send a comment alone.",
+    startOver: "Start over",
+    optionNumber: (n: number) => `Option ${n}`,
+    rank: (n: number) => (n ? `Rank ${n}` : "Unplaced"),
+    placed: (n: number, total: number) =>
+      `${n} of ${total} placed` + (n && n < total ? ` · ${total - n} remaining` : ""),
+    notRecorded: "Order not recorded",
+    unsupportedOrder: "This kaoiro server does not take an order as an answer yet.",
     noOption: "No option",
     comment: "Comment",
     recommendation: "Recommendation",
@@ -805,6 +816,8 @@ export const en = {
       notSeen: "The list does not show what you sent. It can still arrive.",
       limit: "This question was asked back three times. That is the limit.",
       unsupported: "This question cannot be asked back at the moment. You can answer it.",
+      noOrder: "The server refused an ordered answer.",
+      invalidAnswer: "The answer was invalid. Check it and try again.",
       tooLarge: "The text is too long.",
     },
     over: (count: number) => `Questions that are over (${count})`,

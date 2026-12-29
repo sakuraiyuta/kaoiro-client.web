@@ -2,7 +2,7 @@
 title: Question card
 description: What a question card contains, how the operator answers it, and how it is revised.
 status: draft
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 related_adrs: [1, 3, 4]
 ---
 
@@ -41,8 +41,9 @@ the log.
 
 - Choose an option, write a comment, or both. A comment alone is a valid
   answer.
-- When the question asks for an order, the operator rearranges the options and
-  returns the order.
+- When the question asks for an order, return all options in order,
+  with or without a comment, or a comment alone. See
+  [ordered answers](ordered-answers.md).
 - Ask back. The question goes to the agent, and the card stays open. It needs a
   text. Until the revision arrives the card does not count as waiting for the
   operator.

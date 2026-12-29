@@ -115,17 +115,52 @@ describe("what a row is filled with", () => {
     expect(sourceOf(lobby, "pc.x", lobby.hosts!).draft.name).toBe("");
   });
 
-  it("names a model and an effort that were not chosen at the start, and copies neither", () => {
-    for (const source of ["config", "env", "default"]) {
-      const effective = { ...chosen, model_source: source, effort_source: source };
-      const { draft, notCopied } = from({ ...CLAUDE_EXT, effective });
-      expect([draft.model, draft.effort]).toEqual(["", ""]);
-      expect(notCopied).toEqual({ model: "opus", effort: "high" });
-    }
-    const only = { ...CLAUDE_EXT, effective: { ...chosen, model_source: "default" } };
-    expect(from(only)).toMatchObject({ draft: { effort: "" }, notCopied: { effort: "high" } });
-    const none = from({ engine: "claude-code", model: "opus" });
-    expect(none.notCopied).toEqual({ model: "opus", effort: null });
+  it.each([
+    ["launch", "config"],
+    ["config", "launch"],
+    ["config", "config"],
+  ])("copies a %s model and %s effort, also during fallback", (modelSource, effortSource) => {
+    const effective = { ...chosen, model_source: modelSource, effort_source: effortSource };
+    const ext = { ...CLAUDE_EXT, model: "haiku", model_source: "fallback", effective };
+    expect(from(ext)).toMatchObject({
+      draft: { model: "opus", effort: "high" },
+      notCopied: { model: null, effort: null },
+    });
+  });
+
+  it.each(["default", "env", "unknown", undefined])(
+    "leaves out a model or effort with source %s",
+    (source) => {
+      const ext = { ...CLAUDE_EXT, model: "haiku", effort: "low" };
+      const noModel = {
+        model: chosen.model,
+        effort: chosen.effort,
+        effort_source: "config",
+        ...(source === undefined ? {} : { model_source: source }),
+      };
+      const noEffort = {
+        model: chosen.model,
+        model_source: "config",
+        effort: chosen.effort,
+        ...(source === undefined ? {} : { effort_source: source }),
+      };
+      expect(from({ ...ext, effective: noModel })).toMatchObject({
+        draft: { model: "", effort: "" },
+        notCopied: { model: "opus", effort: "high" },
+      });
+      expect(from({ ...ext, effective: noEffort })).toMatchObject({
+        draft: { model: "opus", effort: "" },
+        notCopied: { model: null, effort: "high" },
+      });
+    },
+  );
+
+  it("names reported values when the agent has no effective choices", () => {
+    const ext = { engine: "muse", model: "opus", model_source: "launch", effort: "high" };
+    expect(from(ext)).toMatchObject({
+      draft: { model: "", effort: "" },
+      notCopied: { model: "opus", effort: "high" },
+    });
   });
 
   it("asks again for what the host does not offer", () => {
@@ -1000,7 +1035,7 @@ describe("the dialog", () => {
   });
 
   it("says what is not copied, not asked for, and what has no limit", async () => {
-    const effective = { ...chosen, model_source: "config" };
+    const effective = { ...chosen, model_source: "env", effort_source: "config" };
     const rows = {
       ada: agent("ada", { ...CLAUDE_EXT, permission_mode: "bypassPermissions", effective }),
       gil: agent("gil", {
@@ -1014,7 +1049,8 @@ describe("the dialog", () => {
       hosts(),
     ]);
     await begin();
-    expect(rowOf("ada").textContent).toContain(t.notCopied(w.model, "OPUS"));
+    expect(rowOf("ada").textContent).toContain("Model: this agent has “OPUS”. It is not copied.");
+    expect(rowOf("ada").textContent).toContain("Effort: this agent has “high”. It is not copied.");
     expect(rowOf("ada").textContent).toContain(w.warnOpen);
     const gil = rowOf("gil").textContent;
     expect(gil).toContain(t.notAsked(w.sandbox, w.sandboxes["read-only"]!, false));
