@@ -68,10 +68,17 @@ outcome. There is no separate page note.
 | Other refusal | Leave the reason in the confirmation and read the list again on the same connection. |
 | Unconfirmed, including timeout or loss of connection | Say that the close could not be confirmed. Follow [the connection's reconnect rule](connection.md#requests) and read the list on the new live connection. Keep the result until dismissed, with no retry from this confirmation. |
 
-The client never repeats a close by itself. After a refusal, a retry on the same connection
-requires a press of the button. After an unconfirmed close, dismiss the result and use
-an open row from the new list to try again. The list uses the read result even after a
-successful close, so it can still show the closed row when the checkbox is on.
+The client never repeats a close by itself. After a refusal that leaves the confirmation
+open, keep the reason visible.
+
+- On the same live connection the operator can press Close conversation again.
+- While reconnecting, disable that button. The list shows the connection status.
+- Only once a different connection is live, show the instruction below the reason to
+  dismiss the confirmation and choose again from the list. Keep the button disabled.
+
+An unconfirmed close never shows that instruction. Dismiss the result and use an open
+row from the new list to try again. The list uses the read result even after a successful
+close, so it can still show the closed row when the checkbox is on.
 
 ## Words and size
 
@@ -95,6 +102,7 @@ scrolls in the dialog, and keyboard and touch can reach every control.
 | The participants will be notified. | 参加者に通知されます。 |
 | Closing the conversation… | 会話を閉じています… |
 | Could not close the conversation (reason) | 会話を閉じられませんでした (理由) |
+| The connection changed, so dismiss this confirmation and choose the conversation again from the list. | 接続が変わったので、この確認を閉じて一覧から会話を選び直してください。 |
 | It is not known whether the conversation was closed | 会話を閉じられたか確認できません |
 
 ## Checked
