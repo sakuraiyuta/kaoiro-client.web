@@ -195,6 +195,8 @@ export interface LaunchEngine {
   /** Whether the operator chooses it at the start. Null if the host says nothing. */
   sandbox: boolean | null;
   approval: boolean | null;
+  /** Whether the host can be asked to read the models. */
+  readable: boolean;
 }
 
 /** A computer that is connected and can start agents. */
@@ -208,6 +210,12 @@ export interface Host {
 export interface Hosts {
   hosts: ReadonlyMap<string, Host>;
   incomplete: boolean;
+}
+
+/** What became of a request to read the models of an engine, whoever made it. */
+export interface ModelRead {
+  requestId: string;
+  failure: string | null;
 }
 
 /** What a host reported about starting an agent. */
@@ -266,6 +274,8 @@ export interface LobbyState {
   resetRuns: ReadonlyMap<string, readonly ResetRun[]>;
   /** The hosts that are connected, or null before the list arrived. */
   hosts: Hosts | null;
+  /** The last result of reading models. */
+  modelRead: ModelRead | null;
   /** The last report of a host for each agent, whoever asked for the start. */
   reports: ReadonlyMap<string, HostReport>;
   /** The agents that were deleted on this connection. An id is never given again. */
