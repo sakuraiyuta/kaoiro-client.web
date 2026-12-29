@@ -418,6 +418,9 @@
     color: var(--sub);
     font-size: var(--fs-small);
   }
+  p.sub > bdi {
+    overflow-wrap: anywhere;
+  }
   .below {
     margin-top: 16px;
     padding-top: 12px;
