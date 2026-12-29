@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
@@ -16,6 +17,8 @@
   import { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
+  import Panel from "./Panel.svelte";
+  import { authors, hasLeft } from "./reports";
   import ResetDesk from "./ResetDesk.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
@@ -34,6 +37,13 @@
   const page = new PageState();
   /** How many faces fit on a tile at full size, also on the narrowest one. */
   const faces = 4;
+  const sheet = $derived(
+    app.link.phase === "live" &&
+      hasSheets(app.link.capabilities) &&
+      app.link.capabilities.panels === "v1"
+      ? sheetOf(lobby, LOBBY)
+      : null,
+  );
   const lobbyName = $derived(teams.lobby?.room.name ?? t.desks.waitingRoom);
   const asked = $derived(app.operator ? askedBackOf(lobby) : []);
   const unreadable = $derived(app.operator && lobby.questions.kind === "unavailable");
@@ -208,6 +218,25 @@
       )}
       <AwayAgents {lobby} {page} seats={teams.lobby.seats} />
       <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
+      {#if sheet?.kind === "ready" && (sheet.panels === null || sheet.panels?.size)}
+        <div class="paper panels">
+          {#if sheet.panels === null}
+            <p class="sub">{t.panels.failed}</p>
+          {:else}
+            <p class="sub">{t.reports.unchecked}</p>
+            {#each authors(lobby, sheet.rows, sheet.panels, teams.lobby) as row (row.agentId)}
+              {#if row.panel}
+                <Panel
+                  panel={row.panel}
+                  heading="h3"
+                  name={row.displayName}
+                  left={hasLeft(lobby, LOBBY, row.agentId)}
+                />
+              {/if}
+            {/each}
+          {/if}
+        </div>
+      {/if}
       {#if !narrow.current && app.operator}
         <div class="start">
           <LastRow name={lobbyName} unnamed={teams.lobby.room.name === null}>
@@ -351,6 +380,10 @@
   }
   section {
     margin-top: 32px;
+  }
+  .panels {
+    margin-top: 12px;
+    padding: 16px;
   }
   .start {
     margin-top: 12px;

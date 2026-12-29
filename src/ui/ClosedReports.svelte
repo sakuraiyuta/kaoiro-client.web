@@ -3,8 +3,9 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Matter } from "../protocol/types";
   import { useApp } from "./context";
+  import Panel from "./Panel.svelte";
   import Report from "./Report.svelte";
-  import { readingOf, type Reading } from "./reports";
+  import { authors, readingOf, type Reading } from "./reports";
 
   /**
    * The last reports of a closed matter. It asks once, when it is opened, and what comes is
@@ -16,10 +17,17 @@
   const t = $derived(i18n.t.reports);
   let reading = $state.raw<Reading | null>(null);
 
+  const rows = $derived(
+    reading && app.link.lobby
+      ? authors(app.link.lobby, reading.kind === "rows" ? reading.rows : [], reading.panels)
+      : [],
+  );
+
   onMount(() => {
+    const offered = app.link.capabilities.panels === "v1";
     void app
       .request("read_closed_sheet", { matter_id: matter.id })
-      .then((outcome) => (reading = readingOf(outcome, matter)));
+      .then((outcome) => (reading = readingOf(outcome, matter, offered)));
   });
 </script>
 
@@ -27,18 +35,20 @@
   {#if reading === null}
     <p>{t.reading}</p>
   {:else if reading.kind === "none"}
-    <p>{t.none}</p>
+    <p>{reading.panels?.size ? i18n.t.panels.none : t.none}</p>
   {:else if reading.kind === "failed"}
     <p>{t.failed}</p>
   {/if}
 </div>
-{#if reading?.kind === "rows"}
+{#if reading?.panels === null}<p>{i18n.t.panels.failed}</p>{/if}
+{#if rows.length}
   <p class="sub">{t.unchecked}</p>
   <ul>
-    {#each reading.rows as row (row.agentId)}
+    {#each rows as row (row.agentId)}
       <li>
         <h5><bdi>{row.displayName}</bdi></h5>
-        <Report {row} />
+        {#if row.report}<Report row={row.report} />{/if}
+        {#if row.panel}<Panel panel={row.panel} name={row.displayName} heading="h6" />{/if}
       </li>
     {/each}
   </ul>

@@ -124,6 +124,15 @@ export const ja: Messages = {
     forWhom: "依頼元:",
     next: "次:",
   },
+  panels: {
+    only: "表示専用",
+    failed: "パネルを読めません",
+    unsafe: "このパネルは安全に表示できないため、内容を省きました",
+    none: "パネルとは別の報告はありません。",
+    plus: "プラス",
+    minus: "マイナス",
+    equal: "等しい",
+  },
   reports: {
     where: "いまどこ",
     byLead: (time) => `(まとめ役) が ${time} に報告`,
@@ -572,6 +581,8 @@ export const ja: Messages = {
     notify: "参加者に通知されます。",
     closing: "会話を閉じています…",
     refused: (reason) => `会話を閉じられませんでした (${reason})`,
+    chooseAgain:
+      "接続が切れたか、再接続されました。この確認をキャンセルして、一覧から選び直してください。",
     unconfirmed: "会話を閉じられたか確認できません",
   },
   deskReset: {

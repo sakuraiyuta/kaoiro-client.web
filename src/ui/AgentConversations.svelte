@@ -161,7 +161,7 @@
           <p class="sub">
             {row.id.slice(0, 8)} · {t.turns(row.turns)} · {t[row.status]}
             {#if Number.isFinite(Date.parse(row.started))}
-              · {t.started(i18n.moment(row.started))}
+              · <span class="started">{t.started(i18n.moment(row.started))}</span>
             {/if}
           </p>
           {#if row.status === "open"}
@@ -193,6 +193,9 @@
       {#if target.reason !== undefined}
         <p role="alert">{t.refused(i18n.reason(target.reason))}</p>
       {/if}
+    {/if}
+    {#if target.state === "refused" && !canSend}
+      <p role="alert">{t.chooseAgain}</p>
     {/if}
     <div class="actions">
       <button class="btn" disabled={sending} onclick={dismiss}>
@@ -240,6 +243,9 @@
   li,
   p {
     overflow-wrap: anywhere;
+  }
+  .started {
+    display: inline-block;
   }
   .sub {
     color: var(--sub);
