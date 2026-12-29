@@ -43,7 +43,8 @@ Show other unavailable rows unchecked with the reason. They cannot be changed
 but keep their choice and keyboard focus. Even a host absent at opening
 can bring back the check when it connects. Remember explicit exclusions.
 Show the number of checks on the confirmation button. Dim the checkbox
-for an unavailable agent and keep the reason legible.
+for an unavailable agent unless its focus ring is visible. Keep the
+reason legible.
 
 Require an active connection and at least one checked, available row.
 A fold or width change keeps the dialog and choices. Cancel or Escape

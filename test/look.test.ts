@@ -95,6 +95,13 @@ describe("the one style sheet", () => {
   });
 });
 
+it("keeps the focus ring of an unavailable restore checkbox at full opacity", () => {
+  const dimmed = rulesOf(styleOf(read("RestoreDialog.svelte")))
+    .filter((rule) => rule.declarations.some((d) => d.property === "opacity"))
+    .map((rule) => rule.selector);
+  expect(dimmed).toEqual(['input[aria-disabled="true"]:not(:focus-visible)']);
+});
+
 it("applies the desk layout rules for scroll anchoring unconditionally", () => {
   const source = read("Desk.svelte");
   const { css } = parse(source, { modern: true });

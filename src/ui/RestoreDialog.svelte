@@ -146,7 +146,7 @@
     justify-content: flex-end;
     flex-wrap: wrap;
   }
-  input[aria-disabled="true"] {
+  input[aria-disabled="true"]:not(:focus-visible) {
     opacity: 0.5;
   }
   input {
