@@ -66,7 +66,9 @@ export function parseEnvelope(value: unknown): Envelope | null {
 
 export function parseRoom(value: unknown): Room | null {
   if (!isRecord(value) || !filled(value.id) || !textOrNull(value.name)) return null;
-  return { id: value.id, name: value.name };
+  const lead = value.representative_agent_id;
+  const room = { id: value.id, name: value.name };
+  return lead === null || filled(lead) ? { ...room, lead } : room;
 }
 
 export function parseMatter(value: unknown): Matter | null {

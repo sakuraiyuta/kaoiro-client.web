@@ -305,3 +305,28 @@ it("ends everything of the input when only the ok to the own deletion arrives", 
   ]);
   expect(app.workspace!.gone.has("a")).toBe(true);
 });
+
+it("leaves a previous browser lead alone, including on a storage event", async () => {
+  stop();
+  const key = "kaoiro-client-ng.leads";
+  localStorage.setItem(key, '{"r1":"b"}');
+  const reads = vi.spyOn(Storage.prototype, "getItem");
+  const writes = vi.spyOn(Storage.prototype, "setItem");
+  const removals = vi.spyOn(Storage.prototype, "removeItem");
+  app = new App();
+  stop = app.start();
+  await flush();
+  goLive();
+  last().on.event("rooms_snapshot", {
+    rooms: [{ id: "r1", name: "Team", representative_agent_id: "a" }],
+    memberships: { a: "r1" },
+  });
+  window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
+  expect(app.link.lobby?.rooms?.rooms[0]?.lead).toBe("a");
+  expect(last().pushes.filter((p) => p.event === "set_room_representative")).toEqual([]);
+  app.logOut();
+  for (const spy of [reads, writes, removals]) {
+    expect(spy.mock.calls.map(([name]) => name)).not.toContain(key);
+  }
+  expect(localStorage.getItem(key)).toBe('{"r1":"b"}');
+});

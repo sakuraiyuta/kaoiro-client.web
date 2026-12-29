@@ -6,6 +6,7 @@
   import { useApp } from "./context";
   import CopyDialog from "./CopyDialog.svelte";
   import { roomLabel } from "./desks";
+  import LeadDialog from "./LeadDialog.svelte";
   import type { PageState } from "./page.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
   import StartDialog from "./StartDialog.svelte";
@@ -76,6 +77,8 @@
       confirm={() => remove(target.id)}
       onclose={() => own.close()}
     />
+  {:else if asked.kind === "lead"}
+    <LeadDialog room={asked.room} desk={labelOf(asked.room)} onclose={() => own.close()} />
   {:else if asked.kind === "start"}
     <StartDialog room={asked.room} onclose={() => own.close()} />
   {:else}

@@ -3,6 +3,7 @@ import type { Room } from "../protocol/types";
 
 /** A dialog of the controls of a page, with what it was opened for. */
 export type Asked =
+  | { kind: "lead"; room: Room }
   | { kind: "create" }
   | { kind: "rename"; room: Room }
   | { kind: "delete"; room: Room }

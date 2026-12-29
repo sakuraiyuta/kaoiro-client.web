@@ -1,7 +1,7 @@
 ---
 title: One lead per room
 description: Choosing a lead for every device and addressing the right agent.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
 related_specs: [desk, desk-sheet, team-work, attachments, connection]
@@ -52,7 +52,7 @@ the person cannot make. The team and reports remain.
 
 On a tile show the confirmed name and, with a seat, the status line.
 No lead ID, state or button there. Show the value on the lead's
-paper and at the lobby heading. Put the Lead button on that paper and
+paper and at the lobby heading. Put "Change the lead" on that paper and
 in the [lobby controls](places.md#controls-of-a-desk), in the last
 row or inside the lobby fold on a phone. Use the same dialog in both.
 
@@ -62,9 +62,10 @@ row or inside the lobby fold on a phone. Use the same dialog in both.
   then ID. Show both, wrapping long IDs. An unverified selection remains
   visible but disabled. Save (保存) requires a valid selection or an
   explicit null and a live operator with this field still available.
-- Refresh candidates and show the current value separately as it changes.
-  Keep the selection. Saving can replace another person's choice. The
-  last successful save wins. Cancel discards only this selection.
+- Refresh candidates. Show "Current lead" and the value separately
+  only while it differs from the one at opening. Keep the selection.
+  Saving can replace another person's choice. The last successful
+  save wins. Cancel discards only this selection.
   Outside dismissal follows
   [room names](moving-around.md#closing-by-a-click-outside).
 - On Save check again and send `set_room_representative` once with
@@ -102,7 +103,7 @@ not restore it. A room that disappears takes its choice with it.
   Reset uses the lead first when forming its rows and updates the badge
   without changing anyone's selection.
 - The choice dialog leaves the composer unfocused while open and
-  immediately after closing. Return to the Lead button or its
+  immediately after closing. Return to "Change the lead" or its
   [fallback](moving-around.md#where-the-focus-goes).
 
 ## Writing at a desk
@@ -113,9 +114,11 @@ switches directly, even with a draft, unless the rule below is active.
 
 When the addressee changes while focus is inside the composer (including
 IME composition), remember just the original agent A. Close the input.
-Focus the page heading, never the new button. Continued typing and a
-submit from that focused input cannot reach a new agent. This guarantee
-excludes a change during a press of Send without composer focus.
+Focus the page heading, never the new button. While waiting for the room
+list there is no heading. Follow the usual [focus rules](moving-around.md#where-the-focus-goes)
+then. Continued typing and a submit from that focused input cannot
+reach a new agent. This guarantee excludes a change during a press
+of Send without composer focus.
 
 - For A show A's input again. For any other eligible lead show only
   "Write to NAME" in its place. For no eligible lead show neither.
@@ -128,7 +131,8 @@ excludes a change during a press of Send without composer focus.
 - Link once to A's conversation if A has draft text or the input
   [holds something](attachments.md#at-a-desk), including just files
   or a held send result. If A is still lead but disconnected, use that
-  same link, never two.
+  same link. While remembering A, offer no link for another lead's
+  held items. Leave space between the link and the Write button.
 - Forget A as soon as A's input returns, when leaving the desk or
   when pressing the current Write button. On pressing, focus that
   agent's text field.
@@ -147,7 +151,8 @@ excludes a change during a press of Send without composer focus.
 | Everyone shares this choice. | この選択は全員に反映されます。 |
 | Lead unknown. The server may be older, there may be too many desks and agents or the desks may have been unreadable at startup. Check the server log. | まとめ役が分かりません。サーバーが古い、机とエージェントの数が多い、起動時に机を読み込めなかった可能性があります。サーバーの記録を確認してください。 |
 | You cannot send from here. Open an agent above to write to them directly. | ここからは送れません。上のエージェントを選ぶと、直接メッセージを送れます。 |
-| Current choice | 今の選択 |
+| Change the lead | まとめ役を変更 |
+| Current lead | 今のまとめ役 |
 | Unverified | メンバーか確認できません |
 | Save not confirmed for DESK (CHOICE). It may still take effect. | DESK のまとめ役 (CHOICE) の保存を確認できません。後から反映されることがあります。 |
 | The lead changed. / Open the conversation with A | まとめ役が変わりました。 / A との会話を開く |
@@ -156,18 +161,6 @@ excludes a change during a press of Send without composer focus.
 | Invalid agent ID. | エージェントの ID が正しくありません。 |
 
 ## Checked
-
-Implementation estimate using the existing dialog, page, request and
-focus helpers. About 500 more lines of tests, outside the source total.
-
-| Source | Added | Removed |
-|--------|------:|--------:|
-| Room field, member check and storage | 25 | 47 |
-| Dialog, request and page wiring | 130 | 0 |
-| Desk, composer and reset | 80 | 20 |
-| Lobby and desk list | 30 | 3 |
-| English and Japanese | 44 | 4 |
-| Total | 309 | 74 |
 
 - Stand-in server: all cells above, stale and cut lists, role loss,
   crossed replies and pushes, missing push, each failure and rejoin.
@@ -188,10 +181,13 @@ focus helpers. About 500 more lines of tests, outside the source total.
   the client with A still lead. Neither announces a change. Check for
   one link for text alone, files alone or a held result when the desk
   returns without A's input, and normal switching when it returns
-  with A's input. Check focus during the dialog and on return for
+  with A's input. With just files for A, check for one link to A
+  both on a switch to B and on A disconnecting while still lead.
+  A switch to B or to No lead must announce the change.
+  Check focus during the dialog and on return for
   both reply and snapshot orders, by keyboard and pointer.
   Simulate a click that leaves the composer as the active element
-  until the Lead button's handler runs. Focus must still return to
+  until the handler for "Change the lead" runs. Focus must still return to
   that button, never to the composer.
 - Negative controls: use the reply as current state, fall back to the
   local ID, and retarget an open picker, separately. Each must fail a

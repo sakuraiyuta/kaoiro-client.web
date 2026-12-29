@@ -5,6 +5,7 @@ import type { Json, ResetRun } from "./protocol/types";
 /** What the person is told after a change, until they close the note. */
 export type Note =
   | { kind: "matter"; roomId: string; tried: string | null }
+  | { kind: "lead"; desk: string; choice: string | null }
   | { kind: "room" }
   | { kind: "membership"; agentId: string | null }
   | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" | "permission" }

@@ -2,7 +2,6 @@ import { vi } from "vitest";
 import type { App } from "../src/app.svelte";
 import { Changes } from "../src/changes.svelte";
 import { Launches } from "../src/launches.svelte";
-import { Leads } from "../src/leads.svelte";
 import { Notifier } from "../src/notifier.svelte";
 import { LaterQuestions } from "../src/questions.svelte";
 import { Orders } from "../src/orders.svelte";
@@ -49,7 +48,6 @@ export class FakeApp {
     kept: false,
   };
   router = $state(routerAt(""));
-  readonly leads = new Leads(localStorage);
   readonly orders = new Orders(localStorage);
   readonly notifier = new Notifier(localStorage);
   readonly request;
@@ -115,6 +113,25 @@ export class FakeApp {
   /** The server pushes more events. */
   push(...events: Events): void {
     this.link = { ...this.link, lobby: state(events, this.link.lobby!) };
+  }
+
+  /** Publish a new room list, keeping all other desks and memberships. */
+  lead(id: string | null, desk = "r1"): void {
+    const current = this.link.lobby?.rooms;
+    if (!current) return;
+    const rooms = current.rooms.map((r) => ({
+      id: r.id,
+      name: r.name,
+      representative_agent_id: r.id === desk ? id : r.lead,
+    }));
+    this.push([
+      "rooms_snapshot",
+      {
+        rooms,
+        memberships: Object.fromEntries(current.memberships),
+        snapshot_incomplete: current.incomplete,
+      },
+    ]);
   }
 
   /** A new connection: the state starts empty, as far as these events. */

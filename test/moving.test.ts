@@ -186,11 +186,13 @@ describe("the order of desks and agents", () => {
     expect(screen.queryByRole("option", { name: en.orders.answer })).toBeNull();
   });
 
-  it("keeps the list to choose a lead by name", () => {
+  it("keeps the list to choose a lead by name", async () => {
     localStorage.setItem("kaoiro-client-ng.orders", '{"agents":"answer"}');
-    open("#/desk/r1", [ALL, ROOMS, answered]);
-    const options = within(screen.getByLabelText(en.desk.chooseLead)).getAllByRole("option");
-    expect(options.slice(1).map((option) => (option as HTMLOptionElement).value)).toEqual([
+    open("#/desk/r1", [ALL, ROOMS, answered]).lead(null);
+    await tick();
+    await fireEvent.click(screen.getByRole("button", { name: en.desk.changeLead }));
+    const options = screen.getAllByRole("radio");
+    expect(options.slice(1).map((option) => (option as HTMLInputElement).value)).toEqual([
       "a",
       "b",
     ]);

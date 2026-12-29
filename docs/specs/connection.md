@@ -98,9 +98,8 @@ browser remembers the directory of a start of its own when that [request](#reque
 ends as done or unconfirmed: if that is after this removal, the directory is
 remembered again, even if it was chosen and sent before. Nothing is promised where
 the browser refuses its storage, or against a write of another tab at the same
-moment. The choices about how things are shown stay (who leads each desk, the two
-orders, the language, the notification switch), and so does the `ended` record, which
-the logout itself needs.
+moment. The choices about how things are shown stay (the two orders, the language,
+the notification switch), and so does the `ended` record, which the logout itself needs.
 
 ## Connection
 

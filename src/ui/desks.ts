@@ -78,6 +78,19 @@ export function roomLabel(room: Room, waitingRoom: string, all: readonly Room[] 
   return `${label} (${twins.some(({ id }) => id.startsWith(short)) ? room.id : short})`;
 }
 
+/** Even the lobby needs an explicit membership. A cut list can still confirm a name. */
+export function member(lobby: LobbyState, room: string, id: string): boolean {
+  return (
+    lobby.rooms?.memberships.get(id) === room &&
+    !lobby.deleted.has(id) &&
+    listedName(lobby, id) !== null
+  );
+}
+
+export function leadOf(lobby: LobbyState, room?: Room): string | null {
+  return room?.lead && member(lobby, room.id, room.lead) ? room.lead : null;
+}
+
 export function isPresent(agent: Envelope | undefined): boolean {
   return agent !== undefined && agent.state !== "disconnected";
 }

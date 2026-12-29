@@ -669,8 +669,7 @@ const text = () => dialog().textContent!.replace(/\s+/g, " ");
 
 function page(hash = "#/desk/r1", events: Events = EVENTS) {
   const server = stage(events, hash);
-  localStorage.setItem("kaoiro-client-ng.leads", JSON.stringify({ r1: "c" }));
-  server.fake.leads.read();
+  server.fake.lead("c");
   render(Root, { app: server.fake.app });
   return server;
 }
@@ -702,6 +701,12 @@ describe("the dialog", () => {
     server.fake.push(agents({ ...STATES, a: "tool_running" }));
     await tick();
     expect(boxes()[1]).toBe(`A ${en.states.tool_running}`);
+    const checks = () => within(dialog()).getAllByRole<HTMLInputElement>("checkbox");
+    await fireEvent.click(checks()[0]!);
+    server.fake.lead("a");
+    await tick();
+    expect(boxes()).toEqual(["C Ready", `A · Lead ${en.states.tool_running}`, "B Thinking"]);
+    expect(checks().map((box) => box.checked)).toEqual([false, true, true]);
   });
 
   it("cannot be closed or changed while it runs, and then says what became of it", async () => {

@@ -4,10 +4,11 @@
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
   import { useApp } from "./context";
-  import { LOBBY, type Team, emptiness, withoutDesk } from "./desks";
+  import { LOBBY, leadOf, nameOf, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import OverQuestions from "./OverQuestions.svelte";
+  import Lead from "./Lead.svelte";
   import LastRow from "./LastRow.svelte";
   import Fold from "./Fold.svelte";
   import { faceLevel } from "./levels";
@@ -46,11 +47,6 @@
   const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
     lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
-
-  function leadOf({ room, seats }: Team) {
-    const lead = app.leads.of(room.id);
-    return seats.find((agent) => agent.agentId === lead);
-  }
 </script>
 
 <!-- Two columns in a wide window; the order in the source is that of one column. -->
@@ -95,7 +91,7 @@
     {#if lobby.rooms !== null && teams.desks.length === 0}<p>{t.desks.none}</p>{/if}
     <ul class="tiles">
       {#each teams.desks as team (team.room.id)}
-        {const lead = $derived(leadOf(team))}
+        {const lead = $derived(app.operator ? leadOf(lobby, team.room) : null)}
         {const members = $derived(membersOf(team))}
         {const drawn = $derived(Math.min(faces, team.seats.length))}
         <li class={["paper", { stopped: team.waits.stopped > 0 }]}>
@@ -142,9 +138,11 @@
                 ].join(" · ")}
               {/if}
             </p>
-            {#if lead !== undefined}
-              <h3>{t.desk.says(lead.displayName)}</h3>
-              <div class="line"><StatusText {lobby} agentId={lead.agentId} /></div>
+            {#if lead !== null}
+              <h3>{t.desk.lead} · {nameOf(lobby, lead)}</h3>
+              {#if lobby.agents.has(lead)}
+                <div class="line"><StatusText {lobby} agentId={lead} /></div>
+              {/if}
             {/if}
           </div>
         </li>
@@ -165,6 +163,7 @@
         {#if isLobby && narrow.current}
           <Fold {page} name="lobby" label={t.desks.lobbyFold} offered={app.operator} line={heading}>
             <StartAgent {page} room={LOBBY} />
+            {#if teams.lobby}<Lead {page} room={teams.lobby.room} />{/if}
             <div class="ends">
               <p>{title}</p>
               <ResetDesk roomId={LOBBY} />
@@ -173,6 +172,7 @@
         {:else}
           {@render heading()}
         {/if}
+        {#if isLobby && teams.lobby}<Lead room={teams.lobby.room} />{/if}
         {#if note !== null}<p class="matsub">{note}</p>{/if}
         <div class="row wall">
           {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
@@ -198,6 +198,7 @@
       {#if !narrow.current && app.operator}
         <div class="start">
           <LastRow name={lobbyName} unnamed={teams.lobby.room.name === null}>
+            <Lead {page} room={teams.lobby.room} />
             {#snippet end()}<ResetDesk roomId={LOBBY} />{/snippet}
           </LastRow>
         </div>

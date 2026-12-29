@@ -11,7 +11,7 @@ built, or that it is not built or not reviewed yet.
 | [first-release](first-release.md) | accepted | What is built now, what stands in for missing server features, and the units |
 | [connection](connection.md) | accepted | Login, connection, state and requests |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
-| [desk-lead](desk-lead.md) | draft | One shared choice of lead, including the lobby |
+| [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |

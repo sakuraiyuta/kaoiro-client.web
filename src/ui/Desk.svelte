@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushSync } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState, Room } from "../protocol/types";
@@ -7,9 +8,10 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
-  import { byName, emptiness, isPresent, nameOf, roomLabel } from "./desks";
+  import { leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import Fold from "./Fold.svelte";
   import { focusOn } from "./focus";
+  import Lead from "./Lead.svelte";
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
@@ -33,7 +35,6 @@
 
   const app = useApp();
   const t = $derived(i18n.t);
-  const id = $props.id();
   // A desk is a page of its own: what was open on another one ends with it.
   const page = $derived.by(() => {
     void roomId;
@@ -41,8 +42,9 @@
   });
   const teams = $derived(listingOf(app, lobby));
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
-  const leadId = $derived(app.leads.of(roomId));
-  const lead = $derived(team?.seats.find((agent) => agent.agentId === leadId));
+  const leadId = $derived(app.operator ? (team?.room.lead ?? null) : null);
+  const confirmed = $derived(app.operator ? leadOf(lobby, team?.room) : null);
+  const lead = $derived(team?.seats.find((agent) => agent.agentId === confirmed));
   const leadHere = $derived(isPresent(lead));
   /** The chosen lead whose input holds something that this desk has no input for. */
   const heldBy = $derived(
@@ -68,10 +70,33 @@
   );
   const reports = $derived(
     sheet?.kind === "ready"
-      ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], leadId)
+      ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], confirmed)
       : null,
   );
-  const choices = $derived(team?.seats.toSorted(byName) ?? []);
+  let original = $state<string | null>(null);
+  let previous: string | null = null;
+  let owner: PageState;
+  const paused = $derived(original !== null);
+  const draft = $derived(
+    original && (app.workspace?.drafts.get(original) || app.workspace?.attachments.holds(original))
+      ? original
+      : null,
+  );
+  $effect.pre(() => {
+    const next = leadHere ? confirmed : null;
+    if (page !== owner || !app.operator || (next && next === original)) original = null;
+    else if (previous && previous !== next && document.activeElement?.closest(".talk form")) {
+      original = previous;
+      if (heading) focusOn(heading);
+    }
+    owner = page;
+    previous = next;
+  });
+
+  function write() {
+    flushSync(() => (original = null));
+    document.querySelector<HTMLTextAreaElement>(".talk textarea")?.focus();
+  }
   /** All of the team in the order of the page, also those whose name is not known yet. */
   const roster = $derived([
     ...new Set([
@@ -203,7 +228,7 @@
     <div class="work">
       <!-- Outside the desk: a new connection has no rooms yet and must not end a dialog. -->
       {#key roomId}<MatterSheet {lobby} {roomId} />{/key}
-      {#if team !== undefined}
+      {#if team !== undefined && app.operator}
         <section class="paper">
           {#if sheet !== null && sheet.kind !== "ready"}
             <p class="sub">{t.reports[sheet.kind]}</p>
@@ -223,23 +248,12 @@
             {#if report === undefined}<p class="sub">{t.desk.ownWords}</p>{/if}
             <div class="words"><StatusText {lobby} agentId={lead.agentId} inParts /></div>
           {/if}
-          {#if app.operator}
-            <label for={id}>{t.desk.chooseLead}</label>
-            <select
-              {id}
-              value={lead?.agentId ?? ""}
-              onchange={(event) => app.leads.choose(roomId, event.currentTarget.value || null)}
-            >
-              <option value="">{t.desk.noLead}</option>
-              {#each choices as agent (agent.agentId)}
-                <option value={agent.agentId}>{agent.displayName} ({agent.agentId})</option>
-              {/each}
-            </select>
-            <p class="sub">{t.desk.leadNote}</p>
-          {/if}
-          {#if lead === undefined}<p>{app.operator ? t.desk.addressee : t.desk.noLead}</p>{/if}
+          <Lead room={team.room} />
+          {#if !leadHere}<p>{t.desk.addressee}</p>{/if}
+          <Lead {page} room={team.room} />
         </section>
-
+      {/if}
+      {#if team !== undefined}
         {#if others.length > 0 || (reports?.apart.length ?? 0) > 0}
           <section class="paper">
             <h2>{t.desk.others}</h2>
@@ -264,16 +278,29 @@
           </section>
         {/if}
 
-        {#if app.operator && (lead !== undefined || heldBy !== null)}
+        {#if app.operator && (lead !== undefined || heldBy !== null || original)}
           <div class="talk paper">
+            {#if paused}
+              {#if team.room.lead !== undefined && team.room.lead !== original}
+                <p role="status">{t.desk.changed}</p>
+              {/if}
+              {#if draft}
+                <a href={placeLink({ desk: roomId, agent: draft })}>
+                  {t.desk.draft(nameOf(lobby, draft))}
+                </a>
+              {/if}
+            {/if}
             {#if lead !== undefined}
               {#if leadHere}
-                <Composer agentId={lead.agentId} name={lead.displayName} />
+                {#if paused}
+                  <button class="btn main" onclick={write}>{t.desk.write(lead.displayName)}</button>
+                {/if}
+                <Composer {paused} agentId={lead.agentId} name={lead.displayName} />
               {:else}
                 <p>{t.desk.leadAway(lead.displayName)}</p>
               {/if}
             {/if}
-            {#if heldBy !== null}
+            {#if heldBy !== null && !paused}
               <a href={placeLink({ desk: roomId, agent: heldBy })}>
                 {t.attach.held(nameOf(lobby, heldBy))}
               </a>
@@ -424,20 +451,6 @@
     padding-bottom: 16px;
     border-bottom: 1px solid var(--line);
   }
-  label {
-    display: block;
-    font-size: var(--fs-small);
-    font-weight: 700;
-  }
-  select {
-    max-width: 100%;
-    min-height: 40px;
-    margin: 4px 0;
-    border: 1.5px solid var(--edge);
-    border-radius: 6px;
-    background: var(--paper);
-    color: var(--ink);
-  }
   li {
     padding: 10px 0;
     border-top: 1px solid var(--line);
@@ -482,6 +495,7 @@
     overflow-wrap: anywhere;
   }
   .talk a {
+    margin-right: 10px;
     display: inline-block;
     padding: 8px 0;
     color: var(--link);

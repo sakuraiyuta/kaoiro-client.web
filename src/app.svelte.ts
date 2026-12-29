@@ -4,7 +4,6 @@ import { LoginStore } from "./auth/store";
 import { Changes } from "./changes.svelte";
 import { SERVER, SOCKET_URL, VERSION } from "./config";
 import { Launches } from "./launches.svelte";
-import { Leads } from "./leads.svelte";
 import { Notifier } from "./notifier.svelte";
 import { Orders } from "./orders.svelte";
 import { PersonaImages } from "./personas.svelte";
@@ -31,7 +30,6 @@ export class App {
   });
 
   readonly router = new Router();
-  readonly leads = new Leads(storage("localStorage"));
   readonly orders = new Orders(storage("localStorage"));
   readonly notifier = new Notifier(storage("localStorage"));
   /** Everything that belongs to one login and ends with it. */
@@ -202,7 +200,6 @@ export class App {
 
   #onStorage(event: StorageEvent): void {
     this.#session.onStorage(event);
-    this.leads.read();
     this.orders.read();
     this.notifier.onStorage(event);
   }
