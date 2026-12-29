@@ -32,9 +32,8 @@ Not built: notifications while no page of the client is open, a sound, a choice 
 desks or agents, the end of a turn, a preview of texts, and an arrangement between several
 tabs about which one tells.
 
-The first of these needs the server. Its Web Push belongs to the login of the bundled
-dashboard and takes no device access token
-([kaoiro issue 2077](https://github.com/sakuraiyuta/kaoiro/issues/2077)).
+The server accepts Web Push registrations from trusted web clients.
+This client does not yet register. See the [proposal](closed-notifications.md).
 
 ## The title
 

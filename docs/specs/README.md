@@ -35,3 +35,4 @@ built, or that it is not built or not reviewed yet.
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
+| [closed-notifications](closed-notifications.md) | draft | Receiving a wait with all tabs closed |
