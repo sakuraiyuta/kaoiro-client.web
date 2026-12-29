@@ -58,6 +58,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | Write to the lead, with files | Operator | - | [Attachments at a desk](specs/attachments.md#at-a-desk) |
 | Open a matter with a title and a goal, edit it and close it | Operator | `matters` | [What a matter is](specs/desk.md#what-a-matter-is) |
 | Read where the lead stands, its course, and the reports of the others | Operator | `state_sheet` and `matters` | [Reports on the desk](specs/desk-sheet.md) |
+| Read panels on a desk, in the lobby or in a closed matter | Operator | `state_sheet`, `matters` and `panels` | [Panels](specs/panels.md) |
 | Read the last reports of a closed matter | Operator | `state_sheet` and `matters` | [A closed matter](specs/desk-sheet.md#a-closed-matter) |
 
 ## What waits for you
@@ -151,7 +152,6 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Read-only panels from agents | [Panels](specs/panels.md) |
 | Interactive UI from agents in A2UI: work report cards, review cards | [Roadmap](plans/roadmap.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |

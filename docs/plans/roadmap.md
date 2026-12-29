@@ -54,8 +54,8 @@ open.
   room, so that every device shows the same lead.
 - [Issue 2094](https://github.com/sakuraiyuta/kaoiro/issues/2094): read-only panels
   and the [client hint](https://github.com/sakuraiyuta/kaoiro/issues/2026)
-  are on kaoiro's `develop` branch. See the [draft](../specs/panels.md)
-  for this client.
+  are on kaoiro's `develop` branch. This client [draws the panels](../specs/panels.md)
+  and declares support on each join.
 
 ## Documentation for users
 

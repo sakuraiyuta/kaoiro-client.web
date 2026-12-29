@@ -124,6 +124,15 @@ export const ja: Messages = {
     forWhom: "依頼元:",
     next: "次:",
   },
+  panels: {
+    only: "表示専用",
+    failed: "パネルを読めません",
+    unsafe: "このパネルは安全に表示できないため、内容を省きました",
+    none: "パネルとは別の報告はありません。",
+    plus: "プラス",
+    minus: "マイナス",
+    equal: "等しい",
+  },
   reports: {
     where: "いまどこ",
     byLead: (time) => `(まとめ役) が ${time} に報告`,

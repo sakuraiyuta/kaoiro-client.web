@@ -137,8 +137,8 @@ stateDiagram-v2
 - Events of an attempt that was given up are ignored.
 - The join declares the client's name and version
   ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
-  The [panels draft](panels.md#connection) specifies when to declare
-  support for drawing panels.
+  Each join also declares [support for drawing panels](panels.md#connection)
+  with `features: ["panels.v1"]`, before the server replies with its capabilities.
 
 ## State
 
@@ -154,7 +154,8 @@ stateDiagram-v2
   at once, before the new one arrives.
 - Each event is checked at the entry. A malformed event, or a malformed row of a
   map or list, is dropped and counted; it never stops the others. Unknown events
-  and fields are ignored.
+  and fields are ignored. [Panels](panels.md#two-lists-on-one-sheet) specify
+  the exceptions to counting for their lists and change events.
 - The latest state of an agent is its last state envelope, in the order received.
   Replies, logs, messages, tasks and results of requests never replace it.
 - *Unknown is not empty.* Rooms, matters, marks, status lines and

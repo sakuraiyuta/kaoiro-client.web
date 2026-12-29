@@ -1,7 +1,7 @@
 ---
 title: Read-only panels
 description: Where to read an agent's comparison or procedure and how the client checks and draws it.
-status: draft
+status: accepted
 last_updated: 2026-12-29
 related_adrs: [1, 2, 5, 6, 8]
 related_specs: [state-sheets, desk-sheet, team-work, connection, look, places, phone-layout]
@@ -59,7 +59,8 @@ with a notice and adds nothing to `dropped`. A present but invalid surface
 uses the fallback for that row alone. Key by author ID in a Map,
 including IDs such as `__proto__`. Never match authors by name.
 
-- Ignore malformed `panel_changed` events and changes before a baseline.
+- Ignore malformed `panel_changed` events without counting them in `dropped`.
+  Ignore changes before a baseline.
   Require string `room_id` and `target` and either `unavailable: true`
   or a panel row in `row` and a list of string IDs in `removed`.
 - Different target on a held sheet, including an unavailable change:
@@ -111,8 +112,10 @@ reply can never supply panels. An open reading survives a live sheet reset.
 
 Every frame, including a fallback, starts with "Read only", the name if
 known and different from the ID, the server's author ID and
-the panel time as `YYYY-MM-DD HH:mm UTC`
-(or an em dash for an invalid date). For seated authors use the seat name.
+the panel time. Use the same local time as for reports, followed by
+`(YYYY-MM-DD HH:mm UTC)` so everyone can compare the same instant.
+Allow wrapping between the two times but not inside either. For an
+invalid date show just one em dash. For seated authors use the seat name.
 Without one and in closed matters use the author's report name, then
 the agent list, then the directory, then ID alone. Sort panel-only rows
 by this name or ID among the report rows.

@@ -58,7 +58,9 @@ it("joins once with the ticket in the address and names the client", () => {
       "1",
       TOPIC,
       "phx_join",
-      { client_declaration: { name: "kaoiro-client-ng", version: "1.2.3", features: [] } },
+      {
+        client_declaration: { name: "kaoiro-client-ng", version: "1.2.3", features: ["panels.v1"] },
+      },
     ],
   ]);
   socket.receive("1", "1", TOPIC, "phx_reply", { status: "ok", response: { matters: "v1" } });
