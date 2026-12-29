@@ -835,6 +835,33 @@ describe("the dialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("keeps persona details outside the copy form and restores focus if the row goes away", async () => {
+    const fake = open();
+    await begin();
+    const lower = dialog();
+    const form = lower.querySelector("form")!;
+    let submits = 0;
+    form.addEventListener("submit", () => submits++);
+    const row = rowOf("ada");
+    await fireEvent.click(button(t.change("ada"), row));
+    const opener = button(en.persona.of("Ao"), row);
+    await fireEvent.click(opener);
+    expect(dialog().closest("form")).toBeNull();
+    await fireEvent.click(button(en.agent.close, dialog()));
+    expect(document.activeElement).toBe(opener);
+    expect(submits).toBe(0);
+    expect(spawned(fake)).toEqual([]);
+
+    await fireEvent.click(opener);
+    const signal = fake.readPersona.mock.calls.at(-1)![1];
+    await fireEvent.submit(form);
+    await settle();
+    expect(opener.isConnected).toBe(false);
+    expect(signal.aborted).toBe(true);
+    expect(dialog()).toBe(lower);
+    expect(document.activeElement).toBe(lower.querySelector("h2"));
+  });
+
   it("says where a value is from only as long as it is that value", async () => {
     open();
     await begin();

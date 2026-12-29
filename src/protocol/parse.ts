@@ -45,10 +45,11 @@ export function parseEnvelope(value: unknown): Envelope | null {
     return null;
   }
   // The server writes some notices itself; they carry no persona of a pack.
-  const persona = parsePersona(value.persona) ?? {
+  const persona: Persona = parsePersona(value.persona) ?? {
     id: value.agent_id,
     name: value.agent_id,
     spriteSet: value.agent_id,
+    placeholder: true,
   };
   return {
     agentId: value.agent_id,

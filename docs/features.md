@@ -106,6 +106,7 @@ in order. Session and stop actions have their own confirmations.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent) |
+| Read the persona's details from a start, a copy row or the conversation | Operator | - | [Persona details](specs/persona-details.md) |
 | Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
@@ -144,6 +145,7 @@ They work while a page of the client is open.
 | See it in light or dark, as the system is set | Both | - | [Colours](specs/look.md#colours) |
 | Use it on a phone, where a narrow window folds controls away | Both | - | [Phone layout](specs/phone-layout.md), [folds](specs/places.md#folds) |
 | Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |
+| Keep the bar with what waits and the connection in sight while the page scrolls | Both | - | [The bar at the top](specs/places.md#the-bar-at-the-top) |
 | Be asked, and told what is lost, before something is closed, moved, reset, ended or deleted; stopping the current work does not ask | Operator | - | [Actions](specs/look.md#actions) |
 | Be told when it is not known whether a change was made | Operator | - | [Requests](specs/connection.md#requests) |
 

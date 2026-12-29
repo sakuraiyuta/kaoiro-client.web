@@ -172,6 +172,38 @@ describe("the menu", () => {
     expect(isOpen()).toBe(false);
   });
 
+  it("stays open on a press of the bar that is on no control", async () => {
+    open("#/", { link: { phase: "waiting", staleSince: 0 } });
+    await fireEvent.click(toggle());
+    const bar = screen.getByRole("banner");
+    for (const target of [
+      bar,
+      within(bar).getByRole("heading", { name: en.appName }),
+      within(bar).getByText(en.connection.waiting),
+      within(bar).getByText(en.connection.stale(i18n.time(0))),
+    ]) {
+      await fireEvent.pointerDown(target);
+      expect(isOpen()).toBe(true);
+    }
+  });
+
+  it("closes on a press of another control of the bar or of the page", async () => {
+    const events: Events = [...EVENTS, ["envelope", permission("a", "p1")]];
+    open("#/", { events, link: { phase: "waiting" } });
+    const bar = screen.getByRole("banner");
+    for (const target of [
+      within(bar).getByRole("button", { name: en.connection.retry }),
+      // A press inside a link counts for the link.
+      within(bar).getByRole("link").querySelector("strong")!,
+      screen.getByRole("main"),
+    ]) {
+      await fireEvent.click(toggle());
+      expect(isOpen()).toBe(true);
+      await fireEvent.pointerDown(target);
+      expect(isOpen()).toBe(false);
+    }
+  });
+
   it("is not needed in a wide window", async () => {
     open("#/", { queries: [] });
     expect(screen.queryByRole("button", { name: en.menu })).toBeNull();

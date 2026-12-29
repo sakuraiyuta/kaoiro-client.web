@@ -138,6 +138,79 @@ const text = (root: Element) => root.textContent!.replace(/\s+/g, " ").trim();
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("the paper of the lead", () => {
+  const toggle = (name = "A") => screen.getByRole("button", { name: says(name) });
+
+  it("folds just the status when the first report arrives", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, lines({ a: line("cut", { truncated: true }) })]);
+    await lead(fake, "a");
+    expect(heading(says("A"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: says("A") })).toBeNull();
+    const read = screen.getByRole("button", { name: en.desk.readAll });
+    read.focus();
+    sheet(fake, [report("a")]);
+    await tick();
+    expect(read.isConnected).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector("main h1"));
+    expect(heading(says("A"))).toBe(toggle().parentElement);
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(toggle().hasAttribute("aria-controls")).toBe(false);
+    expect(screen.getByText("reached by a")).toBeTruthy();
+
+    const others = screen.getByRole("button", { name: en.desk.others });
+    await fireEvent.click(toggle());
+    const words = document.getElementById(toggle().getAttribute("aria-controls")!)!;
+    expect(within(words).getByRole("button", { name: en.desk.readAll })).toBeTruthy();
+    expect(others.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.click(others);
+    expect(others.getAttribute("aria-controls")).not.toBe(words.id);
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.click(toggle());
+    expect(words.isConnected).toBe(false);
+    expect(others.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("reached by a")).toBeTruthy();
+    fake.push([
+      "state_sheet_changed",
+      { room_id: "r1", target: "m1", removed: [], row: report("a", { reached: "updated" }) },
+    ]);
+    await tick();
+    expect(within(leadPaper()).getByText("updated")).toBeTruthy();
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: en.desk.readAll })).toBeNull();
+  });
+
+  it("keeps each lead's choice through updates and reconnection on this desk", async () => {
+    const fake = open();
+    const rows = [report("a"), report("b")];
+    await show(fake, rows);
+    await fireEvent.click(toggle());
+    fake.push(["status_line", { agent_id: "a", ...line("another line", { seq: 2 }) }]);
+    fake.push([
+      "state_sheet_changed",
+      { room_id: "r1", target: "m1", removed: [], row: report("a", { reached: "progress" }) },
+    ]);
+    changeMedia("max-width: 640px");
+    await tick();
+    expect(within(leadPaper()).getByText("another line")).toBeTruthy();
+    expect(within(leadPaper()).getByText("progress")).toBeTruthy();
+    fake.reconnected(EVENTS);
+    await lead(fake, "a");
+    expect(screen.queryByRole("button", { name: says("A") })).toBeNull();
+    expect(text(leadPaper())).toContain("the thing");
+    sheet(fake, rows);
+    await tick();
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(text(leadPaper())).toContain("the thing");
+    await lead(fake, "b");
+    expect(toggle("B").getAttribute("aria-expanded")).toBe("false");
+    expect(text(leadPaper())).not.toContain("IDLE");
+    await lead(fake, "a");
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    fake.operator = false;
+    await tick();
+    expect(heading(says("A"))).toBeNull();
+    expect(heading(en.reports.where)).toBeNull();
+  });
+
   it("begins with where the lead stands, and keeps the status line below", async () => {
     const fake = open();
     const steps = [
@@ -424,9 +497,15 @@ describe("while the page is open", () => {
       reply: { entries: [{ seq: 1, updated_at: at(5), text: "the whole of it" }] },
     });
     await show(fake, [report("a", { next: "another step" })]);
+    const toggle = screen.getByRole("button", { name: says("A") });
+    await fireEvent.click(toggle);
     await fireEvent.click(screen.getByRole("button", { name: en.desk.readAll }));
     await settle();
     expect(screen.getByText("the whole of it")).toBeTruthy();
+    await fireEvent.click(toggle);
+    await fireEvent.click(toggle);
+    expect(screen.queryByText("the whole of it")).toBeNull();
+    expect(screen.getByRole("button", { name: en.desk.readAll })).toBeTruthy();
     expect(text(leadPaper())).toContain("Next: another step");
     expect(screen.getByText("reached by a")).toBeTruthy();
   });

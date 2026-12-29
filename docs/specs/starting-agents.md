@@ -47,6 +47,8 @@ Only operators see any of this.
 | First message | Free text | Empty: the agent waits |
 | Desk | All desks and the waiting room | Where the dialog was opened |
 
+The Details button beside the chosen persona opens [its details](persona-details.md).
+
 - "Start" is possible when every field without a first value is chosen, the model and the effort
   [can be sent](#the-models-of-an-engine), the connection is live and the host is connected.
 - An engine that this client does not know is offered only if the host lists it as one it can
