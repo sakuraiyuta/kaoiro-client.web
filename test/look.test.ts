@@ -2,6 +2,7 @@
 // What docs/specs/look.md says about the style sheets. The levels on the pages are in
 // look-ui.test.ts, the contrast of the colours in contrast.test.ts.
 import { readdirSync, readFileSync } from "node:fs";
+import { parse } from "svelte/compiler";
 import { describe, expect, it } from "vitest";
 
 const ui = new URL("../src/ui/", import.meta.url);
@@ -92,6 +93,23 @@ describe("the one style sheet", () => {
     expect(contents.length).toBeGreaterThan(0);
     expect(new Set(contents)).toEqual(new Set(['""']));
   });
+});
+
+it("applies the desk layout rules for scroll anchoring unconditionally", () => {
+  const source = read("Desk.svelte");
+  const { css } = parse(source, { modern: true });
+  // Both rules must be outside media queries and the condition for the two papers.
+  const values = (selector: string, property: string) =>
+    css!.children.flatMap((rule) => {
+      if (rule.type !== "Rule") return [];
+      const { start, end } = rule.prelude;
+      if (source.slice(start, end).trim() !== selector) return [];
+      return rule.block.children.flatMap((d) =>
+        d.type === "Declaration" && d.property === property ? [d.value] : [],
+      );
+    });
+  expect(values(".work", "display")).toEqual(["contents"]);
+  expect(values(".work > :global(*)", "grid-column")).toEqual(["1 / -1"]);
 });
 
 describe("a mark does not look like a button", () => {

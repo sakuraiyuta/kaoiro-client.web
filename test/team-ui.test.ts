@@ -152,6 +152,40 @@ describe("a dialog", () => {
 });
 
 describe("the matter on a desk", () => {
+  it("keeps the message and the open matter form when a request comes and goes", async () => {
+    const fake = open("#/desk/r1", EVENTS, { matters: "v1", action_marker: "v1" });
+    fake.lead("a");
+    await tick();
+    const edit = button(en.matters.edit);
+    const message = screen.getByLabelText<HTMLTextAreaElement>(en.composer.label("A"));
+    const mark = { id: "m", reason: "Please check", updated_at: at(1) };
+    async function arrivals(field: HTMLInputElement | HTMLTextAreaElement, text: string) {
+      field.focus();
+      await fireEvent.input(field, { target: { value: text } });
+      for (const waiting of [true, false]) {
+        fake.push([
+          "action_marker_snapshot",
+          { agents: waiting ? { b: [mark] } : {}, requests: {} },
+        ]);
+        await tick();
+        if (waiting) {
+          const order = screen.getByText(mark.reason).compareDocumentPosition(edit);
+          expect(order).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        } else expect(screen.queryByText(mark.reason)).toBeNull();
+        expect(document.activeElement).toBe(field);
+        expect(field.value).toBe(text);
+        expect(message.isConnected).toBe(true);
+        expect(message.value).toBe("Draft");
+      }
+    }
+    await arrivals(message, "Draft");
+    await fireEvent.click(edit);
+    const form = dialog();
+    const title = screen.getByLabelText<HTMLInputElement>(en.matters.titleLabel);
+    await arrivals(title, "Unfinished");
+    expect(dialog()).toBe(form);
+  });
+
   it("shows the title of the open matter and its goal as Markdown", () => {
     open("#/desk/r1");
     expect(screen.getByRole("heading", { name: "Ship it" })).toBeTruthy();
