@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import FoldButton from "./FoldButton.svelte";
   import type { PageState } from "./page.svelte";
 
   /**
@@ -31,14 +32,7 @@
 <div class="line">
   {@render line?.()}
   {#if offered}
-    <button
-      class="btn opener"
-      aria-expanded={open}
-      aria-controls={id}
-      onclick={() => page.flip(name)}
-    >
-      {label}
-    </button>
+    <FoldButton {page} {name} {label} controls={id} />
   {/if}
 </div>
 <!-- Kept while closed: the focus finds its way to the button through it. -->
@@ -53,23 +47,6 @@
     gap: 6px 12px;
     align-items: center;
     margin-bottom: 8px;
-  }
-  .opener {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    margin-left: auto;
-  }
-  /* A triangle that points to the right while closed and down while open. */
-  .opener::before {
-    width: 8px;
-    height: 10px;
-    background: currentColor;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-    content: "";
-  }
-  .opener[aria-expanded="true"]::before {
-    rotate: 90deg;
   }
   .body {
     display: grid;

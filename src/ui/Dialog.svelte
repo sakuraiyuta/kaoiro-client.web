@@ -7,7 +7,8 @@
     title,
     busy = false,
     light = false,
-    startAtHeading = false,
+    focusTitle = false,
+    closeAtHeading = false,
     band = null,
     hold,
     onclose,
@@ -18,7 +19,8 @@
     busy?: boolean;
     /** A click beside the dialog closes it, because nothing would be lost. */
     light?: boolean | (() => boolean);
-    startAtHeading?: boolean;
+    focusTitle?: boolean;
+    closeAtHeading?: boolean;
     /** The level of the button that carries it out, if that is careful or gone. */
     band?: "gone" | "halt" | "careful" | null;
     /** Asks the person something first if it returns true. The dialog stays then. */
@@ -28,14 +30,7 @@
   } = $props();
 
   const id = $props.id();
-
   const held = () => busy || hold?.() === true;
-
-  function show(dialog: HTMLDialogElement) {
-    const end = modal(() => !busy && (typeof light === "function" ? light() : light), held)(dialog);
-    if (startAtHeading) atStart(dialog);
-    return end;
-  }
 
   function closed(event: Event): void {
     const dialog = event.currentTarget as HTMLDialogElement;
@@ -49,15 +44,18 @@
   class={["paper", band !== null && "banded"]}
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
-  {@attach show}
+  {@attach modal(() => !busy && (typeof light === "function" ? light() : light), held)}
+  {@attach focusTitle ? atStart : undefined}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
 >
   {#if band !== null}<p class={["band", band]} id="{id}-band">{i18n.t.band[band]}</p>{/if}
-  {#if startAtHeading}
+  {#if closeAtHeading}
     <div class="head">
       <h2 {id}>{title}</h2>
-      <button class="btn" disabled={busy} onclick={onclose}>{i18n.t.agent.close}</button>
+      <button type="button" class="btn" disabled={busy} onclick={onclose}>
+        {i18n.t.agent.close}
+      </button>
     </div>
   {:else}
     <h2 {id}>{title}</h2>

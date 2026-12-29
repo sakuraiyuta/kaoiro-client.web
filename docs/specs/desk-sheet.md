@@ -27,8 +27,8 @@ Only the reports of the present sheet of this room are at the desk, and only whi
 kept. A room that was deleted has no desk either; the last reports of its matters can be read in the list of all closed
 matters.
 
-A report and a status line are two texts of an agent that can be of different times and say different things. **Both
-are shown, each with its own time**, and neither replaces a part of the other.
+A report and a status line are two texts of an agent that can be of different times and say different things. Each has its own time.
+Read both directly for the lead or open the paper of the others to read them together.
 
 [Panels](panels.md#where-to-read-it) follow the report of each author
 and can stand alone. For a confirmed lead with a seat, the panel comes
@@ -44,8 +44,8 @@ Each report of the sheet is at exactly one place, the first that fits:
 1. its agent is the [confirmed lead](desk-lead.md#what-the-room-says)
    and has a seat: the paper of the lead,
 2. its agent has a seat: the row of this agent in the paper with the others,
-3. else a row of its own after those, by the name in the report and then by id. The paper is there as soon as one such
-   row is.
+3. else a row of its own after those, by the name in the report and then by id. Even one such
+   row gives the paper a heading and a button to show the row.
 
 A missing seat does not say that the agent left. For a row of the third kind the first line that fits says it:
 
@@ -80,7 +80,8 @@ The [rules for the lead](desk-lead.md#choose-or-clear) apply there. That page sh
 
 ## The others
 
-A row with a seat has its status line as today. Below it, if there is a report: "Reported at TIME", what was reached,
+Open [the paper with the others](team-work.md#the-paper-with-the-others) to read these rows.
+A row with a seat begins with its status line. Below it, if there is a report: "Reported at TIME", what was reached,
 the next step and the course, all in the size of text. A thin line stands between the two. A row without a seat has the
 report alone; the status line of the agent is not shown there, because it can be about another desk.
 

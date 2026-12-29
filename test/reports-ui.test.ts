@@ -119,6 +119,7 @@ async function show(fake: FakeApp, rows: Json[], chosen = "a"): Promise<void> {
   await lead(fake, chosen);
   sheet(fake, rows);
   await tick();
+  await fireEvent.click(screen.getByRole("button", { name: en.desk.others }));
   await widen(width);
 }
 
@@ -201,6 +202,61 @@ describe("the paper of the lead", () => {
 });
 
 describe("the rows of the others", () => {
+  it("folds all the other rows until asked, independently of the lead and what waits", async () => {
+    const fake = open();
+    fake.push(["envelope", permission("b", "p1")]);
+    await lead(fake, "a");
+    const button = () => screen.getByRole("button", { name: en.desk.others });
+    const closed = () => {
+      expect(button().parentElement?.tagName).toBe("H2");
+      expect(button().getAttribute("aria-expanded")).toBe("false");
+      expect(button().hasAttribute("aria-controls")).toBe(false);
+      expect(text(othersPaper())).toBe(en.desk.others);
+      expect(document.querySelectorAll(".waits li")).toHaveLength(1);
+    };
+    closed();
+    sheet(fake, [report("a"), report("b"), report("z")]);
+    await tick();
+    closed();
+    expect(screen.getByText("reached by a")).toBeTruthy();
+    await fireEvent.click(button());
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    const body = document.getElementById(button().getAttribute("aria-controls")!)!;
+    expect(within(body).getByText(en.desk.ownWords)).toBeTruthy();
+    expect(within(body).getByText("IDLE")).toBeTruthy();
+    expect(within(body).getByText("reached by b")).toBeTruthy();
+    expect(within(body).getByText("reached by z")).toBeTruthy();
+    expect(document.querySelectorAll(".waits li")).toHaveLength(1);
+    await fireEvent.click(button());
+    closed();
+    expect(body.isConnected).toBe(false);
+  });
+
+  it.each([true, false])("keeps the fold on this desk only (operator %s)", async (operator) => {
+    const fake = open();
+    fake.operator = operator;
+    const membership = rooms({ a: "r1", b: "r1", w: "r2" });
+    fake.push(membership);
+    await tick();
+    const button = () => screen.getByRole("button", { name: en.desk.others });
+    await fireEvent.click(button());
+    fake.push(["status_line", { agent_id: "b", ...line("updated", { seq: 2 }) }]);
+    await tick();
+    expect(screen.getByText("updated")).toBeTruthy();
+    fake.reconnected([EVENTS[0]!]);
+    await tick();
+    expect(heading(en.desk.others)).toBeNull();
+    fake.push(membership, EVENTS[4]!);
+    changeMedia("max-width: 640px");
+    await tick();
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("IDLE")).toBeTruthy();
+    fake.router.place = { desk: "r2", agent: null };
+    await tick();
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    expect(text(othersPaper())).toBe(en.desk.others);
+  });
+
   it("add a report below the status line, with its time", async () => {
     const fake = open();
     await show(fake, [report("b", { next: "rest", course: course(2) })]);

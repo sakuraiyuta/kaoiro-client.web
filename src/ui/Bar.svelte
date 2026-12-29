@@ -4,6 +4,7 @@
   import { i18n, type Locale } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
   import { isOpenList } from "./focus";
+  import PushDialog from "./PushDialog.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import { isStopped, waitingOf } from "./waiting";
@@ -22,6 +23,10 @@
     app.session.kind === "logged_in" && app.session.expiresAt - now() < EXPIRY_WARNING_MS,
   );
 
+  let settings = $state(false);
+  $effect(() => {
+    if (!app.operator || app.session.kind !== "logged_in") settings = false;
+  });
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
   const id = $props.id();
@@ -66,13 +71,19 @@
       <span id="{id}-notices" role="status">
         {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
       </span>
+      <button class="btn" data-control="push" onclick={() => (settings = true)}>
+        {t.push.title}
+      </button>
     </div>
   {/if}
   <label>
     <span class="hidden">{t.language}</span>
     <select
       value={i18n.locale}
-      onchange={(event) => (i18n.locale = event.currentTarget.value as Locale)}
+      onchange={(event) => {
+        i18n.locale = event.currentTarget.value as Locale;
+        void app.push.update();
+      }}
     >
       <option value="en">English</option>
       <option value="ja">日本語</option>
@@ -125,11 +136,22 @@
     >
       {t.menu}
     </button>
-    <div class="menu" {id} hidden={!open}>{@render account()}</div>
+    <div class="menu" data-fold {id} hidden={!open}>{@render account()}</div>
   {:else}
     {@render account()}
   {/if}
+  {#if app.push.warning}
+    <span class="mark" role="alert" data-level="fault">{t.push.warning}</span>
+  {:else if app.push.failure && app.push.state?.choices && app.operator}
+    <button class="btn" data-control="push" onclick={() => (settings = true)}>
+      {t.push.check}
+    </button>
+  {/if}
 </header>
+
+{#if settings && app.operator && app.session.kind === "logged_in"}
+  <PushDialog onclose={() => (settings = false)} />
+{/if}
 
 <style>
   header {
@@ -148,6 +170,9 @@
     flex: 1 1 200px;
     flex-wrap: wrap;
     gap: 0 14px;
+  }
+  .status:not(:has(> span)) {
+    flex-basis: 0;
   }
   a.btn {
     text-decoration: none;
@@ -202,13 +227,15 @@
       flex: 1 1 60%;
       order: 1;
     }
-    .status:empty {
-      display: none;
+    /* Keep the live region available for the next connection message. */
+    .status:not(:has(> span)) {
+      position: absolute;
     }
     .retry {
       order: 1;
     }
     .toggle {
+      margin-left: auto;
       flex: none;
     }
     .menu {

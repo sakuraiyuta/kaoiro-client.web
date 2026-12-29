@@ -1,3 +1,5 @@
+import { sharedTag } from "../auth/enrollment";
+import { waitNotice } from "../i18n/wait";
 import { i18n } from "../i18n/index.svelte";
 import { compare } from "../protocol/lobby";
 import type { Envelope, LobbyState } from "../protocol/types";
@@ -52,7 +54,14 @@ function tagOf(item: Waiting): string {
 }
 
 /** What is told of an entry: no text of it, since it can appear on a lock screen. */
-export function noticeOf(lobby: LobbyState, item: Waiting, count: number): Notice {
+export function noticeOf(lobby: LobbyState, item: Waiting, count: number, active = false): Notice {
+  if (active && item.kind === "card") {
+    const name = nameOf(lobby, item.card.agentId);
+    return {
+      tag: sharedTag,
+      ...waitNotice(i18n.locale, { name, kind: `waiting_${item.card.kind}` }),
+    };
+  }
   const t = i18n.t.notices;
   const kind = item.kind === "card" ? item.card.kind : item.kind;
   return {
