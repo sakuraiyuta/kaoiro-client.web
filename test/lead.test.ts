@@ -284,6 +284,16 @@ it("does not close the next dialog for a reply from a previous login", async () 
   expect(app.request).toHaveBeenCalledOnce();
 });
 
+it("does not send if the form leaves the page during a submit", async () => {
+  const app = open();
+  const text = await input();
+  const form = text.closest("form")!;
+  form.addEventListener("submit", () => form.remove(), { capture: true });
+  expect(await fireEvent.submit(form)).toBe(false);
+  expect(form.isConnected).toBe(false);
+  expect(app.request).not.toHaveBeenCalled();
+});
+
 it("does not submit from an input that went away", async () => {
   const app = open();
   const text = await input();
