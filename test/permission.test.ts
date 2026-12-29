@@ -1109,6 +1109,31 @@ describe("the section", () => {
     expect(reapply()?.disabled).toBe(false);
   });
 
+  it("holds only the reapply button while a tool asks, not an ordinary change", async () => {
+    const fake = open(stopped());
+    const asks = { pending_permission: { request_id: "p1", tool_name: "tool" } };
+    fake.push(recovery(), row({ ...stopped(), ...asks }));
+    await tick();
+    expect(reapply()?.disabled).toBe(true);
+    await choose(l.sandbox, "read-only");
+    expect(go().disabled).toBe(false);
+    await fireEvent.click(go());
+    expect(sent(fake)).toHaveLength(1);
+  });
+
+  it("gives no advice to send again beside a refusal once the block is gone", async () => {
+    const fake = open(stopped());
+    fake.push(recovery());
+    await tick();
+    fake.request.mockResolvedValueOnce({ kind: "refused", reason: "forbidden" });
+    await fireEvent.click(reapply()!);
+    await settle();
+    fake.push(noRecovery);
+    await tick();
+    expect(text()).toContain(en.reasons.forbidden);
+    expect(text()).not.toContain(t.sendAgain);
+  });
+
   it("names the approval reviewer setting when Codex reports an approval mismatch", async () => {
     const fake = open(stopped(undefined, { reason: "approval_policy_mismatch" }));
     fake.push(recovery());
