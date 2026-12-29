@@ -359,7 +359,7 @@ describe("requests", () => {
     }
   });
 
-  it.each(["create_room", "rename_room", "delete_room", "move_agent"])(
+  it.each(["create_room", "rename_room", "delete_room", "move_agent", "set_room_representative"])(
     "reads again without retrying %s on rooms_unavailable",
     async (event) => {
       const connection = await live();

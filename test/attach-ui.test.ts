@@ -354,6 +354,16 @@ describe("at a desk", () => {
   it.each([
     ["is disconnected", (r: ReturnType<typeof setUp>) => r.app.push(gone("a"))],
     ["is only named by the directory", (r: ReturnType<typeof setUp>) => namedOnly(r)],
+    [
+      "has no confirmed membership",
+      (r: ReturnType<typeof setUp>) => {
+        namedOnly(r);
+        r.app.push([
+          "rooms_snapshot",
+          { ...team[1], memberships: { b: "r1" }, snapshot_incomplete: true },
+        ]);
+      },
+    ],
   ])("links to the conversation of a lead that %s and holds files", async (_, leave) => {
     const r = atDesk();
     const link = () => screen.queryByRole("link", { name: en.attach.held("A") });

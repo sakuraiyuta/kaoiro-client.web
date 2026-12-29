@@ -36,7 +36,8 @@
     busy = true;
     error = null;
     const body = { room_id: room.id, agent_id: choice };
-    const note = { kind: "lead", desk, choice } as const;
+    const label = choice && lobby ? `${nameOf(lobby, choice)} (${choice})` : null;
+    const note = { kind: "lead", desk, choice: label } as const;
     const result = await changes.send("set_room_representative", body, note);
     if (changes !== app.changes) return;
     if (result.kind !== "refused") return onclose();
@@ -50,10 +51,10 @@
   <div role="status">
     {#if current?.lead !== initial}
       <strong>{t.current}</strong>
-      {#if current}<Lead room={current} />{:else}{i18n.t.rooms.unknown}{/if}
+      {#if current}<Lead room={current} />{:else}{lobby?.rooms ? t.gone : i18n.t.rooms.unknown}{/if}
     {/if}
   </div>
-  <div>
+  <div {@attach (list) => list.querySelector(":checked:enabled")?.setAttribute("autofocus", "")}>
     {#if !valid}
       <label><input type="radio" name="lead" checked disabled />{t.unverified} ({choice})</label>
     {/if}

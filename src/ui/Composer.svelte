@@ -198,7 +198,10 @@
 </form>
 
 <style>
-  form:not([hidden]) {
+  form[hidden] {
+    display: none;
+  }
+  form {
     display: grid;
     grid-template:
       "label label label" "files files files" "attach field field" "status status send"

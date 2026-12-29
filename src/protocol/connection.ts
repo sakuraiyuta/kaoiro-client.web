@@ -47,7 +47,13 @@ const UNCERTAIN_REASONS = new Set([
 ]);
 
 // A room write may reach disk before the server fails to sync it.
-const ROOM_WRITES = new Set(["create_room", "rename_room", "delete_room", "move_agent"]);
+const ROOM_WRITES = new Set([
+  "create_room",
+  "rename_room",
+  "delete_room",
+  "move_agent",
+  "set_room_representative",
+]);
 
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([

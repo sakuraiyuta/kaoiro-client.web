@@ -70,10 +70,9 @@ The paper of the lead keeps its place. If it has a report, it begins with it:
 | Next step, if there is one | "Next:" and the text, text |
 | Course, if it has steps | [The course](#the-course) |
 
-Below it follows what the paper has today, but the heading over the status line is "Status line of NAME" (see [new
-words](#new-words)), because "report" now means the other text. The note is on the paper once. Without a report, or
-without a lead, the paper is as today but for these words. The list of desks has the same heading over the line of a
-lead, and it gets the same new words there; no report is shown on that page.
+For a lead with a seat, the status line follows under "Status line of NAME" (see [new words](#new-words)),
+even without a report. Show the note once per paper. On the list of desks the heading is "Lead · NAME".
+The [rules for the lead](desk-lead.md#choose-or-clear) apply there. That page shows no report.
 
 ## The others
 
@@ -185,7 +184,8 @@ counts for this part.
 
 ## Checked
 
-- Each line of each table. A viewer, and a server without sheets: the desk is as before but for "Status line of NAME".
+- Each line of each table. A viewer sees no lead paper. Without sheets an operator still sees the lead paper
+  and, for a seated lead, "Status line of NAME".
 - The lead with and without a report, next step and course; another lead chosen while it is open; no lead.
 - One agent with a report through these: a seat, a seat that is not connected, no seat but in the room and in the list
   of names, its room not known but in the list of names, another room, deleted while the list of rooms still has it

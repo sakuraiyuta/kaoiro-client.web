@@ -42,7 +42,7 @@ const ROOMS: [string, unknown] = [
       { id: "r2", name: "Ant" },
       { id: "r3", name: "Mole" },
     ],
-    memberships: { a: "r1", b: "r1", c: "r2", d: "r3", gone: "r2", w: "lobby" },
+    memberships: { b: "r1", a: "r1", c: "r2", d: "r3", gone: "r2", w: "lobby" },
   },
 ];
 const snapshot = (...agents: Json[]): [string, unknown] => [
@@ -356,6 +356,18 @@ describe("a click beside a dialog", () => {
     pointer(dialog!, "pointermove", { clientX: 33, clientY: 33 });
     pointer(dialog!, "click");
     expect(router.closeAgent).toHaveBeenCalledOnce();
+  });
+
+  it("closes a lead choice only while it is unchanged", async () => {
+    open("#/desk/r1", [ALL, ROOMS]).lead(null);
+    await tick();
+    await press(en.desk.changeLead);
+    await fireEvent.click(screen.getByRole("radio", { name: "B (b)" }));
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(1);
+    await fireEvent.click(screen.getByRole("radio", { name: en.desk.noLead }));
+    await clickBeside(dialogs()[0]!);
+    expect(dialogs()).toHaveLength(0);
   });
 
   it("closes a form only while it is as it was", async () => {

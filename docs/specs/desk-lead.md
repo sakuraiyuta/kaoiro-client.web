@@ -77,11 +77,12 @@ row or inside the lobby fold on a phone. Use the same dialog in both.
   next snapshot or rejoin.
 - On refusal show the reason and keep the selection subject to the
   same checks. For example, check the team again on `room_mismatch`.
-  A bad success reply, timeout, lost connection or
-  `room_change_unconfirmed` means it may have saved. Follow the
+  A bad success reply, timeout, lost connection, `room_change_unconfirmed`
+  or `rooms_unavailable` means it may have saved. Follow the
   [one reconnect rule](connection.md#requests), with no replay.
   Close the dialog. Keep the note at the top naming the desk and
-  attempted choice. Read the next snapshot. A late save can follow.
+  attempted choice (name and ID at Save, or No lead). Read the next
+  snapshot. A late save can follow.
   On `forbidden` it may also have saved. Drop privileged state and
   rejoin as for [questions](later-questions.md#sending). An old
   connection's outcome cannot change the new view.

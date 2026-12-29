@@ -128,6 +128,7 @@ it("requires a named member, even for the lobby, but accepts cut lists", async (
     "E (e)",
   ]);
   expect(radio("A (a)").checked).toBe(true);
+  expect(radio("A (a)").autofocus).toBe(true);
   expect(screen.queryByText(t.current)).toBeNull();
   await fireEvent.click(radio("B (c)"));
   app.lead("d");
@@ -163,7 +164,7 @@ it.each(["x", "w"])("shows an unverified ID %s and permits replacing it", async 
 });
 
 it("distinguishes a directory-only lead on a tile from a seat", async () => {
-  const app = open([agents, directory, rooms("e")], "#/");
+  const app = open([agents, directory, rooms("e"), ["status_line_snapshot", { agents: {} }]], "#/");
   expect(screen.getByRole("heading", { name: "Lead · E" })).toBeTruthy();
   expect(screen.queryByText(t.noLine)).toBeNull();
   const before = app.link.lobby!;
@@ -241,7 +242,7 @@ it("sends an explicit clear, keeps a refusal and locks the stale view", async ()
   const app = open();
   await choose();
   await fireEvent.click(radio(t.noLead));
-  for (const reason of ["room_mismatch", "invalid_agent_id", "rooms_unavailable", "unknown_room"]) {
+  for (const reason of ["room_mismatch", "invalid_agent_id", "unknown_room"]) {
     app.request.mockResolvedValueOnce({ kind: "refused", reason });
     await fireEvent.click(save());
     expect((await screen.findByRole("alert")).textContent).toBe(i18n.reason(reason));
@@ -253,6 +254,20 @@ it("sends an explicit clear, keeps a refusal and locks the stale view", async ()
   expect(save().disabled).toBe(true);
   await fireEvent.click(button(en.matters.cancel));
   expect(change().disabled).toBe(true);
+});
+
+it("distinguishes a missing desk from a room list still on the way", async () => {
+  const app = open();
+  await choose();
+  const status = within(screen.getByRole("dialog")).getByRole("status");
+  app.reconnected([agents]);
+  await tick();
+  expect(status.textContent).toContain(en.rooms.unknown);
+  expect(save().disabled).toBe(true);
+  app.push(rooms("a", {}, { rooms: [] }));
+  await tick();
+  expect(status.textContent).toContain(t.gone);
+  expect(save().disabled).toBe(true);
 });
 
 it("only offers No lead on an empty desk and sends an explicit null", async () => {
@@ -305,22 +320,25 @@ it("does not submit from an input that went away", async () => {
   expect(app.request).not.toHaveBeenCalled();
 });
 
-it("names the attempted choice without replaying it on rejoin", async () => {
-  const app = open();
-  await choose();
-  await fireEvent.click(radio("B (b)"));
-  app.request.mockResolvedValueOnce({ kind: "unconfirmed" });
-  await fireEvent.click(save());
-  expect(app.reconnect).toHaveBeenCalledOnce();
-  app.reconnected([agents, rooms("a")]);
-  await tick();
-  expect(writing("A")).toBeTruthy();
-  expect(screen.getByText(t.uncertain("Team (r1)", "b"))).toBeTruthy();
-  app.lead("b");
-  await tick();
-  expect(writing("B")).toBeTruthy();
-  expect(app.request).toHaveBeenCalledOnce();
-});
+it.each(["B (b)", t.noLead])(
+  "names the attempted choice %s without replaying it on rejoin",
+  async (label) => {
+    const app = open();
+    await choose();
+    await fireEvent.click(radio(label));
+    app.request.mockResolvedValueOnce({ kind: "unconfirmed" });
+    await fireEvent.click(save());
+    expect(app.reconnect).toHaveBeenCalledOnce();
+    app.reconnected([agents, rooms("a")]);
+    await tick();
+    expect(writing("A")).toBeTruthy();
+    expect(screen.getByText(t.uncertain("Team (r1)", label))).toBeTruthy();
+    app.lead("b");
+    await tick();
+    expect(writing("B")).toBeTruthy();
+    expect(app.request).toHaveBeenCalledOnce();
+  },
+);
 
 it("pauses across B, C and clear, and only writes after an explicit choice", async () => {
   const app = open();
@@ -400,6 +418,7 @@ it.each(["disconnected", "rejoining"])("does not announce a new lead while %s", 
   expect(field()).toBeNull();
   if (what === "disconnected") {
     expect(screen.getByText(t.leadAway("A"))).toBeTruthy();
+    expect(screen.getByText(t.addressee)).toBeTruthy();
     expect(path()).toHaveLength(1);
     expect(path()[0]?.textContent?.trim()).toBe(t.draft("A"));
   }
@@ -410,6 +429,37 @@ it.each(["disconnected", "rejoining"])("does not announce a new lead while %s", 
   app.lead("b");
   await tick();
   expect(writing("B")).toBeTruthy();
+});
+
+it.each([
+  [
+    "directory only",
+    [
+      ["directory", { entries: { a: { persona: { id: "a", name: "A" }, display_name: "A" } } }],
+      rooms("a"),
+    ],
+  ],
+  ["cut membership", [agents, rooms("a", { b: "r1" }, { snapshot_incomplete: true })]],
+  ["missing lead field", [agents, rooms(undefined)]],
+] as const)("leaves no empty paper when a focused empty input goes away: %s", async (_, events) => {
+  const app = open();
+  writing("A").focus();
+  app.reconnected(events);
+  await tick();
+  expect(screen.getByText(t.addressee)).toBeTruthy();
+  expect(document.querySelector(".talk")).toBeNull();
+  app.lead(null);
+  await tick();
+  expect(changed()).toBeTruthy();
+});
+
+it("keeps a link for the draft alone when the lead field disappears", async () => {
+  const app = open();
+  await input();
+  app.push(rooms(undefined));
+  await tick();
+  expect(changed()).toBeNull();
+  expect(path().map((a) => a.getAttribute("href"))).toEqual(["#/desk/r1/agent/a"]);
 });
 
 it("keeps the pause through a new connection, but not another desk", async () => {

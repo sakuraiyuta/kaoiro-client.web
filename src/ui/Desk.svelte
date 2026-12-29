@@ -77,6 +77,7 @@
   let previous: string | null = null;
   let owner: PageState;
   const paused = $derived(original !== null);
+  const changed = $derived(paused && team?.room.lead !== undefined && team.room.lead !== original);
   const draft = $derived(
     original && (app.workspace?.drafts.get(original) || app.workspace?.attachments.holds(original))
       ? original
@@ -278,10 +279,10 @@
           </section>
         {/if}
 
-        {#if app.operator && (lead !== undefined || heldBy !== null || original)}
+        {#if app.operator && (lead !== undefined || (paused ? changed || draft : heldBy))}
           <div class="talk paper">
             {#if paused}
-              {#if team.room.lead !== undefined && team.room.lead !== original}
+              {#if changed}
                 <p role="status">{t.desk.changed}</p>
               {/if}
               {#if draft}
