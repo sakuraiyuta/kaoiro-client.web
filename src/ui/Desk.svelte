@@ -445,19 +445,30 @@
     align-items: start;
     margin-top: 6px;
   }
-  .desk.waiting {
-    grid-template-columns: minmax(0, 1fr) 420px;
-  }
-  .waiting .waits {
-    grid-column: 2;
-    grid-row: 1;
-  }
   .waits > :global(section) {
     margin-bottom: 0;
   }
-  .waiting .work {
-    grid-column: 1;
-    grid-row: 1;
+  /* Only the two papers at the top share a row. Keep the source order for Tab. */
+  @media (width > 900px) {
+    .desk.waiting:has(> .work > :global(.matter)) {
+      grid-template-columns: minmax(0, 1fr) min(630px, 50%);
+      .waits {
+        display: grid;
+        grid-area: 1 / 2;
+        align-self: stretch;
+      }
+      .work {
+        display: contents;
+      }
+      .work > :global(*) {
+        grid-column: 1 / -1;
+      }
+      .work > :global(.matter) {
+        grid-area: 1 / 1;
+        align-self: stretch;
+        align-content: start;
+      }
+    }
   }
   /* A long name in a choice does not widen the column. */
   .work {
@@ -558,14 +569,6 @@
     overflow-wrap: anywhere;
   }
   @media (max-width: 900px) {
-    .desk.waiting {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .waiting .waits,
-    .waiting .work {
-      grid-column: 1;
-      grid-row: auto;
-    }
     section,
     .talk {
       padding: 16px;
