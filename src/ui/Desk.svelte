@@ -16,6 +16,7 @@
   import { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
+  import Panel from "./Panel.svelte";
   import Report from "./Report.svelte";
   import { placeReports } from "./reports";
   import RoomControls from "./RoomControls.svelte";
@@ -66,9 +67,12 @@
   const sheet = $derived(
     app.link.phase === "live" && hasSheets(app.link.capabilities) ? sheetOf(lobby, roomId) : null,
   );
+  const panels = $derived(
+    sheet?.kind === "ready" && app.link.capabilities.panels === "v1" ? sheet.panels : undefined,
+  );
   const reports = $derived(
     sheet?.kind === "ready"
-      ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], leadId)
+      ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], leadId, panels)
       : null,
   );
   const choices = $derived(team?.seats.toSorted(byName) ?? []);
@@ -205,11 +209,13 @@
       {#key roomId}<MatterSheet {lobby} {roomId} />{/key}
       {#if team !== undefined}
         <section class="paper">
+          {#if panels === null}<p class="sub">{t.panels.failed}</p>{/if}
           {#if sheet !== null && sheet.kind !== "ready"}
             <p class="sub">{t.reports[sheet.kind]}</p>
           {/if}
           {#if lead !== undefined}
             {const report = $derived(reports?.lead)}
+            {const panel = $derived(panels?.get(lead.agentId))}
             {#if report !== undefined}
               <h2>{t.reports.where}</h2>
               <p class="sub">
@@ -219,8 +225,12 @@
               <p class="sub">{t.desk.ownWords}</p>
               <Report row={report} lead />
             {/if}
-            <h2 class={{ below: report !== undefined }}>{t.desk.says(lead.displayName)}</h2>
-            {#if report === undefined}<p class="sub">{t.desk.ownWords}</p>{/if}
+            {#if panel}
+              {#if !report}<p class="sub">{t.desk.ownWords}</p>{/if}
+              {#key lead.agentId}<Panel {panel} name={lead.displayName} heading="h3" />{/key}
+            {/if}
+            <h2 class={{ below: !!report || !!panel }}>{t.desk.says(lead.displayName)}</h2>
+            {#if !report && !panel}<p class="sub">{t.desk.ownWords}</p>{/if}
             <div class="words"><StatusText {lobby} agentId={lead.agentId} inParts /></div>
           {/if}
           {#if app.operator}
@@ -247,17 +257,20 @@
             <ul>
               {#each others as agent (agent.agentId)}
                 {const report = $derived(reports?.seats.get(agent.agentId))}
+                {const panel = $derived(panels?.get(agent.agentId))}
                 <li>
                   <h3>{agent.displayName}</h3>
                   <StatusText {lobby} agentId={agent.agentId} inParts />
                   {#if report !== undefined}<div class="report"><Report row={report} /></div>{/if}
+                  {#if panel}<Panel {panel} name={agent.displayName} />{/if}
                 </li>
               {/each}
               {#each reports?.apart ?? [] as { row, left } (row.agentId)}
                 <li>
                   <h3><bdi>{row.displayName}</bdi></h3>
                   {#if left}<p class="left"><b>{t.reports.left}</b></p>{/if}
-                  <div class="alone"><Report {row} /></div>
+                  {#if row.report}<div class="alone"><Report row={row.report} /></div>{/if}
+                  {#if row.panel}<Panel panel={row.panel} name={row.displayName} />{/if}
                 </li>
               {/each}
             </ul>
@@ -404,6 +417,9 @@
   .sub {
     color: var(--sub);
     font-size: var(--fs-small);
+  }
+  p.sub > bdi {
+    overflow-wrap: anywhere;
   }
   .below {
     margin-top: 16px;

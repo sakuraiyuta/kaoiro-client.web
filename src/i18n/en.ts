@@ -124,6 +124,15 @@ export const en = {
     forWhom: "For",
     next: "Next:",
   },
+  panels: {
+    only: "Read only",
+    failed: "The panels cannot be read",
+    unsafe: "This panel is not shown because it cannot be drawn safely",
+    none: "No separate reports.",
+    plus: "Plus",
+    minus: "Minus",
+    equal: "Equal",
+  },
   reports: {
     where: "Where it stands",
     byLead: (time: string) => `(lead), reported at ${time}`,
