@@ -86,6 +86,52 @@ describe("persona details", () => {
     expect(document.activeElement).toBe(target);
   });
 
+  it("keeps the loaded details through agent updates and reconnecting", async () => {
+    const fake = enter();
+    fake.readPersona.mockImplementation(async () => {
+      // App.readPersona reads the connection's capabilities before the HTTP request.
+      void fake.link.capabilities;
+      return response();
+    });
+    await open();
+    const details = await screen.findByText("packed-set");
+    const signal = fake.readPersona.mock.calls[0]![1];
+    const staysLoaded = async () => {
+      await tick();
+      expect(fake.readPersona).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("packed-set")).toBe(details);
+      expect(screen.queryByText(t.loading)).toBeNull();
+      expect(signal.aborted).toBe(false);
+    };
+
+    fake.push(["envelope", wire("other", { state: "thinking" })]);
+    await staysLoaded();
+    fake.link = { ...fake.link, phase: "waiting" };
+    await staysLoaded();
+    fake.reconnected([["snapshot", { agents: { a: agent() } }]]);
+    await staysLoaded();
+  });
+
+  it("reads a different persona ID when the open details are replaced", async () => {
+    const fake = enter();
+    fake.readPersona
+      .mockResolvedValueOnce(response())
+      .mockResolvedValueOnce(response({ ...answers, id: "next", sprite_set: "next-set" }));
+    await open();
+    await screen.findByText("packed-set");
+    const signal = fake.readPersona.mock.calls[0]![1];
+    const details = dialog();
+
+    fake.workspace.personaDetails = { ...persona, name: "Updated name" };
+    await tick();
+    expect(fake.readPersona).toHaveBeenCalledTimes(1);
+    fake.workspace.personaDetails = { id: "next", name: "Next persona" };
+    expect(await screen.findByText("next-set")).toBeTruthy();
+    expect(dialog()).toBe(details);
+    expect(signal.aborted).toBe(true);
+    expect(fake.readPersona.mock.calls.map(([id]) => id)).toEqual(["pack", "next"]);
+  });
+
   it("keeps the start draft and sends no start when the details close", async () => {
     const fake = enter(agent(), "#/desk/r1");
     await fireEvent.click(screen.getByRole("button", { name: en.launch.open }));
