@@ -1,6 +1,6 @@
 ---
 title: Places
-description: Where things are on the pages, and which controls a narrow window folds away.
+description: Where things are on the pages, which controls a narrow window folds away, and how the bar at the top stays.
 status: accepted
 last_updated: 2026-12-29
 related_adrs: [5]
@@ -18,6 +18,28 @@ does the same. The lead stays first, and the orders are those of [moving around]
 in a wide window, and nothing is left out in a narrow one.
 
 "Narrow" is up to 640 pixels, as in [phone layout](phone-layout.md). Two columns need more than 900 pixels.
+
+## The bar at the top
+
+The operator asked on 2026-12-29 for the bar to stay at the top of the window while the page scrolls
+([issue 4](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/4)).
+
+- In a window at least 500 pixels high the bar stays and the page moves below it. In a lower one, such as a phone in
+  landscape or a page zoomed far in, it scrolls away with the page.
+- While it stays, it takes at most half of the height of the window. A higher bar, as with several notices or very
+  large text, scrolls in itself, and every control in it, also in the opened menu, can be reached and is seen with its
+  ring when it has the focus.
+- Nothing that the browser brings into view is behind it: not a control that the Tab key reaches in either direction,
+  nor its ring, nor a field that takes the focus, and paging with the keyboard skips no line. The page reads the height
+  of the bar and keeps that much and 8 pixels free at its top (`scroll-padding-top`). A script reads it, because the
+  height, from 56 to several hundred pixels, depends on the width, the language, the notices and the size of the text.
+- Dialogs are drawn over it, and nothing else of the page is.
+- A bar that gets higher while the person reads, as by a notice, leaves the page where it is and covers that much more
+  of the top of the view.
+- A focus that moves without a scroll, as when a control goes away
+  ([where the focus goes](moving-around.md#where-the-focus-goes)), leaves the page where it is, also if the bar then
+  covers what has the focus.
+- Going to another desk still starts at its top.
 
 ## Pages
 
@@ -151,6 +173,11 @@ space before の.
 - Names of 64 characters, 20 things that wait, no agent, English and Japanese: nothing overlaps, and the page does
   not scroll sideways.
 - The [measures](phone-layout.md#measure) of a narrow window still hold.
+- The bar, in a real browser: the list of desks and a long desk scrolled to the middle and to the end, at 360 and 1440
+  pixels, in both languages and colour schemes, with and without a notice. Tab backwards and forwards through a long
+  page, `scrollIntoView` and PageDown: nothing with the focus, nor its ring, is behind the bar, and no line is skipped.
+  A window 499 and 500 pixels high. A bar over half the window: each control is reached and seen. A link of a status
+  line that lies under the bar does not get the click.
 
 ## Not included
 

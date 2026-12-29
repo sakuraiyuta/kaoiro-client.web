@@ -82,6 +82,7 @@ This is for every width, in the conversation and on the desk.
 
 ## Bar at the top
 
+- It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
 - One row on a narrow window: the name of the application, what waits, and a button "Menu"
   that shows and hides the language, the account and the logout. Before the login it has
   only the language.
