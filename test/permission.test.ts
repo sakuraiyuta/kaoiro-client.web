@@ -1124,6 +1124,8 @@ describe("the section", () => {
   it.each(["#/", "#/desk/team"])(
     "opens the settings and focuses the heading from %s",
     async (hash) => {
+      const scrolled = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scrolled;
       const fake = open(stopped(), true, hash, [desk]);
       fake.push(recovery());
       await tick();
@@ -1137,6 +1139,10 @@ describe("the section", () => {
       const heading = section().getByRole("heading", { name: l.permission });
       expect(heading.closest("dialog")).toBe(modal());
       expect(document.activeElement).toBe(heading);
+      // From the top, so that the button to reapply is in sight as well.
+      expect(scrolled.mock.contexts).toEqual([heading]);
+      expect(scrolled).toHaveBeenCalledWith({ block: "start" });
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
     },
   );
 

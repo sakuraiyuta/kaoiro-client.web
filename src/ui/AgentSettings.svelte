@@ -60,6 +60,11 @@
   let target = $state<string | null>(null);
   const label = (of: Room) => roomLabel(of, i18n.t.desks.waitingRoom, rooms?.rooms);
   const moveWanted = $derived(target !== null && target !== roomId);
+  /** The desk may be gone; its id says nothing to a person. */
+  const targetName = $derived.by(() => {
+    const at = rooms?.rooms.find((other) => other.id === target);
+    return at === undefined ? t.roomUnknown : label(at);
+  });
   const moveBody = $derived(
     moveWanted && others.some(({ id }) => id === target)
       ? { agent_id: agentId, room_id: target }
@@ -79,6 +84,8 @@
   const model = $derived(agent === undefined ? null : reportedModel(agent));
   const effort = $derived(agent === undefined ? null : reportedEffort(agent));
   let chosenModel = $state<string | null>(null);
+  /** The agent may name no models any more. */
+  let modelName = $state("");
   let chosenEffort = $state<string | null>(null);
   let cleared = $state(false);
   const scope = $derived(JSON.stringify([app.generation, lobby.sessions.get(agentId) ?? null]));
@@ -135,6 +142,12 @@
   let results = $state.raw<Result[]>([]);
   let resultArea = $state<HTMLDivElement>();
   const focusResults = () => resultArea?.isConnected && focusOn(resultArea);
+  async function showResults(): Promise<void> {
+    await tick();
+    focusResults();
+    // The new rows have pushed themselves down, and the focus does not scroll.
+    if (results.length > 0) resultArea?.scrollIntoView?.({ block: "nearest" });
+  }
   const acceptedInBlock = $derived(
     results.some((row) => row.blocked && row.outcome?.kind === "done"),
   );
@@ -158,6 +171,10 @@
       (!moveWanted || counted?.counts != null),
   );
 
+  $effect(() => {
+    // Somebody else has moved it there.
+    if (!sending && target !== null && target === roomId) target = null;
+  });
   $effect(() => {
     if (
       !sending &&
@@ -232,7 +249,7 @@
     results = [];
     const outcome = await app.changes?.permission(agentId, patch, () => app.generation);
     if (owns() && outcome != null) results = [{ field: "permission", outcome, blocked: true }];
-    focusResults();
+    void showResults();
   }
 
   async function apply(): Promise<void> {
@@ -296,6 +313,9 @@
           outcome = await changes.send("move_agent", moveBody, { kind: "membership", agentId });
         }
       }
+      // Nothing else tells what the move closed, so it is said in any case.
+      if (field === "moveTo" && outcome?.kind === "done")
+        changes.add(movedNote(agentId, outcome.reply));
       if (destroyed) return;
       if (outcome !== null && !owns()) break;
       if (outcome !== null && outcome.kind !== "refused") {
@@ -305,8 +325,6 @@
         } else if (field === "effort") chosenEffort = null;
         else if (field === "permission") wanted = { ...NOTHING };
         else target = null;
-        if (field === "moveTo" && outcome.kind === "done")
-          changes.add(movedNote(agentId, outcome.reply));
       }
       const mode = typeof requestedMode === "string" ? requestedMode : undefined;
       results = [...results, { field, mode, outcome: outcome ?? undefined, blocked }];
@@ -314,7 +332,7 @@
     }
     sending = false;
     if (owns() && !stopped && !acceptedInBlock) close();
-    else focusResults();
+    else void showResults();
   }
 
   // Session
@@ -356,12 +374,8 @@
     await app.changes?.reset(agentId, confirming.mode);
     if (destroyed) return;
     sending = false;
-    closeConfirm();
-  }
-
-  function closeConfirm() {
     confirming = null;
-    void tick().then(focusResults);
+    if (own?.state === "accepted" || own?.state === "ended") void tick().then(focusResults);
   }
 
   onDestroy(() => {
@@ -379,7 +393,7 @@
       if (!heading.isConnected || workspace.permissionFocus !== agentId) return;
       workspace.permissionFocus = null;
       focusOn(heading);
-      heading.scrollIntoView?.({ block: "nearest" });
+      heading.scrollIntoView?.({ block: "start" });
     });
   });
 </script>
@@ -432,12 +446,13 @@
   options: readonly { value: string; name: string }[],
   value: string | null,
   set: (value: string | null) => void,
+  missing = value,
 )}
   <label for="{id}-{field}">{heading}</label>
   <select id="{id}-{field}" bind:value={() => value, set}>
     <option value={null}>{t.noChange}</option>
     {#if value !== null && !options.some((option) => option.value === value)}
-      <option {value} disabled>{value}</option>
+      <option {value} disabled>{missing}</option>
     {/if}
     {#each options as option (option.value)}
       <option value={option.value}>{option.name}</option>
@@ -471,8 +486,9 @@
             others.map((other) => ({ value: other.id, name: label(other) })),
             target,
             (value) => (target = value),
+            targetName,
           )}
-          {#if moveWanted}
+          {#if moveWanted && (live || moveBody === null)}
             <p role={counted !== null && counted.counts === null ? "alert" : "status"}>
               {moveBody === null ? t.roomUnknown : previewWords(counted)}
             </p>
@@ -486,7 +502,11 @@
             t.current(model ?? i18n.t.permission.notKnown),
             models,
             chosenModel,
-            (value) => (chosenModel = value),
+            (value) => {
+              chosenModel = value;
+              modelName = models.find((one) => one.value === value)?.name ?? "";
+            },
+            modelName || chosenModel,
           )}
         {/if}
         {#if efforts.length > 0 || chosenEffort !== null || cleared}
@@ -575,13 +595,13 @@
     title={mode === "new" ? t.newHeading(name) : t.clearHeading(name)}
     busy={sending}
     band="gone"
-    onclose={closeConfirm}
+    onclose={() => (confirming = null)}
   >
     <p>{mode === "new" ? t.newLoses : t.clearLoses}</p>
     <p>{t.resetKeeps}</p>
     {#if !stillTrue && !sending}<p role="alert"><strong>{t.askAgain}</strong></p>{/if}
     <div class="pick end actions">
-      <button class="btn" disabled={sending} onclick={closeConfirm}>
+      <button class="btn" disabled={sending} onclick={() => (confirming = null)}>
         {i18n.t.matters.cancel}
       </button>
       <button class="btn main gone" disabled={sending || !stillTrue} onclick={reset}>
