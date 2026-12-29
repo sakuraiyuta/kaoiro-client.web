@@ -1,3 +1,6 @@
+import { Push } from "../src/push.svelte";
+import type { Session } from "../src/auth/session";
+import { LOGGED_OUT } from "../src/auth/session";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -120,4 +123,148 @@ it("counts an error as looked at only while the page has the focus", async () =>
   its.focus(true);
   await tick();
   expect([seen(), document.title]).toEqual([1, "(1) kaoiro"]);
+});
+
+const entry = () => screen.getByRole("button", { name: en.push.title });
+const toggle = () => document.querySelector<HTMLButtonElement>('dialog [role="switch"]')!;
+const boxes = () => screen.getAllByRole<HTMLInputElement>("checkbox");
+const saved = { language: "en" as const, turn_ends: true, excluded: ["absent"] };
+const initial = { kind: "state" as const, matches: false, generation: "one" };
+
+function settings(kept = true, loggedIn = true) {
+  vi.stubGlobal("PushManager", class {});
+  vi.stubGlobal("indexedDB", {});
+  const fake = new FakeApp("#/", [ROOMS, ["snapshot", { agents: { a: wire("a") } }]], {});
+  fake.session.kept = kept;
+  fake.notifier.start(abort.signal);
+  const push = new Push({ saved: true, login: fake.session } as unknown as Session, fake.notifier);
+  push.joined(true);
+  push.state = initial;
+  vi.spyOn(push, "prepare").mockImplementation(async () => {
+    push.ready = true;
+  });
+  vi.spyOn(push, "on").mockResolvedValue();
+  vi.spyOn(push, "update").mockResolvedValue();
+  vi.spyOn(push, "stop").mockResolvedValue();
+  Object.assign(fake, { push, session: loggedIn ? fake.session : LOGGED_OUT });
+  render(Root, { app: fake.app });
+  return { push, fake };
+}
+
+it("keeps the two switches independent and sends unchecked IDs even with turn ends off", async () => {
+  const { push } = settings();
+  await fireEvent.click(entry());
+  expect(document.activeElement?.tagName).toBe("H2");
+  expect(boxes().map((b) => b.checked)).toEqual([true, true]);
+  await fireEvent.click(boxes()[1]!);
+  await fireEvent.click(boxes()[0]!);
+  expect(boxes()[1]!.disabled).toBe(true);
+  await fireEvent.click(toggle());
+  expect(push.on).toHaveBeenCalledWith({ ...saved, turn_ends: false, excluded: ["a"] });
+  expect(isOn()).toBe("false");
+  expect(boxes().map((b) => b.checked)).toEqual([false, false]);
+  push.state = { ...initial, choices: saved };
+  await tick();
+  expect(boxes().map((b) => b.checked)).toEqual([true, true, false]);
+  await fireEvent.click(screen.getByLabelText("absent"));
+  expect(push.update).toHaveBeenCalledWith({ ...saved, excluded: [] });
+  await fireEvent.click(boxes()[0]!);
+  expect(push.update).toHaveBeenLastCalledWith({ ...saved, turn_ends: false });
+});
+
+it("only offers stop during setup, including after a disconnect", async () => {
+  const { push, fake } = settings();
+  await fireEvent.click(entry());
+  push.starting = push.busy = true;
+  fake.link = { ...fake.link, phase: "waiting" };
+  await tick();
+  expect(toggle().getAttribute("aria-checked")).toBe("true");
+  expect(screen.queryByText(en.push.retry)).toBeNull();
+  expect(screen.getByText(en.push.offline)).toBeTruthy();
+  await fireEvent.click(toggle());
+  expect(push.stop).toHaveBeenCalledWith("off");
+  expect(push.on).not.toHaveBeenCalled();
+});
+
+it("shows only confirmed future expiry and retries paused consent with saved choices", async () => {
+  const { push } = settings();
+  await fireEvent.click(entry());
+  const expiresAt = Date.now() + 120000;
+  for (const state of [
+    { matches: false, expiresAt },
+    { matches: true, expiresAt: 1 },
+  ]) {
+    push.state = { ...initial, choices: saved, ...state };
+    await tick();
+    expect(screen.queryByText(/Until /)).toBeNull();
+    await fireEvent.click(screen.getByText(en.push.retry));
+    expect(push.on).toHaveBeenCalledWith(saved);
+  }
+  push.state = { ...initial, matches: true, choices: saved, expiresAt };
+  await tick();
+  expect(screen.getByText(en.push.until(i18n.dayTime(expiresAt)))).toBeTruthy();
+  expect(screen.queryByText(en.push.retry)).toBeNull();
+});
+
+it("offers Off but no choice change for a tab-only visit", async () => {
+  const { push } = settings(false);
+  push.state = { ...initial, choices: saved };
+  await fireEvent.click(entry());
+  expect(screen.getByText(en.push.keep)).toBeTruthy();
+  expect(push.prepare).not.toHaveBeenCalled();
+  expect(boxes().every((b) => b.disabled)).toBe(true);
+  await fireEvent.click(toggle());
+  expect(push.stop).toHaveBeenCalledWith("off");
+});
+
+it("puts removal ahead of a registration failure even on the login screen", async () => {
+  const { push } = settings(false, false);
+  push.warning = true;
+  push.failure = "limit";
+  await tick();
+  expect(screen.getByText(en.push.warning)).toBeTruthy();
+  expect(screen.queryByText(en.push.check)).toBeNull();
+  expect(screen.queryByText(en.push.title)).toBeNull();
+});
+
+it("explains a failed registration in the dialog and disables edits during a warning", async () => {
+  const { push } = settings();
+  push.failure = "limit";
+  await tick();
+  await fireEvent.click(screen.getByText(en.push.check));
+  expect(screen.getByText(en.push.limit)).toBeTruthy();
+  push.warning = true;
+  await tick();
+  expect(toggle().disabled).toBe(true);
+  expect(boxes().every((b) => b.disabled)).toBe(true);
+});
+
+it("keeps the last allowed exclusions when the next change is too large", async () => {
+  const { push } = settings();
+  const choices = { ...saved, excluded: Array.from({ length: 256 }, (_, i) => String(i)) };
+  push.state = { ...initial, choices };
+  await fireEvent.click(entry());
+  const box = document.querySelectorAll<HTMLInputElement>("dialog input")[1]!;
+  await fireEvent.click(box);
+  expect(box.checked).toBe(true);
+  expect(push.failure).toBe("too_large");
+  expect(push.update).not.toHaveBeenCalled();
+  expect(push.state.choices?.excluded).toHaveLength(256);
+});
+
+it("requires a new preparation after a missing key and keeps the switch off during a read", async () => {
+  const { push } = settings();
+  await fireEvent.click(entry());
+  push.failure = "unavailable";
+  await tick();
+  expect(toggle().disabled).toBe(true);
+  expect(screen.getByText(en.push.unavailable)).toBeTruthy();
+  await fireEvent.click(screen.getByText(en.push.retry));
+  expect(push.prepare).toHaveBeenCalledTimes(2);
+  push.failure = undefined;
+  push.busy = true;
+  await tick();
+  expect(toggle().getAttribute("aria-checked")).toBe("false");
+  expect(toggle().disabled).toBe(true);
+  expect(screen.queryByText(t.states.preparing)).toBeNull();
 });

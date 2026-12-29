@@ -268,7 +268,7 @@ it("does not renew after a failed refresh or when the token was not actually sav
   request.mockImplementationOnce(ok).mockResolvedValueOnce(new Response(null, { status: 503 }));
   await push.update();
   expect(methods()).toEqual(["GET", "refresh"]);
-  expect(push.failure).toBe("unavailable");
+  expect(push.failure).toBe("failed");
   localStorage.clear();
   await push.prepare();
   await push.update();
@@ -282,6 +282,7 @@ it("bounds subscription after permission, and stops if the browser needs a gestu
   const on = push.on();
   await vi.advanceTimersByTimeAsync(29999);
   expect(push.busy).toBe(true);
+  expect(push.starting).toBe(true);
   await vi.advanceTimersByTimeAsync(1);
   await on;
   expect(push.failure).toBe("failed");
@@ -632,5 +633,48 @@ it.each(["expired", "stopped", "permission"])(
     }
     expect(push.active).toBe(true);
     expect(methods()).toContain("PUT");
+  },
+);
+
+it("does not renew from a tab-only login while the same owner has a kept login", async () => {
+  store.save({ ...stored(), id: "tab", receivedAt: Date.now() + 1 }, false);
+  session.resume();
+  expect(session.view).toMatchObject({ kept: false });
+  expect(session.kept("A")).toBe(true);
+  await push.visit("open");
+  await push.update();
+  await push.update(edit("one"));
+  expect(methods()).toEqual([]);
+  expect(messages()).toEqual(["check"]);
+});
+
+it.each(["expired", "stopped", "rotated"])(
+  "resumes %s with all the saved choices on a press",
+  async (cause) => {
+    const prefs = { ...edit("one"), turn_ends: false };
+    const paused = { ...view(cause !== "stopped"), choices: prefs, expiresAt: 1 };
+    answer.mockImplementation(async (m) => {
+      if (m.type === "save") return { kind: "saved" };
+      if (m.type === "stop") return { kind: "stopped" };
+      return paused;
+    });
+    await push.prepare();
+    if (cause === "rotated") {
+      manager.getSubscription.mockResolvedValueOnce({
+        ...subscription,
+        options: { applicationServerKey: new ArrayBuffer(1) },
+      });
+      await push.on(prefs);
+      expect(messages()).toContain("owner");
+      paused.matches = false;
+    }
+    if (!paused.matches) manager.getSubscription.mockResolvedValueOnce(null);
+    await push.on(prefs);
+    expect(push.active).toBe(true);
+    expect(push.state?.choices).toEqual({ ...prefs, language: i18n.locale });
+    expect(JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body))).toMatchObject({
+      turn_ends: false,
+      excluded: ["one"],
+    });
   },
 );

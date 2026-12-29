@@ -34,6 +34,32 @@ export const en = {
     expiring: "The login ends soon. You will have to approve it again.",
   },
   menu: "Menu",
+  push: {
+    turns: "Turn ended",
+    until: (time: string) => `Until ${time}`,
+    title: "Notifications with tabs closed",
+    private: "Agent names can appear on the lock screen. Use a private device.",
+    expiry: "Notifications stop after about three days unless you reopen this client.",
+    twice: "If the dashboard also sends notifications, you may get two.",
+    keep: "Choose “Stay logged in on this browser” when signing in.",
+    storage: "Cannot save settings in this browser.",
+    unavailable:
+      "Push unavailable. Check the connection and ask the administrator to check the server key and site access.",
+    uncertain: "Update not confirmed. Will retry next time you open this client.",
+    limit:
+      "Registration limit reached. Turn off notifications on another device or ask the administrator.",
+    too_large: "Too many exclusions or too much data.",
+    refused: "The server refused the change.",
+    again: "Press again to turn notifications on.",
+    warning:
+      "Could not confirm that notifications stopped. Before sharing this device, clear this site's data in the browser settings.",
+    agents: "Notify me when these agents finish a turn.",
+    always: "Permission requests and questions still arrive.",
+    retry: "Try again",
+    offline: "Not connected.",
+    paused: "Notifications are paused.",
+    check: "Check notification settings",
+  },
   notices: {
     label: "Notifications",
     on: "on",

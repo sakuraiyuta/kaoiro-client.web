@@ -20,6 +20,7 @@ export class Push {
   state = $state.raw<State>();
   failure = $state<Failure>();
   busy = $state(false);
+  starting = $state(false);
   warning = $state(false);
   ready = $state(false);
   #session: Session;
@@ -51,7 +52,7 @@ export class Push {
   }
 
   reset() {
-    this.#operator = this.ready = this.busy = this.#retryOpen = false;
+    this.#operator = this.ready = this.starting = this.busy = this.#retryOpen = false;
     this.#later = undefined;
     this.#pending = this.state = this.failure = undefined;
     this.#attempt++;
@@ -100,9 +101,10 @@ export class Push {
   async stop(mode: Stop["mode"]) {
     const login = this.#session.login;
     if (!login) return;
+    if (mode === "off" && this.failure !== "again") this.failure = undefined;
     this.#attempt++;
     this.#pending = this.#later = undefined;
-    this.busy = false;
+    this.starting = this.busy = false;
     const { user } = login;
     const reply = await this.#request({ type: "stop", server, user, mode }, login);
     if (reply && reply.kind !== "failed" && this.#session.login?.id === login.id)
@@ -205,6 +207,7 @@ export class Push {
     const { user } = first;
     const current = () => attempt === this.#attempt && this.eligible && !this.warning;
     this.busy = true;
+    this.starting = mode === "on";
     try {
       if (mode === "update") {
         const latest = await this.#read();
@@ -246,7 +249,7 @@ export class Push {
       }
       const manager = (await this.#notifier.registration())?.pushManager;
       if (!current()) return;
-      if (!manager) return (this.failure = "unavailable");
+      if (!manager) return (this.failure = "failed");
       if (Notification.permission !== "granted") return await this.stop("owner");
       for (const retry of [false, true]) {
         const key = await this.#key(this.#session.login!);
@@ -271,7 +274,7 @@ export class Push {
         if (!current()) return;
         const fresh = await this.#session.refreshForPush(retry);
         if (!current()) return;
-        if (!fresh) return (this.failure = "unavailable");
+        if (!fresh) return (this.failure = "failed");
         const latest = await this.#read();
         if (!current() || latest?.generation !== generation) return;
         if (mode === "update" && !latest.matches) return;
@@ -300,7 +303,7 @@ export class Push {
       if (current()) this.failure = "failed";
     } finally {
       if (attempt === this.#attempt) {
-        this.busy = false;
+        this.starting = this.busy = false;
         const later = this.#later;
         this.#later = undefined;
         if (later && state) {

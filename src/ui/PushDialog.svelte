@@ -1,0 +1,160 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { pushBody, type PushSettings } from "../auth/push";
+  import { i18n } from "../i18n/index.svelte";
+  import { now } from "./clock.svelte";
+  import { useApp } from "./context";
+  import { listedName } from "./desks";
+  import Dialog from "./Dialog.svelte";
+
+  let { onclose }: { onclose: () => void } = $props();
+  const app = useApp();
+  const { push } = app;
+  const t = $derived(i18n.t.push);
+  const n = $derived(i18n.t.notices);
+  const lobby = $derived(app.link.lobby);
+  const saved = $derived(push.state?.choices);
+  const on = $derived(!!saved || push.starting);
+  let first = $state.raw<PushSettings>();
+  let pending = $state.raw<PushSettings>();
+  const selection = $derived((push.busy && pending) || saved || first);
+  const turns = $derived(selection?.turn_ends ?? true);
+  const excluded = $derived(selection?.excluded ?? []);
+  const ids = $derived.by(() => {
+    const all = new Set(lobby?.agents.keys());
+    for (const id of lobby?.directory?.keys() ?? []) all.add(id);
+    for (const id of lobby?.rooms?.memberships.keys() ?? [])
+      if (!lobby?.deleted.has(id)) all.add(id);
+    return [...new Set([...all, ...excluded])];
+  });
+
+  const reason = $derived.by(() => {
+    if (push.warning) return t.warning;
+    if (app.link.phase !== "live") return t.offline;
+    if (app.session.kind !== "logged_in" || !app.session.kept) return t.keep;
+    if (app.session.expiresAt <= now() || !push.eligible || !("indexedDB" in window))
+      return t.storage;
+    const state = app.notifier.state;
+    if (state === "unavailable" || !("PushManager" in window)) return n.states.unavailable;
+    if (state === "blocked") return n.states.blocked;
+  });
+  let preparing = $state(false);
+  async function prepare() {
+    preparing = true;
+    await push.prepare();
+    preparing = false;
+  }
+  onMount(() => {
+    if (!reason) void prepare();
+  });
+  const ready = $derived(
+    !reason && !preparing && push.ready && !!push.state && push.failure !== "unavailable",
+  );
+  const expiry = $derived(push.state?.matches && push.state.expiresAt);
+  const until = $derived(expiry && expiry > now() ? expiry : null);
+  const error = $derived.by(() => {
+    const f = push.failure;
+    if (!f || (saved && f === "again")) return "";
+    if (f === "prepare" || f === "failed") return n.states.failed;
+    if (f === "too_large" || f === "again" || f === "limit") return t[f];
+    if (f === "unavailable" || f === "uncertain") return t[f];
+    return t.refused;
+  });
+
+  function choices(turn_ends = turns, ids = excluded) {
+    return { language: i18n.locale, turn_ends, excluded: ids };
+  }
+  function edit(box: HTMLInputElement, id?: string) {
+    const ids = new Set(excluded);
+    if (id) {
+      if (box.checked) ids.delete(id);
+      else ids.add(id);
+    }
+    const value = choices(id ? turns : box.checked, [...ids]);
+    const body = pushBody("", value);
+    if (typeof body !== "string") {
+      box.checked = !box.checked;
+      push.failure = body.kind;
+    } else if (saved) {
+      pending = value;
+      void push.update(value).finally(() => {
+        if (pending === value) pending = undefined;
+      });
+    } else {
+      first = value;
+      if (push.failure === "too_large") push.failure = undefined;
+    }
+  }
+  function press() {
+    if (on || push.busy) {
+      first = undefined;
+      void push.stop("off");
+    } else if (ready) void push.on(choices());
+  }
+</script>
+
+<Dialog title={t.title} light focusTitle {onclose}>
+  <p>{t.private}</p>
+  <p>{t.expiry}</p>
+  <p>{t.twice}</p>
+  <button
+    class="btn"
+    role="switch"
+    aria-label={t.title}
+    aria-checked={on}
+    disabled={!on && (!ready || push.busy)}
+    onclick={press}
+  >
+    {n.label}<span aria-hidden="true">: {on ? n.on : n.off}</span>
+  </button>
+  <div role="status">
+    {#if reason}{reason}
+    {:else if preparing || (push.busy && on)}{n.states.preparing}
+    {:else}
+      {#if error}<p>{error}</p>{/if}
+      {#if until}{t.until(i18n.dayTime(until))}
+      {:else if saved && ready}{t.paused}{/if}
+      {#if !push.busy && (!ready || (saved && !until))}
+        <button class="btn" onclick={() => (ready ? push.on(choices()) : prepare())}>
+          {t.retry}
+        </button>
+      {/if}
+    {/if}
+  </div>
+  <label>
+    <input
+      type="checkbox"
+      checked={turns}
+      disabled={!ready || push.busy}
+      onchange={(e) => edit(e.currentTarget)}
+    />
+    {t.turns}
+  </label>
+  <p>{t.always}</p>
+  {#if ids.length}<strong>{t.agents}</strong>{/if}
+  {#each ids as id (id)}
+    {const name = $derived(lobby && listedName(lobby, id))}
+    <label>
+      <input
+        type="checkbox"
+        checked={!excluded.includes(id)}
+        disabled={!ready || push.busy || !turns}
+        onchange={(e) => edit(e.currentTarget, id)}
+      />
+      <span>
+        {#if name}{name}<br />{/if}{id}
+      </span>
+    </label>
+  {/each}
+  <button class="btn" onclick={onclose}>{i18n.t.agent.close}</button>
+</Dialog>
+
+<style>
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    overflow-wrap: anywhere;
+  }
+</style>

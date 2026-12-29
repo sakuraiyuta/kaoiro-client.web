@@ -4,6 +4,7 @@
   import { i18n, type Locale } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
   import { isOpenList } from "./focus";
+  import PushDialog from "./PushDialog.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import { isStopped, waitingOf } from "./waiting";
@@ -22,6 +23,10 @@
     app.session.kind === "logged_in" && app.session.expiresAt - now() < EXPIRY_WARNING_MS,
   );
 
+  let settings = $state(false);
+  $effect(() => {
+    if (!app.operator || app.session.kind !== "logged_in") settings = false;
+  });
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
   const id = $props.id();
@@ -66,6 +71,9 @@
       <span id="{id}-notices" role="status">
         {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
       </span>
+      <button class="btn" data-control="push" onclick={() => (settings = true)}>
+        {t.push.title}
+      </button>
     </div>
   {/if}
   <label>
@@ -128,11 +136,20 @@
     >
       {t.menu}
     </button>
-    <div class="menu" {id} hidden={!open}>{@render account()}</div>
+    <div class="menu" data-fold {id} hidden={!open}>{@render account()}</div>
   {:else}
     {@render account()}
   {/if}
+  {#if app.push.warning}
+    <span class="mark" role="alert" data-level="fault">{t.push.warning}</span>
+  {:else if app.push.failure && app.operator}
+    <button class="btn" onclick={() => (settings = true)}>{t.push.check}</button>
+  {/if}
 </header>
+
+{#if settings && app.operator && app.session.kind === "logged_in"}
+  <PushDialog onclose={() => (settings = false)} />
+{/if}
 
 <style>
   header {
