@@ -36,9 +36,10 @@
 
   const app = useApp();
   const t = $derived(i18n.t);
-  // A desk is a page of its own: what was open on another one ends with it.
+  // The prop also reads the route when only the open conversation changes.
+  const pageKey = $derived(roomId);
   const page = $derived.by(() => {
-    void roomId;
+    void pageKey;
     return new PageState();
   });
   const teams = $derived(listingOf(app, lobby));
@@ -79,8 +80,7 @@
   );
   let original = $state<string | null>(null);
   let previous: string | null = null;
-  // Opening agent settings can recreate PageState without leaving the desk.
-  let owner: string;
+  let owner: PageState;
   const paused = $derived(original !== null);
   const changed = $derived(paused && team?.room.lead !== undefined && team.room.lead !== original);
   const draft = $derived(
@@ -90,12 +90,12 @@
   );
   $effect.pre(() => {
     const next = leadHere ? confirmed : null;
-    if (roomId !== owner || !app.operator || (next && next === original)) original = null;
+    if (page !== owner || !app.operator || (next && next === original)) original = null;
     else if (previous && previous !== next && document.activeElement?.closest(".talk form")) {
       original = previous;
       if (heading) focusOn(heading);
     }
-    owner = roomId;
+    owner = page;
     previous = next;
   });
 
