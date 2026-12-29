@@ -85,7 +85,8 @@
       ? placeReports(lobby, roomId, sheet.rows, team?.seats ?? [], confirmed, panels)
       : null,
   );
-  const rereading = $derived(sheet?.kind === "unconfirmed");
+  // A room that cannot be asked for is not confirmed either, but is not among these rooms.
+  const rereading = $derived(sheet?.kind === "unconfirmed" && lobby.sheets.rooms.has(roomId));
   const reported = $derived(!!reports?.lead || (!!lead && !!panels?.get(lead.agentId)));
   let leadPaper = $state<HTMLElement>();
   /** The height of the lead's paper while its reports are read again, for 5 seconds at most. */

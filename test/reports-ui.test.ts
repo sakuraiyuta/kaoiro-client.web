@@ -538,6 +538,23 @@ describe("the height of the lead's paper while its reports are read again", () =
     expect(other.style.minHeight).toBe("");
   });
 
+  it.each(["while they are read", "at once"])("needs a request that is made: %s", async (when) => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    if (when === "while they are read") {
+      await again(fake);
+      expect(kept()).toBe("420px");
+    }
+    // The room can not be asked for any more, and is still not confirmed.
+    fake.push(["matters_snapshot", { unavailable: true }]);
+    const { lobby, reads } = askSheets(fake.link.lobby!, () => `q${++asked}`);
+    expect(reads).toEqual([]);
+    fake.link = { ...fake.link, lobby };
+    await tick();
+    expect(screen.getByText(en.reports.unconfirmed)).toBeTruthy();
+    expect(kept()).toBe("");
+  });
+
   it("stays also for a panel alone, and not on a desk whose lead had neither", async () => {
     const fake = open("#/desk/r1", EVENTS, { ...SHEETS, panels: "v1" });
     const panel = {
