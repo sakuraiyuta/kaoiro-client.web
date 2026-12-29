@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import { isResetting } from "../protocol/lobby";
@@ -141,17 +142,22 @@
 <section aria-labelledby="{id}-title">
   <h3 id="{id}-title" bind:this={heading}>{l.permission}</h3>
   {#if abilities?.isMode === true || mode !== null}
+    {#if abilities?.isMode === true}<Explanation
+        keys={["permission.modeNotTold"]}
+        subject="permission"
+      />{/if}
     <p>{t.lastMode(mode === null ? t.notKnown : valueOf("mode", mode))}</p>
-    {#if abilities?.isMode === true}<p class="sub">{t.modeNotTold}</p>{/if}
   {:else}
+    <Explanation
+      keys={shown.length
+        ? ["permission.canBeBehind", "permission.canAsk"]
+        : ["permission.canBeBehind"]}
+      subject="permission"
+    />
     {#if report !== null}
       <p>{t.setting(wordsOf(report.setting.requested), stateOf(report.setting))}</p>
     {/if}
     <p>{t.inForce(inForce === null ? t.notKnown : wordsOf(inForce))}</p>
-    <p class="sub">
-      {t.canBeBehind}
-      {#if shown.length > 0}{t.canAsk}{/if}
-    </p>
   {/if}
 
   {#if recovery}

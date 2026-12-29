@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { onDestroy, untrack } from "svelte";
   import { TeamCopy } from "../copying.svelte";
   import { i18n } from "../i18n/index.svelte";
@@ -78,9 +79,13 @@
 </script>
 
 <Dialog title={t.title(desk)} busy={copy.busy} light={copy.untouched} {hold} {onclose}>
-  <p class="sub">{t.asOf(i18n.time(copy.at))} {t.note}</p>
+  <p class="sub">{t.asOf(i18n.time(copy.at))}</p>
+  <Explanation keys={["copy.note"]} subject="copy" />
   {#if copy.incomplete}<p role="status">{t.incomplete}</p>{/if}
-  <form onsubmit={submit}>
+  <form
+    onsubmit={submit}
+    {@attach (form) => form.querySelector("input")?.setAttribute("autofocus", "")}
+  >
     <label for={id}>{t.deskName}</label>
     <input {id} readonly={!copy.isOpen} aria-describedby="{id}-hint" bind:value={copy.name} />
     <p class="sub" id="{id}-hint">

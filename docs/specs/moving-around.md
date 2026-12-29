@@ -38,6 +38,9 @@ A click beside a dialog closes it if nothing is lost by that.
 - The same dialog has to be on top from the press to the release, and the table is read
   at the release. If the dialog on top closes by itself in between, for example because
   its request succeeded, the one below stays.
+- If [an explanation](standing-explanations.md#the-mark) is open in the modal at pointerdown,
+  the first backdrop press dismisses that explanation alone. Native light dismissal can happen
+  before the modal sees the click. The first Escape and its repeats also leave the modal open.
 - The click does only this. Nothing under it is activated.
 - It sends nothing to the server and answers nothing.
 - The close and cancel buttons and Escape work as before. While a dialog cannot be dismissed,

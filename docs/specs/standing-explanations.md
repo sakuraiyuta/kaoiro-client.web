@@ -43,7 +43,7 @@ position within the viewport. [HTML Standard — Popovers](https://html.spec.wha
 | Mouse | Open on hover. Keep open while over the mark or the explanation and allow selection. Give the pointer 250 ms to cross between them. Close a hover-opened explanation on leaving both. |
 | Keyboard | Open on focus arriving by Tab or Shift+Tab. Initial, restored and programmatically placed focus do not open help. Tab and Shift+Tab leave normally and close focus-opened help. The plain explanation adds zero Tab stops. |
 | Touch | Native toggle on activation. Focus placed by a tap does not toggle it again. |
-| Outside press | Use native light dismissal. When help is open in a modal, the first outside press dismisses help alone, even on the backdrop. A press on another help mark opens that explanation through the native control. |
+| Outside press | Use native light dismissal. When help is open in a modal, the first outside press dismisses help alone, on the backdrop. The dialog checks whether help was open at pointerdown, before native light dismissal. A press on another help mark opens that explanation through the native control. |
 | Escape | Dismiss the explanation before the modal sees the first press. Suppress its repeats until keyup and keep focus in place. A later press follows the modal's existing rules. Leave text composition and active native pickers to the browser. |
 
 A host being removed or another dialog opening dismisses its help. Updating a still-present

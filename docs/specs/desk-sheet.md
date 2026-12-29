@@ -69,13 +69,14 @@ The paper of the lead keeps its place. If it has a report, it begins with it:
 | Part | Shown as ([look](look.md#text)) |
 |------|----------|
 | Heading | "Where it stands", heading on a paper |
-| Who and when | "NAME (lead), reported at TIME", and the note that the agents wrote it and nobody checked it, source |
+| Who and when | "NAME (lead), reported at TIME", source |
 | What was reached | Statement |
 | Next step, if there is one | "Next:" and the text, text |
 | Course, if it has steps | [The course](#the-course) |
 
 For a lead with a seat, the status line follows under "Status line of NAME" (see [new words](#new-words)),
-even without a report. Show the note once per paper. On the list of desks the heading is "Lead · NAME".
+even without a report. The [explanation mark](standing-explanations.md#inventory) goes beside the report
+heading, or beside the status heading when there is no report. On the list of desks the heading is "Lead · NAME".
 The [rules for the lead](desk-lead.md#choose-or-clear) apply there. That page shows no report.
 
 ## The others

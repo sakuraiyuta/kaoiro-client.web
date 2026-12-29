@@ -56,6 +56,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
+| Open standing explanations with the mark beside their subject | Both | - | [Standing explanations](specs/standing-explanations.md) |
 | See the lead and their status line, choose or clear the lead for all devices, including in the lobby | Operator | Lead field | [One lead per room](specs/desk-lead.md#what-the-room-says) |
 | Write to the lead, with files | Operator | Lead field | [Attachments at a desk](specs/attachments.md#at-a-desk) |
 | Open a matter with a title and a goal, edit it and close it | Operator | `matters` | [What a matter is](specs/desk.md#what-a-matter-is) |

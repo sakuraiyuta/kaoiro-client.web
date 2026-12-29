@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { flushSync } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { hasSheets, sheetOf } from "../protocol/sheets";
@@ -248,15 +249,14 @@
             {const panel = $derived(panels?.get(lead.agentId))}
             {#if report !== undefined}
               <h2>{t.reports.where}</h2>
+              <Explanation keys={["desk.ownWords"]} subject="status" />
               <p class="sub">
                 <bdi>{lead.displayName}</bdi>
                 {t.reports.byLead(i18n.moment(report.reportedAt))}
               </p>
-              <p class="sub">{t.desk.ownWords}</p>
               <Report row={report} lead />
             {/if}
             {#if panel}
-              {#if !report}<p class="sub">{t.desk.ownWords}</p>{/if}
               {#key lead.agentId}<Panel
                   {panel}
                   name={lead.displayName}
@@ -264,7 +264,7 @@
                 />{/key}
             {/if}
             <h2 class={{ below: !!report || !!panel }}>{t.desk.says(lead.displayName)}</h2>
-            {#if !report && !panel}<p class="sub">{t.desk.ownWords}</p>{/if}
+            {#if !report}<Explanation keys={["desk.ownWords"]} subject="status" />{/if}
             <div class="words"><StatusText {lobby} agentId={lead.agentId} inParts /></div>
           {/if}
           <Lead room={team.room} />
@@ -284,8 +284,8 @@
               />
             </h2>
             {#if othersOpen}
+              <Explanation keys={["desk.ownWords"]} subject="others" control />
               <div class="others" id={othersId}>
-                <p class="sub">{t.desk.ownWords}</p>
                 <ul>
                   {#each others as agent (agent.agentId)}
                     {const report = $derived(reports?.seats.get(agent.agentId))}

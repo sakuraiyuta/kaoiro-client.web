@@ -92,8 +92,11 @@ Use the union of report and panel authors, once each. Follow
 
 Give a panel-only row the same author heading as a report row. Show the
 departure mark once per row, in the heading if present, otherwise in the
-frame. Put the note about the agents' own words once before the first
-agent text on each paper and once above the lobby panels. Show a panel
+frame. The [explanation of the agents' own words](standing-explanations.md#inventory)
+is beside “Where it stands” for the lead with a report. With only a panel,
+it is beside “Status line of NAME” after that panel. In the expanded
+paper of the others, the mark is beside the fold button. In the lobby
+and archive, it follows “Written by the agents”. Show a panel
 failure above the lead's content, in the lobby panel position or in the
 open reading. Show nothing for an unconfirmed or unavailable lobby sheet.
 No report or panel of another room follows an agent that moves. A change

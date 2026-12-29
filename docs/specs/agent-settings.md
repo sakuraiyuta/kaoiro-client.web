@@ -116,7 +116,8 @@ confirmation, focus returns to the results area.
 
 ## Cancelling and separate actions
 
-Cancel, Close and Escape discard unsent choices. Clicking outside closes only
+The [explanation marks](standing-explanations.md#inventory) sit beside the permission heading and
+after available move counts. Cancel, Close and Escape discard unsent choices. Clicking outside closes only
 with an empty draft, no result rows and no operation under way. During Apply
 or [Reapply](permission-recovery.md#reapplying), block dismissal and other
 actions. Keep the permission revision by the same recovery rule for both

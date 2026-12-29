@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Explanation from "./Explanation.svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { ModelReads } from "../models.svelte";
   import type { LaunchChoice } from "./choice.svelte";
@@ -107,6 +108,7 @@
         {@render field("effort", t.effort)}
       {/if}
       <h3 class="wide">{t.permission}</h3>
+      <Explanation keys={["launch.permissionNote"]} subject="permission" />
       {#if draft.engine === CLAUDE}
         {@render field("mode", t.mode)}
       {:else}
@@ -142,7 +144,6 @@
           </strong>
         </p>
       {/if}
-      <p class="wide sub">{t.permissionNote}</p>
       {#if !choice.isCopy}
         <label for="{id}-prompt">{t.prompt}</label>
         <textarea
