@@ -2,7 +2,7 @@
 title: Waiting cards in a conversation
 description: Open an agent's existing waiting cards where its conversation is read.
 status: draft
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 ---
 
 # Waiting cards in a conversation
@@ -45,7 +45,8 @@ conversation itself needs to scroll, this can also move the composer on the
 screen.
 
 A question for later can appear alongside Stop. Keep both buttons in the
-same row and let their labels wrap within them. When a question arrives
+same row. Stop and the full answer labels may wrap. The short English
+"Answer" stays on one line. When a question arrives
 during idle and there is room to shrink the log, its new row takes space
 from the bottom, with the same rules for reading and following the end. For
 a disconnected agent, the row is above the note and any Restore button.
@@ -57,9 +58,11 @@ a disconnected agent, the row is above the note and any Restore button.
 | Two or more entries | {n} waiting | 対応待ち {n} 件 |
 | List title | Waiting from {name} | {名前} の対応待ち |
 
-Use the same words at all widths, show the count without truncation, and
+On a narrow window in English, the button for one request reads "Answer" and
+uses less horizontal padding to clear Stop's former position. Its full name
+is kept for screen readers. Show the count without truncation and
 keep a target at least 40 px high. Use the Forward button from [look](look.md).
-The visible text names the button. If any offered entry stops the agent,
+If any offered entry stops the agent,
 draw the red square without text and append the waiting list's word for
 Stopped (停止中) to the accessible name. For a question for later use the
 waiting list's attention mark.

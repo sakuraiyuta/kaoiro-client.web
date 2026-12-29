@@ -254,6 +254,19 @@ describe("help dismissal and focus", () => {
     expect(note.matches(openNote)).toBe(true);
   });
 
+  it("opens help when scrolling brings the mark back under a stationary mouse", async () => {
+    vi.useFakeTimers();
+    const { button, note } = dialog();
+    const mouse = { pointerType: "mouse", clientX: 12, clientY: 24 };
+    await fireEvent.pointerEnter(button, mouse);
+    expect(note.matches(openNote)).toBe(true);
+    await fireEvent.pointerLeave(button, mouse);
+    vi.advanceTimersByTime(251);
+    expect(note.matches(openNote)).toBe(false);
+    await fireEvent.pointerEnter(button, mouse);
+    expect(note.matches(openNote)).toBe(true);
+  });
+
   it("keeps help open on entry after duplicate pointer leaves", async () => {
     vi.useFakeTimers();
     const { button, note } = dialog();

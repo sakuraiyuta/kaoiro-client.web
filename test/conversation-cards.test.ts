@@ -8,6 +8,7 @@ import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { askedRow, later, permission, question, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
+import { changeMedia } from "./setup";
 
 const t = en.waiting;
 const c = en.cards;
@@ -31,7 +32,10 @@ beforeEach(() => {
     this.dispatchEvent(new Event("close"));
   };
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  changeMedia();
+});
 
 function enter(events: Events, hash = "#/desk/r1/agent/a", operator = true) {
   const fake = new FakeApp(hash, [rooms, ...events], { operator_questions: "v1" });
@@ -58,6 +62,27 @@ const permissionButton = () =>
   within(top()).getByRole<HTMLButtonElement>("button", { name: c.deny });
 
 describe("opening a waiting card from a conversation", () => {
+  it.each([
+    [permission("a", "p1"), t.answerPermission],
+    [question("a", "q1"), t.answerQuestion],
+  ])("shortens the visible English answer label on a narrow window (%#)", async (agent, label) => {
+    enter([agents(agent)]);
+    const button = () =>
+      within(conversation()).getByRole("button", { name: `${label}, ${t.stopped}` });
+    expect(button().textContent!.trim()).toBe(label);
+    changeMedia("max-width: 640px");
+    await tick();
+    expect(button().textContent!.trim()).toBe(t.answer);
+  });
+
+  it("keeps the full name of the short button for a question for later", async () => {
+    enter([agents(wire("a", { state: "thinking" })), rows(later("later-q"))]);
+    changeMedia("max-width: 640px");
+    await tick();
+    const button = within(conversation()).getByRole("button", { name: t.answerQuestion });
+    expect(button.textContent!.trim()).toBe(t.answer);
+  });
+
   it("uses the same draft, request identity and outcome as the waiting list", async () => {
     const fake = enter([PERMISSION], "#/desk/r1");
     await fireEvent.click(screen.getByRole("button", { name: t.look }));
