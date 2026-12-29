@@ -40,9 +40,23 @@ export function modelChoices(agent: Envelope): readonly ModelChoice[] {
 }
 
 /** The levels of the model in use, or of the one that was asked for. */
-export function effortChoices(agent: Envelope): readonly string[] {
+export const reportedModel = (agent: Envelope) =>
+  text(agent.ext.pending_model) ?? text(agent.ext.model);
+
+export const reportedEffort = (agent: Envelope) =>
+  text(agent.ext.pending_effort) ?? currentEffort(agent);
+
+export function matchesModel(agent: Envelope, choice: string, model = reportedModel(agent)) {
+  return model === choice || catalog(agent).some(
+    (row) => row.value === choice && row.resolved_model === model && model !== null,
+  );
+}
+
+export function effortChoices(
+  agent: Envelope,
+  model = reportedModel(agent) ?? "default",
+): readonly string[] {
   if (capabilities(agent).supports_effort_switch !== true) return [];
-  const model = text(agent.ext.pending_model) ?? text(agent.ext.model) ?? "default";
   const rows = catalog(agent);
   // A lone "default" is what an agent says before it knows its models.
   if (rows.length === 1 && rows[0]!.value === "default") return [];

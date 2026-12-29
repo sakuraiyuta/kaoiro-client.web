@@ -7,8 +7,8 @@
   import { narrow } from "./screen";
   import { itemReader, visible, type Item } from "./transcript";
 
-  type Props = { lobby: LobbyState; agentId: string; beside?: Snippet; grip?: Snippet };
-  let { lobby, agentId, beside, grip }: Props = $props();
+  type Props = { lobby: LobbyState; agentId: string; beside?: Snippet; notices?: Snippet; grip?: Snippet };
+  let { lobby, agentId, beside, notices, grip }: Props = $props();
 
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
@@ -161,6 +161,7 @@
 
 <!-- Not every browser tells when the scrollbar was let go; then the next move does. -->
 <svelte:window onpointerup={letGo} onpointercancel={letGo} onpointermove={letGo} />
+{@render notices?.()}
 <div class="tools">
   {@render beside?.()}
   <div class="filter">

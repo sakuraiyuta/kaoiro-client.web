@@ -1,5 +1,6 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { ConnectionView, Outcome } from "./protocol/connection";
+import { revisionOf } from "./protocol/parse";
 import type { Json, ResetRun } from "./protocol/types";
 
 /** What the person is told after a change, until they close the note. */
@@ -65,6 +66,9 @@ export class Changes {
   #earlier = new Map<string, ReadonlySet<string>>();
   /** What waits for its reply for which agent, whatever form it was sent from. */
   readonly #waiting = new SvelteSet<string>();
+  #permissions = new SvelteMap<string, {
+    generation: number; session: string | null; revision: number | null;
+  }>();
   /** Deletions that wait for their reply. */
   readonly #deleting = new SvelteSet<string>();
   /** Agents that the server does not know, as long as this connection lasts. */
@@ -108,6 +112,43 @@ export class Changes {
     return this.send(event, payload, note).finally(() =>
       this.#waiting.delete(`${what} ${agentId}`),
     );
+  }
+
+  #session(agentId: string) {
+    return this.#link().lobby?.sessions.get(agentId) ?? null;
+  }
+
+  permissionRevision(agentId: string, generation: number): number | null {
+    const record = this.#permissions.get(agentId);
+    return record?.generation === generation && record.session === this.#session(agentId)
+      ? record.revision
+      : null;
+  }
+
+  async permission(agentId: string, patch: Json, generation: () => number) {
+    const before = generation();
+    const session = this.#session(agentId);
+    const saved = this.#permissions.get(agentId);
+    const record = saved?.generation === before && saved.session === session
+      ? saved
+      : { generation: before, session, revision: null };
+    const mode = typeof patch.mode === "string";
+    const sent = this.once(
+      "permission", mode ? "set_permission_mode" : "set_permission",
+      { ...patch, agent_id: agentId }, { kind: "setting", agentId, setting: "permission" },
+    );
+    if (sent === null) return null;
+    this.#permissions.set(agentId, record);
+    const outcome = await sent;
+    const revision = !mode && outcome.kind === "done" ? revisionOf(outcome.reply.revision) : null;
+    if (
+      revision !== null && revision > (record.revision ?? -1) &&
+      this.#permissions.get(agentId) === record && generation() === before &&
+      this.#link().phase === "live" && this.#session(agentId) === session
+    ) {
+      this.#permissions.set(agentId, { ...record, revision });
+    }
+    return outcome;
   }
 
   rename(agentId: string, tried: string): Promise<Outcome> | null {
@@ -222,6 +263,10 @@ export class Changes {
     for (const agentId of lobby?.deleted ?? []) this.#gone.add(agentId);
     this.#settle();
     if (!live) this.#unknown.clear();
+    for (const [id, record] of this.#permissions) {
+      if (!live || record.session !== this.#session(id) || this.#isGone(id))
+        this.#permissions.delete(id);
+    }
     for (const [agentId, runs] of lobby?.resetRuns ?? []) {
       const last = runs.findLast(({ end }) => end !== null);
       if (last?.end == null || this.lastEnds.get(agentId)?.id === last.id) continue;
@@ -264,6 +309,7 @@ export class Changes {
     this.deskReset = null;
     this.resets.clear();
     this.lastEnds.clear();
+    this.#permissions.clear();
   }
 
   #isPending(agentId: string): boolean {

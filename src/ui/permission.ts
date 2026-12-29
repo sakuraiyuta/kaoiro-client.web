@@ -1,5 +1,5 @@
 /** What an agent says about its permission, and the request for another one. */
-import { isRecord } from "../protocol/parse";
+import { revisionOf, isRecord } from "../protocol/parse";
 import type { Envelope, Json, PermissionRecovery } from "../protocol/types";
 import { MODES, SANDBOXES } from "./launch";
 
@@ -174,9 +174,6 @@ function usesRecoveryMetadata(
 ): recovery is PermissionRecovery {
   return recovery !== undefined && !("engine" in ext) && !("session_capabilities" in ext);
 }
-
-export const revisionOf = (value: unknown): number | null =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 
 const failureReasons = ["observation_unavailable", "policy_mismatch", "approval_policy_mismatch"];
 

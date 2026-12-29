@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { i18n } from "../i18n/index.svelte";
-  import { modal } from "./focus";
+  import { atStart, modal } from "./focus";
 
   let {
     title,
     busy = false,
     light = false,
+    startAtHeading = false,
     band = null,
     hold,
     onclose,
@@ -16,7 +17,8 @@
     /** While a request is under way the dialog cannot be dismissed. */
     busy?: boolean;
     /** A click beside the dialog closes it, because nothing would be lost. */
-    light?: boolean;
+    light?: boolean | (() => boolean);
+    startAtHeading?: boolean;
     /** The level of the button that carries it out, if that is careful or gone. */
     band?: "gone" | "halt" | "careful" | null;
     /** Asks the person something first if it returns true. The dialog stays then. */
@@ -28,6 +30,12 @@
   const id = $props.id();
 
   const held = () => busy || hold?.() === true;
+
+  function show(dialog: HTMLDialogElement) {
+    const end = modal(() => !busy && (typeof light === "function" ? light() : light), held)(dialog);
+    if (startAtHeading) atStart(dialog);
+    return end;
+  }
 
   function closed(event: Event): void {
     const dialog = event.currentTarget as HTMLDialogElement;
@@ -41,7 +49,7 @@
   class={["paper", band !== null && "banded"]}
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
-  {@attach modal(() => light && !busy, held)}
+  {@attach show}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
 >
