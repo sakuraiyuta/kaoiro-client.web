@@ -24,6 +24,7 @@
   const descriptionId = `${id}-remember`;
   let remember = $state(false);
   $effect.pre(() => {
+    // A reconnect can finish within one update without changing disabled.
     void app.generation;
     if (!disabled) remember = false;
   });
@@ -52,7 +53,7 @@
     oninput={(event) => workspace.remarks.set(key, event.currentTarget.value)}></textarea>
 {/if}
 {#if card.remember}
-  <label>
+  <label class="remember-toggle">
     <input type="checkbox" bind:checked={remember} {disabled} aria-describedby={descriptionId} />
     {t.remember.label}
   </label>
@@ -123,6 +124,11 @@
     font: inherit;
     resize: vertical;
   }
+  .remember-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .remember p,
   .remember ul {
     margin-block: 6px;
@@ -132,6 +138,7 @@
     padding-inline-start: 1.25em;
   }
   .remember code {
+    background: var(--code);
     direction: ltr;
     unicode-bidi: bidi-override;
     white-space: break-spaces;

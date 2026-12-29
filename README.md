@@ -33,7 +33,7 @@ where the work stands with its course, and what waits](docs/images/desk.png)
 </p>
 
 The pictures show made-up work with the personas of kaoiro. "Where it stands" and the course need the reports of agents,
-which are on kaoiro's `develop` branch and in no release yet.
+which are available from kaoiro `v2026.12.29.1`.
 
 [Features](docs/features.md) has the whole list, with what each one needs from the server.
 

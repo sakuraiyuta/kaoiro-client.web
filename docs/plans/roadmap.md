@@ -41,8 +41,8 @@ open.
   team's work (matters, state sheet, non-waiting questions, decisions, exchanges).
 
 - [Issue 2092](https://github.com/sakuraiyuta/kaoiro/issues/2092): the first step of the
-  state sheet, one report per agent for its room and matter. It is on the `develop` branch
-  of kaoiro. This client receives and keeps the reports
+  state sheet, one report per agent for its room and matter, in kaoiro `v2026.12.29.1`.
+  This client receives and keeps the reports
   ([state sheets](../specs/state-sheets.md)) and shows them at the desk and for closed
   matters ([reports on the desk](../specs/desk-sheet.md)). Separate from them,
   [team work](../specs/team-work.md) shows the first line of each status line in its parts.

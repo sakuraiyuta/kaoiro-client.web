@@ -51,6 +51,8 @@ describe("reading a remember offer", () => {
     [],
     {},
     { ...offer, id: "a" },
+    { ...offer, id: offer.id + "x" },
+    { ...offer, id: offer.id + "\n" },
     { ...offer, scope: "other" },
     { ...offer, extra: true },
     { ...offer, allows: {} },
@@ -183,6 +185,77 @@ describe("answering from the permission card", () => {
     await look();
     expect(screen.queryByText(t.remember.monitor)).toBeNull();
     expect(screen.queryByText(t.remember.input)).toBeNull();
+  });
+
+  it("describes the five grants in Japanese before the decision controls", async () => {
+    i18n.locale = "ja";
+    const exact = "  npm run check  ";
+    const allows = [
+      { tool: "Bash", match: "exact", value: exact },
+      prefix,
+      { tool: "Read", match: "directory", value: "/srv/docs" },
+      { tool: "WebFetch", match: "domain", value: "docs.example.org" },
+      { tool: "WebSearch", match: "any" },
+    ];
+    open(done, false, ask({ remember: { ...offer, allows } }));
+    await fireEvent.click(screen.getByRole("button", { name: "詳細を見る" }));
+    const choice = screen.getByLabelText<HTMLInputElement>("このセッションでは次から聞かない");
+    expect(choice.checked).toBe(false);
+    const descriptionId = choice.getAttribute("aria-describedby");
+    expect(descriptionId).toBeTruthy();
+    const description = document.getElementById(descriptionId!)!;
+    const items = [...description.querySelectorAll("p, li")].map((item) => item.textContent);
+    expect(items).toEqual([
+      "このエージェントと、その補助のエージェントすべてに適用されます。",
+      "以下の項目は、それぞれ単独でも許可されます。",
+      "Monitor で実行する場合や、長いコマンドの一部に含まれる場合にも適用されます。",
+      "コマンドに渡す入力 (ヒアドキュメントやパイプ) の内容は、プログラムであっても制限されません。",
+      `このコマンド: ${exact}`,
+      "npm run で始まるコマンド (後に何が続いても)",
+      "/srv/docs 以下の読み取り (cat などのコマンドを含む)",
+      "docs.example.org のページの取得",
+      "すべての Web 検索",
+    ]);
+    expect(description.querySelector("code")?.textContent).toBe(exact);
+    expect(
+      choice.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    for (const name of ["今回だけ許可", "許可しない"]) {
+      expect(
+        description.compareDocumentPosition(button(name)) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it("sends the remark and the offer ID in its original case", async () => {
+    const id = offer.id.toUpperCase();
+    const { request } = open(done, false, ask({ remember: { ...offer, id } }));
+    await look();
+    await fireEvent.input(screen.getByLabelText(t.remark), {
+      target: { value: "  Checked the build command.  " },
+    });
+    await choose();
+    await fireEvent.click(button(t.remember.allow));
+    expect(request).toHaveBeenCalledExactlyOnceWith("permission_decision", {
+      agent_id: "a",
+      request_id: "p",
+      allow: true,
+      remember: id,
+      message: "Checked the build command.",
+    });
+  });
+
+  it("keeps the ordinary button treatment when the session choice is checked", async () => {
+    open();
+    await look();
+    const appearance = (control: HTMLButtonElement) => ({
+      classes: [...control.classList].sort(),
+      style: control.getAttribute("style"),
+    });
+    const ordinary = appearance(button(t.allow));
+    await choose();
+    expect(appearance(button(t.remember.allow))).toEqual(ordinary);
+    expect(appearance(button(t.deny))).toEqual(ordinary);
   });
 
   it.each([done, refused])(

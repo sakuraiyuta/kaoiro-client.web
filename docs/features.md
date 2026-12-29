@@ -21,8 +21,8 @@ also describe targets; what is missing of those is under [Not built](#not-built)
 - **Lead.** The server must include `representative_agent_id` in the room list. This is a field, not a capability.
   Without it the lead is unknown and the operator can only write in direct conversations.
 - **Capabilities.** `matters`, `action_marker_clear` and `restore_cwd` are part of the baseline.
-  `operator_questions` is in kaoiro from `v2026.12.28.1` on. `operator_question_exchanges` and `state_sheet` are on its
-  `develop` branch and in no release yet.
+  `operator_questions` is in kaoiro from `v2026.12.28.1` on. `operator_question_exchanges` and `state_sheet`
+  are available from `v2026.12.29.1`.
 
 Some functions for one agent also depend on what the agent reports about itself: model, effort, new session,
 permission and files. What it does not offer is left out, or the page says so.
