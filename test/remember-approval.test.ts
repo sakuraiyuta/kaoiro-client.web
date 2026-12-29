@@ -135,7 +135,7 @@ describe("answering from the permission card", () => {
 
   const choose = () => fireEvent.click(checkbox());
 
-  it("starts unchecked when reopening or returning to the operator view", async () => {
+  it("starts unchecked when explicitly reopened, also after role loss", async () => {
     const { app } = open();
     await look();
     await choose();
@@ -147,6 +147,8 @@ describe("answering from the permission card", () => {
     await tick();
     app.operator = true;
     await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await look();
     expect(checkbox().checked).toBe(false);
   });
 
