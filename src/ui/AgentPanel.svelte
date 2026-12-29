@@ -53,6 +53,13 @@
   let closer = $state<HTMLButtonElement>();
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
+  let settingsOpen = $state(false);
+  $effect(() => {
+    const workspace = app.workspace;
+    if (!app.operator || workspace?.permissionFocus !== agentId) return;
+    if (present) settingsOpen = true;
+    else workspace.permissionFocus = null;
+  });
 
   let available = $state(document.documentElement.clientWidth);
   let drag = $state<{ id: number; x: number; start: number; preview: number } | null>(null);
@@ -154,6 +161,14 @@
 
 <svelte:window onblur={() => (drag = null)} />
 
+{#snippet settingsButton()}
+  {#if app.operator && (narrow.current || present || (lobby.rooms !== null && persona !== null) || settingsOpen)}
+    <button class="btn" data-control={id + "-settings"} onclick={() => (settingsOpen = true)}>
+      {t.settings.title}
+    </button>
+  {/if}
+{/snippet}
+
 {#snippet grip()}
   {#if cap > NORMAL}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (adjustable separator) -->
@@ -198,7 +213,10 @@
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
-          {#if !narrow.current}<RenameAgent {lobby} {agentId} />{/if}
+          {#if !narrow.current}
+            <RenameAgent {lobby} {agentId} />
+            {@render settingsButton()}
+          {/if}
         </div>
         {#if agent !== undefined}
           <p class="facts">
@@ -240,7 +258,12 @@
     {/if}
     {#if app.operator}
       <Transcript {lobby} {agentId} {grip}>
-        {#snippet beside()}<AgentSettings {lobby} {agentId} />{/snippet}
+        {#snippet beside()}
+          {#if narrow.current}{@render settingsButton()}{/if}
+        {/snippet}
+        {#snippet notices()}
+          <AgentSettings {lobby} {agentId} bind:open={settingsOpen} />
+        {/snippet}
       </Transcript>
       <div class="write">
         {#if isWorking(agent) || stopped !== null}

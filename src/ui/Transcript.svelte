@@ -7,8 +7,14 @@
   import { narrow } from "./screen";
   import { itemReader, visible, type Item } from "./transcript";
 
-  type Props = { lobby: LobbyState; agentId: string; beside?: Snippet; grip?: Snippet };
-  let { lobby, agentId, beside, grip }: Props = $props();
+  type Props = {
+    lobby: LobbyState;
+    agentId: string;
+    beside?: Snippet;
+    notices?: Snippet;
+    grip?: Snippet;
+  };
+  let { lobby, agentId, beside, notices, grip }: Props = $props();
 
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
@@ -71,7 +77,14 @@
       else high = middle;
     }
     const node = shown[low];
-    if (node) return { node, at: low, edge, offset: node.getBoundingClientRect().top - edge };
+    const item = drawn[low];
+    if (node && item)
+      return { node, item, at: low, items: drawn, offset: node.getBoundingClientRect().top - edge };
+  }
+
+  function keepAt(node: HTMLElement, offset: number): void {
+    const row = node.getBoundingClientRect();
+    log.scrollTop += row.top - log.getBoundingClientRect().top - Math.max(offset, 1 - row.height);
   }
 
   function toEnd(): void {
@@ -100,11 +113,7 @@
       if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
       if (following) return toEnd();
       const held = width !== breadth() && anchor?.node.isConnected ? anchor : undefined;
-      if (held) {
-        const row = held.node.getBoundingClientRect();
-        log.scrollTop +=
-          row.top - log.getBoundingClientRect().top - Math.max(held.offset, 1 - row.height);
-      }
+      if (held) keepAt(held.node, held.offset);
       look();
       // The rounding of the steps of a drag must not add up.
       if (held && anchor?.node === held.node) anchor.offset = held.offset;
@@ -138,17 +147,15 @@
     if (untrack(() => following)) return;
     const before = width === breadth() ? reading() : anchor;
     if (!before) return;
-    const { at, edge, offset } = before;
-    const old = drawn;
+    const { at, item, items: old, offset } = before;
     void tick().then(() => {
       // The size observer is next and has the anchor from before the reflow.
       if (!log.isConnected || (width !== breadth() && before.node.isConnected)) return;
       const now = new Map(drawn.map(({ key }, index) => [key, index]));
       const kept = old.slice(at).find(({ key }) => now.has(key));
-      const next = kept ? now.get(kept.key)! : drawn.findIndex(({ ts }) => ts >= old[at]!.ts);
+      const next = kept ? now.get(kept.key)! : drawn.findIndex(({ ts }) => ts >= item.ts);
       if (next < 0) return drawn.length ? toEnd() : follow();
-      log.scrollTop +=
-        nodes()[next]!.getBoundingClientRect().top - edge - (kept === old[at] ? offset : 0);
+      keepAt(nodes()[next]!, kept === item ? offset : 0);
       look();
     });
   });
@@ -170,6 +177,7 @@
 
 <!-- Not every browser tells when the scrollbar was let go; then the next move does. -->
 <svelte:window onpointerup={letGo} onpointercancel={letGo} onpointermove={letGo} />
+{@render notices?.()}
 <div class="tools">
   {@render beside?.()}
   <div class="filter">

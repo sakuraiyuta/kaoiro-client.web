@@ -198,6 +198,7 @@ describe("the level of a button", () => {
     ]);
     await cancel();
     await goTo(fake, "#/desk/r1/agent/pc.a");
+    await press(en.settings.title);
     for (const name of [en.settings.newSession, en.settings.clearSession]) {
       expect(level(button(name))).toBe("gone");
       await press(name);
@@ -224,6 +225,7 @@ describe("the level of a button", () => {
       await cancel();
     }
     await goTo(fake, "#/desk/r1/agent/pc.a");
+    await press(en.settings.title);
     for (const name of [en.settings.newSession, en.settings.clearSession, en.launch.stop]) {
       await opens(name);
       await cancel();
@@ -244,6 +246,7 @@ describe("the level of a button", () => {
 
   it("is careful with a square for what interrupts the work", async () => {
     const fake = open("#/desk/r1/agent/pc.a");
+    await press(en.settings.title);
     expect(levels([en.agent.stop, en.launch.stop])).toEqual(["halt", "halt"]);
     await press(en.launch.stop);
     expect([levels([en.launch.stop, en.matters.cancel], dialog()), band()]).toEqual([
@@ -291,11 +294,11 @@ describe("the level of a button", () => {
 
     await goTo(fake, "#/desk/r1/agent/pc.a");
     expect(levels([en.composer.send, en.agent.close])).toEqual(["main", "plain"]);
-    const move = button(en.settings.move);
+    const move = button(en.settings.title);
     expect(level(move)).toBe("plain");
-    await fireEvent.change(screen.getByLabelText(en.settings.moveTo), { target: { value: "r2" } });
     await fireEvent.click(move);
-    expect(levels([en.roomActions.moveGo, en.matters.cancel], dialog())).toEqual(["main", "plain"]);
+    await fireEvent.change(screen.getByLabelText(en.settings.moveTo), { target: { value: "r2" } });
+    expect(levels([en.settings.apply, en.matters.cancel], dialog())).toEqual(["main", "plain"]);
     expect(band()).toBeNull();
   });
 

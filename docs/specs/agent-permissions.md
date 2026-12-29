@@ -9,8 +9,8 @@ related_specs: [starting-agents, changing-agents, connection, first-release]
 
 # Agent permissions
 
-An agent that runs sometimes needs another permission. It is changed in the settings of its
-conversation.
+An agent that runs sometimes needs another permission. It is part of the draft in
+the [settings dialog](agent-settings.md).
 
 The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f54433ca7db`:
 [permission changes](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/permission-requests.md#permission-changes-at-an-execution-boundary)
@@ -51,7 +51,7 @@ An agent has either a mode or the axes, by what it says itself.
   cannot be changed here. If nothing can be changed, the page says so.
 - **All fields are empty at first**, also for an agent that reports something. What it reported is
   next to them, and is not a choice.
-- "Apply" is possible when every field that is shown is chosen. The network has a field only if
+- A permission draft is complete when every field that is shown is chosen. The network has a field only if
   it can be changed and the middle level is chosen here, since the other two decide it. At the
   middle level without that field the page says that it is not known whether the network can be
   used. If only the approval can be changed, only that is shown and sent.
@@ -61,7 +61,8 @@ An agent has either a mode or the axes, by what it says itself.
 - The latest envelope of an agent may name no abilities, for example a rejection. What was
   chosen stays in sight then. Sending needs named abilities, which a current
   [recovery row](permission-recovery.md#what-the-client-knows) may supply.
-- If an agent loses its connection, the section goes, with what was chosen there and not sent.
+- If an agent loses its connection, keep what was chosen but disable sending
+  under the [draft rules](agent-settings.md#the-draft).
 
 ## What is said about the axes
 
@@ -84,9 +85,8 @@ The newest state of the agent, under the words "last reported". A state without 
 
 ## What is said about a mode
 
-- The mode that the agent reported last. From "Apply" on also which one was asked for here,
-  whatever the reply is and also without one, as long as the line about the
-  [own request](#what-is-said-about-the-own-request) would stay.
+- Show the last reported mode. Keep the mode asked for with the
+  [result of the latest submission](agent-settings.md#applying).
 - **Nothing tells whether the agent took it**
   ([kaoiro issue 2076](https://github.com/sakuraiyuta/kaoiro/issues/2076)). The page says that
   next to the two.
@@ -99,12 +99,9 @@ The newest state of the agent, under the words "last reported". A state without 
 | Refused | The reason. The fields stay as they were typed |
 | No reply, or `persistence_failed` | It is not known whether the server has it; for the second, that it may still store it. The note is the one that a change of the model has |
 
-- After `ok`, and when the outcome is not known, the fields are empty again, unless the person
-  changed one of them while the request waited: that is another choice, also if it came back to
-  the same values, and all of them stay.
-- This line changes none of the others, and stays until the next request or until the settings
-  are closed. A reply that comes after that is not shown when they are opened again. The note
-  about an outcome that is not known is on the page in any case.
+- The dialog's [Apply rules](agent-settings.md#applying) clear an accepted or
+  unresolved permission draft and preserve a refused one. Reports and request
+  results remain separate. The note about an unconfirmed outcome stays on the page.
 - A request is sent once. While one waits for its reply, no other is possible for the permission
   of this agent in this page.
 - It needs that the agent is connected and says that this can be changed, and up to which limit.
@@ -136,8 +133,8 @@ On a server and a runner made for this, at the commit above, with a stand-in for
   - the keys and the values that are sent: the network on and off at the middle level, neither
     at the other two nor where it cannot be changed, and an approval alone;
   - a state before and after the reply, and a request by somebody else between them;
-  - a reply after the settings were closed; a choice that was changed and changed back while the
-    request waited; the mode that was asked for, before a reply, refused and without one;
+  - the selected mode before a reply, after a refusal and after an unconfirmed
+    outcome, through the dialog's Apply flow;
   - abilities that go with a rejection and come back;
   - for Grok: the network off at the middle level, chosen in either order;
   - 360 px and a finger.

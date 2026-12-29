@@ -813,6 +813,7 @@ describe("ending an agent", () => {
   const panel = "#/desk/r1/agent/pc.a";
   it("asks first, sends once and ends when the agent is gone", async () => {
     const fake = open(panel);
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     expect(within(dialog()).getByText(t.stopKeeps)).toBeTruthy();
     expect(sent(fake, "stop")).toEqual([]);
@@ -827,6 +828,7 @@ describe("ending an agent", () => {
 
   it("sends nothing if the agent changed while it asked", async () => {
     const fake = open(panel);
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     fake.push(rooms({ "pc.a": "r2" }));
     await tick();
@@ -837,6 +839,7 @@ describe("ending an agent", () => {
 
   it("sends nothing for a press before the page shows that the agent changed", async () => {
     const fake = open(panel);
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     const confirm = button(t.stop, dialog());
     fake.push(rooms({ "pc.a": "r2" }));
@@ -862,6 +865,7 @@ describe("ending an agent", () => {
       [cutSeats, desks!, offers!, ["envelope", wire("pc.a")]],
     ];
     const fake = open(panel);
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     const confirm = () => button(t.stop, dialog());
     for (const [first, ...order] of orders) {
@@ -884,6 +888,7 @@ describe("ending an agent", () => {
 
   it("keeps the question to say that it is over, also before the desks are known", async () => {
     const fake = open(panel);
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     fake.reconnected([
       ["snapshot", { agents: { "pc.a": wire("pc.a", { state: "disconnected" }) } }],
@@ -897,6 +902,7 @@ describe("ending an agent", () => {
     const fake = open("#/desk/r1/agent/pc.a", [seats!, desks!, offers!]);
     fake.reconnected([seats!, offers!]);
     await tick();
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     fake.push(desks!);
     await tick();
@@ -920,6 +926,7 @@ describe("ending an agent", () => {
     ];
     for (const change of changes) {
       const fake = open(panel);
+      await fireEvent.click(button(en.settings.title));
       await fireEvent.click(button(t.stop));
       fake.reconnected(change);
       await tick();
@@ -933,9 +940,11 @@ describe("ending an agent", () => {
 
   it("is offered only while the agent and its host are connected", async () => {
     open("#/desk/r1/agent/pc.off");
+    await fireEvent.click(button(en.settings.title));
     expect(screen.queryByRole("button", { name: t.stop })).toBeNull();
     cleanup();
     const fake = open(panel);
+    await fireEvent.click(button(en.settings.title));
     expect(button(t.stop)).toBeTruthy();
     fake.push(hosts([]));
     await tick();
@@ -945,6 +954,7 @@ describe("ending an agent", () => {
   it("allows no second request before the answer, nor after a lost one", async () => {
     const fake = open(panel);
     replies(fake, { stop: { kind: "unconfirmed" } });
+    await fireEvent.click(button(en.settings.title));
     await fireEvent.click(button(t.stop));
     await fireEvent.click(button(t.stop, dialog()));
     await settle();
@@ -1107,6 +1117,7 @@ describe("the order in which the reply, the report and the states arrive", SLOW,
         const fake = open("#/desk/r1/agent/pc.a", events);
         let answer = (_: Outcome) => {};
         fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        await fireEvent.click(button(en.settings.title));
         await fireEvent.click(button(t.stop));
         await fireEvent.click(button(t.stop, dialog()));
         expect(screen.getAllByText(t.notes.stop("PC.A")).length).toBeGreaterThan(0);
@@ -1127,6 +1138,7 @@ describe("the order in which the reply, the report and the states arrive", SLOW,
       const fake = open("#/desk/r1/agent/pc.a");
       let answer = (_: Outcome) => {};
       fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      await fireEvent.click(button(en.settings.title));
       await fireEvent.click(button(t.stop));
       await fireEvent.click(button(t.stop, dialog()));
       const deletion: [string, unknown] = ["agent_deleted", { agent_id: "pc.a" }];

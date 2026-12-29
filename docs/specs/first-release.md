@@ -114,7 +114,7 @@ the acceptance and before the end of any run that may be the own one, a note say
 result is not known, whatever arrives later. No message can be sent to an agent while its
 session is being reset; the text stays.
 
-**Where the controls are.** An agent is moved in the settings of its conversation.
+**Where the controls are.** Move an agent in its [settings dialog](agent-settings.md).
 An agent that loses its connection keeps its seat. Agents that the server knows only
 by name are listed below the seats of their desk or of the waiting room, so that they
 can be opened and moved. They count as not connected only if the list of agents is

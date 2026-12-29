@@ -2,7 +2,7 @@
   import { SERVER } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import { isResetting } from "../protocol/lobby";
-  import type { LobbyState } from "../protocol/types";
+  import type { Json, LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { isPresent } from "./desks";
   import { permissionOf } from "./launch";
@@ -10,9 +10,7 @@
     abilitiesOf,
     grokRecoveryGate,
     reapplyOf,
-    revisionOf,
     MIDDLE,
-    NOTHING,
     reportOf,
     requestFor,
     shownFields,
@@ -21,6 +19,7 @@
     type Field,
     type Offer,
     type Setting,
+    type Wanted,
   } from "./permission";
 
   /**
@@ -30,9 +29,18 @@
   let {
     lobby,
     agentId,
-    open,
+    wanted = $bindable(),
+    onreapply,
+    acceptedInBlock,
     heading = $bindable(),
-  }: { lobby: LobbyState; agentId: string; open: boolean; heading?: HTMLHeadingElement } = $props();
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    wanted: Wanted;
+    heading?: HTMLHeadingElement;
+    onreapply: (patch: Json) => void;
+    acceptedInBlock: boolean;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.permission);
@@ -51,7 +59,6 @@
     if (now !== null) last = now;
   });
   const abilities = $derived(now ?? last);
-  let wanted = $state({ ...NOTHING });
   const shown = $derived(abilities === null ? [] : shownFields(abilities, wanted));
   /** What is chosen in a field that is there. One that went away says nothing any more. */
   const chosen = (field: Field) => (shown.includes(field) ? wanted[field] : null);
@@ -83,19 +90,11 @@
 
   const waits = $derived(app.changes?.isWaiting("permission", agentId) === true);
   /** Null also for an agent that no list has, which names no abilities. */
-  const request = $derived(now === null ? null : requestFor(now, wanted));
+  export const draft = () => (now === null ? null : requestFor(now, wanted));
   const canSend = $derived(app.operator && app.link.phase === "live" && !waits);
-  const ready = $derived(canSend && request !== null);
-  const session = $derived(lobby.sessions.get(agentId) ?? null);
-  let accepted = $state.raw<{ generation: number; revision: number } | null>(null);
+  const revision = $derived(app.changes?.permissionRevision(agentId, app.generation) ?? -1);
   const candidate = $derived(agent === undefined ? null : reapplyOf(agent.ext, metadata, now));
-  const reapply = $derived(
-    candidate !== null &&
-      accepted?.generation === app.generation &&
-      candidate.revision < accepted.revision
-      ? null
-      : candidate,
-  );
+  const reapply = $derived(candidate !== null && candidate.revision >= revision ? candidate : null);
   const recoveryHold = $derived(
     app.link.phase !== "live"
       ? i18n.t.connection.waiting
@@ -107,50 +106,17 @@
   );
   const gate = $derived(grokRecoveryGate(agent?.ext ?? {}, metadata));
   const opensAll = $derived(reapply?.patch.sandbox === "danger-full-access");
-  /** The own request, from "Apply" until the next one or until the settings are closed. */
-  let own = $state.raw<{
-    mode: string | null;
-    stopped: boolean;
-    reply?: { refused: string | null };
-  } | null>(null);
-  $effect(() => {
-    if (!open) own = null;
-  });
-  /** Whether the person changed a field after the request was sent, also back again. */
-  let isTouched = false;
-
-  async function apply(again = false): Promise<void> {
-    const patch = again ? reapply?.patch : request;
-    if (!canSend || patch == null || now === null || (again && recoveryHold !== null)) return;
-    const mode = !again && now.isMode;
-    const mine = { mode: mode ? wanted.mode : null, stopped: recovery === true };
-    const { changes, generation } = app;
-    const sentTo = session;
-    own = mine;
-    isTouched = false;
-    const outcome = await changes?.once(
-      "permission",
-      mode ? "set_permission_mode" : "set_permission",
-      { agent_id: agentId, ...patch },
-      { kind: "setting", agentId, setting: "permission" },
+  export const matches = (patch: Json) =>
+    !recovery &&
+    Object.entries(patch).every(
+      ([field, value]) =>
+        value ===
+        (field === "mode"
+          ? mode
+          : field === "network_access"
+            ? inForce?.network
+            : inForce?.[field as "approval" | "sandbox"]),
     );
-    if (outcome == null) return;
-    const revision = !mode && outcome.kind === "done" ? revisionOf(outcome.reply.revision) : null;
-    if (
-      revision !== null &&
-      app.link.phase === "live" &&
-      app.changes === changes &&
-      app.generation === generation &&
-      session === sentTo
-    ) {
-      accepted = { generation: app.generation, revision };
-    }
-    // What the person chose meanwhile is another request.
-    if (!again && outcome.kind !== "refused" && !isTouched) wanted = { ...NOTHING };
-    // A reply that comes after the settings were closed belongs to nothing that is shown.
-    if (own !== mine || outcome.kind === "unconfirmed") return;
-    own = { ...mine, reply: { refused: outcome.kind === "refused" ? outcome.reason : null } };
-  }
 
   const known = (words: Record<string, string>, value: string) =>
     Object.hasOwn(words, value) ? words[value]! : value;
@@ -188,7 +154,6 @@
   <h3 id="{id}-title" bind:this={heading}>{l.permission}</h3>
   {#if abilities?.isMode === true || mode !== null}
     <p>{t.lastMode(mode === null ? t.notKnown : valueOf("mode", mode))}</p>
-    {#if own?.mode != null}<p>{t.askedMode(valueOf("mode", own.mode))}</p>{/if}
     {#if abilities?.isMode === true}<p class="sub">{t.modeNotTold}</p>{/if}
   {:else}
     {#if report !== null}
@@ -221,7 +186,8 @@
       <button
         class={["btn", opensAll && "careful"]}
         disabled={!canSend || recoveryHold !== null}
-        onclick={() => apply(true)}
+        onclick={() =>
+          canSend && recoveryHold === null && reapply !== null && onreapply(reapply.patch)}
       >
         {t.reapply}
       </button>
@@ -235,12 +201,18 @@
       <p>{gate?.overLimit ? t.chooseWithinLimits : t.choosePermission}</p>
     {/if}
   {/if}
-  {#if recovery || (own?.stopped && own.reply?.refused === null)}<p>{t.sendAgain}</p>{/if}
+  {#if recovery || acceptedInBlock}<p>{t.sendAgain}</p>{/if}
 
   {#each shown as field (field)}
     <label for="{id}-{field}">{names[field]}</label>
-    <select id="{id}-{field}" bind:value={wanted[field]} onchange={() => (isTouched = true)}>
-      <option value={null} disabled>{l.choose}</option>
+    <select
+      id="{id}-{field}"
+      bind:value={wanted[field]}
+      onchange={() => {
+        if (field === "sandbox" && wanted.sandbox !== MIDDLE) wanted.network = null;
+      }}
+    >
+      <option value={null}>{i18n.t.settings.noChange}</option>
       {#each abilities!.fields[field]! as offer (offer.value)}
         <option value={offer.value} disabled={offer.no !== null}>{label(field, offer)}</option>
       {/each}
@@ -259,22 +231,7 @@
   {:else if shown.length === 0}
     <p>{t.nothing}</p>
   {/if}
-  {#if shown.length > 0}
-    <button
-      class={["btn", warns && "careful"]}
-      disabled={!ready}
-      aria-label={t.change}
-      onclick={() => apply()}
-    >
-      {i18n.t.settings.apply}
-    </button>
-  {/if}
-  <div role="status">
-    {#if waits}<p>{t.sending}</p>{/if}
-    {#if own?.reply !== undefined}
-      <p>{own.reply.refused === null ? t.accepted : i18n.reason(own.reply.refused)}</p>
-    {/if}
-  </div>
+  {#if waits}<p role="status">{t.sending}</p>{/if}
 </section>
 
 <style>

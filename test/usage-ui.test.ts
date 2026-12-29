@@ -69,7 +69,11 @@ const change = async (fake: FakeApp, next: Json) => {
 };
 /** Opens the settings of the agent on a phone, or closes them. */
 async function settings() {
-  await fireEvent.click(document.querySelector("dialog summary")!);
+  const modal = screen.queryByRole("dialog", { name: en.settings.heading("A") });
+  const control = modal
+    ? within(modal).getByRole("button", { name: en.agent.close })
+    : screen.getByRole("button", { name: en.settings.title });
+  await fireEvent.click(control);
   await later(0);
 }
 async function later(ms: number) {
@@ -144,7 +148,9 @@ describe("the lines of the page of an agent", () => {
     await tick();
     await settings();
     const [list] = lists();
-    expect(list!.closest("details")).not.toBeNull();
+    expect(list!.closest("dialog")).toBe(
+      screen.getByRole("dialog", { name: en.settings.heading("A") }),
+    );
     expect(list!.closest("header")).toBeNull();
     expect(lists()).toHaveLength(1);
   });
