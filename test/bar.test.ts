@@ -1,10 +1,11 @@
 // The bar that stays at the top of the window; see docs/specs/places.md.
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { readFileSync } from "node:fs";
 import { tick } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Root from "../src/ui/Root.svelte";
-import { FakeApp } from "./fake-app.svelte";
+import { permission, wire } from "./envelope";
+import { FakeApp, type Events } from "./fake-app.svelte";
 
 /** Stands for the observer of the browser, so that a test can say that the bar changed. */
 const observed = new Map<Element, ResizeObserverCallback>();
@@ -41,6 +42,54 @@ describe("the bar at the top", () => {
     expect(told()).toBe("56px");
     cleanup();
     expect(told()).toBe("");
+  });
+
+  const WAITING: Events = [
+    ["snapshot", { agents: { a: wire("a") } }],
+    ["envelope", permission("a", "p1")],
+  ];
+  const later = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("takes a person who asks for what waits to the top, after the change of place", async () => {
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(Root, { app: new FakeApp("#/desk/r1", WAITING, { action_marker: "v1" }).app });
+    const link = screen.getByRole("link", { name: /waiting/ });
+    // A new tab is left to the browser.
+    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) {
+      await fireEvent.click(link, { [key]: true });
+    }
+    await later();
+    expect(scroll).not.toHaveBeenCalled();
+    link.click();
+    // Not yet, so that the entry of the desk keeps its place in the history.
+    expect(scroll).not.toHaveBeenCalled();
+    await later();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(0, 0);
+  });
+
+  /** The page is at `y`, and the browser has told it. */
+  function scrolledTo(y: number): void {
+    Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+    fireEvent.scroll(window);
+  }
+
+  it.each([
+    ["sticky", [[0, 1100]]],
+    // A bar that has scrolled away has to come into view for its focus.
+    ["static", []],
+  ])("keeps the page where it is for a focus in a %s bar", async (position, expected) => {
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) =>
+      element.tagName === "HEADER" ? ({ position } as CSSStyleDeclaration) : real(element, pseudo),
+    );
+    render(Root, { app: new FakeApp("#/", WAITING, { action_marker: "v1" }).app });
+    scrolledTo(1100);
+    // The browser has moved the page for the focus, and has not told of it yet.
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 696 });
+    await fireEvent.focusIn(screen.getByRole("link", { name: /waiting/ }));
+    expect(scroll.mock.calls).toEqual(expected);
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
   });
 
   // Layout is checked in a real browser; this keeps the rules from being lost.

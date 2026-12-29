@@ -41,6 +41,8 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
   ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
   has the focus then.
 - Going to another desk still starts at its top.
+- The number of what waits takes the person to the top of the list of desks, also from a scrolled place or a desk, and
+  "back" then returns to the place that was left. A focus that comes into the bar leaves the page where it is.
 
 ## Pages
 

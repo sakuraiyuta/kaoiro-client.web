@@ -44,6 +44,16 @@
     if (!inside && !bare && target !== toggle) open = false;
   }
 
+  // The browser moves the page for a focus in the bar, which is in sight anyway. It tells of
+  // that move after the focus, so `was` is still the place before it.
+  let was = scrollY;
+  const stay = () => getComputedStyle(header!).position === "sticky" && scrollTo(0, was);
+
+  function toList({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent): void {
+    // Later than the change of place, so that "back" keeps the place on the desk.
+    if (!(ctrlKey || metaKey || shiftKey || altKey)) setTimeout(() => scrollTo(0, 0));
+  }
+
   function onkeydown(event: KeyboardEvent): void {
     if (event.key !== "Escape" || !open || isOpenList(event.target)) return;
     open = false;
@@ -51,6 +61,7 @@
   }
 </script>
 
+<svelte:window onscroll={() => (was = scrollY)} />
 <svelte:document
   onpointerdown={open ? leaving : undefined}
   onfocusin={open ? leaving : undefined}
@@ -99,7 +110,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
-<header {onkeydown} bind:this={header} bind:offsetHeight={height}>
+<header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
   <h1>{t.appName}</h1>
   <div class="status" role="status">
     {#if app.link.phase === "connecting"}
@@ -116,7 +127,7 @@
     <button class="btn retry" onclick={() => app.retry()}>{t.connection.retry}</button>
   {/if}
   {#if waiting.length > 0}
-    <a class="btn waits" href={placeLink({})}>
+    <a class="btn waits" href={placeLink({})} onclick={toList}>
       {#if stopped > 0}
         <span class="mark" data-level="stopped">
           {narrow.current ? t.waiting.stoppedShort(stopped) : t.waiting.stoppedCount(stopped)}
