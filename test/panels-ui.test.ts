@@ -116,7 +116,8 @@ describe("panels on the desk", () => {
   it("places the lead and other seats, moving the panel with its author", async () => {
     const fake = open();
     await show(fake, [panel("a"), panel("b")], [report("b", "Old")]);
-    expect(title("a", 3)).toBeTruthy();
+    // Without a report no heading of the lead is before it, and it is no part of the matter.
+    expect(title("a", 2)).toBeTruthy();
     expect(title("b", 4)).toBeTruthy();
     const lead = frame("a").closest("section")!;
     expect(within(lead).queryByText(en.reports.where)).toBeNull();
@@ -155,7 +156,7 @@ describe("panels on the desk", () => {
     expect(within(frame("a")).getByRole("region").scrollLeft).toBe(81);
     fake.lead("b");
     await tick();
-    expect(title("b", 3)).toBeTruthy();
+    expect(title("b", 2)).toBeTruthy();
     expect(frame("b")).not.toBe(last);
     expect(within(frame("b")).getByRole("region").scrollLeft).toBe(0);
     expect(scrolled.isConnected).toBe(false);
