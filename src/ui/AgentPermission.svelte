@@ -211,7 +211,7 @@
     {#if reapply !== null && report !== null}
       <p>
         {t.valuesToReapply(
-          "approval" in reapply.patch
+          reapply.patch.approval !== undefined
             ? valueOf("approval", reapply.patch.approval)
             : wordsOf({ ...report.setting.requested, approval: null }),
         )}
