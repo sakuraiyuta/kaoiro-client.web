@@ -27,7 +27,7 @@ built, or that it is not built or not reviewed yet.
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | accepted | Starting, stopping and restoring one agent |
-| [restoring-agents](restoring-agents.md) | draft | Restoring offline agents of one desk or all desks |
+| [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |

@@ -23,6 +23,7 @@ where the work stands with its course, and what waits](docs/images/desk.png)
 - **Answers in place.** Questions and permissions open as cards, also those that an agent left without waiting.
 - **Conversations** with each agent, with attachments, settings, the use of its context and its limits.
 - **Teams.** Create desks, start agents, copy a team, move agents, or give a whole desk new sessions.
+  [Restore offline agents](docs/specs/restoring-agents.md) at one desk or across all desks with one confirmation.
 - **Phone and desktop**, light and dark, English and Japanese.
 
 <p>

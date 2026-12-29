@@ -9,6 +9,7 @@ export type Asked =
   | { kind: "rename"; room: Room }
   | { kind: "delete"; room: Room }
   | { kind: "start"; room: string }
+  | { kind: "restore"; rows: { id: string; room: Room; name: string }[] }
   | { kind: "copy"; desk: string; agentIds: readonly string[] };
 
 /** What belongs to a page and not to the place of a button on it. */

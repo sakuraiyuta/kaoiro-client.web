@@ -123,6 +123,7 @@ in order. Session and stop actions have their own confirmations.
 |----------|-----|-----------------------|------|
 | Create and rename a desk | Operator | - | [Controls of a desk](specs/places.md#controls-of-a-desk) |
 | Delete a desk; its agents go to the waiting room | Operator | - | [Deleting](specs/first-release.md#rules-for-the-parts) |
+| Restore selected offline agents of one desk or all desks after one confirmation | Operator | - | [Restoring agents together](specs/restoring-agents.md) |
 | Make a new desk with agents like those of another one, with their model and effort choices as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
 | List the conversations between agents and close them one at a time | Operator | - | [Conversations between agents](specs/agent-conversations.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
@@ -164,7 +165,6 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Restore selected offline agents of one desk or all desks after one confirmation | [Restoring agents together](specs/restoring-agents.md) |
 | Interactive UI from agents in A2UI: work report cards, review cards | [Roadmap](plans/roadmap.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |

@@ -10,6 +10,7 @@
   import LeadDialog from "./LeadDialog.svelte";
   import type { PageState } from "./page.svelte";
   import PreviewConfirm from "./PreviewConfirm.svelte";
+  import RestoreDialog from "./RestoreDialog.svelte";
   import StartDialog from "./StartDialog.svelte";
   import TitleForm from "./TitleForm.svelte";
 
@@ -82,6 +83,8 @@
     <LeadDialog room={asked.room} desk={labelOf(asked.room)} onclose={() => own.close()} />
   {:else if asked.kind === "conversations"}
     <AgentConversations onclose={() => own.close()} />
+  {:else if asked.kind === "restore"}
+    <RestoreDialog rows={asked.rows} onclose={() => own.close()} />
   {:else if asked.kind === "start"}
     <StartDialog room={asked.room} onclose={() => own.close()} />
   {:else}

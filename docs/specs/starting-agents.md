@@ -154,7 +154,7 @@ the note may have ended or may still stand; what it says is true in both cases.
 | `spawn_result` of an agent | What the host reported last about starting this agent, whoever asked for it |
 | The state of the agent | Whether it is connected now |
 
-For each request there is a note next to the agent and above the page. It is kept for the
+For each individual request there is a note next to the agent and above the page. It is kept for the
 login, says what was asked and what is known, and never sends anything again. The person can
 always close it.
 
@@ -230,6 +230,13 @@ The button starts a new one.
   connected, the note says after a minute that the process may not have ended.
 
 ## Restore
+
+For two or more offline agents, use [Restore offline agents](restoring-agents.md)
+below the seats. To choose across desks, use it on the list of desks
+(under “Actions and order” on a phone). Uncheck anyone to leave out,
+check the count and confirm once. Open the count above the page to
+read the notes. Closing the list of problems leaves pending requests
+in the count.
 
 - Next to an agent that is not connected, on its desk and in its conversation, while its host is
   connected. If the host is not, the page says so in its place.

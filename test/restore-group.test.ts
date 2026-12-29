@@ -1,0 +1,393 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
+import type { Outcome } from "../src/protocol/connection";
+import Root from "../src/ui/Root.svelte";
+import { wire } from "./envelope";
+import { FakeApp, type Events } from "./fake-app.svelte";
+
+const t = en.launch;
+const both = ["pc.a", "pc.b"];
+const done: Outcome = { kind: "done", reply: {} };
+const hosts = (ids = ["pc"], cut = false) =>
+  [
+    "hosts",
+    {
+      hosts: Object.fromEntries(
+        ids.map((host_id) => [host_id, { host_id, personas: [], cwd_allowlist: [] }]),
+      ),
+      hosts_incomplete: cut,
+    },
+  ] as const;
+const rooms = (ids: string[], last = "r1") =>
+  [
+    "rooms_snapshot",
+    {
+      rooms: [
+        { id: "r1", name: "One", representative_agent_id: "pc.a" },
+        { id: "lobby", name: null },
+      ],
+      memberships: Object.fromEntries(ids.map((id) => [id, id === ids.at(-1) ? last : "r1"])),
+    },
+  ] as const;
+const offline = (id: string) => wire(id, { state: "disconnected" });
+function events(ids = both): Events {
+  return [
+    ["snapshot", { agents: Object.fromEntries(ids.map((id) => [id, offline(id)])) }],
+    rooms(ids),
+    hosts(),
+  ];
+}
+const connected = (id: string) => ["envelope", wire(id, { seq: 2 })] as const;
+const failure = (id: string) =>
+  ["spawn_result", { agent_id: id, ok: false, reason: "already_running" }] as const;
+function open(list = events(), desk = true, operator = true) {
+  const fake = new FakeApp(desk ? "#/desk/r1" : "#/", list, {});
+  fake.operator = operator;
+  render(Root, { app: fake.app });
+  return fake;
+}
+const paper = () => document.querySelector<HTMLElement>(".notes .paper.note")!;
+const dialog = () => within(screen.getByRole("dialog"));
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const show = () => fireEvent.click(button(t.together));
+const check = () => dialog().getAllByRole<HTMLInputElement>("checkbox");
+const marks = () => check().map((c) => c.checked);
+const submit = (n: number) => fireEvent.click(button(t.selected(n)));
+const sent = (fake: FakeApp) =>
+  fake.request.mock.calls.filter(([name]) => name === "restore").map(([, body]) => body);
+const ids = (...names: string[]) => names.map((agent_id) => ({ agent_id }));
+async function hold(fake: FakeApp, n = 2) {
+  let release!: (answer: Outcome) => void;
+  const first = new Promise<Outcome>((resolve) => (release = resolve));
+  fake.request.mockImplementation(async (event) =>
+    event === "restore" && sent(fake).length === 1 ? first : done,
+  );
+  await show();
+  const go = button(t.selected(n));
+  await fireEvent.click(go);
+  await fireEvent.click(go);
+  expect(sent(fake)).toEqual(ids("pc.a"));
+  return async (answer = done) => {
+    release(answer);
+    await new Promise((r) => setTimeout(r));
+  };
+}
+beforeEach(() => {
+  localStorage.clear();
+  i18n.locale = "en";
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+it("counts known offline ids per desk and across desks, with lobby names last", async () => {
+  const listed: Events = [
+    ...events(["pc.a"]),
+    rooms(both, "lobby"),
+    [
+      "directory",
+      {
+        entries: {
+          "pc.b": { persona: { id: "p", name: "P", sprite_set: "p" }, display_name: "PC.A" },
+        },
+      },
+    ],
+  ];
+  for (const [list, desk, operator] of [
+    [events([]), false, true],
+    [listed, true, true],
+    [listed, false, false],
+    [
+      [...listed, ["snapshot", { agents: { "pc.a": offline("pc.a") }, snapshot_incomplete: true }]],
+      false,
+      true,
+    ],
+  ] as const) {
+    open(list, desk, operator);
+    expect(screen.queryByText(t.together)).toBeNull();
+    cleanup();
+  }
+  const fake = open(listed, false);
+  await show();
+  expect(dialog().getByText(t.across)).toBe(document.activeElement);
+  expect(dialog().getByText(en.desks.waitingRoom)).toBeTruthy();
+  expect(check().map((c) => c.labels![0]!.textContent?.trim())).toEqual([
+    "PC.A (pc.a)",
+    "PC.A (pc.b)",
+  ]);
+  await fireEvent.click(button(en.matters.cancel));
+  expect(sent(fake)).toEqual([]);
+  await show();
+  await submit(2);
+  await vi.waitFor(() => expect(sent(fake)).toHaveLength(2));
+  expect(sent(fake)).toEqual(ids(...both));
+});
+
+it("remembers exclusions and focus through host and client changes", async () => {
+  const list = events([...both, "z.c"]);
+  const fake = open(list);
+  await show();
+  expect(marks()).toEqual([true, true, false]);
+  await fireEvent.click(check()[1]!);
+  const first = check()[0]!;
+  first.focus();
+  fake.push(hosts([], true));
+  await tick();
+  expect(button(t.selected(0)).disabled).toBe(true);
+  expect(marks()).toEqual([false, false, false]);
+  expect(document.activeElement).toBe(first);
+  expect(first.labels![0]!.textContent).toContain(t.hostUnknown);
+  await fireEvent.click(first);
+  fake.link = { ...fake.link, phase: "connecting" };
+  await tick();
+  expect(check()[0]).toBe(first);
+  fake.reconnected([
+    ...list,
+    hosts(["pc", "z"]),
+    ["envelope", offline("pc.new")],
+    rooms([...both, "z.c", "pc.new"]),
+  ]);
+  await tick();
+  expect(marks()).toEqual([true, false, true]);
+  await submit(2);
+  await vi.waitFor(() => expect(sent(fake)).toHaveLength(2));
+  expect(sent(fake)).toEqual(ids("pc.a", "z.c"));
+  expect(fake.link.lobby?.rooms?.rooms[0]?.lead).toBe("pc.a");
+});
+
+it("fixes the checked set, rechecks the host, and continues past refusal", async () => {
+  const list = ["pc.a", "second.b", "third.c", "pc.z"];
+  const fake = open([...events(list), hosts(["pc", "second"])]);
+  const reply = await hold(fake, 3);
+  fake.push(hosts(["pc", "third"]));
+  await reply({ kind: "refused", reason: "no_session" });
+  expect(sent(fake)).toEqual(ids("pc.a", "pc.z"));
+  expect(screen.getByText(t.pending(1))).toBeTruthy();
+  expect(
+    within(paper())
+      .getAllByText(/^(PC.A|SECOND.B|THIRD.C): /)
+      .map((p) => p.textContent?.split(":")[0]),
+  ).toEqual(["PC.A", "SECOND.B", "THIRD.C"]);
+  expect(screen.getByText(/PC.A: /).textContent).toContain(en.reasons.no_session);
+  for (const name of ["SECOND.B", "THIRD.C"])
+    expect(within(paper()).getByText(name + ": " + t.noHost)).toBeTruthy();
+  fake.push(connected("pc.a"), connected("third.c"));
+  await tick();
+  expect(within(paper()).queryByText(/PC.A: |THIRD.C: /)).toBeNull();
+});
+
+it.each(["connected", "deleted", "unknown", "moved", "across"])(
+  "checks the next membership and state: %s",
+  async (change) => {
+    const fake = open(events(), change !== "across");
+    const reply = await hold(fake);
+    if (change === "connected") fake.push(connected("pc.b"));
+    else if (change === "deleted") fake.push(["agent_deleted", { agent_id: "pc.b" }]);
+    else if (change === "unknown") fake.push(rooms(["pc.a"]));
+    else fake.push(rooms(both, "lobby"));
+    await reply();
+    expect(sent(fake)).toEqual(ids(...(change === "across" ? both : ["pc.a"])));
+    if (change === "connected") expect(screen.queryByText(/PC.B: /)).toBeNull();
+    if (change === "unknown") expect(screen.getByText("PC.B: " + t.unsure)).toBeTruthy();
+    if (change === "deleted") expect(screen.getByText("PC.B: " + t.deleted)).toBeTruthy();
+    if (change === "moved") expect(screen.getByText("PC.B: " + t.moved)).toBeTruthy();
+  },
+);
+
+it.each(["close", "channel", "leave", "role", "login", "forbidden", "unconfirmed"])(
+  "stops the remaining requests on %s",
+  async (reason) => {
+    const fake = open();
+    const reply = await hold(fake);
+    if (reason === "close") await fireEvent.click(dialog().getByText(en.agent.close));
+    if (reason === "channel") fake.reconnected(events());
+    if (reason === "leave") {
+      fake.router.place.desk = null;
+      await tick();
+      fake.router.place.desk = "r1";
+    }
+    if (reason === "role") fake.operator = false;
+    if (reason === "login") fake.nextLogin();
+    await tick();
+    await reply(
+      reason === "forbidden"
+        ? { kind: "refused", reason }
+        : reason === "unconfirmed"
+          ? { kind: reason }
+          : done,
+    );
+    expect(sent(fake)).toEqual(ids("pc.a"));
+    if (reason === "role" || reason === "login")
+      expect(document.querySelector(".notes .paper.note")).toBeNull();
+    else {
+      expect(screen.getByText("PC.B: " + t.skipped)).toBeTruthy();
+      expect(screen.getByText(t.stoppedGroup)).toBeTruthy();
+      expect(fake.launches.notes.some((n) => n.agentId === "pc.a")).toBe(true);
+    }
+  },
+);
+
+const finished = async () => vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+const dismiss = () =>
+  fireEvent.click(within(paper()).getByRole("button", { name: en.roomActions.dismiss }));
+it("leaves one paper, preserves the remedy and dismisses only problems", async () => {
+  const fake = open();
+  const reply = await hold(fake);
+  fake.push(failure("pc.a"));
+  await reply();
+  const one = within(paper());
+  expect(one.getByText(t.pending(1))).toBeTruthy();
+  expect(one.getByText(/PC.A: /).textContent).toContain(t.reports.already_running);
+  expect(one.getByText(t.end)).toBeTruthy();
+  await dismiss();
+  expect(fake.launches.notes.map((n) => n.agentId)).toEqual(["pc.b"]);
+  fake.push(failure("pc.b"));
+  await tick();
+  expect(one.getByText(t.group)).toBeTruthy();
+  expect(one.getByText(/PC.B: /).textContent).toContain(t.reports.already_running);
+  await dismiss();
+  expect(paper()).toBeNull();
+});
+
+it.each(["silence", "lost"])(
+  "announces once and releases all 46 after %s",
+  async (mode) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const list = events(Array.from({ length: 46 }, (_, i) => "pc." + i));
+    const fake = open(list);
+    await show();
+    const status = document.querySelector<HTMLElement>(".notes .unseen[role=status]")!;
+    const announcements: string[] = [];
+    const watch = new MutationObserver(() => announcements.push(status.textContent!.trim()));
+    watch.observe(status, { subtree: true, childList: true, characterData: true });
+    await submit(46);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent(fake)).toHaveLength(46);
+    expect(screen.getByText(t.pending(46))).toBeTruthy();
+    fake.push(hosts([]));
+    await vi.advanceTimersByTimeAsync(59999);
+    fake.push(hosts());
+    await tick();
+    await show();
+    expect(button(t.selected(0)).disabled).toBe(true);
+    if (mode === "lost") fake.reconnected(list);
+    else await vi.advanceTimersByTimeAsync(1);
+    await tick();
+    expect(button(t.selected(46)).disabled).toBe(false);
+    expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
+    expect(paper().querySelectorAll("[role=status]")).toHaveLength(0);
+    expect(paper().querySelectorAll(":scope > p")).toHaveLength(46);
+    expect(within(paper()).getByText("PC.0: " + (mode === "lost" ? t.lost : t.quiet))).toBeTruthy();
+    expect(announcements).toEqual([t.sentGroup]);
+    watch.disconnect();
+    await fireEvent.click(button(en.matters.cancel));
+    await dismiss();
+    expect(paper()).toBeNull();
+  },
+  20000,
+);
+
+it("replaces skipped rows on later individual and group requests", async () => {
+  const fake = open([...events(["pc.a", "z.b", "z.c"])]);
+  await show();
+  await submit(1);
+  await finished();
+  expect(within(paper()).getAllByText(/Z\..: /)).toHaveLength(2);
+  fake.push(hosts(["pc", "z"]));
+  await tick();
+  await fireEvent.click(button(t.restoreNamed("Z.B")));
+  expect(within(paper()).queryByText(/Z.B: /)).toBeNull();
+  await show();
+  expect(marks()).toEqual([false, false, true]);
+  await submit(1);
+  await finished();
+  expect(sent(fake)).toEqual(ids("pc.a", "z.b", "z.c"));
+  expect(document.querySelectorAll(".notes .paper.note summary")).toHaveLength(1);
+  expect(screen.queryByText(/Z.C: /)).toBeNull();
+});
+
+it("does not let a late reply undo a later run or close its dialog", async () => {
+  const fake = open(events([...both, "pc.c"]));
+  const reply = await hold(fake, 3);
+  await fireEvent.click(dialog().getByText(en.agent.close));
+  expect(within(paper()).getAllByText(/PC.[BC]: /)).toHaveLength(2);
+  await show();
+  expect(marks()).toEqual([false, true, true]);
+  await submit(2);
+  await finished();
+  await show();
+  await reply();
+  expect(marks()).toEqual([false, false, false]);
+  expect(screen.queryByText(/PC.[BC]: /)).toBeNull();
+  expect(sent(fake)).toEqual(ids(...both, "pc.c"));
+});
+
+it("keeps a never-connected start separate and releases failed or dismissed restores", async () => {
+  const fake = open(events([...both, "pc.c"]));
+  fake.request.mockResolvedValueOnce({ kind: "done", reply: { agent_id: "pc.a", room_id: "r1" } });
+  await fake.launches.start({
+    host: null,
+    persona: null,
+    name: "",
+    directory: null,
+    engine: null,
+    model: null,
+    effort: null,
+    mode: null,
+    sandbox: null,
+    network: null,
+    approval: null,
+    prompt: "",
+    room: "r1",
+  });
+  fake.push(failure("pc.a"));
+  await fake.launches.ask("restore", "pc.b", "pc");
+  await fake.launches.ask("restore", "pc.c", "pc");
+  await show();
+  expect(marks()).toEqual([false, false, false]);
+  expect(check()[0]!.labels![0]!.textContent).toContain(t.openStart);
+  fake.push(failure("pc.b"));
+  fake.launches.dismiss(fake.launches.notes.find((n) => n.agentId === "pc.c")!);
+  await tick();
+  expect(marks()).toEqual([false, true, true]);
+  await submit(2);
+  await finished();
+  expect(fake.launches.notes.filter((n) => n.agentId === "pc.a").map((n) => n.action)).toEqual([
+    "start",
+  ]);
+});
+
+it("explains how to release an unanswered individual request", async () => {
+  const fake = open();
+  fake.request.mockResolvedValueOnce({ kind: "unconfirmed" });
+  await fake.launches.ask("restore", "pc.a", "pc");
+  await show();
+  expect(marks()).toEqual([false, true]);
+  expect(check()[0]!.labels![0]!.textContent).toContain(t.unknownReply);
+});
+
+it("moves a real pending note to the latest paper and still gets its host result", async () => {
+  const fake = open();
+  await show();
+  await fireEvent.click(check()[1]!);
+  await submit(1);
+  await finished();
+  await show();
+  expect(marks()).toEqual([false, true]);
+  await submit(1);
+  await finished();
+  expect(sent(fake)).toEqual(ids(...both));
+  expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
+  expect(within(paper()).getByText("PC.A: " + t.previous)).toBeTruthy();
+  fake.push(failure("pc.a"));
+  await tick();
+  expect(within(paper()).getByText(/PC.A: /).textContent).toContain(t.reports.already_running);
+  expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
+});

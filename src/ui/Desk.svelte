@@ -24,6 +24,7 @@
   import { placeReports } from "./reports";
   import RoomControls from "./RoomControls.svelte";
   import ResetDesk from "./ResetDesk.svelte";
+  import RestoreGroup from "./RestoreGroup.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import Seat from "./Seat.svelte";
@@ -228,6 +229,7 @@
 </div>
 <div class="column board">
   {#if team !== undefined}
+    <RestoreGroup {page} teams={[team]} />
     <AwayAgents {lobby} {page} seats={team.seats} />
     <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
   {/if}

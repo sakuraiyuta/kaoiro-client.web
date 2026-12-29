@@ -21,6 +21,7 @@
   import Panel from "./Panel.svelte";
   import { authors, hasLeft } from "./reports";
   import ResetDesk from "./ResetDesk.svelte";
+  import RestoreGroup from "./RestoreGroup.svelte";
   import RoomControls from "./RoomControls.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
@@ -88,6 +89,7 @@
         >
           {t.agentConversations.title}
         </button>
+        <RestoreGroup {page} teams={[...teams.desks, teams.lobby]} />
       {/if}
     {/snippet}
     {#if narrow.current}

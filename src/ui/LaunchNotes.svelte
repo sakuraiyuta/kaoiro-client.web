@@ -73,15 +73,58 @@
         : (reason ?? t.reports.error!);
     return t.reported(i18n.time(report.at), text);
   }
+
+  function problem(note: LaunchNote) {
+    if (note.reply === "waiting") return null;
+    if (note.gone || note.reply === "refused" || note.reply === "unconfirmed") return words(note);
+    if (note.report?.ok === false) return told(note);
+    if (note.lost) return t.lost;
+    if (note.quiet) return note.report ? t.quietStarted : t.quiet;
+    return note.skip ? t[note.skip] : null;
+  }
 </script>
 
+{#if agentId === null}
+  <span class="unseen" role="status">
+    {app.launches?.announcement ? t[app.launches.announcement] : ""}
+  </span>
+  {#each [...new Set(notes.map((n) => n.group).filter(Boolean))] as group (group)}
+    {const rows = $derived(notes.filter((n) => n.group === group))}
+    {const problems = $derived(rows.filter((n) => problem(n) !== null))}
+    {const count = $derived(rows.length - problems.length)}
+    {const sent = $derived(rows.filter((n) => n.reply !== "skipped"))}
+    <div class="paper note">
+      {#if sent.length}
+        <details>
+          <summary>{count ? t.pending(count) : t.group}</summary>
+          {#each sent as note (note.key)}{@render individual(note, true)}{/each}
+        </details>
+      {:else}<strong>{t.group}</strong>{/if}
+      {#each problems as note (note.key)}
+        <p>{nameFor(note)}: {problem(note)}</p>
+      {/each}
+      {#if problems.length}
+        <div class="actions">
+          <button class="btn" onclick={() => problems.forEach((n) => app.launches?.dismiss(n))}>
+            {i18n.t.roomActions.dismiss}
+          </button>
+        </div>
+      {/if}
+    </div>
+  {/each}
+{/if}
 {#each notes as note (note.key)}
+  {#if note.reply !== "skipped" && (!note.group || agentId !== null)}
+    {@render individual(note, false)}
+  {/if}
+{/each}
+{#snippet individual(note: LaunchNote, grouped: boolean)}
   {const failed = $derived(note.report?.ok === false)}
   {const toRepeat = $derived(isToRepeat(note))}
   {const where = $derived(place(note))}
   {const report = $derived(told(note))}
-  <div class="paper note">
-    <div role="status">
+  <div class={grouped ? undefined : "paper note"}>
+    <div role={grouped ? undefined : "status"}>
       <p><strong>{t.notes[note.action](nameFor(note))}</strong></p>
       <p>{words(note)}</p>
       {#if note.gone}
@@ -108,16 +151,16 @@
       {#if note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
       {/if}
-      <button
-        class="btn"
-        disabled={note.reply === "waiting"}
-        onclick={() => app.launches?.dismiss(note)}
-      >
-        {i18n.t.roomActions.dismiss}
-      </button>
+      {#if !grouped}<button
+          class="btn"
+          disabled={note.reply === "waiting"}
+          onclick={() => app.launches?.dismiss(note)}
+        >
+          {i18n.t.roomActions.dismiss}
+        </button>{/if}
     </div>
   </div>
-{/each}
+{/snippet}
 {#if again !== null}
   <StartDialog room={again.room ?? LOBBY} from={again} onclose={() => (again = null)} />
 {/if}

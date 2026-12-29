@@ -1,7 +1,7 @@
 ---
 title: Restoring agents together
 description: One confirmation for the offline agents of one desk or all desks.
-status: draft
+status: accepted
 last_updated: 2026-12-30
 related_specs: [starting-agents, places, connection]
 ---
@@ -155,9 +155,9 @@ Reuse the effect, host, deletion, refusal and close messages.
 - Lose and regain a host and the client connection while choosing. Keep
   choices and focus when the focused row loses its host. Check the
   count and ids when an initially absent host returns before or after
-  confirmation. No new
-  agent joins when it goes offline. Check moves in both scopes, failed
-  starts, unanswered requests and each way the extra wait ends.
+  confirmation. No new agent joins when it goes offline. Check moves in
+  both scopes, failed starts, unanswered requests and each way the extra
+  wait ends.
 - Hold the first reply, change the next row as in the table, then release
   it. Assert the exact ordered calls. Check double press, ordinary refusal,
   `forbidden`, no reply, leaving and returning, role loss and late replies.
@@ -178,5 +178,3 @@ Reuse the effect, host, deletion, refusal and close messages.
   connection, or add a live region per row.
 - Before landing, run once with two or three agents on a disposable real
   server. The host may be a stand-in. Send nothing to production.
-
-The estimated source change is about 230 lines including both languages.
