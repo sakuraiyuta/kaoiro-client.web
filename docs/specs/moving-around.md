@@ -53,8 +53,9 @@ or cannot take the focus.
 ## Where the focus goes
 
 A change that the person did not make never takes the focus away from something that is
-still there and can be used. If the thing with the focus is gone, whatever removed it, the
-focus goes to the first of these that is there:
+still there and can be used. If the thing with the focus is gone, the focus goes to the
+first of these that is there. For permission and question cards this also applies when
+the focused action becomes disabled:
 
 1. the log of the conversation, if it was inside the log,
 2. the heading of the dialog on top,
