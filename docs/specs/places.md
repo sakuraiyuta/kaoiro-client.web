@@ -180,7 +180,7 @@ space before の.
   A window 499 and 500 pixels high. A bar over half the window: each control is reached and seen. A link of a status
   line that lies under the bar does not get the click. In the print preview the bar is at the start only.
 - The opened menu in a bar that scrolls: grabbing the scrollbar with a mouse and a flick with a finger from the free
-  space of the bar move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
+  space or a notice move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
 - A phone held upright with the keyboard on the screen, tried by making the window lower than 500 pixels: the bar
   scrolls away and the page does not jump.
 
