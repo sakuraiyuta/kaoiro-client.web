@@ -23,7 +23,7 @@
   class={look}
   aria-label={t.course}
   bind:contentRect={box}
-  {@attach (list) => void (box ??= list.getBoundingClientRect())}
+  {@attach (list) => void (box = list.getBoundingClientRect())}
 >
   {#each course as step, index (index)}
     <li data-state={step.state}>
