@@ -126,7 +126,7 @@ the [usual rule](moving-around.md#where-the-focus-goes) applies. The draft of th
 | Picture in the dialog | No | Both places show it already, and an agent can have another image set than the pack |
 | Size and sign | 48 pixels and an "i" | A finger needs 40, and a phone has no hover |
 | Width | 720 pixels | The longest line in the bundled packs of kaoiro has 42 Japanese characters and fits. 640 pixels hold 37; 820, as for a conversation card, 48, which is long to read |
-| Line breaks | Joined here only | In a conversation somebody meant the break. In the bundled packs every single break is a wrapped line |
+| Line breaks | Joined here only | In a conversation somebody meant the break. In the bundled packs 71 of 74 such breaks are wrapped lines. The other three stand before an example, which now follows in the same line |
 | Joining Japanese lines | By the client | Chrome 157 shows a space of 4 pixels at such a place, inside words too |
 | Levels of headings | At least 4 | A reader who moves by headings would otherwise find those of the text beside the title of the dialog |
 | Which persona | By ID; 404 has its own words | "Not there" and "not read" differ, and only the second is worth a retry |
