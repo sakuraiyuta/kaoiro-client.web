@@ -17,6 +17,7 @@
   import ResetDialog from "./ResetDialog.svelte";
   import QuestionDialog from "./QuestionDialog.svelte";
   import PersonaDetails from "./PersonaDetails.svelte";
+  import { watchPress } from "./press";
   import { cardKey } from "./waiting";
 
   let { app }: { app: App } = $props();
@@ -44,6 +45,7 @@
   $effect(() => {
     const abort = new AbortController();
     watchFocus(abort.signal);
+    watchPress(abort.signal);
     return () => abort.abort();
   });
 </script>

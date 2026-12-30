@@ -2,19 +2,22 @@
 title: Agent settings
 description: Drafting and applying changes to one agent from its conversation.
 status: draft
-last_updated: 2026-12-29
-related_specs: [agent-permissions, connection, moving-around, permission-recovery, places, phone-layout, starting-agents]
+last_updated: 2026-12-30
+related_specs: [agent-permissions, changing-agents, connection, moving-around, permission-recovery, places, phone-layout, starting-agents]
 ---
 
 # Agent settings
 
 An operator opens Settings from one conversation. The button sits beside Rename
 on a wide window and beside the filters on a [phone](phone-layout.md#conversation),
-even when the agent is disconnected on a phone. Both buttons use the same
-`data-control` within that conversation. The dialog names the agent, scrolls
-independently and starts at the heading. A [recovery row](permission-recovery.md#where-to-act)
-opens the dialog with the permission heading at its top, so that Reapply is in
-sight below it. On close use the
+including for an offline agent. On a wide window, if the conversation
+offers Delete, show Settings even before the list of desks arrives.
+Keep the phone button even when nothing can be set. Both buttons use
+the same `data-control` within that conversation. The dialog names the agent,
+scrolls independently and starts at the heading. A
+[recovery row](permission-recovery.md#where-to-act) opens the dialog with
+the permission heading at its top, so that Reapply is in sight below it.
+On close use the
 [usual focus rules](moving-around.md#where-the-focus-goes).
 
 ## The draft
@@ -134,11 +137,58 @@ or [Reapply](permission-recovery.md#reapplying), block dismissal and other
 actions. Keep the permission revision by the same recovery rule for both
 operations.
 
-Give new session, clear session and [stop the agent](starting-agents.md#stop)
-their own group below the draft, with their existing confirmations. The
-interrupt button stays above the composer. On a phone, Settings also contains
-Rename. Reapply remains beside permission recovery. These controls send none
-of the settings draft.
+Keep new session and clear session with their confirmations in a separate
+group below the draft. The interrupt button stays above the composer. On a
+phone, Settings also contains Rename. Reapply remains beside permission
+recovery. These actions and those below send none of the draft.
+
+### After stopping an agent
+
+Let the operator delete an agent where they stopped it, without searching
+the conversation for the next step
+([issue 26](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/26)).
+Use the last row of the separate group for every engine. Keep the controls
+below the conversation and in launch notes. Use the existing requests and
+permissions throughout.
+
+- While connected, offer [End the agent](starting-agents.md#stop) on the
+  left only if the host is connected. Losing the host or accepting the
+  stop request does not mean the agent has stopped.
+- For an agent listed and known to be disconnected, put Restore on the
+  left and [Delete](changing-agents.md#delete) on the right, in Tab order.
+  Match the short labels, accessible names and [colours](look.md#actions)
+  of the [seat buttons](places.md#buttons-under-a-name-plate). Target
+  this conversation's agent id. A missing entry in a cut agent list
+  leaves the connection unknown. Offer neither action in that case.
+- Follow the [Restore table](starting-agents.md#restore). Keep unavailable
+  Restore in the Tab order with `aria-disabled="true"`, its explanation
+  and focus intact. Ignore activation while unavailable. Delete needs no
+  host and keeps its native disabled state. During Apply or Reapply,
+  the disabled fieldset blocks End, Restore and Delete, including a
+  Restore that would otherwise stay in the Tab order.
+- Switch in place when the agent disconnects or reconnects. Keep Settings
+  and its draft open. Use two columns that share the available width,
+  reserving the right column for Delete even while connected. Wrap each
+  label within its column, even at twice the text size. Delete stays
+  outside the old bounds of End. Follow the [button press
+  rule](moving-around.md#pressing-a-button) when the buttons change.
+  Lifting a finger over End after reconnection may open its confirmation.
+  Neither End nor Restore sends a request on that release.
+- Leave focus on a surviving control. If the focused button or the opener
+  of a closing confirmation is gone or cannot take focus, focus the
+  Settings heading while Settings is on top. A change of state never
+  moves focus to Delete.
+
+Open the usual Delete confirmation above Settings with Cancel focused.
+The [wait before confirming](moving-around.md#pressing-a-button) applies to Delete.
+Cancel or Escape closes just the confirmation and returns focus to its
+opener if usable. Keep the existing rules for changes during confirmation.
+Only an explicit confirmation can send the request. Keep Settings and the
+draft while waiting, on refusal and when the outcome is unknown. Show the
+usual refusal note inside Settings and keep Delete disabled after
+`unknown_agent` until a later connection lists the agent again.
+When deletion closes the conversation, close Settings with it and discard
+the draft, even if another operator deleted the agent.
 
 ## Words
 
@@ -161,6 +211,24 @@ the permission warning.
 | Reset under way | Settings can be applied when the session switch is finished. | セッションの切り替えが終わると、設定を反映できます。 |
 
 ## Checks
+
+### Stopping, restoring and deleting
+
+Use Chrome at 360, 390, 1280 and 1440 px in both languages and colour
+schemes, with state reports every 500 ms. Include touch and keyboard.
+
+| Case | Expect | Negative control |
+| --- | --- | --- |
+| Known offline agent before the desk list, then a viewer or an unknown agent state | Operator can open Settings on both layouts and still use the conversation controls after closing it | No pair for a viewer or an uncertain state |
+| Accept End, then report disconnection with focus on End or in a draft field | Switch only on the report. Heading takes lost focus, field keeps its focus | No dismissal, lost draft or focus on Delete |
+| At 360 px in English and Japanese, double the text size, then switch from End to Restore and Delete | Labels fit their own columns. Delete stays outside the former End button, including its right edge | Remove wrapping and check the English labels |
+| Lose a host while focused on Restore, then try a missing or cut host list | Same focus and matching description. Delete still asks. Listed host permits one explicit restore when ready | No restore while blocked or on host return |
+| Cancel Delete or press Escape with a draft, then reopen and reconnect the agent | Cancel has initial focus and returns to Delete. Reconnection closes the confirmation and returns to the heading | No deletion, draft submission or focus on a replacement action |
+| Try a duplicate while waiting, then refuse with `forbidden` or `unknown_agent`, or lose the reply | One request for the named id. Settings shows the note and keeps the draft. Of the two refusals, only `unknown_agent` blocks retry | No dismissal on refusal or uncertainty alone |
+| Delete the agent here or elsewhere with a draft open | Settings closes with the conversation and drops the draft | No draft submitted or left open |
+| Try End while connected, then Restore and Delete after disconnection during Apply or Reapply | The fieldset blocks all three actions | No additional request or confirmation |
+
+### Settings changes
 
 | Case | Expect | Detects |
 | --- | --- | --- |

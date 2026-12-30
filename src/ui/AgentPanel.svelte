@@ -190,7 +190,7 @@
 <svelte:window onblur={() => (drag = null)} />
 
 {#snippet settingsButton()}
-  {#if app.operator && (narrow.current || present || (lobby.rooms !== null && persona !== null) || settingsOpen)}
+  {#if app.operator && (narrow.current || persona !== null || settingsOpen)}
     <button class="btn" data-control={id + "-settings"} onclick={() => (settingsOpen = true)}>
       {t.settings.title}
     </button>
@@ -302,7 +302,12 @@
       </Transcript>
       <div class="write">
         {#snippet stopButton()}
-          <button class="btn halt" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+          <button
+            data-check-press
+            class="btn halt"
+            disabled={app.link.phase !== "live" || stopping}
+            onclick={stop}
+          >
             {t.agent.stop}
           </button>
         {/snippet}

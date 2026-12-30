@@ -90,10 +90,16 @@
     </fieldset>
   {/each}
   <div class="acts">
-    <button type="submit" class="btn main" disabled={disabled || answers === null}>
+    <button data-check-press type="submit" class="btn main" disabled={disabled || answers === null}>
       {t.answer}
     </button>
-    <button type="button" class="btn" {disabled} onclick={() => workspace.answer(card, null)}>
+    <button
+      data-check-press
+      type="button"
+      class="btn"
+      {disabled}
+      onclick={() => workspace.answer(card, null)}
+    >
       {t.decline}
     </button>
     {#if answers === null && !disabled}

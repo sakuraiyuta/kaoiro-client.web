@@ -15,6 +15,7 @@
   import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
   import Notes from "./Notes.svelte";
+  import OfflineActions from "./OfflineActions.svelte";
   import { NOTHING } from "./permission";
   import { previewWords, roomPreview } from "./room-preview.svelte";
   import RenameAgent from "./RenameAgent.svelte";
@@ -588,7 +589,12 @@
             <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
-        <div class="pick"><EndAgent {lobby} {agentId} action="stop" /></div>
+        <div class="agent-actions">
+          <EndAgent {lobby} {agentId} action="stop" />
+          {#if known && !present}
+            <OfflineActions {lobby} {agentId} />
+          {/if}
+        </div>
       </div>
     </fieldset>
   </Dialog>
@@ -649,6 +655,16 @@
   }
   .ends:not(:has(button, p)) {
     display: none;
+  }
+  /* Reserve the second column for Delete even while End is the only button. */
+  .agent-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  .agent-actions > :global(p) {
+    grid-column: 1 / -1;
   }
   label,
   .label {

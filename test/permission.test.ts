@@ -833,6 +833,31 @@ describe("the section", () => {
     expect(text()).toContain(t.chooseWithinLimits);
   });
 
+  it("blocks End and its replacements while Reapply is pending", async () => {
+    const fake = open(stopped());
+    const host = { host_id: "pc", personas: [], cwd_allowlist: ["/w"], engines: [] };
+    fake.push(recovery(), ["hosts", { hosts: { pc: host } }]);
+    await tick();
+    let give: (outcome: Outcome) => void = () => {};
+    fake.request.mockImplementationOnce(() => new Promise((resolve) => (give = resolve)));
+    await fireEvent.click(reapply()!);
+    const blocked = (name: string) => {
+      const control = within(modal()!).getByRole("button", { name });
+      expect(control.matches(":disabled")).toBe(true);
+      control.click();
+    };
+    blocked(en.launch.stop);
+    fake.push(row({}, { state: "disconnected" }));
+    await tick();
+    blocked(en.launch.restoreNamed("PC.A"));
+    blocked(en.change.removeNamed("PC.A"));
+    await tick();
+    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    expect(sent(fake).map(([event]) => event)).toEqual(["set_permission"]);
+    give(DONE);
+    await settle();
+  });
+
   it("shares one pending send and keeps the resend guidance beside the acceptance", async () => {
     let give: (outcome: Outcome) => void = () => {};
     const fake = open(stopped());

@@ -29,10 +29,11 @@ close a part, tabs, checkboxes and fields have none and keep the look of text or
 | Careful | Paper with an amber edge and text, with its shape | Filled amber with dark text and its shape |
 | Gone | Paper with a red edge and text, with × | Filled red with × |
 
-Under a [name plate](places.md#buttons-under-a-name-plate), Restore is
-Plain with a green edge and green text on paper. It is one choice per
-seat, so it does not take the filled green of the way forward. Delete
-keeps its Gone cross. Both follow the disabled rule below.
+Under a [name plate](places.md#buttons-under-a-name-plate) and in
+[Settings](agent-settings.md#after-stopping-an-agent), Restore is Plain
+with a green edge and green text on paper. Reserve filled green for the
+way forward. Delete keeps its Gone cross and red edge until confirmation.
+Both follow the disabled rule below.
 
 The first line that fits decides:
 

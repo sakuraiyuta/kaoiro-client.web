@@ -113,6 +113,7 @@ in order. Session and stop actions have their own confirmations.
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
+| Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
 | Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
@@ -153,6 +154,7 @@ They work while a page of the client is open.
 | Keep the bar with what waits and the connection in sight while the page scrolls | Both | - | [The bar at the top](specs/places.md#the-bar-at-the-top) |
 | Come back after a reload to the place on the page that was read, with its folds open | Both | - | [After a reload](specs/places.md#after-a-reload) |
 | Be asked, and told what is lost, before something is closed, moved, reset, ended or deleted; stopping the current work does not ask | Operator | - | [Actions](specs/look.md#actions) |
+| Avoid confirming with a quick second tap or triggering certain actions when a button moves under a finger | Operator | - | [Pressing a button](specs/moving-around.md#pressing-a-button) |
 | Be told when it is not known whether a change was made | Operator | - | [Requests](specs/connection.md#requests) |
 
 ## Not built

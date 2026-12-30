@@ -47,7 +47,9 @@ Only operators see any of this.
 - For an offline agent, Delete stands to the right of Restore
   [under its plate](places.md#buttons-under-a-name-plate). The host
   need not be connected or known. Delete is also available beside a name
-  without a seat, in the conversation and in the note of a failed start.
+  without a seat, in the conversation, in
+  [Settings](agent-settings.md#after-stopping-an-agent) and in the note
+  of a failed start. All open the same confirmation.
 - The confirmation names the agent and its id. As long as no list has an agent whose start
   failed, its name is the one in the note of the start. It says what happens:
   - gone for good: its entry, its conversation here, what is needed to restore it, and its right

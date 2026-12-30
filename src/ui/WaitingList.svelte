@@ -123,6 +123,7 @@
                 <a class="btn" href={app.router.link({ agent: agentId })}>{t.talk}</a>
                 {#if item.kind === "mark" && canClear}
                   <button
+                    data-check-press
                     class="btn"
                     disabled={!app.workspace?.canClear(item)}
                     onclick={() => app.workspace?.clearMark(item)}

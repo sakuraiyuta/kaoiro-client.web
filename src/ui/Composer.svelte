@@ -167,6 +167,7 @@
     {onkeydown}></textarea>
   <button
     class="btn main send"
+    data-check-press
     title={t.hint}
     aria-describedby="{id}-keys"
     aria-keyshortcuts="Control+Enter"
