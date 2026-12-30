@@ -151,7 +151,7 @@ stateDiagram-v2
 - The join declares the client's name and version
   ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
   Each join also declares [support for drawing panels](panels.md#connection)
-  with `features: ["panels.v1"]`, before the server replies with its capabilities.
+  with `features: ["panels.v1", "panels.v2"]`, before the server replies with its capabilities.
 
 ## State
 

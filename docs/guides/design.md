@@ -59,6 +59,8 @@ shape too.
 | Blue | Links and the ring of the focus | Buttons |
 | Grey | Quiet: at rest, sources, times, notes | Something the person has to act on |
 
+- One exception: in a table of [assignments](../specs/assignments.md#a-stage) the green, yellow and grey discs and the red
+  ring are the marks of the stages. The word is beside each. They stand nowhere else.
 - The surfaces are the board (dark green), the wall and the paper. Each brings its own text, edge and ring, so a part
   uses the names of its surface and not a fixed colour.
 - Light and dark follow the system. A new colour gets a name in `base.css` with a value for both, and a place in the
@@ -97,7 +99,8 @@ There are five kinds of text:
 - A shape has one meaning: ■ stopped or stops, ▲ error, ◆ attention or care, ○ your turn, ▶ at work, × ends for good.
   A short bar – is quiet. In a course: ✓ done, ▶ in progress, □ planned. The one exception is the button of a fold,
   whose triangle points to the right while it is closed and down while it is open.
-- Shapes are drawn with CSS and hidden from screen readers, because the word next to them says it.
+- Shapes are drawn with CSS, the marks of [assignments](../specs/assignments.md#a-stage) as inline images, and hidden
+  from screen readers, because the word next to them says it.
 - A button that cannot be pressed keeps its place, with a dashed edge.
 
 ## Actions

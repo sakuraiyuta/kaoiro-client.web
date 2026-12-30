@@ -2,9 +2,9 @@
 title: Read-only panels
 description: Where to read an agent's comparison or procedure and how the client checks and draws it.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [1, 2, 5, 6, 8]
-related_specs: [state-sheets, desk-sheet, team-work, connection, look, places, phone-layout]
+related_specs: [assignments, state-sheets, desk-sheet, team-work, connection, look, places, phone-layout]
 ---
 
 # Read-only panels
@@ -18,14 +18,17 @@ No editing, history, deletion, notification, new page or request. Nothing
 goes into chat, a draft, a status line or the count, order or marks of
 what waits. No controls, questions or permission decisions in a panel.
 Draw v1 directly in Svelte under [ADR-0008](../adr/0008-svelte-panels.md).
+The catalog v2 adds a table of [assignments](assignments.md). That spec
+has its checks and its drawing. All other rules here hold for both.
 
 ## Connection
 
 Follow the [sheet protocol][wire] and [client declaration][join].
 
-- Like the dashboard, a build that can draw **every** v1 part in every
-  current room sends `features: ["panels.v1"]` with its existing name and
-  version on every `agents:lobby` join, including reconnects. This says
+- A build that can draw **every** part of a catalog in every current room
+  sends its name in `features`, now `["panels.v1", "panels.v2"]`, with its
+  existing name and version on every `agents:lobby` join, including
+  reconnects. This says
   what the product can draw, before the role or server features are known.
   Use `[]` until the complete view ships, also for a text-only build.
   End the join to withdraw it and declare afresh on the next one.
@@ -124,7 +127,7 @@ the agent list, then the directory, then ID alone. Sort panel-only rows
 by this name or ID among the report rows.
 
 The frame owns attribution and placement and selects the body by catalog
-ID, so the v1 body knows nothing about the frame or the desk.
+ID, so the body knows nothing about the frame or the desk.
 
 Use [paper colours and type](look.md) in light and dark. A thin neutral
 edge, source text for metadata and notes, a bold heading with a rule
@@ -132,10 +135,12 @@ below it for the title and normal text for values. The title is one
 level below the heading of its section or author. A lead's panel without
 a report has no such heading before it, so its title is on the level of a
 section. No status colours,
-badges, progress bands or button shapes. Even words asking for approval
+badges, progress bands or button shapes, except the
+[marks of assignments](assignments.md#colours-of-the-marks). Even words asking for approval
 are just text. Keep these values out of live announcements of what waits.
 
-Check the entire [v1 catalog][catalog] shape before drawing. Use the
+Check the entire [v1 catalog][catalog] shape before drawing, or that of
+[v2](assignments.md#check) for a surface with the ID of v2. Use the
 [shared examples][examples] as the reference. Require exactly the own
 keys below inside the surface, with no extra properties at any depth.
 
