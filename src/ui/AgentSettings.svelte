@@ -661,6 +661,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    overflow-wrap: anywhere;
   }
   .agent-actions > :global(p) {
     grid-column: 1 / -1;

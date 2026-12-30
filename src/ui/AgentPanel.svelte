@@ -302,7 +302,12 @@
       </Transcript>
       <div class="write">
         {#snippet stopButton()}
-          <button class="btn halt" disabled={app.link.phase !== "live" || stopping} onclick={stop}>
+          <button
+            data-check-press
+            class="btn halt"
+            disabled={app.link.phase !== "live" || stopping}
+            onclick={stop}
+          >
             {t.agent.stop}
           </button>
         {/snippet}

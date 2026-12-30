@@ -152,6 +152,7 @@ They work while a page of the client is open.
 | Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |
 | Keep the bar with what waits and the connection in sight while the page scrolls | Both | - | [The bar at the top](specs/places.md#the-bar-at-the-top) |
 | Be asked, and told what is lost, before something is closed, moved, reset, ended or deleted; stopping the current work does not ask | Operator | - | [Actions](specs/look.md#actions) |
+| Avoid confirming with a quick second tap or triggering certain actions when a button moves under a finger | Operator | - | [Pressing a button](specs/moving-around.md#pressing-a-button) |
 | Be told when it is not known whether a change was made | Operator | - | [Requests](specs/connection.md#requests) |
 
 ## Not built

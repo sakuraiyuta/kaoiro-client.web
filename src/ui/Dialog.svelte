@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { atStart, modal } from "./focus";
+  import { openedConfirmation } from "./press";
 
   let {
     title,
@@ -39,7 +40,10 @@
     const dialog = event.currentTarget as HTMLDialogElement;
     // The browser can close it in spite of all; a request under way keeps its dialog.
     if (!held()) onclose();
-    else if (dialog.isConnected) dialog.showModal();
+    else if (dialog.isConnected) {
+      dialog.showModal();
+      if (band !== null) openedConfirmation(dialog);
+    }
   }
 </script>
 
@@ -48,6 +52,7 @@
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
   {@attach modal(() => !busy && (typeof light === "function" ? light() : light), held)}
+  {@attach band !== null ? openedConfirmation : undefined}
   {@attach focusTitle ? atStart : undefined}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
