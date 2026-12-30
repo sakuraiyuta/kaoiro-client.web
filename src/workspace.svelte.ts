@@ -159,8 +159,8 @@ export class Workspace {
     this.#reportReplies.set(id, { room, original: JSON.stringify([target, revision]), line });
   }
 
-  reportWarning(agentId: string): string | undefined {
-    return this.#reportReplies.get(agentId)?.warned;
+  reportWarning(agentId: string): boolean {
+    return this.#reportReplies.get(agentId)?.warned !== undefined;
   }
 
   write(agentId: string, text: string): void {
