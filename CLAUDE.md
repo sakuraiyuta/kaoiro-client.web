@@ -66,7 +66,8 @@ project does not change that repository.
 
 - This repository will become public. Write all of it in English: docs, code
   comments, commit messages, issues and pull requests. The exception is the
-  Japanese text of the page and its word tables in the specs.
+  Japanese text of the page and its word tables in the specs, and the Japanese
+  pages of the website in `docs/site/ja/`.
 - Never include details of an operator's environment: host names, internal
   domains, IP addresses, user names, home paths.
 - Never hardcode tokens or cookies, and never log them.

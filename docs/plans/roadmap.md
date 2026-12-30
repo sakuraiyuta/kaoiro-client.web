@@ -76,6 +76,9 @@ open.
 The operator decided on 2026-12-29 that the documents for users, arranged by function, get a
 website of this project later. Until then [features](../features.md) lists what is built, and
 the [specs](../specs/README.md) stay as they are: one for each subject, with the details.
+The operator decided on 2026-12-30 that the pages are written in English and Japanese, that the
+website will be below the one of kaoiro itself, and that it is not published now. The
+[pages written so far](../site/README.md) are in this repository.
 
 ## Proposals, not decided
 
