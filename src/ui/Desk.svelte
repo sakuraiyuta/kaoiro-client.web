@@ -17,7 +17,7 @@
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
-  import { PageState } from "./page.svelte";
+  import type { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import Panel from "./Panel.svelte";
@@ -43,7 +43,7 @@
   const pageKey = $derived(roomId);
   const page = $derived.by(() => {
     void pageKey;
-    return new PageState();
+    return app.router.open();
   });
   const teams = $derived(listingOf(app, lobby));
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));

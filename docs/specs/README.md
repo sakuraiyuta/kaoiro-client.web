@@ -24,7 +24,7 @@ built, or that it is not built or not reviewed yet.
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
 | [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |
 | [look](look.md) | accepted | Colours for dangerous actions and urgent states, and the sizes of text |
-| [places](places.md) | accepted | Where things are on the pages, and what a narrow window folds away |
+| [places](places.md) | accepted | Where things are on the pages, what a narrow window folds away, and what a reload comes back to |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | accepted | Starting, stopping and restoring one agent |

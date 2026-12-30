@@ -1,3 +1,10 @@
+import { tick } from "svelte";
+import { PageState } from "./page.svelte";
+
+/** What a reload comes back to, a line each: the address, `pageTop`, and the open folds. */
+const KEY = "kaoiro-client-ng.place";
+const pageTop = () => document.querySelector("main")!.getBoundingClientRect().top;
+
 /** Where the person is. The address keeps it, so that "back" and a reload work. */
 export interface Place {
   /** The room of the open desk, or null for the list of desks. */
@@ -37,12 +44,57 @@ function decode(value: string): string {
 
 export class Router {
   place = $state.raw<Place>(parsePlace(location.hash));
+  /** What the last load left, until the page is there again or the person does something. */
+  #left: string[] | null = null;
+  #page = new PageState();
+  #drawnAt = 0;
 
-  start(signal: AbortSignal): void {
+  start(signal: AbortSignal, store: Storage | null = null): void {
+    const kept = store?.getItem(KEY)?.split("\n") ?? [];
+    store?.removeItem(KEY);
+    const [load] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    const again = load?.type === "reload" || ("wasDiscarded" in document && document.wasDiscarded);
+    // Storage can hold anything.
+    if (again && kept[1] && isFinite(Number(kept[1]))) this.#left = kept;
+    for (const act of ["wheel", "pointerdown", "keydown"])
+      addEventListener(act, () => (this.#left = null), { signal, capture: true, passive: true });
+    const leave = () => {
+      const left = this.#left ?? [location.hash, pageTop(), ...this.#page.folds];
+      try {
+        store?.setItem(KEY, left.join("\n"));
+      } catch {
+        // The next load starts at the top.
+      }
+    };
+    // Firefox ends the connection, and with it the reports, before `pagehide`.
+    let asked = false;
+    addEventListener("beforeunload", () => ((asked = true), leave()), { signal });
+    addEventListener("pagehide", () => asked || leave(), { signal });
+    // Chrome tells a tab that it puts away nothing later than this.
+    if ("wasDiscarded" in document) addEventListener("visibilitychange", leave, { signal });
     if (history.state == null) history.replaceState({}, "");
     // The browser puts a page back to its scrolled place after this event and before
     // `hashchange`. The page has to be the new one by then.
     addEventListener("popstate", () => this.#moved(), { signal });
+  }
+
+  /** The state of a page that opens. */
+  open(): PageState {
+    const [hash, , ...folds] = this.#left ?? [];
+    return (this.#page = new PageState(hash === location.hash ? folds : []));
+  }
+
+  /** The page is drawn, and `whole` once none of its reports is awaited. */
+  drawn(whole: boolean): void {
+    this.#drawnAt ||= performance.now();
+    if (!whole || this.#left === null) return;
+    // The course of the lead is measured once it is drawn, and can then get another form.
+    void tick().then(() => {
+      const [hash, top] = this.#left ?? [];
+      this.#left = null;
+      if (hash === location.hash && performance.now() - this.#drawnAt < 5_000)
+        scrollBy(0, pageTop() - Number(top));
+    });
   }
 
   #moved(): void {

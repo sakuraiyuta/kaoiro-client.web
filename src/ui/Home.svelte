@@ -16,7 +16,6 @@
   import { faceLevel } from "./levels";
   import { membersOf } from "./members";
   import { listingOf } from "./order";
-  import { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import Panel from "./Panel.svelte";
@@ -37,7 +36,7 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(listingOf(app, lobby));
-  const page = new PageState();
+  const page = app.router.open();
   /** How many faces fit on a tile at full size, also on the narrowest one. */
   const faces = 4;
   const sheet = $derived(
