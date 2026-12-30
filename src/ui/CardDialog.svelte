@@ -57,7 +57,7 @@
       <h2 class={card.kind} {id}>
         {card.kind === "question" ? t.questionTitle : t.permissionTitle(card.tool)}
       </h2>
-      {#if !over && !unknown}<p class="sub">{t.stops}</p>{/if}
+      {#if answerable}<p class="sub">{t.stops}</p>{/if}
     </div>
     <Face persona={personaOf(lobby, card.agentId)} state="waiting_permission" height={88} />
   </header>
@@ -75,8 +75,10 @@
       <p><strong>{t.unconfirmed}</strong></p>
     {:else if reply.kind === "sending"}
       <p>{i18n.t.composer.sending}</p>
+    {:else if live && status === "waiting"}
+      <p>{last?.declined ? t.declined : t.passedOn}</p>
     {:else}
-      <p>{live && status === "waiting" ? t.passedOn : t.passedOnOnly}</p>
+      <p>{last?.declined ? t.declinedOnly : t.passedOnOnly}</p>
     {/if}
     {#if last?.unconfirmedRemember}<p>{t.remember.unconfirmed}</p>{/if}
     {#if !live}<p>{t.offline}</p>{/if}
