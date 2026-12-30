@@ -235,7 +235,8 @@ dialog:focus-visible {
   background: var(--stop);
   color: var(--stop-ink);
 }
-.btn.btn:disabled {
+.btn.btn:disabled,
+.btn.restore[aria-disabled="true"] {
   border: 2px dashed var(--edge);
   background: transparent;
   color: var(--dim);
