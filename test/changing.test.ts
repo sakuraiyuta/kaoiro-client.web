@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Changes, type Note } from "../src/changes.svelte";
 import { en } from "../src/i18n/en";
@@ -7,6 +7,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import type { Outcome, Phase } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import type { Json, LobbyState } from "../src/protocol/types";
+import Dialog from "../src/ui/Dialog.svelte";
 import Root from "../src/ui/Root.svelte";
 import { permission, question, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
@@ -231,6 +232,46 @@ describe("presses across changes of controls", () => {
     expect(click(confirm, 1, 2)).toBe(true);
     expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
   });
+
+  it.each(["reopens", "gains a warning band"])(
+    "starts the wait again when the same dialog %s",
+    async (change) => {
+      open();
+      const reopens = change === "reopens";
+      const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+      try {
+        const { rerender } = render(Dialog, {
+          title: "Confirm",
+          busy: reopens,
+          band: reopens ? "gone" : null,
+          onclose: vi.fn(),
+          children: createRawSnippet(() => ({
+            render: () => '<button class="main">Delete</button>',
+          })),
+        });
+        const modal = dialog() as HTMLDialogElement;
+        const confirm = button("Delete", modal);
+        expect(modal.classList.contains("banded")).toBe(reopens);
+        clock.mockReturnValue(2000);
+        if (reopens) {
+          modal.open = false;
+          await fireEvent(modal, new Event("close"));
+          expect(modal.open).toBe(true);
+          await rerender({ busy: false });
+        } else {
+          await rerender({ band: "gone" });
+        }
+        expect(dialog()).toBe(modal);
+        expect(button("Delete", modal)).toBe(confirm);
+        down(confirm, 2499);
+        expect(click(confirm)).toBe(false);
+        down(confirm, 2999);
+        expect(click(confirm)).toBe(true);
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
 
   it("keeps a touch apart from the key that opened the confirmation over it", async () => {
     const fake = open("#/agent/pc.off");
