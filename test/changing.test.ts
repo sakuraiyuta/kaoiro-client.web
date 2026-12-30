@@ -194,6 +194,87 @@ const sent = (fake: FakeApp, event: string) =>
 describe("deleting an agent", () => {
   const heading = () => screen.queryByRole("heading", { name: t.removeHeading("Off") });
 
+  it("changes End to Restore and Delete on disconnection and keeps the draft", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog();
+    const move = within(settings).getByLabelText<HTMLSelectElement>(en.settings.moveTo);
+    await fireEvent.change(move, { target: { value: "r2" } });
+    const end = button(en.launch.stop, settings);
+    await fireEvent.click(end);
+    await fireEvent.click(button(en.launch.stop, dialog()));
+    await settle();
+    expect(sent(fake, "stop")).toEqual([{ host_id: "pc", agent_id: "pc.a" }]);
+    expect(end.isConnected).toBe(true);
+    end.focus();
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await settle();
+    expect(document.activeElement).toBe(within(settings).getByRole("heading", { level: 2 }));
+    const restore = button(en.launch.restoreNamed("Ann"), settings);
+    const remove = button(t.removeNamed("Ann"), settings);
+    expect(restore.compareDocumentPosition(remove)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    remove.focus();
+    await fireEvent.click(remove);
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await settle();
+    expect(document.activeElement).toBe(remove);
+    await fireEvent.click(remove);
+    fake.push(["envelope", wire("pc.a")]);
+    await settle();
+    expect(dialog()).toBe(settings);
+    expect(document.activeElement).toBe(within(settings).getByRole("heading", { level: 2 }));
+    expect(move.value).toBe("r2");
+    expect(sent(fake, "move_agent")).toEqual([]);
+    expect(sent(fake, "delete_agent")).toEqual([]);
+  });
+
+  it("does not offer either action for an unknown connection or an unlisted id", async () => {
+    const fake = open("#/agent/pc.far", [agents({}, { snapshot_incomplete: true }), names()]);
+    await fireEvent.click(button(en.settings.title));
+    const actions = () => within(dialog()).queryByRole("button", { name: /Restore|Delete/ });
+    expect(actions()).toBeNull();
+    fake.push(agents());
+    await tick();
+    expect(button(t.removeNamed("Far"), dialog())).toBeTruthy();
+    fake.push(names({}));
+    await tick();
+    expect(actions()).toBeNull();
+  });
+
+  it("keeps the draft and the deletion result in Settings until the agent goes", async () => {
+    for (const [outcome, message, blocked] of [
+      [no("forbidden"), t.notRemoved("Off", en.reasons.forbidden!), false],
+      [no("unknown_agent"), t.notThere("Off"), true],
+      [LOST, t.partly("Off"), false],
+    ] as const) {
+      const fake = open("#/agent/pc.off");
+      await fireEvent.click(button(en.settings.title));
+      const settings = dialog();
+      const move = within(settings).getByLabelText<HTMLSelectElement>(en.settings.moveTo);
+      await fireEvent.change(move, { target: { value: "r2" } });
+      const remove = button(t.removeNamed("Off"), settings);
+      await fireEvent.click(remove);
+      expect(heading()).toBeTruthy();
+      expect(sent(fake, "delete_agent")).toEqual([]);
+      const wait = held();
+      fake.request.mockImplementationOnce(wait.answer);
+      await fireEvent.click(button(t.remove, dialog()));
+      expect(remove.disabled).toBe(true);
+      remove.click();
+      await wait.give(outcome);
+      expect(dialog()).toBe(settings);
+      expect(within(settings).getByText(message)).toBeTruthy();
+      expect(remove.disabled).toBe(blocked);
+      expect(move.value).toBe("r2");
+      fake.push(GONE("pc.off"));
+      await settle();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+      expect(sent(fake, "move_agent")).toEqual([]);
+      cleanup();
+    }
+  });
+
   it("asks first and says what goes and what stays, then sends once", async () => {
     const fake = open();
     await fireEvent.click(button(t.removeNamed("Off")));

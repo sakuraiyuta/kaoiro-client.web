@@ -113,6 +113,7 @@ in order. Session and stop actions have their own confirmations.
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
+| Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
 | Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
@@ -168,7 +169,6 @@ from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Restore or delete an offline agent from Settings | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
 | Interactive UI from agents in A2UI: work report cards | [Roadmap](plans/roadmap.md) |
 | Comment on a document's paragraphs when an agent asks for a review | [Review card](specs/review-card.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |

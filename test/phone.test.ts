@@ -248,10 +248,17 @@ describe("the conversation", () => {
     expect(panel().getByText(en.settings.title)).toBeTruthy();
     cleanup();
     const away = ["snapshot", { agents: { a: wire("a", { state: "disconnected" }) } }] as const;
-    open("#/agent/a", { events: [away] });
-    expect(panel().getByText(en.settings.title)).toBeTruthy();
-    cleanup();
-    open("#/agent/a", { events: [away], queries: [] });
+    for (const queries of [[NARROW], []]) {
+      open("#/agent/a", { events: [away], queries });
+      await fireEvent.click(panel().getByText(en.settings.title));
+      const settings = screen.getByRole("dialog", { name: en.settings.heading("A") });
+      const remove = en.change.removeNamed("A");
+      expect(within(settings).getByRole("button", { name: remove })).toBeTruthy();
+      await fireEvent.click(within(settings).getByText(en.matters.cancel));
+      expect(panel().getByRole("button", { name: remove })).toBeTruthy();
+      cleanup();
+    }
+    open("#/agent/a", { events: [away], operator: false });
     expect(panel().queryByText(en.settings.title)).toBeNull();
   });
 });
