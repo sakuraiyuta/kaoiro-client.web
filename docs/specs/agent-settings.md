@@ -163,13 +163,15 @@ permissions throughout.
 - Follow the [Restore table](starting-agents.md#restore). Keep unavailable
   Restore in the Tab order with `aria-disabled="true"`, its explanation
   and focus intact. Ignore activation while unavailable. Delete needs no
-  host and keeps its native disabled state. During Apply and Reapply the
-  lock on the whole group takes precedence.
+  host and keeps its native disabled state. During Apply or Reapply,
+  the disabled fieldset blocks End, Restore and Delete, including a
+  Restore that would otherwise stay in the Tab order.
 - Switch in place when the agent disconnects or reconnects. Keep Settings
-  and its draft open. Leave room on the right even while connected so that
-  Delete never covers any part of the former End button, even on a phone.
-  Allow the End label to wrap. A press begun on one control and released
-  on its replacement activates neither.
+  and its draft open. Use two columns that share the available width,
+  reserving the right column for Delete even while connected. Wrap the End
+  label within the left column so Delete never overlaps the former End
+  button. A press begun on one control and released on its replacement
+  activates neither.
 - Leave focus on a surviving control. If the focused button or the opener
   of a closing confirmation is gone or cannot take focus, focus the
   Settings heading while Settings is on top. A change of state never
@@ -179,8 +181,10 @@ Open the usual Delete confirmation above Settings with Cancel focused.
 Cancel or Escape closes just the confirmation and returns focus to its
 opener if usable. Keep the existing rules for changes during confirmation.
 Only an explicit confirmation can send the request. Keep Settings and the
-draft while waiting, on refusal and when the outcome is unknown. On
-`ok` or `agent_deleted`, close Settings with the conversation and discard
+draft while waiting, on refusal and when the outcome is unknown. Show the
+usual refusal note inside Settings and keep Delete disabled after
+`unknown_agent` until a later connection lists the agent again.
+When deletion closes the conversation, close Settings with it and discard
 the draft, even if another operator deleted the agent.
 
 ## Words
@@ -214,11 +218,12 @@ schemes, with state reports every 500 ms. Include touch and keyboard.
 | --- | --- | --- |
 | Known offline agent before the desk list, then a viewer or an unknown agent state | Operator can open Settings on both layouts and still use the conversation controls after closing it | No pair for a viewer or an uncertain state |
 | Accept End, then report disconnection with focus on End or in a draft field | Switch only on the report. Heading takes lost focus, field keeps its focus | No dismissal, lost draft or focus on Delete |
-| Disconnect between press and release on End, then tap inside its old bounds, including the right edge | First gesture does nothing. Delete lies outside those bounds | No Delete confirmation or deletion request |
+| Disconnect between press and release on End, then tap inside its old bounds, including the right edge | First gesture does nothing. At 360 px in English and Japanese, End wraps within the left column and Delete stays outside the old bounds | No Delete confirmation or deletion request |
 | Lose a host while focused on Restore, then try a missing or cut host list | Same focus and matching description. Delete still asks. Listed host permits one explicit restore when ready | No restore while blocked or on host return |
 | Cancel Delete or press Escape with a draft, then reopen and reconnect the agent | Cancel has initial focus and returns to Delete. Reconnection closes the confirmation and returns to the heading | No deletion, draft submission or focus on a replacement action |
-| Attempt a duplicate while waiting, refuse or lose the reply, then receive `agent_deleted`. Separately receive `ok` first | One request for the named id. Either success closes both windows and drops the draft | Neither an uncertain reply nor refusal alone dismisses Settings |
-| Try both actions during Apply or Reapply | Existing lock holds | No additional request or confirmation |
+| Try a duplicate while waiting, then refuse with `forbidden` or `unknown_agent`, or lose the reply | One request for the named id. Settings shows the note and keeps the draft. Of the two refusals, only `unknown_agent` blocks retry | No dismissal on refusal or uncertainty alone |
+| Delete the agent here or elsewhere with a draft open | Settings closes with the conversation and drops the draft | No draft submitted or left open |
+| Try End while connected, then Restore and Delete after disconnection during Apply or Reapply | The fieldset blocks all three actions | No additional request or confirmation |
 
 ### Settings changes
 
