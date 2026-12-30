@@ -27,6 +27,10 @@ sits next to the [page switch](notifications.md#the-switch). Both move into
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
+[Custom CSS](own-css.md) has a button next to the language, for everybody and also before the login; in a narrow
+window it is in the menu. When the page was opened with the mark that leaves the own style out, a line below the bar
+says so.
+
 ## The bar at the top
 
 The operator asked on 2026-12-29 for the bar to stay at the top of the window while the page scrolls

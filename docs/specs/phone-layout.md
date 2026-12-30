@@ -85,9 +85,9 @@ This is for every width, in the conversation and on the desk.
 
 - It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
 - One row on a narrow window: the name of the application, what waits, and a button "Menu"
-  that shows and hides the language, the [notification controls](places.md#bar),
+  that shows and hides the language, [Custom CSS](own-css.md), the [notification controls](places.md#bar),
   the account and the logout. Before the login it has
-  only the language.
+  only the language and Custom CSS.
 - A second row, only while there is something to say: the state of the connection with the
   time of what is shown, the button to connect now, and an expiring login. They can all be
   there at once. With saved consent, a registration failure links to the notification
