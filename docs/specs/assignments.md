@@ -171,12 +171,13 @@ In Chrome 157 with the fonts of the page, both languages, 20 rows:
 
 - At the limit of each number of stages, and in blocks from 259 to 379 pixels (a window of 360 with a scroll bar, up to
   480), nothing was wider than its place, and no state and no date or time broke. With 115 instead of 130 pixels
-  "In progress" took two lines. A font that is much wider (DejaVu Sans) breaks it too, and so does text of twice the
+  for a stage "In progress" took two lines. A font that is much wider (DejaVu Sans) breaks it too, and so does text of twice the
   size, there also a date and a time. In both cases nothing in this part was too wide or cut.
 - The longest reason takes 8 lines in the narrowest column. The highest row of a table, 512 pixels, had an ID of 256
   letters.
 - Rows with ordinary values are 59 pixels high, 78 with "(author)" on a line of its own, and up to 98 in English.
-- Twenty pieces of work with six stages are 1650 pixels high as a table and 6200 to 7400 as blocks on a phone. At a
+- Twenty pieces of work with six stages are 1700 to 2100 pixels high as a table and 6300 to 7500 as blocks on a phone.
+  At a
   desk the panel of the lead stands above the status line and the message field, so a large one moves those down.
 
 ## Checked
@@ -188,13 +189,13 @@ In Chrome 157 with the fonts of the page, both languages, 20 rows:
 | The examples and all tests of v1 | Unchanged. Assignments under the ID of v1 gives the text, and so does a v2 surface without it | - |
 | An empty text, and one with a character that is not allowed, for a surface of v1, of v2 and of an unknown catalog that cannot be drawn; an empty text beside a surface that can | The notice for all three; the surface | Give the notice to v2 alone: the unknown catalog leaves an empty frame |
 | An update with a higher `revision` and an older `reported_at` | It replaces the panel | Keep the newer `reported_at`: the update is lost |
-| 1 to 6 stages at the limit and half a pixel below it; blocks at 259, 274 and 379; both languages | Table, then blocks. Nothing too wide, no state, date or time broken | 115 pixels for a stage: "In progress" breaks |
+| 1 to 6 stages at the limit and half a pixel below it; blocks at 259, 274 and 379; both languages | Table, then blocks. Nothing too wide, no state, date or time broken | 115 pixels for a stage and for its column: "In progress" breaks. For the limit alone: the table is wider than its place |
 | Four stages at a desk at 1440, the page zoomed to 200 percent | Blocks, and the same as above | - |
 | The text alone at twice the size, as a table and at 360 | States, dates and times may break. In this part nothing is cut or goes sideways, and blocks have two columns | - |
 | The first frame, at a place just wide enough and one just too narrow | The right form in it | Leave out the reading before the first drawing: the first frame has blocks at both |
 | A panel with a Table before Assignments, then after it, and one of v1, each replaced by the next while the Table is scrolled and has the focus | The same element, position and focus | Draw all parts in one list: the Table is made anew |
 | The width over the limit and back, with the focus on a Table below | The focus stays on it, and no call of the client scrolls. At the same width nothing moves | - |
-| Four stages at 1440: a desk, the paper of the others, the lobby, a closed matter; and a desk at 1280, 1024, 390 and 360 | Table at the first two and at 1280 and 1024, else blocks | Decide by the window: a table in the lobby breaks "In progress" |
+| Four stages at 1440: a desk, the paper of the others, the lobby, a closed matter; and a desk at 1280, 1024, 390 and 360 | Table at the first two and at 1280 and 1024, else blocks | Decide by the window: the table in the lobby is wider than its place |
 | With the pictures loaded, and width, year, names and personas the same: the states of all assigned agents change every 0.5 seconds for 10 seconds, one of them goes offline | No change of an element, an attribute, a text, the address of a picture or a position in the panel | Draw the picture of the state of the agent: it changes. To show that the observer sees: a new name is a change |
 | An agent that is renamed, at another desk, offline, deleted, never known, called `__proto__`; one that from the start only the directory has, with a name and a picture; null; a persona without a picture | [The agent](#the-agent) | Without the look into the directory the one that only stands there is an ID |
 | The requests while these are drawn for the first time and each one succeeds | One for each different address of an `idle` picture that is not read yet. None for a persona without a picture, for the unknown, the deleted and null | - |
