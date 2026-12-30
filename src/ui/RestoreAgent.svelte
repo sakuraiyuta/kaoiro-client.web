@@ -39,6 +39,7 @@
 {#if app.operator && connected(lobby, agentId) === false}
   {#if reachable || paired}
     <button
+      data-check-press
       class={["btn", { restore: paired }]}
       data-control={control}
       disabled={!paired && !ready}

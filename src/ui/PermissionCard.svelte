@@ -78,13 +78,14 @@
 {/if}
 <div class="acts">
   <button
+    data-check-press
     class="btn"
     disabled={disabled || !canAllow(card)}
     onclick={() => workspace.decide(card, true, remember)}
   >
     {remember ? t.remember.allow : t.allow}
   </button>
-  <button class="btn" {disabled} onclick={() => workspace.decide(card, false)}>
+  <button data-check-press class="btn" {disabled} onclick={() => workspace.decide(card, false)}>
     {t.deny}
   </button>
 </div>

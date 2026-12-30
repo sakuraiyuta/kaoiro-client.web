@@ -57,6 +57,53 @@ so that a long one is read from the top and no button that answers it has the fi
 After any dialog the focus goes back to what opened it, by the rule below if that is gone
 or cannot take the focus.
 
+## Pressing a button
+
+These rules keep a button that appears under a finger from acting on an
+earlier press. They apply when using one input at a time (finger, mouse,
+pen or assistive technology) and only to these actions:
+
+- the action that carries out a confirmation with a warning band,
+- Restore, interrupting the current work and sending a message,
+- allowing or denying a tool request and answering or declining a
+  question on a [waiting card](conversation-cards.md),
+- marking an item Done in the waiting list.
+
+Remember the button where the latest primary pointer went down. A press
+outside a button or with a secondary mouse button allows no button.
+If a covered button gets a click that began elsewhere, ignore the click
+and forget the press. Other clicks leave the record alone.
+
+In a confirmation with a [warning band](look.md#actions), ignore a press
+on the action that carries it out if the press starts less than 500 ms
+after opening or after the last ignored press on that action. Holding
+it longer does not confirm. A fresh press after a gap of at least 500 ms
+works as usual. The wait does not apply to Cancel, Close or checkboxes.
+Changes within an open dialog, such as an updated preview of a desk
+deletion, keep their existing checks on the target and availability.
+
+The click need not report the same pointer type or id. Keyboard and
+scripted clicks with a count of zero leave the record alone. A click
+with no press on record works as usual. If a previous press elsewhere
+is still on record, an action without a new press may take a second try.
+
+### Checks for button presses
+
+| Case | Expect | Negative control |
+| --- | --- | --- |
+| Disconnect during a press on End or on the interrupt button below the conversation. Lift over Restore, then tap separately | Neither action runs on release. The fresh tap restores once | Skip the button comparison. Also start beside the button |
+| While holding End through disconnection, trigger Delete without a new press and dismiss it. Lift over Restore | Delete opens one confirmation. No restore is sent | A click outside the covered actions consumes the press |
+| Reconnect during a press on Restore. Lift over End or the interrupt button below the conversation | End may ask. No stop, restore or interrupt request | Drop the press check on interrupt |
+| Keep a draft, disconnect and hold the right edge of Delete below the conversation for a long name at 360 px. Reconnect and lift over Send | Draft stays unsent. A fresh press sends it once | Drop the press check on Send |
+| Press one decision on a permission or question card and release on the other. Also report a new request during a press | No reply. The original card stays open with both decisions disabled when the request changes | Drop the press check on either decision |
+| Hold Done in the waiting list and remove its row so another Done moves under the finger | No mark is cleared on release. A fresh tap clears just the second mark | Drop the press check on Done |
+| Open Delete, then send the confirmation a click without a fresh press. Also try a click after a right press | No deletion | Forget an accepted press or treat a right press as a left press |
+| Press Delete two, three and five times in the same spot at 40 to 400 ms intervals. Also press at 300 ms and release at 600 ms | No request. A fresh press after a 500 ms gap or Enter or Space on the focused confirmation sends once | Drop the wait or omit restarting it after an early press |
+| Hold Delete, open with Enter and lift after 500 ms | No request even though the opener remains | Let the key consume the touch record |
+| Double tap the overlap in Japanese for End (360 x 440), new session with and without clearing (360 x 620), and desk reset (800 x 800) | No stop or reset. A fresh press after the gap works | Guard only agent deletion |
+| Send a touch press and a mouse click with a different id, then try clicks without ids, a scroll and a second finger | The latest primary press still decides. A click with no record works, including the retry after a mismatch | Match by pointer type or retain a rejected press |
+| Follow a seat link, use the checkboxes for closing a matter and resetting a desk, choose a file, drag and double-click the width grip, and reorder agents | Each still works | Suppressing pointer events or clicks outside buttons |
+
 ## Where the focus goes
 
 A change that the person did not make never takes the focus away from something that is

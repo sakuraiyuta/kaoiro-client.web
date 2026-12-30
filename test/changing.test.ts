@@ -8,7 +8,7 @@ import type { Outcome, Phase } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import type { Json, LobbyState } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
-import { wire } from "./envelope";
+import { permission, question, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
 
 const t = en.change;
@@ -191,8 +191,284 @@ const dialog = () => screen.getAllByRole("dialog").at(-1)!;
 const sent = (fake: FakeApp, event: string) =>
   fake.request.mock.calls.filter(([name]) => name === event).map(([, payload]) => payload);
 
+describe("presses across changes of controls", () => {
+  function down(target: Element, time: number, options: PointerEventInit = {}) {
+    const event = new PointerEvent("pointerdown", {
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: "touch",
+      bubbles: true,
+      ...options,
+    });
+    Object.defineProperty(event, "timeStamp", { value: time });
+    target.dispatchEvent(event);
+  }
+
+  function click(target: Element, id = 1, detail = 1, pointerType = "touch") {
+    const init = { pointerId: id, pointerType, detail, bubbles: true, cancelable: true };
+    return target.dispatchEvent(new PointerEvent("click", init));
+  }
+
+  it("waits for a fresh press on the confirmation, starting again after each early press", async () => {
+    const fake = open("#/agent/pc.off");
+    await fireEvent.click(button(en.settings.title));
+    const remove = button(t.removeNamed("Off"), dialog());
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    try {
+      down(remove, 980);
+      expect(click(remove)).toBe(true);
+      await tick();
+    } finally {
+      clock.mockRestore();
+    }
+    const confirm = button(t.remove, dialog());
+    for (const time of [1300, 1799, 2298]) {
+      down(confirm, time);
+      expect(click(confirm)).toBe(false);
+      expect(sent(fake, "delete_agent")).toEqual([]);
+    }
+    down(confirm, 2798);
+    expect(click(confirm, 1, 2)).toBe(true);
+    expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  it("keeps a touch apart from the key that opened the confirmation over it", async () => {
+    const fake = open("#/agent/pc.off");
+    await fireEvent.click(button(en.settings.title));
+    const remove = button(t.removeNamed("Off"), dialog());
+    down(remove, 10);
+    expect(click(remove, -1, 0)).toBe(true);
+    await tick();
+    const confirm = button(t.remove, dialog());
+    expect(click(confirm)).toBe(false);
+    expect(sent(fake, "delete_agent")).toEqual([]);
+    down(dialog(), 20);
+    expect(click(confirm, -1, 0)).toBe(true);
+    expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  it("does not pass a press from End or the space beside it to Restore", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog();
+    down(button(en.launch.stop, settings), 10);
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await tick();
+    const restore = button(en.launch.restoreNamed("Ann"), settings);
+    down(restore, 20, { pointerId: 2, isPrimary: false });
+    expect(click(button(t.removeNamed("Ann"), settings), 2)).toBe(true);
+    await tick();
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    // Some browsers report a touch click as a mouse with a different id.
+    expect(click(restore, 9, 1, "mouse")).toBe(false);
+    down(settings, 30);
+    expect(click(restore)).toBe(false);
+    down(restore, 35, { pointerId: 3, pointerType: "mouse", button: 2 });
+    expect(click(restore)).toBe(false);
+    expect(sent(fake, "restore")).toEqual([]);
+    down(restore, 40);
+    expect(click(restore)).toBe(true);
+    expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.a" }]);
+  });
+
+  it("does not hand a press on Restore to the interrupt button on reconnection", async () => {
+    const fake = open("#/agent/pc.off");
+    down(button(en.launch.restore, dialog()), 10);
+    fake.push(["envelope", wire("pc.off", { state: "thinking" })]);
+    await tick();
+    const stop = button(en.agent.stop, dialog());
+    expect(click(stop)).toBe(false);
+    expect(sent(fake, "interrupt")).toEqual([]);
+    down(stop, 20);
+    expect(click(stop)).toBe(true);
+    expect(sent(fake, "interrupt")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  it("keeps the press that opened Delete until another press or a mismatch", async () => {
+    const fake = open("#/agent/pc.off");
+    await fireEvent.click(button(en.settings.title));
+    const remove = button(t.removeNamed("Off"), dialog());
+    down(remove, 10);
+    expect(click(remove)).toBe(true);
+    await tick();
+    expect(click(button(t.remove, dialog()))).toBe(false);
+    expect(sent(fake, "delete_agent")).toEqual([]);
+  });
+
+  it("allows an unpaired click and drops just one mismatched MouseEvent", async () => {
+    const fake = open("#/agent/pc.off");
+    await fireEvent.click(button(en.settings.title));
+    const remove = button(t.removeNamed("Off"), dialog());
+    const legacy = (target: Element) =>
+      target.dispatchEvent(new MouseEvent("click", { detail: 1, bubbles: true, cancelable: true }));
+    down(dialog(), 40);
+    expect(legacy(remove)).toBe(true);
+    await tick();
+    expect(within(dialog()).getByRole("heading", { name: t.removeHeading("Off") })).toBeTruthy();
+    const confirm = button(t.remove, dialog());
+    expect(legacy(confirm)).toBe(false);
+    expect(sent(fake, "delete_agent")).toEqual([]);
+    expect(legacy(confirm)).toBe(true);
+    expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  it("does not clear the next mark when a row disappears under a finger", async () => {
+    const fake = open();
+    fake.link = { ...fake.link, capabilities: { action_marker: "v1", action_marker_clear: "v1" } };
+    const marks = (...ids: string[]) => {
+      const rows = ids.map((id) => ({ id, reason: id, updated_at: "2026-01-01T00:00:00Z" }));
+      fake.push(["action_marker_snapshot", { agents: { "pc.a": rows }, requests: {} }]);
+    };
+    marks("first", "second");
+    await tick();
+    const [first, second] = screen.getAllByRole("button", { name: en.waiting.clear });
+    down(first!, 10);
+    marks("second");
+    await tick();
+    expect(button(en.waiting.clear)).toBe(second);
+    expect(click(second!)).toBe(false);
+    expect(sent(fake, "clear_action_marker")).toEqual([]);
+    down(second!, 20);
+    expect(click(second!)).toBe(true);
+    expect(sent(fake, "clear_action_marker")).toEqual([{ agent_id: "pc.a", id: "second" }]);
+  });
+
+  it("does not send a draft when the composer replaces Delete under a finger", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.input(within(dialog()).getByRole("textbox"), { target: { value: "draft" } });
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await tick();
+    down(button(t.removeNamed("Ann"), dialog()), 10);
+    fake.push(["envelope", wire("pc.a")]);
+    await tick();
+    const send = button(en.composer.send, dialog());
+    expect(send.disabled).toBe(false);
+    expect(click(send)).toBe(false);
+    expect(sent(fake, "instruction")).toEqual([]);
+    down(send, 20);
+    expect(click(send)).toBe(true);
+    expect(sent(fake, "instruction")).toEqual([{ agent_id: "pc.a", text: "draft" }]);
+  });
+
+  it.each([
+    [permission, en.waiting.answerPermission, en.cards.allow, en.cards.deny],
+    [question, en.waiting.answerQuestion, en.cards.answer, en.cards.decline],
+  ] as const)(
+    "keeps a press off both decisions on a card (%#)",
+    async (request, label, yes, no) => {
+      const first = request("pc.a", "first");
+      const fake = open("#/agent/pc.a", [agents({ "pc.a": first }), rooms(), names(), HOSTS]);
+      await fireEvent.click(button(`${label}, ${en.waiting.stopped}`, dialog()));
+      const card = dialog();
+      if (request === question) {
+        await fireEvent.input(within(card).getByRole("textbox"), { target: { value: "answer" } });
+      }
+      const accept = button(yes, card);
+      const decline = button(no, card);
+      for (const [from, to] of [
+        [accept, decline],
+        [decline, accept],
+      ] as const) {
+        expect(to.disabled).toBe(false);
+        down(from, 10);
+        expect(click(to)).toBe(false);
+      }
+      down(accept, 20);
+      fake.push(["envelope", request("pc.a", "second")]);
+      await tick();
+      expect(dialog()).toBe(card);
+      expect(button(yes, card)).toBe(accept);
+      expect(accept.disabled).toBe(true);
+      expect(decline.disabled).toBe(true);
+      click(accept);
+      expect(fake.request).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("deleting an agent", () => {
   const heading = () => screen.queryByRole("heading", { name: t.removeHeading("Off") });
+
+  it("changes End to Restore and Delete on disconnection and keeps the draft", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog();
+    const move = within(settings).getByLabelText<HTMLSelectElement>(en.settings.moveTo);
+    await fireEvent.change(move, { target: { value: "r2" } });
+    const end = button(en.launch.stop, settings);
+    await fireEvent.click(end);
+    await fireEvent.click(button(en.launch.stop, dialog()));
+    await settle();
+    expect(sent(fake, "stop")).toEqual([{ host_id: "pc", agent_id: "pc.a" }]);
+    expect(end.isConnected).toBe(true);
+    end.focus();
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await settle();
+    expect(document.activeElement).toBe(within(settings).getByRole("heading", { level: 2 }));
+    const restore = button(en.launch.restoreNamed("Ann"), settings);
+    const remove = button(t.removeNamed("Ann"), settings);
+    expect(restore.compareDocumentPosition(remove)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    remove.focus();
+    await fireEvent.click(remove);
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await settle();
+    expect(document.activeElement).toBe(remove);
+    await fireEvent.click(remove);
+    fake.push(["envelope", wire("pc.a")]);
+    await settle();
+    expect(dialog()).toBe(settings);
+    expect(document.activeElement).toBe(within(settings).getByRole("heading", { level: 2 }));
+    expect(move.value).toBe("r2");
+    expect(sent(fake, "move_agent")).toEqual([]);
+    expect(sent(fake, "delete_agent")).toEqual([]);
+  });
+
+  it("does not offer either action for an unknown connection or an unlisted id", async () => {
+    const fake = open("#/agent/pc.far", [agents({}, { snapshot_incomplete: true }), names()]);
+    await fireEvent.click(button(en.settings.title));
+    const actions = () => within(dialog()).queryByRole("button", { name: /Restore|Delete/ });
+    expect(actions()).toBeNull();
+    fake.push(agents());
+    await tick();
+    expect(button(t.removeNamed("Far"), dialog())).toBeTruthy();
+    fake.push(names({}));
+    await tick();
+    expect(actions()).toBeNull();
+  });
+
+  it("keeps the draft and the deletion result in Settings until the agent goes", async () => {
+    for (const [outcome, message, blocked] of [
+      [no("forbidden"), t.notRemoved("Off", en.reasons.forbidden!), false],
+      [no("unknown_agent"), t.notThere("Off"), true],
+      [LOST, t.partly("Off"), false],
+    ] as const) {
+      const fake = open("#/agent/pc.off");
+      await fireEvent.click(button(en.settings.title));
+      const settings = dialog();
+      const move = within(settings).getByLabelText<HTMLSelectElement>(en.settings.moveTo);
+      await fireEvent.change(move, { target: { value: "r2" } });
+      const remove = button(t.removeNamed("Off"), settings);
+      await fireEvent.click(remove);
+      expect(heading()).toBeTruthy();
+      expect(sent(fake, "delete_agent")).toEqual([]);
+      const wait = held();
+      fake.request.mockImplementationOnce(wait.answer);
+      await fireEvent.click(button(t.remove, dialog()));
+      expect(remove.disabled).toBe(true);
+      remove.click();
+      await wait.give(outcome);
+      expect(dialog()).toBe(settings);
+      expect(within(settings).getByText(message)).toBeTruthy();
+      expect(remove.disabled).toBe(blocked);
+      expect(move.value).toBe("r2");
+      fake.push(GONE("pc.off"));
+      await settle();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+      expect(sent(fake, "move_agent")).toEqual([]);
+      cleanup();
+    }
+  });
 
   it("asks first and says what goes and what stays, then sends once", async () => {
     const fake = open();
