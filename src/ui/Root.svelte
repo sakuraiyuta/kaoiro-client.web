@@ -14,6 +14,7 @@
   import Login from "./Login.svelte";
   import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
+  import OwnCssDialog from "./OwnCssDialog.svelte";
   import ResetDialog from "./ResetDialog.svelte";
   import QuestionDialog from "./QuestionDialog.svelte";
   import PersonaDetails from "./PersonaDetails.svelte";
@@ -28,6 +29,7 @@
   const place = $derived(app.router.place);
   const lobby = $derived(app.link.lobby);
   const workspace = $derived(app.workspace);
+  let styling = $state(false);
 
   $effect(() => {
     if (app.operator) return;
@@ -92,6 +94,13 @@
     {/if}
   {/if}
 </main>
+<!-- Below all that a page has: the bar has no room for one more button. -->
+<footer>
+  <button class="link" onclick={() => (styling = true)}>{i18n.t.ownCss.title}</button>
+</footer>
+{#if styling}
+  <OwnCssDialog onclose={() => (styling = false)} />
+{/if}
 
 <style>
   main {
@@ -105,6 +114,13 @@
   }
   .own-off {
     padding: 8px 24px 0;
+  }
+  footer {
+    padding: 0 24px 12px;
+    text-align: center;
+  }
+  footer button {
+    min-height: 40px;
   }
   .whole .notes {
     max-width: 1320px;

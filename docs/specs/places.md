@@ -26,9 +26,9 @@ sits next to the [page switch](notifications.md#the-switch). Both move into
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
-[Custom CSS](own-css.md) has a button next to the language, for everybody and also before the login; in a narrow
-window it is in the menu. When the page was opened with the mark that leaves the own style out and a text is kept, a
-line right below the bar says so. It scrolls with the page and is not part of the bar.
+[Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
+also before the login; the bar and its menu have none. When the page was opened with the mark that leaves the own style
+out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
 
 ## The bar at the top
 

@@ -302,31 +302,38 @@ describe("the script in the head", () => {
   });
 });
 
-describe("the button in the bar", () => {
+describe("the button at the bottom of the page", () => {
+  const atTheBottom = () =>
+    within(screen.getByRole("contentinfo")).getByRole("button", { name: "Custom CSS" });
+
+  it("stands after all that the page has, and not in the bar or its menu", async () => {
+    load();
+    const footer = screen.getByRole("contentinfo");
+    const main = screen.getByRole("main");
+    expect(main.compareDocumentPosition(footer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(atTheBottom()).toBeTruthy();
+    expect(
+      within(screen.getByRole("banner")).queryByRole("button", { name: "Custom CSS" }),
+    ).toBeNull();
+  });
+
   it("is there before the login", async () => {
     load({ kind: "logged_out", ended: false, onlyHere: false, failure: null });
-    await press("Custom CSS");
+    await fireEvent.click(atTheBottom());
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("gets the focus back from the dialog", async () => {
+  it.each([
+    ["wide", []],
+    ["narrow", ["max-width: 640px"]],
+  ])("gets the focus back from the dialog in a %s window", async (_, queries) => {
+    for (const query of queries) matching.add(query);
     load();
-    const button = screen.getByRole("button", { name: "Custom CSS" });
+    const button = atTheBottom();
     button.focus();
     await fireEvent.click(button);
     await closed();
     expect(document.activeElement).toBe(button);
-  });
-
-  it("gives it to Menu if the menu of a narrow window has closed", async () => {
-    matching.add("max-width: 640px");
-    load();
-    await press("Menu");
-    const button = screen.getByRole("button", { name: "Custom CSS" });
-    button.focus();
-    await fireEvent.click(button);
-    await closed();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Menu" }));
   });
 
   it("does not remove the kept text at a logout", () => {
