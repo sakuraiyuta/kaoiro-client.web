@@ -309,8 +309,8 @@ describe("the actions under a name plate", () => {
     expect(link.dispatchEvent(click(1, {}, 499))).toBe(false);
     expect(link.dispatchEvent(click(0))).toBe(true);
     expect(link.dispatchEvent(click(1, { ctrlKey: true }))).toBe(true);
-    expect(link.dispatchEvent(click(1, { clientX: 300 }))).toBe(true);
-    expect(link.dispatchEvent(click(1, { clientY: 450 }))).toBe(true);
+    expect(link.dispatchEvent(click(1, { clientX: 346 }))).toBe(false);
+    expect(link.dispatchEvent(click(1, { clientY: 405 }))).toBe(false);
     expect(seat("pc.a").dispatchEvent(click(1))).toBe(true);
     expect(link.dispatchEvent(click(1, {}, 500))).toBe(true);
     expect(fake.request.mock.calls.filter(([event]) => event === "restore")).toEqual([

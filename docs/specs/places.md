@@ -122,9 +122,9 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
   follow the seat by agent id, even for equal names. Pressing on one
   button and releasing on another does nothing.
   A launch notice can move the link under the pointer. Ignore repeat
-  clicks on the link, including a plain click at the same point less
-  than 500 ms after clicking a button of that seat. Keep keyboard and
-  modified clicks and the middle mouse button working as usual.
+  clicks on the link. Also ignore a plain pointer click anywhere on
+  that link less than 500 ms after clicking a button of the same seat.
+  Keep keyboard, modified clicks and the middle mouse button working as usual.
 - Keep the bottoms of the plates level within each row, including seats
   without buttons. Leave space below those plates for the same button
   height when a row has a pair. Empty space has no action. Keep the pair
@@ -165,7 +165,7 @@ text against paper, edges against the wall and disabled text against the wall.
 | Viewer, connected agent, unknown state or unknown room | Conversation link where there is a seat | No seat actions |
 | Host present, absent, missing from a cut list or list pending | [Restore descriptions](starting-agents.md#restore) match. Delete still opens its confirmation while live | No visible host sentence, restore without a host or automatic send on return |
 | Connection lost, request pending or outcome unknown | Respect each action's existing restrictions | No duplicate request or bypass through a seat |
-| Two equal names, click or keyboard | Restore once for the chosen id, or confirm [Delete](changing-agents.md#delete) for that id | Neither button opens the conversation, even on a second click where Restore was before the launch notice moved the seat. Cancelling sends nothing |
+| Two equal names, click or keyboard | Restore once for the chosen id, or confirm [Delete](changing-agents.md#delete) for that id | Neither button opens the conversation, even if the launch notice moves the seat and a second click or tap lands 6 px away. Cancelling sends nothing |
 | Focus a button, resize, reconnect the agent or delete it, also during confirmation | Focus as above | No lost focus or focus taken from another control |
 | Two offline agents known only by name at a desk | Their own controls and the group action | No seat pair for either |
 

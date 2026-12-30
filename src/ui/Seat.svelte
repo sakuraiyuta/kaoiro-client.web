@@ -29,23 +29,15 @@
   const limit = $derived(seatMark(agent, app.operator));
 
   // A launch notice can move the link under a second press of Restore.
-  // Two quick clicks at the same point can both have a click count of one.
-  let press: { x: number; y: number; at: number } | undefined;
+  // A small pointer movement can reset the click count to one.
+  let pressedAt: number | undefined;
   function remember(event: MouseEvent): void {
-    if (event.detail && event.target instanceof HTMLButtonElement) {
-      press = { x: event.clientX, y: event.clientY, at: event.timeStamp };
-    }
+    if (event.detail && event.target instanceof HTMLButtonElement) pressedAt = event.timeStamp;
   }
 
   function guardLink(event: MouseEvent): void {
     if (!event.detail || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    if (
-      event.detail > 1 ||
-      (press &&
-        event.clientX === press.x &&
-        event.clientY === press.y &&
-        event.timeStamp - press.at < 500)
-    ) {
+    if (event.detail > 1 || (pressedAt !== undefined && event.timeStamp - pressedAt < 500)) {
       event.preventDefault();
     }
   }
