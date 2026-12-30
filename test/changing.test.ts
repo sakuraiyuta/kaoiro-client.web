@@ -223,13 +223,45 @@ describe("presses across changes of controls", () => {
       clock.mockRestore();
     }
     const confirm = button(t.remove, dialog());
+    const hint = within(dialog()).getByRole("status");
+    expect(hint.textContent).toBe("");
     for (const time of [1300, 1799, 2298]) {
       down(confirm, time);
       expect(click(confirm)).toBe(false);
+      await tick();
+      expect(hint.textContent).toBe(en.waitToConfirm);
       expect(sent(fake, "delete_agent")).toEqual([]);
     }
     down(confirm, 2798);
     expect(click(confirm, 1, 2)).toBe(true);
+    expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  it("clears the hint when the action becomes unavailable", async () => {
+    const fake = open();
+    await fireEvent.click(button(t.removeNamed("Off")));
+    const confirm = button(t.remove, dialog());
+    const hint = within(dialog()).getByRole("status");
+    const early = async (time: number, expected: string) => {
+      down(confirm, time);
+      expect(click(confirm)).toBe(false);
+      await tick();
+      expect(hint.textContent).toBe(expected);
+    };
+    await early(10, en.waitToConfirm);
+    fake.link = { ...fake.link, phase: "waiting", staleSince: 1 };
+    await settle();
+    expect(confirm.disabled).toBe(true);
+    expect(hint.textContent).toBe("");
+    await early(20, "");
+    fake.link = { ...fake.link, phase: "live", staleSince: null };
+    await tick();
+    expect(confirm.disabled).toBe(false);
+    expect(hint.textContent).toBe("");
+    await early(30, en.waitToConfirm);
+    expect(click(confirm, -1, 0)).toBe(true);
+    await tick();
+    expect(hint.isConnected).toBe(false);
     expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
   });
 
@@ -246,7 +278,7 @@ describe("presses across changes of controls", () => {
           band: reopens ? "gone" : null,
           onclose: vi.fn(),
           children: createRawSnippet(() => ({
-            render: () => '<button class="main">Delete</button>',
+            render: () => '<div class="actions"><button class="main">Delete</button></div>',
           })),
         });
         const modal = dialog() as HTMLDialogElement;
@@ -265,8 +297,13 @@ describe("presses across changes of controls", () => {
         expect(button("Delete", modal)).toBe(confirm);
         down(confirm, 2499);
         expect(click(confirm)).toBe(false);
+        await tick();
+        const hint = within(modal).getByRole("status");
+        expect(hint.textContent).toBe(en.waitToConfirm);
         down(confirm, 2999);
         expect(click(confirm)).toBe(true);
+        await tick();
+        expect(hint.textContent).toBe("");
       } finally {
         clock.mockRestore();
       }
@@ -282,10 +319,53 @@ describe("presses across changes of controls", () => {
     await tick();
     const confirm = button(t.remove, dialog());
     expect(click(confirm)).toBe(false);
+    await tick();
+    expect(within(dialog()).getByRole("status").textContent).toBe("");
     expect(sent(fake, "delete_agent")).toEqual([]);
     down(dialog(), 20);
     expect(click(confirm, -1, 0)).toBe(true);
     expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  it("keeps Settings open for a second press starting just after End", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog() as HTMLDialogElement;
+    const close = vi.fn();
+    settings.close = close;
+    const end = button(en.launch.stop, settings);
+    down(end, 1000);
+    click(end);
+    await tick();
+    expect(dialog()).not.toBe(settings);
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await tick();
+    expect(dialog()).toBe(settings);
+    // In jsdom the dialog's bounds are all zero.
+    const beside = (time: number) => {
+      down(settings, time, { clientX: 20 });
+      settings.dispatchEvent(new MouseEvent("click", { clientX: 20, bubbles: true }));
+    };
+    beside(1200);
+    beside(1499);
+    expect(close).not.toHaveBeenCalled();
+    beside(1500);
+    expect(close).toHaveBeenCalledOnce();
+    expect(sent(fake, "stop")).toEqual([]);
+  });
+
+  it("does not extend the gap to a new Settings or a press on another control", async () => {
+    open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    down(button(en.launch.stop, dialog()), 1000);
+    await fireEvent(dialog(), new Event("close"));
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog() as HTMLDialogElement;
+    settings.close = vi.fn();
+    down(button(en.agent.close, settings), 1100);
+    down(settings, 1200, { clientX: 20 });
+    settings.dispatchEvent(new MouseEvent("click", { clientX: 20, bubbles: true }));
+    expect(settings.close).toHaveBeenCalledOnce();
   });
 
   it("does not pass a press from End or the space beside it to Restore", async () => {

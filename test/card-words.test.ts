@@ -263,25 +263,37 @@ describe("a decline", () => {
     await inCard().findByText(t.declined);
   });
 
-  it("is not carried to other content or another request", async () => {
-    const fake = open(question("a", "q1"));
-    await decline();
-    await inCard().findByText(t.declined);
-    /** Opens the card of the request that the agent holds open now. */
-    const reopen = async (row: Json) => {
-      await fireEvent(dialog(), new Event("close"));
-      fake.push(["envelope", row]);
-      const [first] = waitingOf(fake.link.lobby!, new Set());
-      if (first?.kind !== "card") throw new Error("no card");
-      fake.workspace.card = first.card;
-      await tick();
-    };
-    await reopen(question("a", "q1", { questions: [OTHER_QUESTION] }));
-    expect(inCard().getByText(t.earlier)).toBeTruthy();
-    expect(declines()).toEqual([]);
-    await reopen(question("a", "q2"));
-    expect(status().trim()).toBe("");
-  });
+  it.each([DONE, { kind: "unconfirmed" }, { kind: "refused", reason: "x" }] as Outcome[])(
+    "distinguishes a decline for changed content while sending and after $kind",
+    async (outcome) => {
+      let finish!: (reply: Outcome) => void;
+      request.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      const fake = open(question("a", "q1"));
+      await decline();
+      expect(status()).toContain(en.composer.sending);
+      /** Opens the card of the request that the agent holds open now. */
+      const reopen = async (row: Json) => {
+        await fireEvent(dialog(), new Event("close"));
+        fake.push(["envelope", row]);
+        const [first] = waitingOf(fake.link.lobby!, new Set());
+        if (first?.kind !== "card") throw new Error("no card");
+        fake.workspace.card = first.card;
+        await tick();
+      };
+      await reopen(question("a", "q1", { questions: [OTHER_QUESTION] }));
+      expect(status().trim()).toBe(t.earlierDecline);
+      finish(outcome);
+      await vi.waitFor(() =>
+        expect([...fake.workspace.replies.values()][0]?.state.kind).toBe(
+          outcome.kind === "done" ? "passed_on" : outcome.kind,
+        ),
+      );
+      expect(status().trim()).toBe(outcome.kind === "refused" ? "" : t.earlierDecline);
+      expect(declines()).toEqual([]);
+      await reopen(question("a", "q2"));
+      expect(status().trim()).toBe("");
+    },
+  );
 
   it("is not what a denied permission says", async () => {
     open(permission("a", "p1"));

@@ -35,6 +35,29 @@
 
   const id = $props.id();
   const held = () => busy || hold?.() === true;
+  let early = $state<HTMLButtonElement | null>(null);
+
+  function startWait(dialog: HTMLDialogElement): void {
+    early = null;
+    openedConfirmation(dialog, (button) => (early = button));
+  }
+
+  $effect(() => {
+    const button = early;
+    const dialog = button?.closest("dialog");
+    if (!button || !dialog || band === null) return;
+    const clear = () => (early = null);
+    // A rejected click stops at the window. Only accepted clicks reach the button.
+    button.addEventListener("click", clear);
+    const observer = new MutationObserver(() => {
+      if (!dialog.contains(button) || button.matches(":disabled")) clear();
+    });
+    observer.observe(dialog, { subtree: true, childList: true, attributeFilter: ["disabled"] });
+    return () => {
+      observer.disconnect();
+      button.removeEventListener("click", clear);
+    };
+  });
 
   function closed(event: Event): void {
     const dialog = event.currentTarget as HTMLDialogElement;
@@ -42,7 +65,7 @@
     if (!held()) onclose();
     else if (dialog.isConnected) {
       dialog.showModal();
-      if (band !== null) openedConfirmation(dialog);
+      if (band !== null) startWait(dialog);
     }
   }
 </script>
@@ -52,7 +75,7 @@
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
   {@attach modal(() => !busy && (typeof light === "function" ? light() : light), held)}
-  {@attach band !== null ? openedConfirmation : undefined}
+  {@attach band !== null ? startWait : undefined}
   {@attach focusTitle ? atStart : undefined}
   oncancel={(event) => held() && event.preventDefault()}
   onclose={closed}
@@ -69,6 +92,12 @@
     <h2 {id}>{title}</h2>
   {/if}
   {@render children()}
+  {#if band !== null}
+    <div class="pause">
+      <span aria-hidden="true">{i18n.t.waitToConfirm}</span>
+      <span role="status">{early ? i18n.t.waitToConfirm : ""}</span>
+    </div>
+  {/if}
 </dialog>
 
 <style>
@@ -119,6 +148,23 @@
   .band:is(.halt, .careful) {
     background: var(--warn);
     color: var(--warn-ink);
+  }
+  .pause {
+    display: grid;
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  .pause span {
+    grid-area: 1 / 1;
+  }
+  .pause [aria-hidden] {
+    visibility: hidden;
+  }
+  dialog:not(:has(> :global(.actions .main))) > .pause {
+    display: none;
+  }
+  .banded > :global(.actions) {
+    order: 1;
   }
   /* Far from each other: what carries it out and what leaves it. */
   .banded :global(.actions > :first-child:not(:only-child)) {

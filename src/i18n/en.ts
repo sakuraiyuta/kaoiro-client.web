@@ -947,6 +947,8 @@ export const en = {
     offline: "Not connected. What you wrote stays here and is not sent.",
     over: "The agent is no longer waiting for this.",
     notAnswered: "You did not answer it here.",
+    earlierDecline:
+      "You chose to decline before this request changed. It is not known whether that settled it.",
     earlier:
       "You answered this request before its content changed. That answer may already have settled it.",
     unknown: "It is not known whether the agent still waits for this. Nothing can be sent now.",
@@ -1031,6 +1033,7 @@ export const en = {
     error: "Error",
     disconnected: "Not connected",
   } as Record<string, string>,
+  waitToConfirm: "Wait half a second, then press again.",
   /* Why a dialog has a band, by the level of its button. */
   band: {
     gone: "Cannot be undone",

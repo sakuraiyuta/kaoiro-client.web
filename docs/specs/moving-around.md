@@ -23,7 +23,7 @@ A click beside a dialog closes it if nothing is lost by that.
 |--------|---------------|
 | Conversation with an agent | Yes; the unsent text is kept. Not while an interrupt that was asked for in it has no outcome yet |
 | [Persona details](persona-details.md) | Yes |
-| [Agent settings](agent-settings.md#cancelling-and-separate-actions) | Only with an empty draft, no result rows and no operation under way |
+| [Agent settings](agent-settings.md#cancelling-and-separate-actions) | Only with an empty draft, no result rows and no operation under way, subject to the [gap after End](agent-settings.md#after-stopping-an-agent) |
 | Question, tool permission | Only if all of this is true: the connection is live, the agent waits for this request with the content that the card shows, and no answer was given or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays, also when it is not known whether an answer arrived |
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | [Notifications with tabs closed](closed-notifications.md) | Yes. Choices before the first opt-in last only in the dialog. |
@@ -85,6 +85,20 @@ works as usual. The wait does not apply to Cancel, Close or checkboxes.
 Changes within an open dialog, such as an updated preview of a desk
 deletion, keep their existing checks on the target and availability.
 
+Explain an early press so the person knows to pause. Keep an initially
+empty `role="status"` region just above the actions. On an early press
+of an enabled action, show “Wait half a second, then press again.”
+(「0.5 秒待って、もう一度押してください。」). Further early presses
+leave the same sentence in place. Clear it when the action becomes
+unavailable, on the next accepted activation or when the confirmation
+ends. A disabled action never shows the hint. Enabling it again leaves
+the region empty until another early press. A click rejected only because
+it began elsewhere gives no such message.
+
+While the action button is present, reserve space for the full sentence
+even if it wraps. Showing or clearing it moves neither button and takes
+no focus.
+
 The click need not report the same pointer type or id. Keyboard and
 scripted clicks with a count of zero leave the record alone. A click
 with no press on record works as usual. If a previous press elsewhere
@@ -92,8 +106,14 @@ is still on record, an action without a new press may take a second try.
 
 ### Checks for button presses
 
+Test exact gaps with controlled timestamps. In Chrome, leave a margin
+on either side of 500 ms so scheduling delays do not decide the result.
+
 | Case | Expect | Negative control |
 | --- | --- | --- |
+| For each warning, press at 300 ms and 700 ms from opening, then at 1200 ms. Repeat on a short phone screen in both languages | One hint after the first press, still there after the second. Same button bounds and no send until the last press, then one send | Omit the hint, insert a new row on demand or extend the wait beyond 500 ms |
+| Press early, then lose the connection in a confirmation that stays open. Also press while desk deletion is disabled pending counts | Only the existing warnings remain on loss. The hint keeps its space and stays empty while disabled and on becoming available again | Keep asking for another press, bring back a stale hint or collapse the reserved space |
+| After an early press, use Cancel, reopen and use Enter or Space. Also try an unbanded dialog and a release over the action from elsewhere | No stale or misplaced hint. Cancel and keyboard activation still work | Show the hint for every rejected click or extend the wait to the keyboard |
 | Disconnect during a press on End or on the interrupt button below the conversation. Lift over Restore, then tap separately | Neither action runs on release. The fresh tap restores once | Skip the button comparison. Also start beside the button |
 | While holding End through disconnection, trigger Delete without a new press and dismiss it. Lift over Restore | Delete opens one confirmation. No restore is sent | A click outside the covered actions consumes the press |
 | Reconnect during a press on Restore. Lift over End or the interrupt button below the conversation | End may ask. No stop, restore or interrupt request | Drop the press check on interrupt |
@@ -121,7 +141,22 @@ the focused action becomes disabled:
 For a control of a page that is in another place in the other layout, what does the same
 comes first ([places](places.md#dialogs-of-these-controls)).
 
+The page body is never an opener. A conversation opened by address or
+reloaded may have no opener at all. When it closes without a usable
+return target, focus the current page heading without scrolling. This
+also applies when deletion removes the conversation and its dialogs.
+If the heading has yet to arrive, keep the fallback pending unless the
+person has focused something else.
+
 The log has a name and can be scrolled with the keyboard.
+
+### Checks for conversation focus
+
+| Case | Expect | Negative control |
+| --- | --- | --- |
+| Open a conversation by address. Also reload with one open on a scrolled desk. Record the page position, then try Close and Escape separately | The page heading takes focus. The page keeps its scroll position | Focus the body or scroll the heading into view |
+| Open an offline conversation by address and from a seat. Delete from Settings and from the conversation. Also delete elsewhere while the confirmation is open | After the deletion report and dismissal, focus reaches the desk or list heading when the opener is gone or missing. Preserve any surviving usable focus | Treat the body as an opener, leave focus in a removed dialog or move it on acceptance alone |
+| Open a conversation at 360 and 1440 px, try to focus the bar, then close and use the language or account control | The bar takes no input until closing, then works as usual | Leave a bar control active behind the modal or inaccessible after closing |
 
 ## Order of desks and agents
 
@@ -215,6 +250,11 @@ the window changes its size.
 Resize the conversation with one agent from its left edge. Its right edge stays in
 place, and the head, log and composer reflow together. The wide layout
 keeps its wrapping and its own scroll regions for code and tables.
+
+The conversation can cover the right of the bar. It is modal, so even
+the visible part of the bar is unavailable until the conversation closes.
+Leaving a strip for the bar would take space from the log without
+making the controls usable.
 
 - Widths are in CSS pixels. The available width is the layout viewport's width
   excluding the page scrollbar. The usual width is 560 px, or the available width

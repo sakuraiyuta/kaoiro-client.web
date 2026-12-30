@@ -391,6 +391,9 @@ describe("the time", () => {
     const fake = open(AGENT, agents, true, true);
     await tick();
     await goTo(fake, DESK);
+    // Let jsdom deliver selectionchange from focusing the desk heading.
+    // Keep the clock running here so cleanup still has to stop it immediately.
+    await later(0);
     await goTo(fake, AGENT);
     expect(interval.mock.calls.filter(([, ms]) => ms === MINUTE)).toHaveLength(1);
     cleanup();

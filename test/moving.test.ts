@@ -546,6 +546,17 @@ describe("a click beside a dialog", () => {
 });
 
 describe("the focus", () => {
+  it("returns to the desk heading after opening a conversation by address", async () => {
+    const fake = open("#/desk/r1/agent/a", [ALL, ROOMS]);
+    expect(dialogs()).toHaveLength(1);
+    const heading = screen.getByRole("heading", { level: 1, name: "Zebra" });
+    const focus = vi.spyOn(heading, "focus");
+    fake.router.place.agent = null;
+    await tick();
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   it("goes back to what opened a dialog", async () => {
     open("#/desk/r1", [ALL, ROOMS]);
     const button = screen.getByRole("button", { name: en.roomActions.rename });

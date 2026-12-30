@@ -113,6 +113,14 @@ This dialog is `min(720px, 100vw - 24px)` wide, from the moment it opens. A line
 characters or 90 Latin ones. All other dialogs keep their width. A wide table or code block scrolls in
 itself; the dialog never scrolls sideways.
 
+Keep the two columns of field names and values. At normal text size
+and widths of 360 px or more, keep each word that fits on one line
+intact, using a little of the gap between columns if needed. Preserve
+the existing line breaks at 360 and 390 px. At twice the text size,
+let long words in field names and the personality heading break as needed
+so each value remains readable beside its name. Keep the column proportions
+and order and leave the text size unchanged.
+
 ## Focus and closing
 
 The dialog lies on top of the one it was opened from. It starts at its title, and "Close" stands beside the title, so that a
@@ -150,6 +158,8 @@ persona field of [starting agents](starting-agents.md#start-an-agent).
 
 | With | What | Must fail if |
 |------|------|--------------|
+| Chrome at normal text size with a description, both languages, 360 px and up | Keep words intact where they fit today. Keep line breaks at 360 and 390 px, including “Description” on one line at 360 px and “Needs kaoiro” on two at 390 px | Break the last letter of “Description” onto a second line or join the two words of “Needs kaoiro” on one line |
+| Chrome at 360 and 390 px, both languages, from a start and a conversation | Double the text size. Check Description, License, Persona ID, the required version and the personality heading | A name crosses into its value, the heading widens the grid or the dialog scrolls sideways |
 | Tests | Operator and viewer in both places; no persona chosen; unknown persona; not connected; role lost while open | A viewer gets a control |
 | Tests | Image set other than the ID; `..`, `a/b` and an empty ID; 200, 404, 403, 503, timeout, broken form, another ID; two failures in a row; close and open before the first answer | The image set is asked for, the ID is not checked, 404 is a failure, the alert stays while reading, or a late answer is shown |
 | Tests | HTML, Markdown and a script in every field of the table; website with `javascript:`, no host, the server, this client | Anything but text or an allowed link is drawn |

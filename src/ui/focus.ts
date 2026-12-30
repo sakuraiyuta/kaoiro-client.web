@@ -153,10 +153,12 @@ const DRAG = 10;
  */
 export function modal(light: () => boolean, held: () => boolean = () => false) {
   return (dialog: HTMLDialogElement) => {
-    const from = document.activeElement as HTMLElement | null;
+    const active = document.activeElement as HTMLElement | null;
+    const from = active === document.body ? null : active;
     // Read now: the element may be another control, or none, when the dialog closes.
     const control = controlOf(from);
     let press: { x: number; y: number } | null = null;
+    let endStart = -Infinity;
 
     const outside = (event: PointerEvent | MouseEvent) => {
       if (event.target !== dialog || dialogs.at(-1) !== dialog) return false;
@@ -170,8 +172,17 @@ export function modal(light: () => boolean, held: () => boolean = () => false) {
       "pointerdown",
       (event) => {
         const main = event.isPrimary && event.button === 0;
+        // Settings may shrink under a second press when the agent disconnects.
+        if (
+          main &&
+          dialogs.at(-1) === dialog &&
+          event.target instanceof Element &&
+          event.target.closest("[data-end-agent]")
+        ) {
+          endStart = event.timeStamp;
+        }
         press =
-          main && outside(event) && !dialog.querySelector(help)
+          main && event.timeStamp - endStart >= 500 && outside(event) && !dialog.querySelector(help)
             ? { x: event.clientX, y: event.clientY }
             : null;
       },

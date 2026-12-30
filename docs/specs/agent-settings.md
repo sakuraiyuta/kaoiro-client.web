@@ -174,6 +174,16 @@ permissions throughout.
   rule](moving-around.md#pressing-a-button) when the buttons change.
   Lifting a finger over End after reconnection may open its confirmation.
   Neither End nor Restore sends a request on that release.
+- A disconnection can shrink Settings between two presses on “End the
+  agent”. Keep the second press from closing Settings and exposing the
+  conversation. Ignore a backdrop press starting less than 500 ms after
+  a primary press began on that End button in this opening of Settings.
+  Measure both starts, even for a long second press. An ignored backdrop
+  press does not extend the gap. From 500 ms on, apply the usual
+  [outside click rules](moving-around.md#closing-by-a-click-outside).
+  Pressing End twice in the confirmation itself is outside this rule.
+  The gap after End leaves confirmation checks, Escape, Cancel, Close
+  and all other dialogs unchanged.
 - Leave focus on a surviving control. If the focused button or the opener
   of a closing confirmation is gone or cannot take focus, focus the
   Settings heading while Settings is on top. A change of state never
@@ -188,7 +198,8 @@ draft while waiting, on refusal and when the outcome is unknown. Show the
 usual refusal note inside Settings and keep Delete disabled after
 `unknown_agent` until a later connection lists the agent again.
 When deletion closes the conversation, close Settings with it and discard
-the draft, even if another operator deleted the agent.
+the draft, even if another operator deleted the agent. Follow the
+[focus rule](moving-around.md#where-the-focus-goes) after closing.
 
 ## Words
 
@@ -216,11 +227,15 @@ the permission warning.
 
 Use Chrome at 360, 390, 1280 and 1440 px in both languages and colour
 schemes, with state reports every 500 ms. Include touch and keyboard.
+Use [controlled timestamps](moving-around.md#checks-for-button-presses)
+for the exact boundary.
 
 | Case | Expect | Negative control |
 | --- | --- | --- |
 | Known offline agent before the desk list, then a viewer or an unknown agent state | Operator can open Settings on both layouts and still use the conversation controls after closing it | No pair for a viewer or an uncertain state |
 | Accept End, then report disconnection with focus on End or in a draft field | Switch only on the report. Heading takes lost focus, field keeps its focus | No dismissal, lost draft or focus on Delete |
+| Use an agent with model fields in a tall window (1440 × 900). Press End and disconnect before confirming. Verify that the first press now lies outside Settings, then press there at 499 ms and release after 500 ms. Separately press outside at 200 and 500 ms from End | No send. Settings stays open before the boundary. At 500 ms it closes only if otherwise dismissible | Count a second press still inside Settings as a pass, check release time, restart the gap on a miss or ignore an unsaved draft |
+| Try Escape during the gap. Click outside immediately after a press in another field, another dialog and a reopened Settings | Ordinary dismissal rules apply | Suppress all outside clicks or carry the gap to another opening |
 | At 360 px in English and Japanese, double the text size, then switch from End to Restore and Delete | Labels fit their own columns. Delete stays outside the former End button, including its right edge | Remove wrapping and check the English labels |
 | Lose a host while focused on Restore, then try a missing or cut host list | Same focus and matching description. Delete still asks. Listed host permits one explicit restore when ready | No restore while blocked or on host return |
 | Cancel Delete or press Escape with a draft, then reopen and reconnect the agent | Cancel has initial focus and returns to Delete. Reconnection closes the confirmation and returns to the heading | No deletion, draft submission or focus on a replacement action |

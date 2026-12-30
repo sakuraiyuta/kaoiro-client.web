@@ -933,6 +933,8 @@ export const ja: Messages = {
     over: "エージェントは、もうこの回答を待っていません。",
     notAnswered: "ここからは回答していません。",
     earlier: "内容が変わる前に、この依頼へ回答済みです。その回答で確定したかもしれません。",
+    earlierDecline:
+      "内容が変わる前に、この依頼には回答しないことを送りました。それで確定したかどうかは分かりません。",
     unknown: "まだ回答を待っているかどうか分かりません。現在は送信できません。",
     passedOnOnly: "回答はホストに渡しました。反映されたかどうかは分かりません。",
     declinedOnly: "回答しないことはホストに伝えました。反映されたかどうかは分かりません。",
@@ -1013,6 +1015,7 @@ export const ja: Messages = {
     error: "エラー",
     disconnected: "未接続",
   },
+  waitToConfirm: "0.5 秒待って、もう一度押してください。",
   /* Why a dialog has a band, by the level of its button. */
   band: {
     gone: "取り消せません",
