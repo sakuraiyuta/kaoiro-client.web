@@ -179,6 +179,10 @@ export const ja: Messages = {
     copy: "引き継ぐ設定",
   },
   reports: {
+    reply: "この報告に返信",
+    reference: (revision: number, time: string) => `第 ${revision} 版の報告 (${time}) への返信:`,
+    outdated:
+      "参照している報告は現在のものではありません。この報告に返信するには、もう一度送信してください。",
     where: "いまどこ",
     byLead: (time) => `(まとめ役) が ${time} に報告`,
     reportedAt: (time) => `${time} に報告`,

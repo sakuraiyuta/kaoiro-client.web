@@ -42,6 +42,7 @@
   let choosingFor = "";
 
   let form: HTMLFormElement;
+  let reportNotice = $state<HTMLParagraphElement>();
   let field: HTMLTextAreaElement;
   let attach: HTMLButtonElement;
   let chooser: HTMLInputElement;
@@ -55,15 +56,17 @@
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    if (paused || !form?.isConnected) return;
+    if (paused || !form?.isConnected || !workspace?.canSend(agentId)) return;
     refused = { to: agentId, files: [] };
-    void workspace?.send(agentId);
+    void workspace.send(agentId);
+    flushSync();
+    reportNotice?.scrollIntoView?.({ block: "nearest" });
   }
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }): void {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
     event.preventDefault();
-    event.currentTarget.form?.requestSubmit();
+    if (!event.repeat) event.currentTarget.form?.requestSubmit();
   }
 
   function add(to: string, list: Iterable<File>): void {
@@ -173,6 +176,9 @@
   </button>
   <p class="keys" id="{id}-keys">{t.hint}</p>
   <div class="status">
+    {#if workspace?.reportWarning(agentId)}
+      <p role="status" bind:this={reportNotice}>{i18n.t.reports.outdated}</p>
+    {/if}
     <p role="status">
       {#if !live && !atStake(sent)}
         {t.offline}

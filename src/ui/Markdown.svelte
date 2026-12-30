@@ -1,9 +1,9 @@
 <script lang="ts">
   import { renderMarkdown } from "./markdown";
 
-  let { text }: { text: string } = $props();
+  let { text, wrapped = false }: { text: string; wrapped?: boolean } = $props();
 
-  const html = $derived(renderMarkdown(text));
+  const html = $derived(renderMarkdown(text, wrapped));
 </script>
 
 {#if html === null}

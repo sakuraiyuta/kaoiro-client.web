@@ -25,7 +25,7 @@
   import { contextUse, isPresent, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import PersonaTrigger from "./PersonaTrigger.svelte";
-  import { modal } from "./focus";
+  import { focusDraft, modal } from "./focus";
   import HeldFiles from "./HeldFiles.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
   import RenameAgent from "./RenameAgent.svelte";
@@ -60,13 +60,18 @@
   function openConversation(dialog: HTMLDialogElement) {
     const show = modal(() => !stopping);
     const picture = dialog.querySelector<HTMLButtonElement>("[data-persona-picture]");
-    if (!picture || picture.disabled) return show(dialog);
     // Let the browser find the original focus target and keep the picture in tab order.
-    picture.disabled = true;
+    const skip = picture && !picture.disabled;
+    if (skip) picture.disabled = true;
     try {
-      return show(dialog);
+      const close = show(dialog);
+      if (app.workspace?.reportFocus === agentId) {
+        app.workspace.reportFocus = null;
+        focusDraft(dialog.querySelector("textarea"));
+      }
+      return close;
     } finally {
-      picture.disabled = false;
+      if (skip) picture.disabled = false;
     }
   }
 
