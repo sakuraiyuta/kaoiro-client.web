@@ -99,12 +99,15 @@ belongs to this room and its matter.
 The operator can tell an agent which report they are answering when writing
 from the desk.
 
-Put one Plain button immediately below each eligible report, inside the existing
-fold for the other agents. Offer it to operators for a report on the ready sheet
-of a live desk when its author has a connected seat there. Closed matters and
-rows without a connected seat have no reply button. The button is off while a
-send to that author is in progress or when the lead's input is paused under
-[Writing at a desk](desk-lead.md#writing-at-a-desk).
+Put one Plain button immediately below each eligible report. The lead's button
+is outside the status-line fold, and the other agents' buttons are inside their
+existing fold. Offer it to operators for a report on the ready sheet of a live
+desk when its author has a connected seat there. This includes the current
+sheet when there is no open matter, including a `none:closed:` target after
+closure. The [last reports in the closed-matter lists](#a-closed-matter) are
+read-only, as are rows without a connected seat. The button is off while a
+send to its author is in progress. The lead's button is also off while the
+lead's input is paused under [Writing at a desk](desk-lead.md#writing-at-a-desk).
 
 Open the existing input for the author: the desk input for the confirmed lead,
 or the author's conversation for another agent. Insert the reference and a
@@ -121,39 +124,39 @@ report body or new wire field.
 | Reply to your report, revision 4 (11:15): | 第 4 版の報告 (11:15) への返信: |
 | This report is no longer current. Press Send again to reply to it. | 参照している報告は現在のものではありません。この報告に返信するには、もう一度送信してください。 |
 
-Use the report's revision and the date and time as formatted on the desk for
-the reference. The recipient identifies the author. Keep the original desk and
-report identity with the inserted line for the existing draft shared by both
-writing surfaces.
+Use the report's revision and the same date and time display as on the desk,
+including its handling of a time that cannot be read. The line keeps the language
+in which it was inserted. The recipient identifies the author. Keep the original
+desk, sheet target and revision with the inserted line for the draft shared by
+both writing surfaces.
 
-When the operator presses Send or uses its keyboard shortcut, check the
-reference only if the inserted line still exactly matches the first line.
-If there is positive evidence that the report is no longer current, the first
-attempt only shows the warning below the field. The next attempt sends to the
-same author if the same change is still current. Another newer report requires
-a fresh warning. The evidence is a newer report from that author on the
-original sheet, a known matter change (including closure) at that desk, or a
-confirmed move of the author out of that room. Changes of lead or viewed desk
-preserve the original author and desk of the reply.
+When the operator presses Send or uses its keyboard shortcut, check the reply
+if the first line still exactly matches the inserted line and the original desk's
+sheet is ready. Look for the author's row with the same sheet target and revision.
+If it cannot be found, the first attempt shows the warning below the field and
+does not send. The next attempt sends to the same author if the observed target
+and revision are unchanged, or the author's row is still absent after a warning
+about its absence. A different observed result requires a fresh warning if the
+reference still differs. Editing the second or later lines does not reset the warning.
 
-When the client has no current information to compare, the composer uses its
-usual send rules without a report warning. The same applies when the operator
-deletes or edits the first line. A warning does not change the draft or move
-focus. The check is at the start of sending. The normal upload, send and recovery
-rules apply from there, with the reference as part of the text. This feature is
-limited to desk entry points and the existing inputs. Conversation cards, a
-waiting-room entry point, a revision archive and server changes are out of scope.
+With an unready sheet or an edited or deleted reference, use the usual send rules.
+Changing the lead or what page is open preserves the original author and desk of
+the reply. The warning leaves the draft and focus in place. Check at the start of
+sending, and then follow the usual attachment, send and recovery rules with the
+reference as part of the text. This feature uses the desk entry points and existing
+inputs and instruction. Conversation cards, a waiting-room entry point, a revision
+archive and server changes are out of scope.
 
 ### Reply checks
 
 | Exercise | Outcome to check |
 | -------- | ---------------- |
-| Reply to a lead and to another agent | The author's existing input has focus at the end. The first line has the displayed report time and revision. No send on opening, report quote or extra wire field |
-| Start with text and files, then pick another report | Only an exact previous inserted first line is replaced, and the rest of the draft and the files stay. While sending, the reply button is off |
-| Check both languages, including a report from another day | The line uses the desk's time format and contains no author name. Editing or deleting that line leaves ordinary draft text |
-| Try Send and its shortcut with the inserted line after a newer report, a known matter change or the author's move | First attempt warns and sends nothing, second sends to the original author. A newer report between presses requires another warning. Status or panel updates, another author's report and an edited or deleted reference do not warn |
-| Reconnect before the sheet is ready, and receive an update during upload | An unavailable sheet adds no warning on its own. With the sheet ready, a known newer report warns. After upload starts, the existing attachment rules determine the outcome |
-| Inspect Chrome with agent states changing every 0.5 seconds | At 360, 390, 1280 and 1440 pixels, in both languages and themes, the control stays with its report and works by keyboard and touch. Focus and draft stay put on unrelated updates. No reply control for viewers, closed matters or disconnected authors. The paused lead's button stays off |
+| Reply to the lead and another agent, including on a live desk's `none:closed:` sheet | The author's existing input has focus at the end. The first line has the displayed report time and revision. Opening sends nothing, and the instruction has no report quote or extra wire field |
+| With text and files, press Reply twice on the same report, then pick another report | Only one reference line is inserted. An exact previous reference is replaced, and the rest of the draft and the files stay. While sending or uploading, the author's reply button is off |
+| Switch languages after opening a reply, including for a report from another day | The inserted line keeps its language and uses the desk's time format. Editing or deleting it leaves ordinary draft text |
+| Try Send and its shortcut from either input when the original ready sheet has a different target with the same revision, a higher or lower revision on the same target, or no row for the author. Also send from the conversation while viewing a different desk or the desk list | The first attempt warns and sends nothing. Edit the second line and submit again with the same mismatch to send to the original author. If the mismatch changes, the next attempt warns again. Another author's report, a panel or status update, or the same target and revision do not warn |
+| Reconnect before the sheet is ready, and receive an update during upload | An unavailable sheet adds no warning. A mismatching ready sheet warns. A confirmed send with files starts the usual upload, whose existing rules determine the outcome |
+| Inspect Chrome with agent states changing every 0.5 seconds | At 360, 390, 1280 and 1440 pixels, in both languages and themes, the control stays with its report and works by keyboard and touch. Focus and draft stay put on unrelated updates. Viewers, disconnected authors and last reports in the closed-matter lists have no reply control. Pausing the lead's input disables only the lead's reply button |
 
 ## When there are no rows
 
