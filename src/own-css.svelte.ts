@@ -9,8 +9,8 @@ export type Outcome = "applied" | "removed" | "notKept" | "cannotApply" | number
 export class OwnCss {
   /** From the address that the page was loaded with, until a press succeeds. */
   off = $state(marked(location.search));
-  /** A text is kept in this browser. */
-  kept = $state(false);
+  /** A text was kept when the page was loaded; only until a press succeeds is it asked for. */
+  readonly kept: boolean;
   /** What is written on this page and not applied. */
   draft: string | null = null;
   readonly #storage;
@@ -55,11 +55,10 @@ export class OwnCss {
     try {
       if (css === "") this.#storage.removeItem(KEY);
       else this.#storage.setItem(KEY, css);
+      return true;
     } catch {
       return false;
     }
-    this.kept = css !== "";
-    return true;
   }
 
   /** The page shows what was chosen, so the mark goes out of the address. */
