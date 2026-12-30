@@ -44,6 +44,9 @@
 </script>
 
 <Bar {app} />
+{#if app.ownCss.off && app.ownCss.kept}
+  <p class="own-off">{i18n.t.ownCss.off}</p>
+{/if}
 <!-- A desk has its wall over the whole width of the window. -->
 <main class={{ whole: place.desk !== null && app.session.kind === "logged_in" && lobby !== null }}>
   {#if app.session.kind !== "logged_in"}
@@ -93,12 +96,18 @@
     max-width: none;
     padding: 0 0 24px;
   }
+  .own-off {
+    padding: 8px 24px 0;
+  }
   .whole .notes {
     max-width: 1320px;
     margin: 0 auto;
     padding: 0 24px;
   }
   @media (max-width: 640px) {
+    .own-off {
+      padding-inline: 14px;
+    }
     main {
       padding: 14px;
     }

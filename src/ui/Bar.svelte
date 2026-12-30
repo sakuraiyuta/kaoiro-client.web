@@ -4,6 +4,7 @@
   import { i18n, type Locale } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
   import { isOpenList } from "./focus";
+  import OwnCssDialog from "./OwnCssDialog.svelte";
   import PushDialog from "./PushDialog.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
@@ -24,6 +25,7 @@
   );
 
   let settings = $state(false);
+  let styling = $state(false);
   $effect(() => {
     if (!app.operator || app.session.kind !== "logged_in") settings = false;
   });
@@ -113,6 +115,9 @@
       <option value="ja">日本語</option>
     </select>
   </label>
+  <button class="btn" data-control="own-css" onclick={() => (styling = true)}>
+    {t.ownCss.title}
+  </button>
   {#if app.session.kind === "logged_in"}
     <span class="user">{app.session.user}</span>
     <button class="btn" onclick={() => app.logOut()}>
@@ -175,6 +180,9 @@
 
 {#if settings && app.operator && app.session.kind === "logged_in"}
   <PushDialog onclose={() => (settings = false)} />
+{/if}
+{#if styling}
+  <OwnCssDialog onclose={() => (styling = false)} />
 {/if}
 
 <style>

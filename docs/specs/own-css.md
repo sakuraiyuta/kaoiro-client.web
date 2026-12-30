@@ -1,7 +1,7 @@
 ---
 title: Custom CSS
 description: A person's own CSS for this browser, where it is written, when it is applied, and how to open the page without it.
-status: draft
+status: accepted
 last_updated: 2026-12-30
 related_adrs: []
 related_specs: [places, phone-layout, moving-around, connection]
@@ -123,13 +123,11 @@ The server does not change.
 | A style that hides the page, then the address with the mark | The page loads without the style and the text can be corrected | — |
 | With the mark: a desk, a conversation, back and forward, a reload; an "Apply" that is refused, then one that succeeds | The style stays off; the mark stays after the refusal and goes after the success, with the history state, the rest of the query and the `#` as before | Lose the history state; keep the mark after success |
 | With the mark: a desk, "Apply" succeeds, back to the older entry that has the mark, then a reload there | Going back keeps the style applied, without the line; after the reload the page is without the style and the text is kept | Take the style off before the reload |
-| An image of another site, a `data:` image, a font file of the client's origin and of another site, `@import` of a style sheet, broken CSS, and an image of the client's origin, all with valid content and used by an element, behind the headers of the host | The rest applies; the host records the request for its image and none for its font; the `data:` image is not drawn; the applied sheet has no `@import` rule; the other site records nothing, and a direct request to it is recorded | Throw or report |
+| An image of another site, a `data:` image, a font file of the client's origin and of another site, `@import` of a style sheet, and an image of the client's origin, all with valid content and used by an element, behind the headers of the host | The rest applies; the host records the request for its image and none for its font; the `data:` image is not drawn; the applied sheet has no `@import` rule; the other site records nothing, and a direct request to it is recorded | Throw or report |
+| Broken declarations among good ones in one text | The good ones apply | Throw, report or refuse the text |
 | An unapplied text, then a login, a logout, a new connection and a reload | It stays until the reload; the kept text stays after all of them | — |
 | Another tab applies while the dialog is open | The field is not replaced; this tab keeps its look until it is loaded again | — |
 | Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages; before the login, and separately as a viewer | In a wide window the focus is on "Custom CSS"; in a narrow one on "Custom CSS" with the menu open, and on "Menu" when it has closed; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
-
-Estimate for implementation: about 150 to 170 net added lines in `src/`, of which about 30 are words, and about 40 in
-`vite.config.ts` for the layer and the script in the head.
 
 ## Not included
 

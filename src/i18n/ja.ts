@@ -81,6 +81,25 @@ export const ja: Messages = {
     },
   },
   account: { logOut: "ログアウト", logOutBrowser: "このブラウザに保存したログインを終了" },
+  ownCss: {
+    title: "カスタム CSS",
+    field: "このブラウザの CSS",
+    apply: "適用",
+    reset: "元の見た目に戻す",
+    update:
+      "このクライアントを更新すると名前や構造が変わり、書いた CSS が効かなくなる事があります。",
+    trust:
+      "信用できない所の CSS は貼らないでください。許可や削除のボタンを隠したり、表示を変えたりできます。",
+    loads: "フォントのファイル、ほかのサイトの画像、@import は読み込まれません。",
+    address: "画面が使えなくなった時は、次のアドレスを開いてください。CSS を外して開きます:",
+    applied: "適用しました。",
+    removed: "削除しました。元の見た目です。",
+    tooLong: (length: number) =>
+      `適用していません。${length.toLocaleString("ja")} 文字あり、上限は 100,000 文字です。`,
+    notKept: "変更していません。このブラウザに保存できませんでした。",
+    cannotApply: "変更していません。このブラウザはカスタム CSS に対応していません。",
+    off: "この表示では CSS を外しています。CSS は残っています。「カスタム CSS」で直して適用してください。",
+  },
   rooms: {
     unknown: "机の一覧がまだ届いていません。",
     unknownRoom: "不明な机",

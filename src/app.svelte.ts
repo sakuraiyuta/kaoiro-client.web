@@ -7,6 +7,7 @@ import { Launches } from "./launches.svelte";
 import { Notifier } from "./notifier.svelte";
 import { Push } from "./push.svelte";
 import { Orders } from "./orders.svelte";
+import { OwnCss } from "./own-css.svelte";
 import { PersonaImages } from "./personas.svelte";
 import { LaterQuestions } from "./questions.svelte";
 import { channelTransport } from "./protocol/channel";
@@ -33,6 +34,7 @@ export class App {
   readonly router = new Router();
   readonly orders = new Orders(storage("localStorage"));
   readonly notifier = new Notifier(storage("localStorage"));
+  readonly ownCss = new OwnCss(storage("localStorage"));
   /** Everything that belongs to one login and ends with it. */
   workspace = $state.raw<Workspace | null>(null);
   changes = $state.raw<Changes | null>(null);
