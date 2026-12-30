@@ -11,11 +11,14 @@ related_specs: [starting-agents, moving-around, look, phone-layout, connection]
 
 An operator can read what a persona is before starting an agent with it and while talking to one
 ([issue 7](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/7)). The contents follow the dialog of the
-bundled dashboard (`v2026.12.29.1`, `PersonaDetailDialog.svelte`). The server needs no change.
+bundled dashboard (`v2026.12.29.1`, `PersonaDetailDialog.svelte`), except that the operator asked on 2026-12-30 for a wider
+dialog and a formatted personality ([issue 19](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/19)); the bundled
+one shows its source. The server needs no change.
 
 **Included:** one dialog, a button in the fields of a start, and the picture in a conversation as a button.
 **Not included:** the picture inside the dialog, editing, a list of all personas, the instructions the server adds to
-the personality, and pictures on seats, tiles, cards or in the list of what waits.
+the personality, pictures on seats, tiles, cards or in the list of what waits, a switch to the source of the
+personality, and any change to how other texts are shown.
 
 ## Who and where
 
@@ -75,11 +78,38 @@ The title is the name of the persona: the one the page has, then the one of the 
 | `states` | Images for | 画像のある状態 | The words of the client for states, else the raw ID |
 | `personality` | Personality (personality.md) | 性格 (personality.md) | Below the table, under a heading |
 
-- **Everything is text**, the personality too: no HTML and no Markdown. Line breaks and spaces stay, long words wrap, and
+- **Every value in the table is plain text:** no HTML and no Markdown. Line breaks and spaces stay, long words wrap, and
   each value is isolated in direction. An optional field that is not text is left out.
 - The website is a link, in a new page without opener or referrer, only if it is printable ASCII, a web link by the
   [rules for links](connection.md#links-in-agent-text), using the same link check. Its text
   is the address itself. Anything else is plain text.
+
+### Personality
+
+The personality is shown as Markdown by the one reader the client has (`src/ui/markdown.ts`), with its
+[rules for links](connection.md#links-in-agent-text). It stays untrusted: HTML is shown as it was written, an image is its
+alternative text, and a text that is too long or nested too deep for the reader is plain text with its line breaks.
+The whole text is isolated in direction.
+
+Two things differ from other texts, because this one is a file that is often wrapped by hand:
+
+- **A single line break inside a paragraph, a list item or a quotation does not break the line.** An empty line, two
+  spaces or a backslash at the end of a line, a new list item and the lines of a code block do what they do in Markdown.
+- **Between two Japanese or Chinese characters the line break leaves nothing**, also at the edge of emphasis or a link.
+  Everywhere else it is a space: next to Latin letters, digits, ASCII signs, code and Korean. The characters are those that
+  Unicode uses with Han, Hiragana or Katakana (this includes 、。「」・ー), the full-width forms U+FF01 to U+FF60, and
+  U+2014, U+2015 and U+2026. A space that is written before the break stays.
+
+**Headings** belong below "Personality", which is a heading of level 3. Levels 1 and 2 of the text become 4, level 3
+becomes 5, and all others 6. They look alike, as in every Markdown of the client. "Personality" has a thin line below
+it, so that it is not taken for one of them. A heading has the distance of other blocks
+to the text above and below it, not the larger one of the browser.
+
+### Width
+
+This dialog is `min(720px, 100vw - 24px)` wide, from the moment it opens. A line then holds about 42 Japanese
+characters or 90 Latin ones. All other dialogs keep their width. A wide table or code block scrolls in
+itself; the dialog never scrolls sideways.
 
 ## Focus and closing
 
@@ -95,12 +125,20 @@ the [usual rule](moving-around.md#where-the-focus-goes) applies. The draft of th
 | Raw field names | Words in both languages | A reader knows "License", not `min_kaoiro_version`. The raw names add nothing |
 | Picture in the dialog | No | Both places show it already, and an agent can have another image set than the pack |
 | Size and sign | 48 pixels and an "i" | A finger needs 40, and a phone has no hover |
+| Width | 720 pixels | The longest line in the bundled packs of kaoiro has 42 Japanese characters and fits. 640 pixels hold 37; 820, as for a conversation card, 48, which is long to read |
+| Line breaks | Joined here only | In a conversation somebody meant the break. In the bundled packs every single break is a wrapped line |
+| Joining Japanese lines | By the client | Chrome 157 shows a space of 4 pixels at such a place, inside words too |
+| Levels of headings | At least 4 | A reader who moves by headings would otherwise find those of the text beside the title of the dialog |
 | Which persona | By ID; 404 has its own words | "Not there" and "not read" differ, and only the second is worth a retry |
 
 ## Implementation
 
 Both controls open the same dialog outside the launch forms. It uses
-`Dialog` with `focusTitle` and `closeAtHeading`. Removing the control ends the read.
+`Dialog` with `focusTitle`, `closeAtHeading` and a new switch for the width. Removing the control ends the read.
+
+`Markdown.svelte` and `renderMarkdown` get one switch for a wrapped file. Without it their result is the same as before,
+character by character. Joining happens on the text nodes of the sanitised result, outside `pre`, and only removes a line
+break and the spaces after it, so it can make no element or attribute. Its work grows linearly with the text.
 
 With it: a row in the table of [moving around](moving-around.md#closing-by-a-click-outside), in [features](../features.md) and at the
 persona field of [starting agents](starting-agents.md#start-an-agent).
@@ -111,7 +149,12 @@ persona field of [starting agents](starting-agents.md#start-an-agent).
 |------|------|--------------|
 | Tests | Operator and viewer in both places; no persona chosen; unknown persona; not connected; role lost while open | A viewer gets a control |
 | Tests | Image set other than the ID; `..`, `a/b` and an empty ID; 200, 404, 403, 503, timeout, broken form, another ID; two failures in a row; close and open before the first answer | The image set is asked for, the ID is not checked, 404 is a failure, the alert stays while reading, or a late answer is shown |
-| Tests | HTML, Markdown and a script in every field; website with `javascript:`, no host, the server, this client | Anything but text or an allowed link is drawn |
+| Tests | HTML, Markdown and a script in every field of the table; website with `javascript:`, no host, the server, this client | Anything but text or an allowed link is drawn |
+| Tests | Personality with a heading, nested list, emphasis, code, quotation and table; with HTML, a script, an image, and links to `javascript:`, the server, this client and elsewhere; 100,001 characters | Marks of Markdown are left, an element of the pack or a forbidden link is drawn, or the long text is not plain |
+| Tests | Breaks: Japanese to Japanese, to Latin, to code, at the edge of `**`, in a list item and a quotation; `a` to `b`; Korean; a character outside the BMP; two spaces, a backslash, an empty line, a code block | A break is left in a sentence, a space is inside Japanese text, English words run together, or a meant break is lost |
+| Tests | The same text without the switch, in a conversation: line breaks, spaces and levels of headings | Another text of the client changes |
+| Tests | Levels 1 to 6, also in a list | A heading is above level 4 |
 | Tests | Draft, choice of persona and unsent message before and after; Escape closes one dialog; focus back on each control | The lower dialog closes or its draft changes |
+| Chrome, stand-in server, an agent that changes its state every 0.5 seconds | 1440, 1280, 390 and 360 pixels, light and dark, both languages, with a `personality.md` of a bundled pack and with one that has a long code line and a wide table: 720 pixels or the window less 24, less where the browser itself keeps a margin; no gap between joined characters; distance of headings; selected text and place of reading stay | The dialog scrolls sideways, the content is drawn again, or another dialog has a new width |
 | Chrome, stand-in server | 360 pixels and wide, light and dark, both languages: size of the target, height of the head, sign on a picture and on an initial, 5,000 characters of personality, no sideways scroll | |
 | Real kaoiro at `v2026.12.29.1` | From the origin of the client: 200 and 404 are readable with the token; a viewer gets 403 | |
