@@ -76,8 +76,10 @@ and forget the press. Other clicks leave the record alone.
 
 In a confirmation with a [warning band](look.md#actions), ignore a press
 on the action that carries it out if the press starts less than 500 ms
-after opening or after the last ignored press on that action. Holding
-it longer does not confirm. A fresh press after a gap of at least 500 ms
+after opening or after the last ignored press on that action. The wait
+also starts anew when the dialog reopens during a request or when a
+warning band appears on an already open dialog. Holding a press longer
+does not confirm. A fresh press after a gap of at least 500 ms
 works as usual. The wait does not apply to Cancel, Close or checkboxes.
 Changes within an open dialog, such as an updated preview of a desk
 deletion, keep their existing checks on the target and availability.
