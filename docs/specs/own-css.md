@@ -21,14 +21,19 @@ The server does not change.
 
 - The text is applied as a constructed style sheet (`document.adoptedStyleSheets`). The content security policy of
   the page does not change.
-- It is there from the first drawing of the page, also before the login: a classic script in the head of the page,
-  built with the client and served from its origin, applies it.
-- **Every rule of the person wins over every rule of the client**, whatever the selectors. All the CSS of the client
-  is in one cascade layer for this, and it has no `!important`, so its own look is as without the layer. A size that
-  a script of the client sets on a single element, such as the height of a face, gives way only to `!important`.
+- It is there from the first drawing of the page, also before the login: a classic script in the head of the page
+  applies it. That script is built with the client into a file under `assets/` with a hash of its content in the name,
+  and is read after the policy of the page and before the script of the client.
+- **For the same element and the same property, a normal declaration that the person writes outside any layer wins
+  over the normal declaration of the client**, whatever the two selectors. All the CSS of the client is in one cascade
+  layer for this, keeps its order and has no `!important`. Nothing is promised for a text that writes into the layer
+  of the client, about animations and transitions, or against a value that is set directly on an element, such as the
+  height of a face.
 - A mistake in the CSS is not reported: the browser skips what it does not understand.
-- A style can load nothing from another site and no `data:` URL: an image or a font has to be a file of the origin of
-  the client, and `@import` is ignored.
+- What a style can load is decided by the [content security policy](../guides/deployment.md#host) of the client: with
+  it, no font file at all, not even one of the client's own origin; an image from the client's own origin or one that
+  the page made itself (`blob:`); no `data:` URL and nothing from another site. `@import` in the text is ignored. Fonts
+  that are installed on the device can be named.
 
 ## The place to write
 
@@ -36,25 +41,40 @@ The server does not change.
   is in the menu.
 - It opens a dialog with a field for the CSS, "Apply", "Use the default look" and Close, the notes below, and the
   address that opens the page without the style.
-- The field shows the kept text, or what was written on this page and not applied. That stays while the page is open,
-  so Escape or a [click outside](moving-around.md#closing-by-a-click-outside) loses nothing. The focus returns to the
-  button.
+- The field shows what was written on this page and not applied, or else the kept text. Escape, Close or a
+  [click outside](moving-around.md#closing-by-a-click-outside) loses nothing.
+- The focus afterwards goes by [where the focus goes](moving-around.md#where-the-focus-goes), as for the
+  [dialogs of folded controls](places.md#dialogs-of-these-controls): to "Custom CSS", or to "Menu" if the menu has
+  closed.
 - **Apply** keeps the text and applies it. An empty text keeps nothing.
 - **Use the default look** removes the kept text and takes the style off. The field keeps the text, so "Apply" brings
   it back.
-- A text of more than 100,000 characters (UTF-16 code units), or one that the browser cannot keep (storage full or
-  not allowed), is **refused** with the reason, and nothing changes.
-- Another open tab keeps its look until it is loaded again. The last "Apply" wins.
-- The text stays after a logout. It belongs to the browser, like the language: whoever uses this browser next gets it.
+- **Refused**, with the reason, and then nothing changes: a text of more than 100,000 characters (UTF-16 code units);
+  a change that the browser cannot keep (storage full or not allowed), also an empty "Apply" or "Use the default look"
+  that cannot remove the text; and "Apply" in a browser without constructed style sheets.
 - If the browser cannot read its storage, or has no constructed style sheets, the client opens with its own look.
+
+## How long it lasts
+
+- The kept text is in a key of its own in the storage of the browser. A logout does not remove it: it belongs to the
+  browser, like the language, and whoever uses this browser next gets it.
+- What is written and not applied lasts as long as the document of the page: through a login, a logout and a new
+  connection, until a reload.
+- The field reads the kept text when the dialog opens. A change in another tab while it is open does not replace it.
+- Another open tab keeps its look until it is loaded again. The last "Apply" wins.
 
 ## The address that opens without it
 
-- `?own-css=off` before the `#`, such as `https://desk.example.org/?own-css=off`. At the end of an address with `#/...`
-  it counts too, because that is where a person types it on a desk.
-- The mark is read when the page loads and holds for that visit, also after going to other pages. The kept text is not
-  applied, and stays kept. While a text is kept, a line below the bar says so and how to correct it.
-- "Apply" and "Use the default look" end it and remove it from the address.
+- `?own-css=off` before the `#`: `https://desk.example.org/?own-css=off`. This is the only form, and the dialog shows
+  it. From a page that a style has made unusable, this address is opened.
+- The mark is read when the page loads and holds as long as that document, also at a desk and in a conversation. A
+  reload with it stays without the style. The kept text stays kept.
+- While a text is kept, a line right below the bar, in the ordinary flow of the page, says that the style is off and
+  how to correct it.
+- When "Apply" or "Use the default look" succeeds, the mark goes out of the current history entry, and its state, the
+  rest of the query and the `#` stay. When it is refused, the mark stays.
+- Going back to an older entry that has the mark changes nothing in the document; a reload there opens without the
+  style again.
 
 ## Words
 
@@ -65,12 +85,12 @@ The server does not change.
 | Buttons | Apply / Use the default look | 適用 / 元の見た目に戻す |
 | Note | An update of this client may change names and structure, and your CSS may stop working. | このクライアントを更新すると名前や構造が変わり、書いた CSS が効かなくなる事があります。 |
 | Note | Do not paste CSS from a source you do not trust. It can hide or relabel buttons, also those for permissions and deleting. | 信用できない所の CSS は貼らないでください。許可や削除のボタンを隠したり、表示を変えたりできます。 |
-| Note | Images, fonts and @import in it are not loaded. | 画像・フォント・@import は読み込まれません。 |
-| Note, before the address | If the page becomes unusable, this address opens it without your CSS: | 画面が使えなくなった時は、次のアドレスで開くと CSS を外せます: |
+| Note | Files of fonts, images of other sites and @import are not loaded. | フォントのファイル、ほかのサイトの画像、@import は読み込まれません。 |
+| Note, before the address | If the page becomes unusable, open this address. It leaves your CSS out: | 画面が使えなくなった時は、次のアドレスを開いてください。CSS を外して開きます: |
 | After Apply | Applied. | 適用しました。 |
 | After an empty Apply or "Use the default look" | Removed. The page has the default look. | 削除しました。元の見た目です。 |
 | Too long | Not applied: N characters, and the limit is 100,000. | 適用していません。N 文字あり、上限は 100,000 文字です。 |
-| Cannot be kept | Not applied: this browser cannot keep it. | 適用していません。このブラウザに保存できませんでした。 |
+| Cannot be kept or applied | Nothing changed: this browser cannot keep or apply it. | 変更していません。このブラウザでは保存か適用ができません。 |
 | Line below the bar with the mark | Your CSS is off for this visit and stays kept. Correct it in "Custom CSS" and apply. | この表示では CSS を外しています。CSS は残っています。「カスタム CSS」で直して適用してください。 |
 
 ## Reasons
@@ -80,30 +100,33 @@ The server does not change.
   on the bundle did not prevent this in Firefox.
 - **A layer**: without it, `header {}`, `button {}` and `.btn {}` of a person lose to the more specific rules of the
   client, and only custom properties on `:root` take effect.
+- **Only before the `#`**: a change after the `#` does not load the page again, so a mark added there to the page in
+  front of the person would do nothing.
 - **100,000**: a browser keeps about 5 million characters for one origin, and the login is kept there too.
 
 ## Checks
 
 | Try | Expect | It must not |
 |-----|--------|-------------|
-| A kept text; the page loaded before and after the login, with the main bundle held back; Chrome, Firefox and WebKit | The own look from the first drawing | Show the client's look first |
-| Rules for `header`, `button`, `.btn` and a property on `:root` | All four take effect | Need `!important` |
-| The CSS of the built client | All of it in the layer, none `!important` | Leave a rule outside the layer |
-| The client without an own style, with and without the layer, at 360 and 1440 pixels, light and dark | The same computed style and place of every element | Move or recolour anything |
+| A kept text; the page loaded before and after the login, with the main bundle held back, and then only the script in the head; Chrome, Firefox and WebKit | The own look from the first drawing | Show the client's look first |
+| For `header`, `button`, `.btn` and a property on `:root`, a normal declaration outside any layer that competes with one of the client | The declaration of the person wins | Need `!important` |
+| Every CSS file of the build, also those loaded later; one rule of the client moved out of the layer on purpose | All style rules are in the layer, in their order, none `!important`; the moved rule is found | Look at one file only |
+| The client without an own style, with and without the layer, at 360 and 1440 pixels, light and dark, with a focus ring, an open popover and rules under media conditions | The same computed style and place of every element | Move or recolour anything |
 | Apply, reload; then apply an empty text, reload | The text applies; then nothing is kept and nothing applies | — |
 | "Use the default look", then "Apply" | The default look, then the text again | Lose the text on the first press |
-| 100,000 and 100,001 characters; a storage that refuses the write | The first applies; the others give the reason | Change what is kept or applied |
-| The mark before the `#` and at the end of `#/...`; going to other pages; "Apply" | The client's look, the line, the text in the field; after "Apply" the line and the mark are gone | Delete the text, apply it while the mark holds, keep the mark after "Apply" |
-| A style that hides everything, then the mark | The page can be used and the style corrected | — |
-| Broken CSS, `@import`, an image of another site and a `data:` image | The rest applies; the other site is asked for nothing | Throw or report |
-| Two tabs, "Apply" in one | The other keeps its look until it is loaded again; its dialog shows the new text if nothing unapplied is there | — |
-| Close with Escape and outside with unapplied text and open again; 360 pixels, both languages, a viewer, before the login | The text is there, the focus is on the button, nothing overflows sideways | Lose the text |
+| 100,000 and 100,001 characters; a storage that refuses to write and to remove; a browser without constructed style sheets | The first applies; the others are refused with the reason | Change anything, or say "Applied" |
+| A style that hides the page, then the address with the mark | The page loads without the style and the text can be corrected | — |
+| With the mark: a desk, a conversation, back and forward, a reload; an "Apply" that is refused, then one that succeeds | The style stays off; the mark stays after the refusal and goes after the success, with the history state, the rest of the query and the `#` as before | Lose the history state; keep the mark after success |
+| An image of another site, a `data:` image, a font file of the client's origin and of another site, `@import`, broken CSS, and an image of the client's origin, behind the headers of the host | The rest applies; the own image is loaded; the other site records nothing, and a direct request to it is recorded | Throw or report |
+| An unapplied text, then a login, a logout, a new connection and a reload | It stays until the reload; the kept text stays after all of them | — |
+| Another tab applies while the dialog is open | The field is not replaced; this tab keeps its look until it is loaded again | — |
+| Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages, a viewer, before the login | The focus is on "Custom CSS" with the menu open and on "Menu" when it has closed; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
 
-Estimate for implementation: about 150 to 175 net added lines in `src/`, of which about 30 are words, and about 40 in
+Estimate for implementation: about 150 to 170 net added lines in `src/`, of which about 30 are words, and about 40 in
 `vite.config.ts` for the layer and the script in the head.
 
 ## Not included
 
-Themes, a colour picker, a promise about names, a style for one desk or one agent, applying a change to other open
-tabs at once, reporting mistakes in the CSS, and the same style on all devices of a person
+Themes, a colour picker, a promise about names, a style for one desk or one agent, a mark after the `#`, applying a
+change to other open tabs at once, reporting mistakes in the CSS, and the same style on all devices of a person
 ([kaoiro issue 2160](https://github.com/sakuraiyuta/kaoiro/issues/2160)).

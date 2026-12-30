@@ -28,8 +28,8 @@ When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
 [Custom CSS](own-css.md) has a button next to the language, for everybody and also before the login; in a narrow
-window it is in the menu. When the page was opened with the mark that leaves the own style out, a line below the bar
-says so.
+window it is in the menu. When the page was opened with the mark that leaves the own style out and a text is kept, a
+line right below the bar says so. It scrolls with the page and is not part of the bar.
 
 ## The bar at the top
 
