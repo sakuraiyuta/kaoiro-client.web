@@ -269,7 +269,7 @@ describe("the rows of the desk", () => {
     const lobby = applyEvent(fake.link.lobby!, "status_line", { agent_id: "b", ...next });
     fake.link = { ...fake.link, lobby };
     await tick();
-    expect(reader.mock.calls).toEqual([["new"]]);
+    expect(reader.mock.calls).toEqual([["new", false]]);
   });
 
   it("changes no row, order or number of what waits", () => {

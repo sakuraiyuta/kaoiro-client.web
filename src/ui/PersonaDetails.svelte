@@ -5,6 +5,7 @@
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
   import { externalWebAddress } from "./markdown";
+  import Markdown from "./Markdown.svelte";
 
   let { persona }: { persona: { id: string; name: string } } = $props();
   const id = $derived(persona.id);
@@ -61,7 +62,7 @@
   }
 </script>
 
-<Dialog {title} light focusTitle closeAtHeading {onclose}>
+<Dialog {title} light focusTitle closeAtHeading wide {onclose}>
   {#if view === "loading"}
     <p role="status">{t.loading}</p>
   {:else if view === "missing"}
@@ -84,7 +85,7 @@
       {/each}
     </dl>
     <h3>{t.personality}</h3>
-    <p dir="auto">{view.personality}</p>
+    <div class="personality" dir="auto"><Markdown text={String(view.personality)} wrapped /></div>
   {/if}
 </Dialog>
 
@@ -97,6 +98,16 @@
   }
   dt {
     font-weight: 700;
+  }
+  h3 {
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .personality {
+    min-width: 0;
+  }
+  .personality :global(:where(h4, h5, h6)) {
+    margin: 0;
   }
   dd,
   p {

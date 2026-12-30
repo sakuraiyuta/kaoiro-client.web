@@ -7,6 +7,7 @@ Project documentation. Each subdirectory has its own README index.
 | [features.md](features.md) | What the client can do today, with the spec of each function |
 | [guides/](guides/) | Design principles, development, deployment |
 | [specs/](specs/) | Functional specs by topic |
+| [site/](site/README.md) | Proposal for the website, with one sample page |
 | [plans/](plans/) | Phase-by-phase implementation plans and status |
 | [open-questions/](open-questions/) | Undecided items and blocking questions |
 | [adr/](adr/) | Architecture Decision Records |
