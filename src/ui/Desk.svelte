@@ -5,7 +5,6 @@
   import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState, Room, SheetRow } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
-  import AwayAgents from "./AwayAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
@@ -17,7 +16,7 @@
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
   import { listingOf } from "./order";
-  import { PageState } from "./page.svelte";
+  import type { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import Panel from "./Panel.svelte";
@@ -43,7 +42,7 @@
   const pageKey = $derived(roomId);
   const page = $derived.by(() => {
     void pageKey;
-    return new PageState();
+    return app.router.open();
   });
   const teams = $derived(listingOf(app, lobby));
   const team = $derived(teams.desks.find(({ room }) => room.id === roomId));
@@ -271,8 +270,9 @@
     {/if}
     {#if team !== undefined}
       <div class="seats">
-        {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
-        {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
+        {#each lead ? [lead, ...others] : others as agent (agent.agentId)}
+          <Seat {agent} desk={roomId} lead={agent === lead} {lobby} />
+        {/each}
         {#if team.seats.length === 0 && team.absent.length === 0}
           <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
         {/if}
@@ -286,7 +286,6 @@
 <div class="column board">
   {#if team !== undefined}
     <RestoreGroup {page} teams={[team]} />
-    <AwayAgents {lobby} {page} seats={team.seats} />
     <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
   {/if}
   <!-- In one column what waits comes first. -->
@@ -654,7 +653,7 @@
   @media (max-width: 640px) {
     .seats {
       flex-wrap: nowrap;
-      padding: 6px 4px 0;
+      padding: 6px 6px 0;
       overflow-x: auto;
     }
     .seats > :global(*)::after {

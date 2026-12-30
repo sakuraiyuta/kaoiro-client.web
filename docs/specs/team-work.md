@@ -2,7 +2,7 @@
 title: Team work
 description: What each agent of a desk works on, read from the first line of its status line and shown as rows with the same parts.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [desk, look, places]
 ---
@@ -103,6 +103,8 @@ other agents and keeps its state across changes to the line or report.
 ## The paper with the others
 
 Each visit to a desk starts with this paper closed, for everyone at every width.
+Only a reload that [opens the folds again](places.md#after-a-reload) shows it open,
+if it was open before.
 Only its heading is there. Press the button in the heading to show or hide the
 all rows, including reports, panels and rows without seats. The [explanation mark](standing-explanations.md#inventory)
 appears to the right of the fold button while it is open. Closing

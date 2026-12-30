@@ -10,6 +10,7 @@ import type { PersonaImages } from "../src/personas.svelte";
 import type { ConnectionView, Outcome } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import type { Json, LobbyState } from "../src/protocol/types";
+import { PageState } from "../src/ui/page.svelte";
 import { parsePlace, placeLink, type Place } from "../src/ui/router.svelte";
 import { Workspace } from "../src/workspace.svelte";
 
@@ -27,7 +28,8 @@ const answering = () =>
 function routerAt(hash: string) {
   const place = parsePlace(hash);
   const link = (change: Partial<Place>) => placeLink({ ...place, ...change });
-  return { place, link, replace: vi.fn(), closeAgent: vi.fn() };
+  const open = () => new PageState();
+  return { place, link, open, drawn: vi.fn(), replace: vi.fn(), closeAgent: vi.fn() };
 }
 
 /** A stand-in for App whose connection can change while a page is open. */

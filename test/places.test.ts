@@ -258,6 +258,113 @@ const AWAY: Events = [
   EVENTS[2]!,
 ];
 
+describe("the actions under a name plate", () => {
+  const restore = en.launch.restoreNamed("PC.D");
+  const remove = en.change.removeNamed("PC.D");
+  const seat = (id: string) => document.querySelector<HTMLAnchorElement>(`a[title="${id}"]`)!;
+
+  it("puts the pair outside the link only on known offline seats for the operator", async () => {
+    for (const [hash, room] of [
+      ["#/desk/r1", "r1"],
+      ["#/", "lobby"],
+    ] as const) {
+      const rooms = { ...(ROOMS[1] as Json), memberships: { "pc.d": room, "pc.a": room } };
+      const fake = open(hash, [AWAY[0]!, ["rooms_snapshot", rooms], EVENTS[2]!]);
+      const plate = seat("pc.d");
+      const pair = plate.nextElementSibling!;
+      expect([...pair.querySelectorAll("button")]).toEqual([button(restore), button(remove)]);
+      expect([button(restore), button(remove)].map((b) => b.textContent!.trim())).toEqual([
+        en.launch.restore,
+        en.change.remove,
+      ]);
+      expect(plate.querySelector("button")).toBeNull();
+      expect(seat("pc.a").nextElementSibling).toBeNull();
+      fake.operator = false;
+      await tick();
+      expect(plate.nextElementSibling).toBeNull();
+      expect(opener(restore)).toBeNull();
+      expect(opener(remove)).toBeNull();
+      cleanup();
+    }
+    open("#/", [AWAY[0]!, EVENTS[2]!]);
+    expect(seat("pc.d").nextElementSibling).toBeNull();
+    expect(opener(restore)).toBeNull();
+    expect(opener(remove)).toBeNull();
+  });
+
+  it("does not follow the link that moves under a repeated press of Restore", async () => {
+    const fake = open("#/desk/r1", AWAY);
+    const point = { clientX: 340, clientY: 399, bubbles: true, cancelable: true };
+    const click = (detail: number, init: MouseEventInit = {}, at = 100) => {
+      const event = new MouseEvent("click", { ...point, detail, ...init });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      return event;
+    };
+    const link = seat("pc.d");
+    expect(link.getAttribute("href")).toBe("#/desk/r1/agent/pc.d");
+    expect(link.dispatchEvent(click(1))).toBe(true);
+    expect(link.dispatchEvent(click(2))).toBe(false);
+    await fireEvent(button(restore), click(1, {}, 0));
+    expect(link.dispatchEvent(click(1))).toBe(false);
+    expect(link.dispatchEvent(click(1, {}, 499))).toBe(false);
+    expect(link.dispatchEvent(click(0))).toBe(true);
+    expect(link.dispatchEvent(click(1, { ctrlKey: true }))).toBe(true);
+    expect(link.dispatchEvent(click(1, { clientX: 346 }))).toBe(false);
+    expect(link.dispatchEvent(click(1, { clientY: 405 }))).toBe(false);
+    expect(seat("pc.a").dispatchEvent(click(1))).toBe(true);
+    expect(link.dispatchEvent(click(1, {}, 500))).toBe(true);
+    expect(fake.request.mock.calls.filter(([event]) => event === "restore")).toEqual([
+      ["restore", { agent_id: "pc.d" }],
+    ]);
+  });
+
+  it("keeps focus on resize and after Cancel, then falls back when the pair goes", async () => {
+    const fake = open("#/desk/r1", AWAY);
+    for (const label of [restore, remove]) {
+      const control = button(label);
+      control.focus();
+      for (const resize of [narrow, wide]) {
+        await resize();
+        await focused();
+        expect(document.activeElement).toBe(control);
+      }
+    }
+    await press(remove);
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await focused();
+    expect(document.activeElement).toBe(button(remove));
+    await press(remove);
+    fake.push(["envelope", wire("pc.d")]);
+    await focused();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Team" }));
+  });
+
+  it("moves the focused button with its id when two seats trade places", async () => {
+    const fake = open("#/desk/r1", AWAY);
+    const other = (display_name: string) => wire("pc.a", { state: "disconnected", display_name });
+    fake.push(["envelope", other("A")]);
+    await tick();
+    const first = () => document.querySelector(".seats a")!.getAttribute("title");
+    expect(first()).toBe("pc.a");
+    const control = button(restore);
+    control.focus();
+    await fireEvent.pointerDown(control);
+    fake.push(["envelope", other("Z")]);
+    await focused();
+    expect(first()).toBe("pc.d");
+    expect(button(restore)).toBe(control);
+    expect(document.activeElement).toBe(control);
+    await fireEvent.pointerUp(button(en.launch.restoreNamed("Z")));
+    expect(fake.request.mock.calls.filter(([event]) => event === "restore")).toEqual([]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fake.push(["envelope", other("PC.D")]);
+    await focused();
+    await fireEvent.click(control);
+    expect(fake.request).toHaveBeenCalledWith("restore", { agent_id: "pc.d" });
+  });
+});
+
 describe("the folds of a narrow window", () => {
   beforeEach(() => matching.add(NARROW));
 
@@ -277,10 +384,9 @@ describe("the folds of a narrow window", () => {
       en.roomActions.remove,
     ]);
     expect(body(en.desks.deskFold).querySelector(".ends p")!.textContent).toBe("Team");
-    expect(held(en.desks.absent(1))).toEqual([
-      en.launch.restoreNamed("PC.D"),
-      en.change.removeNamed("PC.D"),
-    ]);
+    expect(opener(en.desks.absent(1))).toBeNull();
+    expect(button(en.launch.restoreNamed("PC.D")).closest(".seats")).toBeTruthy();
+    expect(button(en.change.removeNamed("PC.D")).closest(".seats")).toBeTruthy();
     cleanup();
     open("#/");
     expect(held(en.desks.listFold)).toEqual([
@@ -360,7 +466,6 @@ describe("the folds of a narrow window", () => {
 
 describe("the focus when the width changes", () => {
   const order = () => screen.getByRole("combobox", { name: en.orders.agents });
-  const away = (name: string) => button(name);
 
   it("finds every control of a desk on the other side, also in its fold", async () => {
     for (const [name, find, fold] of [
@@ -370,8 +475,6 @@ describe("the focus when the width changes", () => {
       [en.copy.open, () => button(en.copy.open), en.desks.deskFold],
       [en.deskReset.open, () => button(en.deskReset.open), en.desks.deskFold],
       [en.roomActions.remove, () => button(en.roomActions.remove), en.desks.deskFold],
-      ["restore", () => away(en.launch.restoreNamed("PC.D")), en.desks.absent(1)],
-      ["delete", () => away(en.change.removeNamed("PC.D")), en.desks.absent(1)],
     ] as const) {
       matching.clear();
       open("#/desk/r1", AWAY);

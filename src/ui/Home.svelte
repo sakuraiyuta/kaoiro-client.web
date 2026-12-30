@@ -4,7 +4,6 @@
   import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
-  import AwayAgents from "./AwayAgents.svelte";
   import { useApp } from "./context";
   import { LOBBY, leadOf, nameOf, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
@@ -16,7 +15,6 @@
   import { faceLevel } from "./levels";
   import { membersOf } from "./members";
   import { listingOf } from "./order";
-  import { PageState } from "./page.svelte";
   import PageDialogs from "./PageDialogs.svelte";
   import OrderChoice from "./OrderChoice.svelte";
   import Panel from "./Panel.svelte";
@@ -37,7 +35,7 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const teams = $derived(listingOf(app, lobby));
-  const page = new PageState();
+  const page = app.router.open();
   /** How many faces fit on a tile at full size, also on the narrowest one. */
   const faces = 4;
   const sheet = $derived(
@@ -201,7 +199,9 @@
         {#if isLobby && teams.lobby}<Lead room={teams.lobby.room} />{/if}
         {#if note !== null}<p class="matsub">{note}</p>{/if}
         <div class="row wall">
-          {#each agents as agent (agent.agentId)}<Seat {agent} desk={null} />{:else}
+          {#each agents as agent (agent.agentId)}
+            <Seat {agent} desk={null} lobby={isLobby ? lobby : undefined} />
+          {:else}
             <p>{none}</p>
           {/each}
           {#if isLobby && !narrow.current}
@@ -219,7 +219,6 @@
         teams.lobby.absent.length > 0 ? "" : t.desks[emptiness(teams.lobby, teams.incomplete)],
         true,
       )}
-      <AwayAgents {lobby} {page} seats={teams.lobby.seats} />
       <AbsentAgents {lobby} ids={teams.lobby.absent} desk={null} />
       {#if sheet?.kind === "ready" && (sheet.panels === null || sheet.panels?.size)}
         <div class="paper panels">

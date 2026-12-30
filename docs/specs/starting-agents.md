@@ -239,10 +239,29 @@ check the count and confirm once. Open the count above the page to
 read the notes. Closing the list of problems leaves pending requests
 in the count.
 
-- Next to an agent that is not connected, on its desk and in its conversation, while its host is
-  connected. If the host is not, the page says so in its place.
-- A line next to it says: it continues the last saved session, or starts a new one if none was
-  saved.
+- [Under a name plate](places.md#buttons-under-a-name-plate), keep Restore
+  in place while the agent is offline. Its tooltip (`title`) and accessible
+  description give the same information, with no host sentence in the row.
+  Use the existing words in both languages. For a listed host, `canAsk`
+  requires a live connection and no pending or unconfirmed request for
+  that agent in [the launch notes](#what-is-known-after-a-request).
+  Whenever Restore is unavailable, keep the same button with
+  `aria-disabled="true"` instead of `disabled`. Keep focus and the Tab
+  stop, use the usual dashed edge and grey text, and ignore activation
+  by pointer or keyboard. Delete keeps its native disabled state.
+
+  | Host list | Restore | Tooltip and description |
+  |-----------|---------|-------------------------|
+  | Contains the host, even in a cut list | Enabled only while `canAsk` allows it | `launch.restoreHint`: continue the last saved session or start a new one if none was saved |
+  | Complete, host absent | Disabled | `launch.noHost`: host disconnected |
+  | Missing, or cut before the host | Disabled | `launch.hostUnknown`: host status unknown |
+
+- Only an explicit press sends a single restore request for this id.
+  In the conversation and beside an offline agent known only by name,
+  show the host reason in place of the button
+  when the host is absent or unknown. With the host present, show the
+  session hint beside the button in the conversation and as a tooltip
+  beside a name.
 - `ok` means passed on. Reasons of a refusal are said in words, among them that the agent is
   connected already (`not_disconnected`) and that the server does not know where it ran
   (`no_session`).
@@ -272,18 +291,21 @@ in the count.
 - If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
   or its host disappears, the confirmation closes with a word about it. A new connection alone
   is no such change, except for "stop the process", which is offered only for a report of the
-  same connection. Nothing is offered for one that was deleted.
+  same connection. Losing the host leaves a
+  [Delete confirmation](changing-agents.md#delete) open.
+  Nothing is offered for one that was deleted.
 - An agent that is not connected keeps the name it was given. What the server says about it has
   no name then. It is known from the directory, or from when the agent was connected.
 - The server sends the directory with a new connection and after a renaming. An agent that was
   started and never connected is therefore listed at its desk from the next connection on.
-- If the host disappears, buttons that need it go, notes stay.
+- If the host disappears, notes stay. Controls that need the host go
+  except for [Restore under a name plate](#restore), which becomes disabled.
 
 ## In the state of the connection
 
 - `hosts` is a full list that replaces the one before. Before it arrived the page says that
   the hosts are not known; if it was cut, that there may be more. An agent whose host is not in
-  a cut list has a host that is "not known" and no buttons.
+  a cut list has a host that is "not known". No request that needs it can be sent.
 - The last `spawn_result` of each agent is kept with the time of its arrival.
 - [Connection](connection.md) says that nothing happened after a refusal. A start is the one
   exception, as described above; the table there gets a link to here.

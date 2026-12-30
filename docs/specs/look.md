@@ -2,7 +2,7 @@
 title: Look
 description: Colours for what is dangerous and what is urgent, five kinds of text, and the contrast they have to keep.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [places, phone-layout, usage-limits, agent-permissions]
 ---
@@ -13,9 +13,9 @@ The operator asked on 2026-12-28 for a colour that tells a dangerous action, for
 importance of a state, and for sizes of text that separate the overview from the details, on the green of a
 blackboard. Of two drafts the operator chose one, and took small text that is not that small from the other.
 
-This spec changes how things look. Where they are is said in [places](places.md). The
-actions themselves stay: what a button does and sends, when it is there and when it can be pressed, what is asked
-before, and what closes a dialog. The words stay too, except the new ones in the table at the end.
+This spec covers appearance and the words in the table at the end.
+See [places](places.md) for positions and each action's spec for when it
+appears and can be used, including [Restore](starting-agents.md#restore).
 
 ## Actions
 
@@ -28,6 +28,11 @@ close a part, tabs, checkboxes and fields have none and keep the look of text or
 | Plain | Paper with a grey edge | The same |
 | Careful | Paper with an amber edge and text, with its shape | Filled amber with dark text and its shape |
 | Gone | Paper with a red edge and text, with × | Filled red with × |
+
+Under a [name plate](places.md#buttons-under-a-name-plate), Restore is
+Plain with a green edge and green text on paper. It is one choice per
+seat, so it does not take the filled green of the way forward. Delete
+keeps its Gone cross. Both follow the disabled rule below.
 
 The first line that fits decides:
 
@@ -84,8 +89,9 @@ The [button for waiting cards in a conversation](conversation-cards.md#placement
   anything stopped there is only the second part.
 - What is stopped has a red edge of 6 pixels: at the start of its row in the list, at the top of the plate of a seat,
   and at the top of the tile of its desk.
-- A question or permission card has the mark "stopped" above its heading while the agent waits for this answer and
-  it can be given. Otherwise the card says what it says today, without the mark.
+- A question or permission card has the mark "stopped" above its heading, and below it the line that the agent waits,
+  while the agent waits for this answer and it can be given. Otherwise the card says what it says today, without the
+  two ([words](question-card.md#words-on-the-cards)).
 - On the tile of a desk the shape of the agent's own state is at its face if the level is stopped, fault or
   attention. Context and [limits](usage-limits.md#not-included) have no shape there. The line below says the states
   in words, as today.
