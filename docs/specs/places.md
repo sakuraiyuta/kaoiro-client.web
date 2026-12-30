@@ -174,6 +174,8 @@ other. The lobby has no button to copy or delete, as today.
 
 A reload of the same address comes back to what the person was reading. The operator decided this on 2026-12-30
 ([issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18)). It holds for a desk and for the list of desks.
+The same holds for a tab that the browser put away to save memory and loads again when the person returns to it, where
+the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, "reload" means both.
 
 **What the person sees.**
 
@@ -194,11 +196,12 @@ A reload of the same address comes back to what the person was reading. The oper
 
 **What is kept.** The address, how far the page was from the top of the window, and the names of the open folds: ids and
 a number, no text of a person or an agent. It is written when the page is left, into the `sessionStorage` of the tab,
-and taken out by the next load, whether that uses it or not. If the browser refuses its storage, a reload is as without
-this.
+and taken out by the next load, whether that uses it or not. A browser that puts tabs away does not tell them when it
+does, so there it is also written when the tab goes out of sight or comes back. If the browser refuses its storage, a
+reload is as without this.
 
-**As before.** A page that was opened anew, or that "back" reaches from another site; a tab that the browser had put
-away and loads by itself; "back" within the client. A reload does not bring back unsent text, the focus, a dialog
+**As before.** A page that was opened anew, or that "back" reaches from another site; "back" within the client; a tab
+that was put away by a browser that does not say so. A reload does not bring back unsent text, the focus, a dialog
 without an address, notes about actions, nor a list that was loaded on request, such as the closed matters.
 
 The router does this, which ["back"](#the-bar-at-the-top) uses too. Nothing is written while the person reads, and the
@@ -285,6 +288,8 @@ of the window. Each way of the last column has to make its row fail. What does n
 | Before the reports are there: wheel, a touch, PageDown, Tab, a press, dragging the scrollbar; the mouse only moves | Where the person left it; back for the mouse alone | Not listening to one of them |
 | Reports after 4 s, after 5.6 s, never; the start of the connection after 7 s | Back, not, not, back | No limit; a limit that counts from the load |
 | Reload again before the page is drawn, and again before the reports | Back to the first place | Writing the place of the page that is still at its top |
+| In Chrome, a tab that is put away while another one is in front, and then is chosen again: a desk with the fold of the others closed and open, and the list | Back | Writing only when the page is left; looking only for a reload |
+| The person goes to another site and comes "back" | As without this | Coming back after every load from the history |
 | A login that is needed first; the page opened anew; another desk before the first is drawn; storage that refuses | As without this, without an error | Going also after the press of the login; not looking at the kind of the load, or at the address |
 | A conversation is open, then closed | The page behind is back both times; the log is at its end | Leaving the page alone while a conversation is open |
 | The browser says that the page goes, but it stays; the person scrolls and reloads | Back to the later place | Writing only the first time |
