@@ -20,11 +20,11 @@ const ROOMS: [string, unknown] = [
       { id: "r1", name: "Team", representative_agent_id: "a" },
       { id: "r2", name: "Other" },
     ],
-    memberships: { a: "r1", b: "r1" },
+    memberships: { a: "r1", b: "r1", c: "r2" },
   },
 ];
 const EVENTS: Events = [
-  ["snapshot", { agents: { a: wire("a"), b: wire("b") } }],
+  ["snapshot", { agents: { a: wire("a"), b: wire("b"), c: wire("c") } }],
   ROOMS,
   ["matters_snapshot", { matters: [] }],
 ];
@@ -185,6 +185,18 @@ describe("a reload", () => {
     expect(scrollBy).not.toHaveBeenCalled();
   });
 
+  it("is over for good once another page is drawn in its place", async () => {
+    kept(DESK, -844, "others");
+    const router = load();
+    history.replaceState(null, "", "#/desk/r2");
+    router.open();
+    await whole(router);
+    history.replaceState(null, "", DESK);
+    expect(router.open().folds.size).toBe(0);
+    await whole(router);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
   it.each([
     [4_999, 1],
     [5_001, 0],
@@ -237,6 +249,16 @@ describe("the person", () => {
     expect(router.open().folds.size).toBe(0);
   });
 
+  it("ends it also where a part of the page keeps the event to itself", async () => {
+    kept(DESK, -844);
+    const router = load();
+    const part = document.querySelector("main")!;
+    for (const act of acts) part.addEventListener(act, (event) => event.stopPropagation());
+    part.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await whole(router);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
   const press = (key: string, more: KeyboardEventInit = {}) =>
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...more }));
 
@@ -278,6 +300,26 @@ describe("the person", () => {
 });
 
 describe("something else in its place", () => {
+  /** The rest of the start has run too. */
+  const started = (router: Router) => {
+    expect(history.state).toEqual({});
+    history.replaceState(null, "", "#/");
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(router.place.desk).toBeNull();
+  };
+
+  it.each(["getItem", "removeItem"] as const)("a storage that refuses `%s`", async (name) => {
+    kept(DESK, -844, "others");
+    vi.spyOn(Storage.prototype, name).mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const router = load();
+    expect(router.open().folds.size).toBe(0);
+    await whole(router);
+    expect(scrollBy).not.toHaveBeenCalled();
+    started(router);
+  });
+
   it.each([
     "",
     "x{",
@@ -296,11 +338,7 @@ describe("something else in its place", () => {
     expect(router.open().folds.size).toBe(0);
     await whole(router);
     expect(scrollBy).not.toHaveBeenCalled();
-    // The rest of the start has run too.
-    expect(history.state).toEqual({});
-    history.replaceState(null, "", "#/");
-    dispatchEvent(new PopStateEvent("popstate"));
-    expect(router.place.desk).toBeNull();
+    started(router);
   });
 });
 
@@ -377,6 +415,13 @@ describe("the page", () => {
     await fireEvent.click(screen.getByRole("button", { name: en.desk.others }));
     leave();
     expect(written()?.slice(2)).toEqual(["others"]);
+    history.replaceState(null, "", "#/desk/r2");
+    dispatchEvent(new PopStateEvent("popstate"));
+    await tick();
+    const others = screen.getByRole("button", { name: en.desk.others });
+    expect(others.getAttribute("aria-expanded")).toBe("false");
+    leave();
+    expect(written()).toEqual(["#/desk/r2", "56"]);
     history.replaceState(null, "", "#/");
     dispatchEvent(new PopStateEvent("popstate"));
     changeMedia("max-width");

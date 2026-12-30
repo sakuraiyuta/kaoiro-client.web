@@ -53,14 +53,18 @@ export class Router {
   #drawnAt = 0;
 
   start(signal: AbortSignal, store: Storage | null = null): void {
-    const kept = store?.getItem(KEY)?.split("\n") ?? [];
-    store?.removeItem(KEY);
     const [load] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
     const again = load?.type === "reload" || ("wasDiscarded" in document && document.wasDiscarded);
-    // Storage can hold anything.
-    if (again && kept[1] && isFinite(Number(kept[1]))) this.#left = kept;
+    try {
+      const kept = store?.getItem(KEY)?.split("\n") ?? [];
+      store?.removeItem(KEY);
+      if (again && kept[1] && isFinite(Number(kept[1]))) this.#left = kept;
+    } catch {
+      // Storage can refuse, as it can hold anything. This is then a load like any other.
+    }
+    const acted = (event: Event) => reloads(event) || (this.#left = null);
     for (const act of ["wheel", "pointerdown", "keydown"])
-      addEventListener(act, (e) => reloads(e) || (this.#left = null), { signal, capture: true });
+      addEventListener(act, acted, { signal, capture: true, passive: true });
     const leave = () => {
       const left = this.#left ?? [location.hash, pageTop(), ...this.#page.folds];
       try {
