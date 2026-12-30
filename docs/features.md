@@ -167,6 +167,7 @@ from the note after an unconfirmed move.
 | Function | More |
 |----------|------|
 | Restore or delete directly under an offline agent's name plate | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
+| Restore or delete an offline agent from Settings | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
 | Interactive UI from agents in A2UI: work report cards, review cards | [Roadmap](plans/roadmap.md) |
 | The rest of the state sheet: changes of direction, concerns, results, evidence, marks of what changed | [The state sheet](specs/desk.md#the-state-sheet) |
 | Pointing at a place on the sheet to comment, and delegating decisions | [Desk](specs/desk.md#pointing) |

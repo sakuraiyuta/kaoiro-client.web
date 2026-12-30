@@ -239,8 +239,9 @@ check the count and confirm once. Open the count above the page to
 read the notes. Closing the list of problems leaves pending requests
 in the count.
 
-- [Under a name plate](places.md#buttons-under-a-name-plate), keep Restore
-  in place while the agent is offline. Its tooltip (`title`) and accessible
+- [Under a name plate](places.md#buttons-under-a-name-plate) and in
+  [Settings](agent-settings.md#after-stopping-an-agent), keep Restore in
+  place while the agent is offline. Its tooltip (`title`) and accessible
   description give the same information, with no host sentence in the row.
   Use the existing words in both languages. For a listed host, `canAsk`
   requires a live connection and no pending or unconfirmed request for
@@ -293,7 +294,8 @@ in the count.
 - The server sends the directory with a new connection and after a renaming. An agent that was
   started and never connected is therefore listed at its desk from the next connection on.
 - If the host disappears, notes stay. Controls that need the host go
-  except for [Restore under a name plate](#restore), which becomes disabled.
+  except for [Restore](#restore) under a name plate and in Settings,
+  which stays in place but cannot be used.
 
 ## In the state of the connection
 
