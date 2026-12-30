@@ -25,7 +25,6 @@
   const id = $props.id();
   const workspace = $derived(app.workspace);
   const attachments = $derived(workspace?.attachments);
-  const reportWarning = $derived(workspace?.reportWarning(agentId));
   const draft = $derived(workspace?.drafts.get(agentId) ?? "");
   const sent = $derived(workspace?.sends.get(agentId));
   const takes = $derived(attachments?.takes(agentId) ?? null);
@@ -43,6 +42,7 @@
   let choosingFor = "";
 
   let form: HTMLFormElement;
+  let reportNotice = $state<HTMLParagraphElement>();
   let field: HTMLTextAreaElement;
   let attach: HTMLButtonElement;
   let chooser: HTMLInputElement;
@@ -56,9 +56,11 @@
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    if (paused || !form?.isConnected) return;
+    if (paused || !form?.isConnected || !workspace?.canSend(agentId)) return;
     refused = { to: agentId, files: [] };
-    void workspace?.send(agentId);
+    void workspace.send(agentId);
+    flushSync();
+    reportNotice?.scrollIntoView?.({ block: "nearest" });
   }
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }): void {
@@ -174,12 +176,8 @@
   </button>
   <p class="keys" id="{id}-keys">{t.hint}</p>
   <div class="status">
-    {#if reportWarning !== undefined}
-      {#key reportWarning}
-        <p role="status" {@attach (p) => p.scrollIntoView?.({ block: "nearest" })}>
-          {i18n.t.reports.outdated}
-        </p>
-      {/key}
+    {#if workspace?.reportWarning(agentId)}
+      <p role="status" bind:this={reportNotice}>{i18n.t.reports.outdated}</p>
     {/if}
     <p role="status">
       {#if !live && !atStake(sent)}

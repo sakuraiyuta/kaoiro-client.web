@@ -242,6 +242,43 @@ describe("replying to a report", () => {
     ]);
   });
 
+  it("scrolls to a warning only when its own submit is stopped", async () => {
+    const scroll = vi.fn();
+    const old = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    try {
+      const fake = open();
+      await show(fake, [report("a")]);
+      await fireEvent.click(reply(leadPaper()));
+      change(fake, report("a", { revision: 2 }));
+      await tick();
+      await send();
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+      expect(scroll.mock.contexts[0]).toBe(screen.getByText(en.reports.outdated));
+
+      fake.router.place = { desk: null, agent: null };
+      await tick();
+      expect(screen.queryByText(en.reports.outdated)).toBeNull();
+      fake.router.place = { desk: "r1", agent: null };
+      await tick();
+      expect(screen.getByText(en.reports.outdated)).toBeTruthy();
+      expect(scroll).toHaveBeenCalledOnce();
+
+      change(fake, report("a", { revision: 3 }));
+      await tick();
+      expect(scroll).toHaveBeenCalledOnce();
+      await send();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(sent(fake)).toEqual([]);
+      await send();
+      expect(sent(fake)).toHaveLength(1);
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      if (old) HTMLElement.prototype.scrollIntoView = old;
+      else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
+  });
+
   it("requires a fresh shortcut press after a report warning", async () => {
     const fake = open();
     await show(fake, [report("a")]);
