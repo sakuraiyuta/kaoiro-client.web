@@ -81,6 +81,25 @@ export const en = {
     } as Record<string, string>,
   },
   account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
+  ownCss: {
+    title: "Custom CSS",
+    field: "CSS for this browser",
+    apply: "Apply",
+    reset: "Use the default look",
+    update:
+      "An update of this client may change names and structure, and your CSS may stop working.",
+    trust:
+      "Do not paste CSS from a source you do not trust. It can hide or relabel buttons, also those for permissions and deleting.",
+    loads: "Files of fonts, images of other sites and @import are not loaded.",
+    address: "If the page becomes unusable, open this address. It leaves your CSS out:",
+    applied: "Applied.",
+    removed: "Removed. The page has the default look.",
+    tooLong: (length: number) =>
+      `Not applied: ${length.toLocaleString("en")} characters, and the limit is 100,000.`,
+    notKept: "Nothing changed: this browser could not keep the change.",
+    cannotApply: "Nothing changed: this browser cannot apply custom CSS.",
+    off: 'Your CSS is off for this visit and stays kept. Correct it in "Custom CSS" and apply.',
+  },
   rooms: {
     unknown: "The list of desks has not arrived.",
     unknownRoom: "Desk not known",

@@ -148,6 +148,7 @@ They work while a page of the client is open.
 |----------|-----|-----------------------|------|
 | Use the client in English or Japanese | Both | - | [Conditions](specs/first-release.md#conditions-for-all-units) |
 | See it in light or dark, as the system is set | Both | - | [Colours](specs/look.md#colours) |
+| Change how it looks in this browser with your own CSS, and open it without that by a mark in the address | Both | - | [Custom CSS](specs/own-css.md) |
 | Use it on a phone, where a narrow window folds controls away | Both | - | [Phone layout](specs/phone-layout.md), [folds](specs/places.md#folds) |
 | Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |
 | Keep the bar with what waits and the connection in sight while the page scrolls | Both | - | [The bar at the top](specs/places.md#the-bar-at-the-top) |

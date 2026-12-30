@@ -24,6 +24,7 @@ built, or that it is not built or not reviewed yet.
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
 | [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |
 | [look](look.md) | accepted | Colours for dangerous actions and urgent states, and the sizes of text |
+| [own-css](own-css.md) | accepted | A person's own CSS for this browser, and the address that opens the page without it |
 | [places](places.md) | accepted | Where things are on the pages, what a narrow window folds away, and what a reload comes back to |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |

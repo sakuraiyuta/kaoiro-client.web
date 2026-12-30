@@ -5,6 +5,7 @@ import { Launches } from "../src/launches.svelte";
 import { Notifier } from "../src/notifier.svelte";
 import { LaterQuestions } from "../src/questions.svelte";
 import { Orders } from "../src/orders.svelte";
+import { OwnCss } from "../src/own-css.svelte";
 import type { PersonaImages } from "../src/personas.svelte";
 import type { ConnectionView, Outcome } from "../src/protocol/connection";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
@@ -52,6 +53,7 @@ export class FakeApp {
   router = $state(routerAt(""));
   readonly orders = new Orders(localStorage);
   readonly notifier = new Notifier(localStorage);
+  readonly ownCss = new OwnCss(localStorage);
   readonly request;
   readonly readPersona = vi.fn<App["readPersona"]>(async () => new Response(null, { status: 404 }));
   /** Stands for the new connection after a change whose outcome is not known. */

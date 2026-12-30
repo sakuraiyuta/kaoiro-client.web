@@ -26,6 +26,10 @@ sits next to the [page switch](notifications.md#the-switch). Both move into
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
+[Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
+also before the login; the bar and its menu have none. When the page was opened with the mark that leaves the own style
+out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
+
 ## The bar at the top
 
 The operator asked on 2026-12-29 for the bar to stay at the top of the window while the page scrolls
@@ -356,7 +360,7 @@ of the window. Each way of the last column has to make its row fail. What does n
 | In Chrome, a tab that is put away while another one is in front, and then is chosen again: a desk with the fold of the others closed and open, and the list | Back | Writing only when the page is left; looking only for a reload |
 | The person goes to another site and comes "back" | As without this | Coming back after every load from the history |
 | A login that is needed first; the page opened anew; another desk before the first is drawn | As without this, the folds closed | Going also after the press of the login; not looking at the kind of the load, or at the address |
-| Storage that refuses; something else kept in its place: text without lines, `null`, a number, an object, a list, the address alone, a distance that is blank or no number | As without this, the folds closed, without an error, nothing left in the storage, and "back" within the client works | Reading it without care, so that the start of the router ends there |
+| Storage that refuses; something else kept in its place: text without lines, `null`, a number, an object, a list, the address alone, a distance that is blank or no number | As without this, the folds closed, without an error, nothing left in the storage unless it refuses the removal, and "back" within the client works | Reading it without care, so that the start of the router ends there |
 | A conversation is open, then closed | The page behind is back both times; the log is at its end | Leaving the page alone while a conversation is open |
 | The browser says that the page goes, but it stays; the person scrolls and reloads | Back to the later place | Writing only the first time |
 | A desk that is shorter after the reload | Its end | Waiting for the old height |

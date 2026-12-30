@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { build } from "vite";
+import { build, type CSSOptions, type ViteDevServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vitest/config";
 
@@ -32,17 +33,17 @@ export function contentPolicy(server: string): string {
   ].join("; ");
 }
 
-/** One classic script, including in development and service worker tests. */
-export async function notificationScript(server: string) {
+/** One classic script, for where a module would come too late or not at all. */
+async function classicScript(entry: string, define: Record<string, string> = {}) {
   const result = await build({
     configFile: false,
     publicDir: false,
     logLevel: "silent",
-    define: { __KAOIRO_SERVER__: JSON.stringify(server), __APP_VERSION__: JSON.stringify(version) },
+    define,
     build: {
       write: false,
       target: "es2023",
-      lib: { entry: "src/notifications.ts", formats: ["iife"], name: "notifications" },
+      lib: { entry, formats: ["iife"], name: "script" },
     },
   });
   const output = Array.isArray(result)
@@ -50,9 +51,25 @@ export async function notificationScript(server: string) {
     : "output" in result
       ? result.output
       : null;
-  if (output?.length !== 1 || output[0]?.type !== "chunk")
-    throw Error("Expected one worker script");
+  if (output?.length !== 1 || output[0]?.type !== "chunk") throw Error("Expected one script");
   return output[0].code;
+}
+
+/** Including in development and service worker tests. */
+export const notificationScript = (server: string) =>
+  classicScript("src/notifications.ts", {
+    __KAOIRO_SERVER__: JSON.stringify(server),
+    __APP_VERSION__: JSON.stringify(version),
+  });
+
+/** The development server makes the script when it is asked for. */
+function serve(dev: ViteDevServer, path: string, script: () => Promise<string>): void {
+  dev.middlewares.use(path, (_, res, next) => {
+    script().then(
+      (code) => res.writeHead(200, { "Content-Type": "text/javascript" }).end(code),
+      next,
+    );
+  });
 }
 
 function notifications(server: string): Plugin {
@@ -63,29 +80,49 @@ function notifications(server: string): Plugin {
       this.emitFile({ type: "asset", fileName, source: await notificationScript(server) });
     },
     configureServer(dev) {
-      dev.middlewares.use("/" + fileName, (_, res, next) => {
-        notificationScript(server).then(
-          (code) => res.writeHead(200, { "Content-Type": "text/javascript" }).end(code),
-          next,
-        );
-      });
+      serve(dev, "/" + fileName, () => notificationScript(server));
     },
   };
 }
 
-function policy(server: string): Plugin {
+/**
+ * The policy of the page in a build, and right after it the script that applies a person's own
+ * CSS. That one is read before the client.
+ */
+function head(server: string): Plugin {
+  const script = () => classicScript("src/own-css-head.ts");
+  let src = "/own-css.js";
   return {
-    name: "content-security-policy",
-    apply: "build",
-    transformIndexHtml: () => [
-      {
-        tag: "meta",
-        attrs: { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) },
-        injectTo: "head-prepend",
+    name: "page-head",
+    configureServer(dev) {
+      serve(dev, src, script);
+    },
+    async generateBundle() {
+      const source = await script();
+      src = `/assets/own-css-${createHash("sha256").update(source).digest("hex").slice(0, 8)}.js`;
+      this.emitFile({ type: "asset", fileName: src.slice(1), source });
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_, { server: dev }) {
+        const injectTo = "head-prepend" as const;
+        const policy = { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) };
+        const own = { tag: "script", attrs: { src }, injectTo };
+        return dev ? [own] : [{ tag: "meta", attrs: policy, injectTo }, own];
       },
-    ],
+    },
   };
 }
+
+/** All the CSS of the client is in one cascade layer, so that a person's own CSS wins. */
+const clientLayer: NonNullable<Extract<CSSOptions["postcss"], object>["plugins"]>[number] = {
+  postcssPlugin: "client-layer",
+  OnceExit(root, { AtRule }) {
+    const layer = new AtRule({ name: "layer", params: "client" });
+    layer.append(root.nodes);
+    root.append(layer);
+  },
+};
 
 export default defineConfig(({ command, mode }) => {
   const server =
@@ -93,7 +130,8 @@ export default defineConfig(({ command, mode }) => {
       ? "https://kaoiro.test"
       : serverOrigin(process.env.KAOIRO_SERVER_ORIGIN, command === "build");
   return {
-    plugins: [svelte(), policy(server), notifications(server)],
+    plugins: [svelte(), head(server), notifications(server)],
+    css: { postcss: { plugins: [clientLayer] } },
     define: {
       __KAOIRO_SERVER__: JSON.stringify(server),
       __APP_VERSION__: JSON.stringify(version),
