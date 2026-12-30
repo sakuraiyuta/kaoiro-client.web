@@ -47,8 +47,9 @@ The server does not change.
   [dialogs of folded controls](places.md#dialogs-of-these-controls): to "Custom CSS", or to "Menu" if the menu has
   closed.
 - **Apply** keeps the text and applies it. An empty text keeps nothing.
-- **Use the default look** removes the kept text and takes the style off. The field keeps the text, so "Apply" brings
-  it back.
+- **Use the default look** removes the kept text and takes the style off. The text stays in the field and counts from
+  then on as written and not applied: closing does not lose it, a change in another tab does not replace it, and "Apply"
+  brings it back.
 - **Refused**, with the reason, and then nothing changes: a text of more than 100,000 characters (UTF-16 code units);
   a change that the browser cannot keep (storage full or not allowed), also an empty "Apply" or "Use the default look"
   that cannot remove the text; and "Apply" in a browser without constructed style sheets.
@@ -60,7 +61,8 @@ The server does not change.
   browser, like the language, and whoever uses this browser next gets it.
 - What is written and not applied lasts as long as the document of the page: through a login, a logout and a new
   connection, until a reload.
-- The field reads the kept text when the dialog opens. A change in another tab while it is open does not replace it.
+- If nothing is written and not applied, the field reads the kept text when the dialog opens. A change in another tab
+  while it is open does not replace it.
 - Another open tab keeps its look until it is loaded again. The last "Apply" wins.
 
 ## The address that opens without it
@@ -90,7 +92,8 @@ The server does not change.
 | After Apply | Applied. | 適用しました。 |
 | After an empty Apply or "Use the default look" | Removed. The page has the default look. | 削除しました。元の見た目です。 |
 | Too long | Not applied: N characters, and the limit is 100,000. | 適用していません。N 文字あり、上限は 100,000 文字です。 |
-| Cannot be kept or applied | Nothing changed: this browser cannot keep or apply it. | 変更していません。このブラウザでは保存か適用ができません。 |
+| Cannot be kept or removed | Nothing changed: this browser could not keep the change. | 変更していません。このブラウザに保存できませんでした。 |
+| No constructed style sheets | Nothing changed: this browser cannot apply custom CSS. | 変更していません。このブラウザはカスタム CSS に対応していません。 |
 | Line below the bar with the mark | Your CSS is off for this visit and stays kept. Correct it in "Custom CSS" and apply. | この表示では CSS を外しています。CSS は残っています。「カスタム CSS」で直して適用してください。 |
 
 ## Reasons
@@ -111,16 +114,19 @@ The server does not change.
 | A kept text; the page loaded before and after the login, with the main bundle held back, and then only the script in the head; Chrome, Firefox and WebKit | The own look from the first drawing | Show the client's look first |
 | For `header`, `button`, `.btn` and a property on `:root`, a normal declaration outside any layer that competes with one of the client | The declaration of the person wins | Need `!important` |
 | Every CSS file of the build, also those loaded later; one rule of the client moved out of the layer on purpose | All style rules are in the layer, in their order, none `!important`; the moved rule is found | Look at one file only |
-| The client without an own style, with and without the layer, at 360 and 1440 pixels, light and dark, with a focus ring, an open popover and rules under media conditions | The same computed style and place of every element | Move or recolour anything |
+| The client without an own style, with and without the layer: pictures of representative screens at 360 and 1440 pixels, light and dark, and representative elements with a focus ring, in an open popover and under a media condition | The same pictures, and the same computed style of those elements | Move or recolour anything |
 | Apply, reload; then apply an empty text, reload | The text applies; then nothing is kept and nothing applies | — |
-| "Use the default look", then "Apply" | The default look, then the text again | Lose the text on the first press |
-| 100,000 and 100,001 characters; a storage that refuses to write and to remove; a browser without constructed style sheets | The first applies; the others are refused with the reason | Change anything, or say "Applied" |
+| "Use the default look", close and open the dialog, then "Apply" | The default look, the text still in the field, then the text applied again | Lose the text on the first press |
+| 100,000 and 100,001 characters | The first applies; the second is refused as too long, with its number of characters; the kept text, the look and the mark in the address are as before | Say "Applied" for the second |
+| With the mark and a kept text, a storage that refuses to write and to remove: "Apply", an empty "Apply", "Use the default look" | Each is refused because the browser could not keep the change; the kept text, the look and the mark in the address are as before | Say "Applied" or "Removed" |
+| With the mark and a kept text, a browser without constructed style sheets: "Apply" | Refused because the browser cannot apply custom CSS; the kept text, the look and the mark in the address are as before | Say "Applied" |
 | A style that hides the page, then the address with the mark | The page loads without the style and the text can be corrected | — |
 | With the mark: a desk, a conversation, back and forward, a reload; an "Apply" that is refused, then one that succeeds | The style stays off; the mark stays after the refusal and goes after the success, with the history state, the rest of the query and the `#` as before | Lose the history state; keep the mark after success |
-| An image of another site, a `data:` image, a font file of the client's origin and of another site, `@import`, broken CSS, and an image of the client's origin, behind the headers of the host | The rest applies; the own image is loaded; the other site records nothing, and a direct request to it is recorded | Throw or report |
+| With the mark: a desk, "Apply" succeeds, back to the older entry that has the mark, then a reload there | Going back keeps the style applied, without the line; after the reload the page is without the style and the text is kept | Take the style off before the reload |
+| An image of another site, a `data:` image, a font file of the client's origin and of another site, `@import` of a style sheet, broken CSS, and an image of the client's origin, all with valid content and used by an element, behind the headers of the host | The rest applies; the host records the request for its image and none for its font; the `data:` image is not drawn; the applied sheet has no `@import` rule; the other site records nothing, and a direct request to it is recorded | Throw or report |
 | An unapplied text, then a login, a logout, a new connection and a reload | It stays until the reload; the kept text stays after all of them | — |
 | Another tab applies while the dialog is open | The field is not replaced; this tab keeps its look until it is loaded again | — |
-| Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages, a viewer, before the login | The focus is on "Custom CSS" with the menu open and on "Menu" when it has closed; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
+| Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages; before the login, and separately as a viewer | In a wide window the focus is on "Custom CSS"; in a narrow one on "Custom CSS" with the menu open, and on "Menu" when it has closed; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
 
 Estimate for implementation: about 150 to 170 net added lines in `src/`, of which about 30 are words, and about 40 in
 `vite.config.ts` for the layer and the script in the head.
