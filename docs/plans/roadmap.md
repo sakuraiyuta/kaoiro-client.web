@@ -71,9 +71,9 @@ open.
   are in kaoiro `v2026.12.29.1`. This client [draws the panels](../specs/panels.md)
   and declares support on each join.
 - [Issue 2161](https://github.com/sakuraiyuta/kaoiro/issues/2161): a panel with the work, the agents and the stages.
-  Its form is settled. [Issue 2181](https://github.com/sakuraiyuta/kaoiro/issues/2181) lets a server send it and
-  [issue 2182](https://github.com/sakuraiyuta/kaoiro/issues/2182) lets agents write it. This client
-  [draws it](../specs/assignments.md) as soon as it comes.
+  Servers send it ([issue 2181](https://github.com/sakuraiyuta/kaoiro/issues/2181)) and agents write it
+  ([issue 2182](https://github.com/sakuraiyuta/kaoiro/issues/2182)) from kaoiro commit `36bfded8` on. On 2026-12-31 no
+  release had it yet. This client [draws it](../specs/assignments.md) as soon as it comes.
 
 ## Documentation for users
 

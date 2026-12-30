@@ -2,7 +2,7 @@
 title: Assignments in a panel
 description: Which agent has which piece of work and how far each of its stages is - what is checked, how it is drawn at each width, and the marks.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [1, 8]
 related_specs: [panels, connection, look, phone-layout]
 ---
@@ -215,8 +215,11 @@ In Chrome 157 with the fonts of the page, both languages, 20 rows:
 | The join, also after a lost connection, against a server that knows only v1, and the desk, the lobby and a closed matter with v1 panels before and after | Both names on the wire, the same pictures | Leave out each of the two names, and one part while declaring v2: a test fails for each |
 
 The page is looked at in Chrome at the widths of [the design principles](../guides/design.md#before-a-change-of-the-page-lands).
-A real server can send this part after kaoiro [issue 2181](https://github.com/sakuraiyuta/kaoiro/issues/2181). Until
-then the shared example and a stand-in server stand for it.
+Most checks use the shared example and a stand-in server. On 2026-12-31 a table was also written with the tool
+`put_panel` of the wrapper for Claude Code, without a model, to a disposable server of kaoiro
+[`36bfded8`](https://github.com/sakuraiyuta/kaoiro/commit/36bfded80ecb2c8e7874eb6aba047bea14461564) and drawn as
+written: every state, both sources of a time, the largest input of 10,240 bytes, and all four parts in one panel. Of 35
+unusual values the client drew each one that the server took.
 
 [wire]: https://github.com/sakuraiyuta/kaoiro/blob/6de87d615e33890f71b6d8ffad9bc1cb7b60b84d/docs/reference/protocol/panels-v2.md
 [example]: https://github.com/sakuraiyuta/kaoiro/blob/6de87d615e33890f71b6d8ffad9bc1cb7b60b84d/protocol/fixtures/panels-v2.json
