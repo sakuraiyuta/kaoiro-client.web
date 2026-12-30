@@ -29,11 +29,11 @@ built on it.
 |-------|-----------|---------|
 | 1 | Question card with comparison | Show background, a comparison of options and a recommendation; the operator answers in place. Also tests whether it can replace form-based questions |
 | 2 | Work report card | Show progress, direction and remaining work, so the operator can check often without managing details; the next instruction can be sent from the card |
-| 3 | [Review card](../specs/review-card.md) | Return comments on a document's paragraphs together |
+| 3 | [Review card](../specs/review-card.md) | Return comments on a document's paragraphs together first. Consider comments on diff lines separately |
 
 ## Candidates for the next work
 
-Nothing here is started, and the rows are in no order. The operator decides which one is next.
+Nothing here is built, and the rows are in no order. The operator decides which one is next.
 
 | Candidate | What there is | What is left |
 |-----------|---------------|--------------|
