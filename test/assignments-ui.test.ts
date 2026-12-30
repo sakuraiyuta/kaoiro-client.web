@@ -241,6 +241,16 @@ describe("a stage", () => {
     expect(notes()).toEqual(["時刻: 日本標準時", ja.panels.authorNote]);
     expect(stages()[0]).toBe("完了 12/28 10:00 (申告)");
   });
+  it("looks for times in every row, not only in the first", async () => {
+    const later = (cell: unknown) =>
+      panel([partOf({ rows: [rowOf(), rowOf({ key: "r1", cells: [cell] })] })]);
+    const fake = await show(later({ ...done, source: "author" }));
+    expect(notes()).toEqual(["Times: Japan Standard Time", en.panels.authorNote]);
+    await fake.replace(later(done));
+    expect(notes()).toEqual(["Times: Japan Standard Time"]);
+    await fake.replace(later(null));
+    expect(notes()).toEqual([]);
+  });
   it("has a key with all five, for the eye alone", async () => {
     await show(panel([partOf()]));
     const key = article().querySelector('p[aria-hidden="true"]')!;
@@ -263,6 +273,87 @@ describe("a stage", () => {
       "stopped",
     ]);
     expect(marks.every((mark) => mark.getAttribute("aria-hidden") === "true")).toBe(true);
+  });
+});
+
+describe("another time zone of the device while the page is open", () => {
+  // In Tokyo it is 2027 already, in New York still 2026.
+  const start = "2026-12-31T22:00:00Z";
+  const cell = { ...done, at: "2026-12-31T14:00:00Z" };
+  const next = { ...done, state: "active", at: "2026-12-31T21:00:00Z" };
+  const tokyo = ["Done Dec 31, 2026 11:00 PM", "Times: Japan Standard Time"];
+  const newYork = ["Done Dec 31 09:00 AM", "Times: Eastern Time"];
+  const shown = () => [
+    ...[...article().querySelectorAll("td:nth-child(n + 3), dd")].map(read),
+    ...notes(),
+  ];
+  const look = () => vi.advanceTimersByTimeAsync(61_000);
+  const open = async () => {
+    vi.setSystemTime(Date.parse(start));
+    const fake = await show(panel([cells(cell)]));
+    expect(shown()).toEqual(tokyo);
+    process.env.TZ = "America/New_York";
+    return fake;
+  };
+
+  it("changes all of it at the next look at the clock, with nothing else arriving", async () => {
+    await open();
+    await look();
+    expect(shown()).toEqual(newYork);
+  });
+  it("changes all of it when the page is shown again", async () => {
+    await open();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await tick();
+    expect(shown()).toEqual(newYork);
+  });
+  it("does not mix the two when a new panel comes, before that look or after it", async () => {
+    const fake = await open();
+    await fake.replace(panel([cells(cell, next)]));
+    expect(shown()).toEqual([tokyo[0], "In progress Jan 1 06:00 AM", tokyo[1]]);
+    await look();
+    expect(shown()).toEqual([newYork[0], "In progress Dec 31 04:00 PM", newYork[1]]);
+    await fake.replace(panel([cells(next, cell)]));
+    expect(shown()).toEqual(["In progress Dec 31 04:00 PM", ...newYork]);
+  });
+  it("does not mix them in another form or language either", async () => {
+    await open();
+    await widen(400);
+    expect(shown()).toEqual(tokyo);
+    i18n.locale = "ja";
+    await tick();
+    expect(shown()).toEqual(["完了 2026/12/31 23:00", "時刻: 日本標準時"]);
+    await look();
+    expect(shown()).toEqual(["完了 12/31 09:00", "時刻: 米国東部時間"]);
+    await widen(2000);
+    expect(shown()).toEqual(["完了 12/31 09:00", "時刻: 米国東部時間"]);
+  });
+  it("tells a zone by its region, not by its distance from UTC", async () => {
+    await open();
+    process.env.TZ = "Asia/Seoul";
+    await look();
+    expect(shown()).toEqual([tokyo[0], "Times: Korean Standard Time"]);
+  });
+  it("counts a device whose zone has no region as UTC, as Chrome does", async () => {
+    await open();
+    // Chrome gives this name for such a device, and refuses it as an option.
+    process.env.TZ = "Etc/Unknown";
+    expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("Etc/Unknown");
+    await look();
+    expect(shown()).toEqual(["Done Dec 31 02:00 PM", "Times: GMT+00:00"]);
+  });
+  it("changes nothing at a look at the clock while the zone is the same", async () => {
+    await show(panel([cells(cell, next, { ...done, source: "author" })]));
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => void changes.push(...records));
+    const all = { subtree: true, childList: true, attributes: true, characterData: true };
+    observer.observe(article(), all);
+    for (let i = 0; i < 3; i += 1) await look();
+    expect([...changes, ...observer.takeRecords()]).toEqual([]);
+    process.env.TZ = "America/New_York";
+    await look();
+    expect([...changes, ...observer.takeRecords()].length).toBeGreaterThan(0);
+    observer.disconnect();
   });
 });
 

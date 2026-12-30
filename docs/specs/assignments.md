@@ -111,6 +111,11 @@ A mark of 22 pixels, and beside it the state in bold with one more value below. 
   `2025/12/30 11:39`, `Dec 30, 2025 11:39 AM`. Date and time can stand on two lines. An exact `datetime` stays with
   each. The year has no era: west of UTC the first hours of the year 1 are shown with the year 1, though it is still
   the year before there.
+- **All days, times and years of one table and the name of the zone below it are always of one and the same zone.** It is
+  told by its region, because two regions at the same distance from UTC have different names. If the device changes its
+  zone while the page is open, the whole table changes at the next look at the clock of the page: about every minute,
+  and when the page is shown again. What is drawn before that look, also from a new panel, is still in the old zone. A
+  device whose zone has no region counts as UTC, as in Chrome.
 - **A time with the source `author`** is followed by "(author)", in the same line if there is room. This is text, so it
   is seen and heard alike.
 - **The key** below shows the four marks and the dash with their words, always all five.
@@ -128,7 +133,8 @@ A mark of 22 pixels, and beside it the state in bold with one more value below. 
   of the panel, and nothing is read for an ID in no list or for null. This is all that a panel makes the client read.
 - The picture is that of the state `idle`, whatever the agent does, and never grey.
 - **While the states of agents change, nothing in the panel changes.** It says what its author wrote and nothing about
-  who works now. Only a new panel, a name or a persona, the language or the width change it.
+  who works now. Only a new panel, a name or a persona, the language, the width, the turn of the year or the zone
+  of the device change it.
 
 ## For a screen reader
 
@@ -199,6 +205,9 @@ In Chrome 157 with the fonts of the page, both languages, 20 rows:
 | An agent that is renamed, at another desk, offline, deleted, never known, called `__proto__`; one that from the start only the directory has, with a name and a picture; null; a persona without a picture | [The agent](#the-agent) | Without the look into the directory the one that only stands there is an ID |
 | The requests while these are drawn for the first time and each one succeeds | One for each different address of an `idle` picture that is not read yet. None for a persona without a picture, for the unknown, the deleted and null | - |
 | Device in Tokyo, New York and UTC; second 59; a time of last year, and an open page over the turn of the year; both sources; only null cells. The first second of the year 1 in New York and the last of 9999 in Tokyo are accepted and drawn | [A stage](#a-stage). No line about the zone without a time, none about "(author)" without one | - |
+| The zone of the device changes on an open page: nothing else arrives; a new panel, another width and another language, each before and after the next look at the clock; to a region at the same distance from UTC; to a zone without a region. Then three looks in the same zone | The days, times, years and the name change together at the look and never mix. Without another zone nothing in the panel changes | Read only the name again, or only the times, or never look at the clock: the two do not fit. Tell zones by their distance: the name stays |
+| A panel of 20 rows and six stages whose surface is larger than the 10,240 bytes that a written panel can have | It is drawn: that limit counts only for what an agent writes | Refuse such a surface: the text is shown |
+| Times only in a later row, first of an author, then of the server, then none | Two lines below the key, one, none | Look only at the first row: there is no line |
 | The accessibility tree of both forms | [For a screen reader](#for-a-screen-reader), each word once | Without the hidden word the dash has no name |
 | Contrast from what is drawn, light and dark | At least 3 to 1 for each mark against the paper and each sign against its disc, 4.5 for the text | Without its edge the yellow fails |
 | Titles, names, reasons and stages at their limits, without spaces, right to left, with stacked marks | Nothing leaves its place or the frame | - |

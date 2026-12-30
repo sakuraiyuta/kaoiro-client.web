@@ -12,7 +12,9 @@
   const app = useApp();
   const lobby = $derived(app.link.lobby);
   const t = $derived(i18n.t.panels);
-  const year = $derived(new Date(now()).getFullYear());
+  /** One zone for all that is drawn here. It and the year wait for the clock to look again. */
+  const zone = $derived((now(), i18n.deviceZone()));
+  const year = $derived(i18n.year(now(), zone));
   /** The sign in the disc or ring of each state. */
   const SIGNS = {
     done: "M6.5 12.5l3.7 3.8 7.3-8",
@@ -46,7 +48,8 @@
         <strong>{t[cell.state]}</strong>
         {#if "at" in cell}
           <time datetime={cell.at}>
-            <span>{i18n.shortDay(cell.at, year)}</span> <span>{i18n.time(cell.at)}</span>
+            <span>{i18n.shortDay(cell.at, zone, year)}</span>
+            <span>{i18n.time(cell.at, zone)}</span>
           </time>
           {#if cell.source === "author"}<span>{t.author}</span>{/if}
         {:else}
@@ -119,7 +122,7 @@
     {/each}
     <span>— {t.planned}</span>
   </p>
-  {#if sources.some((source) => source)}<p>{t.times(i18n.zone())}</p>{/if}
+  {#if sources.some((source) => source)}<p>{t.times(i18n.zone(zone))}</p>{/if}
   {#if sources.includes("author")}<p>{t.authorNote}</p>{/if}
 </div>
 

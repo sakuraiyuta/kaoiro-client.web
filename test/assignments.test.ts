@@ -94,6 +94,16 @@ describe("the counts of an Assignments part", () => {
     refused(partOf({ rows: rows(21) }));
     for (const cells of [[], [null, null], null, "x"]) refused(withRow({ cells }));
   });
+  it("have no limit together: the 10,240 bytes of a panel count only when it is written", () => {
+    const cells = Array(6).fill({ ...done, source: "author" });
+    const row = { title: "x".repeat(96), agent_id: "a".repeat(64), cells };
+    const large = partOf({
+      stages: stagesOf(6),
+      rows: Array.from({ length: 20 }, (_, i) => rowOf({ key: `r${i}`, ...row })),
+    });
+    expect(JSON.stringify(surfaceOf([large])).length).toBeGreaterThan(10_240);
+    drawn(large);
+  });
   it("need distinct keys and names, compared exactly and each list by itself", () => {
     const stages = (...pairs: [string, string][]) =>
       partOf({
