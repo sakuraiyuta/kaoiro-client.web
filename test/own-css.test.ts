@@ -209,6 +209,14 @@ describe("the address that opens without it", () => {
     },
   );
 
+  it("leaves the rest of the query in the form that it has", async () => {
+    history.replaceState(null, "", "/?a=%20+b&own-css=off&flag#/");
+    load();
+    await press("Custom CSS");
+    await press("Apply");
+    expect(location.search + location.hash).toBe("?a=%20+b&flag#/");
+  });
+
   it("reads the mark once, so that going back to an older entry changes nothing", async () => {
     marked();
     await press("Custom CSS");

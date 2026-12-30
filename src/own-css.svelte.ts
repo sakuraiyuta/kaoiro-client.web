@@ -67,7 +67,12 @@ export class OwnCss {
     if (!this.off) return;
     this.off = false;
     const url = new URL(location.href);
-    url.searchParams.delete("own-css");
+    // Pair by pair, so that the rest of the query keeps the form that it has.
+    url.search = url.search
+      .slice(1)
+      .split("&")
+      .filter((pair) => !new URLSearchParams(pair).has("own-css"))
+      .join("&");
     history.replaceState(history.state, "", url);
   }
 }
