@@ -94,6 +94,117 @@ report alone; the status line of the agent is not shown there, because it can be
 The note of this paper and that of the lead say of the status line only that it can be about the desk before: a report
 belongs to this room and its matter.
 
+## Reply to a report
+
+The operator can address a reply to the author and identify the report they read.
+
+Put one Plain button below each eligible report, before its panel or status fold.
+The other agents' buttons are inside the existing fold. Keep the button with its
+row as the report changes, at every width, with the same keyboard and touch access.
+Offer it only to an operator at a live desk, for a row of its ready sheet whose
+author has a connected seat and confirmed membership there. That includes the current
+sheet of a desk without an open matter. Unknown membership, a disconnected seat,
+rows without a seat, and last reports of closed matters offer no reply.
+
+Pressing the button opens and focuses the existing composer for the author: the desk
+input for the confirmed lead or the author's conversation for another agent. During
+a writing pause the lead's reply button is off until the operator uses the existing
+Write button for that lead. Check the row and route again when opening. The reply
+action applies to the row displayed at activation.
+A newer row that arrives before the composer opens makes the operator choose again.
+No press sends a message. If the input already has text (including spaces), files,
+another report reference or a send on its way, open that same input and tell the
+operator to finish the draft there first. In that case only, pressing again for the
+reference already in the input just focuses it. The action replaces nothing.
+
+### What the composer sends
+
+Show the reference as a plain-text line immediately above the field, separate from
+the operator's editable text. Prepend that exact line and a newline to the body of
+the existing instruction. For example:
+
+| English | Japanese |
+| ------- | -------- |
+| Reply to report by "Aoi" · 2026-12-30T02:15:01.123456Z · revision 4 | "Aoi" の報告への返信 · 2026-12-30T02:15:01.123456Z · 第4版 |
+
+Use the author's name and exact UTC time from the row, even after a rename.
+Use a quoted name, escaping quotes, backslashes, control characters, line separators
+and bidirectional text controls so the name stays inside one line. The one-line
+reference may wrap on screen. There is no action on a row without a usable name
+and UTC time. The line stays in the language in which the reply was opened so the
+preview always matches what is sent. Only the reference and the operator's own
+message are sent. The client's reference uses no room or matter id in the text and
+does not copy any of the report's contents. The server stores no prior revision
+for this action and the instruction carries no new field.
+
+The line cannot be edited by typing or pasting in the field. The operator can
+remove it with "Remove report reference" and continue with the same text and files
+as an ordinary message to the same author. A reference alone cannot be sent.
+The final text, including the line and newline, is subject to the existing
+instruction limit. A reply may include files by the existing
+[attachment rules](attachments.md#sending).
+The reference belongs to that agent's draft on both writing surfaces for the life
+of the draft. The usual result and recovery rules apply to the text and files.
+When a refused send offers its contents back, putting it back must also restore
+its reference and require the same checks as a draft. It cannot replace a newer
+draft or reference.
+
+### Before sending
+
+Keep the original desk, sheet target, agent id, revision and time with the reference.
+Use these values to check the reply, including from the agent's conversation.
+Apply the same checks to Send and the keyboard shortcut:
+
+| What the client knows | What happens |
+| --------------------- | ------------ |
+| Same desk, target, author and row, with a live connection and the author eligible | Ordinary Send |
+| A newer row of this author on that target | Keep the reference and draft. Show the update by the field without moving focus. Ask for a separate confirmation to send about the original report, naming both revisions in the prompt |
+| The connection or the source sheet is temporarily unavailable | Keep the reference and draft, with report sending off until a fresh room list and ready sheet confirm the same desk, target and eligible author. Recheck the row then |
+| The desk is removed, the sheet target changes, the matter closes, or the author leaves the desk | Keep the draft and reference with the author and block this reply. State why. The operator can remove its reference to send an ordinary message. Returning later does not revive this reply |
+| The sheet is ready for the same target, but no row matches the reference or establishes a newer revision | Keep the draft and reference. Sending the reply stays off while that row cannot be checked |
+
+Changing which desk the operator views keeps the reply bound to its original desk.
+Changing the lead does not change the author or bypass the desk input's
+[writing pause](desk-lead.md#writing-at-a-desk). The draft stays available in the
+original author's conversation. Existing rules on agent deletion still apply.
+
+Confirmation is for one send and the newer row it names. Cancel keeps the draft.
+If another update comes before confirmation, it requires fresh confirmation.
+Check the same conditions immediately before dispatch, including after file upload.
+If a change at that point would require a new confirmation or block the reply, end
+the attempt without dispatch and keep the draft and files. The operator can decide
+again. A report cannot be replaced by a panel, an update from another author or
+a status line. The checks use only the state the client has received.
+
+### Reply words
+
+| English | Japanese |
+| ------- | -------- |
+| Reply to this report | この報告に返信 |
+| Finish the message already in this field first. | 先にこの欄の書きかけのメッセージを処理してください。 |
+| Remove report reference | 報告の参照を外す |
+| A newer report is available. This reply still refers to revision OLD. | 新しい報告があります。この返信は第OLD版へのものです。 |
+| Revision NEW is available. Send this reply about revision OLD? | 第NEW版が届いています。第OLD版への返信を送りますか。 |
+| Send reply about revision OLD | 第OLD版への返信を送る |
+| The report cannot be checked yet. | まだ報告を確認できません。 |
+| The matter for this reply has closed. | 返信先の報告の案件は終了しました。 |
+| The author of this report has left the desk. | 報告を書いたエージェントはこの机を離れました。 |
+| The report is no longer on this desk. | この報告は現在この机にありません。 |
+
+### Reply checks
+
+| Exercise | Outcome to check |
+| -------- | ---------------- |
+| Activate both reply routes, including a lead with a paused input | The field belongs to the clicked author. The preview line is visible before sending and the instruction begins with it followed by a newline. Use the row's name after a rename, test both languages and a name with line breaks. No report text, extra field or send on opening |
+| An existing draft, files, an active send, and a reference from another row | The existing content and recipient survive. Removing the reference keeps the body and files. Sending a reference alone does nothing |
+| A newer row arrives while typing, during confirmation and during file upload | The old line, draft and caret stay. Neither Send nor the shortcut dispatches before confirmation. Confirming a superseded prompt dispatches nothing. A change before dispatch stops the upload attempt. A status or panel update, or a report from another author, never asks for confirmation |
+| Reconnect, switch desks, switch leads, move the author out and back, close the matter and open another | Same-target reconnection is checked against fresh data. Lead changes keep the original author's draft, with the desk's writing pause checked for both plain messages and report replies. A move or closure blocks dispatch from either composer, including with the same revision on another target |
+| Inspect Chrome with live agent-state updates every 0.5 seconds | At 360, 390, 1280 and 1440 pixels, in both languages and themes, the control stays with the report, works by keyboard or touch, and does not shift the focused field or add horizontal scrolling. Viewers, rows without a seat and closed reports offer no reply |
+
+The desk supplies the entry point and reuses both composers. Conversation cards,
+a waiting-room entry point, a revision archive and server changes are outside this
+feature.
+
 ## When there are no rows
 
 One line, at the top of the paper of the lead, in the size of a source. Only for a person to whom the server offers

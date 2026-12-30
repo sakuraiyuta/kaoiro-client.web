@@ -83,7 +83,9 @@ whole width. A question asked back is enough for the paper of what waits.
 
 Everything below has the whole width, from the lead's [report](desk-sheet.md)
 to the last row. Open the [fold for the others](team-work.md#the-paper-with-the-others)
-to read their reports. The message to the lead follows that fold.
+to read their reports. The message to the lead follows that fold. See the
+[report reply controls](desk-sheet.md#reply-to-a-report) for the placements
+within the individual reports.
 While the operator types a message to the lead and the papers at the top
 are above the window, the field stays where it is as waiting requests
 arrive or go away. A paper above the field that is in view, also one with
