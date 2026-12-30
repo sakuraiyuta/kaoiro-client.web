@@ -2,7 +2,7 @@
 title: Look
 description: Colours for what is dangerous and what is urgent, five kinds of text, and the contrast they have to keep.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [places, phone-layout, usage-limits, agent-permissions]
 ---
@@ -28,6 +28,11 @@ close a part, tabs, checkboxes and fields have none and keep the look of text or
 | Plain | Paper with a grey edge | The same |
 | Careful | Paper with an amber edge and text, with its shape | Filled amber with dark text and its shape |
 | Gone | Paper with a red edge and text, with × | Filled red with × |
+
+Under a [name plate](places.md#buttons-under-a-name-plate), Restore is
+Plain with a green edge and green text on paper. It is one choice per
+seat, so it does not take the filled green of the way forward. Delete
+keeps its Gone cross. Both follow the disabled rule below.
 
 The first line that fits decides:
 

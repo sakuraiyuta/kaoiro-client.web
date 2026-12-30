@@ -13,8 +13,7 @@ The page is a room seen from the desk of the operator: the wall with the people 
 papers on it. The operator chose this on 2026-12-28 together with the [look](look.md), wanted the name of a desk next
 to its dangerous buttons, and wanted the controls of a desk and the choices of an order folded away on a phone.
 
-**What does not change.** Every control is there for the same people and under the same conditions as today, and
-does the same. The lead stays first, and the orders are those of [moving around](moving-around.md).
+The lead stays first, and the orders are those of [moving around](moving-around.md).
 The work of the other agents folds at every width. Nothing is left out in a narrow window.
 
 "Narrow" is up to 640 pixels, as in [phone layout](phone-layout.md). Two columns need more than 900 pixels.
@@ -106,6 +105,52 @@ grey.
 other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
 [Agent settings](agent-settings.md) open in a dialog above the conversation.
 
+## Buttons under a name plate
+
+Keep each action next to its agent so the operator can pick the right one
+even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/20)).
+
+- At a desk and in the lobby, only an operator sees the pair, only for
+  a seated agent known to be disconnected. Include the lead. A tile and
+  a seat without a known room have no pair.
+- The face and plate make one link to the conversation. Directly below it,
+  outside the link, put "Restore" and "Delete" side by side in that order.
+  Tab follows this order, skipping disabled buttons. Show only the verbs.
+  Keep the accessible names `launch.restoreNamed` and `change.removeNamed`
+  with the agent's name. Use the seat's id even for equal names.
+- Keep the bottoms of the plates level within each row, including seats
+  without buttons. Leave space below those plates for the same button
+  height when a row has a pair. Empty space has no action. Keep the pair
+  clear of the edge of the board. At 190 px both labels and the cross fit
+  on one line. See [phone layout](phone-layout.md#seats) for smaller seats.
+- There is no second list or fold for these seats. Agents known only by
+  name keep their count, state, links and individual controls below the
+  seats. [Restoring several agents](restoring-agents.md), the conversation,
+  failed starts, requests and confirmations keep their own rules. No
+  server changes or new permissions.
+- On resize keep focus on the same button. On cancelling Delete return to
+  its opener if usable. If the agent connects or is deleted and the focused
+  button or opener disappears, follow the
+  [focus rule](moving-around.md#where-the-focus-goes). Focus the top
+  dialog's heading, otherwise the page heading. Leave focus
+  elsewhere alone. Never send it to another agent's Delete.
+
+### Checks for the pair
+
+In Chrome use both languages and colour schemes at 360, 390, 640, 641,
+900, 901, 1280 and 1440 px. Check the [contrast](look.md#colours) on the wall.
+
+| Case | Expect | Negative control |
+|------|--------|------------------|
+| Desk with 15 offline agents, then a mixed row and the lobby, including long names | One pair per offline seat, aligned plates, visible focus rings and reachable last pair | No second list, clipped labels, overlap or page overflow |
+| Switch a neighbour between thinking and using a tool every 500 ms and change host availability, with order fixed | The same buttons stay at the same coordinates and keep their targets | No jump on enable or disable, including in a scrolled row |
+| Viewer, connected agent, unknown state or unknown room | Conversation link where there is a seat | No seat actions |
+| Host present, absent, missing from a cut list or list pending | [Restore descriptions](starting-agents.md#restore) match. Delete still opens its confirmation while live | No visible host sentence, restore without a host or automatic send on return |
+| Connection lost, request pending or outcome unknown | Respect each action's existing restrictions | No duplicate request or bypass through a seat |
+| Two equal names, click or keyboard | Restore once for the chosen id, or confirm [Delete](changing-agents.md#delete) for that id | Neither button opens the conversation. Cancelling sends nothing |
+| Focus a button, resize, reconnect the agent or delete it, also during confirmation | Focus as above | No lost focus or focus taken from another control |
+| Two offline agents known only by name at a desk | Their own controls and the group action | No seat pair for either |
+
 ## Controls of a desk
 
 | Control | Wide | Narrow |
@@ -120,8 +165,8 @@ other; in a narrow one they are where [usage limits](usage-limits.md) and [phone
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
 | [Restore offline agents](restoring-agents.md) across all desks | Next to the heading of the desks | Fold of the list |
-| [Restore offline agents](restoring-agents.md) at this desk | Below the seats, before the individual controls | Below the seats, before the fold of those not connected |
-| Restore and delete an agent that is not connected | Below the seats, as today | Fold of those not connected |
+| [Restore offline agents](restoring-agents.md) at this desk | Below the seats, before agents known only by name | Same |
+| [Restore and delete one offline agent](#buttons-under-a-name-plate) | Under its plate or beside its name if it has no seat | Same |
 
 On the page of a desk that the list does not have, the button to start an agent is below the sentence that says so, at
 every width.
@@ -140,16 +185,9 @@ other. The lobby has no button to copy or delete, as today.
 | Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
 | Of the lead's status line | "Status line of NAME" | In that heading at every width, while "Where it stands" is shown |
 | Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
-| Of those not connected | "2 not connected" | Below the seats |
 
 - The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
   delete come last, after a line and the name of the desk.
-- The fold of those not connected has what the page has there today for the agents with a seat who are not connected:
-  the name, restore and delete. Agents known only by name stay outside, with the link that opens them, and with
-  "not connected" or "state not known" as today; their buttons to restore and delete stay next to them.
-- The button to restore several agents at this desk stays outside that
-  fold, even when only agents known by name are offline. On the list,
-  the button in “Actions and order” covers all desks and the lobby.
 - What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.

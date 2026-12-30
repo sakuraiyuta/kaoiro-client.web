@@ -2,7 +2,7 @@
 title: Design principles
 description: The rules behind the look and the behaviour of the pages - what the screen is, what colours, type and shapes mean, and what every new part has to keep.
 status: draft
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 ---
 
 # Design principles
@@ -38,6 +38,8 @@ and each paper is one subject. Decoration that says nothing stays away from the 
 - While the connection is lost the page says so and offers nothing that cannot be carried out.
 - Put an explanation on request only when it is the same each time and the person can continue without it.
   Keep status, results, reasons an action is unavailable, and what an action removes or permits visible.
+  One exception is the [seat's Restore button](../specs/starting-agents.md#restore).
+  It gives the host reason in its tooltip and accessible description.
   See [standing explanations](../specs/standing-explanations.md) for the current placements.
 
 ## Colour
@@ -52,6 +54,7 @@ shape too.
 | Amber | Attention, and actions that interrupt work or need care | Errors |
 | Green, filled | The way forward on this surface. In a course: the bar of a step that is done, and in a weaker green of one in progress | Marks of a state |
 | Green text | At work | Links |
+| Green edge and text | Restore under a name plate | Other actions |
 | Blue | Links and the ring of the focus | Buttons |
 | Grey | Quiet: at rest, sources, times, notes | Something the person has to act on |
 
