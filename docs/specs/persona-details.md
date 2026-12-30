@@ -113,6 +113,11 @@ This dialog is `min(720px, 100vw - 24px)` wide, from the moment it opens. A line
 characters or 90 Latin ones. All other dialogs keep their width. A wide table or code block scrolls in
 itself; the dialog never scrolls sideways.
 
+Keep the two columns of names and values. Let long words in a name
+and in the personality heading break within their space. At twice the
+text size the names must still be readable beside their own values.
+Keep the usual type sizes, column proportions and order.
+
 ## Focus and closing
 
 The dialog lies on top of the one it was opened from. It starts at its title, and "Close" stands beside the title, so that a
@@ -150,6 +155,7 @@ persona field of [starting agents](starting-agents.md#start-an-agent).
 
 | With | What | Must fail if |
 |------|------|--------------|
+| Chrome at 360 px, both languages, from a start and a conversation | Compare normal text with twice the size. Check License, Persona ID, the required version and the personality heading | A name crosses into its value, the heading widens the grid, the dialog scrolls sideways or the normal layout changes |
 | Tests | Operator and viewer in both places; no persona chosen; unknown persona; not connected; role lost while open | A viewer gets a control |
 | Tests | Image set other than the ID; `..`, `a/b` and an empty ID; 200, 404, 403, 503, timeout, broken form, another ID; two failures in a row; close and open before the first answer | The image set is asked for, the ID is not checked, 404 is a failure, the alert stays while reading, or a late answer is shown |
 | Tests | HTML, Markdown and a script in every field of the table; website with `javascript:`, no host, the server, this client | Anything but text or an allowed link is drawn |

@@ -127,7 +127,10 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
   with the agent's name. On reorder, both buttons and any focus on them
   follow the seat by agent id, even for equal names. Pressing on one
   button and releasing on another does nothing.
-  A launch notice can move the link under the pointer. Ignore repeat
+  A launch notice stays in the page above the desk, so it can move the
+  link under the pointer. Its height depends on the text and number of
+  notices. Keeping them in the page leaves each result readable without
+  covering the work or reserving space for an unknown height. Ignore repeat
   clicks on the link. Also ignore a plain pointer click anywhere on
   that link less than 500 ms after clicking a button of the same seat.
   Keep keyboard, modified clicks and the middle mouse button working as usual.
@@ -164,6 +167,7 @@ text against paper, edges against the wall and disabled text against the wall.
 
 | Case | Expect | Negative control |
 |------|--------|------------------|
+| Restore at the top of a 390 px desk in each language, then show several notices | The desk follows the notices down. Each result can be read and closed without covering a seat | Float a notice over the desk, clip later results or leave a fixed gap with no notice |
 | Desk with 15 offline agents, then a mixed row and the lobby, including long names | One pair per offline seat, aligned plates, visible focus rings and reachable last pair | No second list, clipped labels, overlap or page overflow |
 | Switch a neighbour between thinking and using a tool every 500 ms and change host availability, with order fixed | The same buttons stay at the same coordinates and keep their targets | No jump on enable or disable, including in a scrolled row |
 | Swap two seats between press and release over the other agent's button | Focus follows the original agent id | No restore request or Delete confirmation |

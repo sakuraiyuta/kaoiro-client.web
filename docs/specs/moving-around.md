@@ -23,7 +23,7 @@ A click beside a dialog closes it if nothing is lost by that.
 |--------|---------------|
 | Conversation with an agent | Yes; the unsent text is kept. Not while an interrupt that was asked for in it has no outcome yet |
 | [Persona details](persona-details.md) | Yes |
-| [Agent settings](agent-settings.md#cancelling-and-separate-actions) | Only with an empty draft, no result rows and no operation under way |
+| [Agent settings](agent-settings.md#cancelling-and-separate-actions) | Only with an empty draft, no result rows and no operation under way, subject to the [gap after End](agent-settings.md#after-stopping-an-agent) |
 | Question, tool permission | Only if all of this is true: the connection is live, the agent waits for this request with the content that the card shows, and no answer was given or the last one was refused. Then the list still leads to the same card with its draft. Otherwise the card may be the only place that shows what happened, and it stays, also when it is not known whether an answer arrived |
 | Name of a room, title and goal of a matter | Only while the text is as it was at the start and no request is under way |
 | [Notifications with tabs closed](closed-notifications.md) | Yes. Choices before the first opt-in last only in the dialog. |
@@ -85,6 +85,16 @@ works as usual. The wait does not apply to Cancel, Close or checkboxes.
 Changes within an open dialog, such as an updated preview of a desk
 deletion, keep their existing checks on the target and availability.
 
+Explain an early press so the person knows to pause. Keep an empty
+`role="status"` region just above the actions. On the first early press
+show “Wait half a second, then press again.”
+(「0.5 秒待ってから、もう一度押してください。」).
+Reserve space for the full sentence even if it wraps.
+Showing it moves neither button and takes no focus. Further early presses
+leave the same sentence in place. Clear it on the next accepted activation
+or when this confirmation ends. A new confirmation starts empty. A click
+rejected only because it began elsewhere gives no such message.
+
 The click need not report the same pointer type or id. Keyboard and
 scripted clicks with a count of zero leave the record alone. A click
 with no press on record works as usual. If a previous press elsewhere
@@ -94,6 +104,8 @@ is still on record, an action without a new press may take a second try.
 
 | Case | Expect | Negative control |
 | --- | --- | --- |
+| For each warning, press at 300 ms and 700 ms from opening, then at 1200 ms. Repeat on a short phone screen in both languages | One hint after the first press, still there after the second. Same button bounds and no send until the last press, then one send | Omit the hint, insert a new row on demand or extend the wait beyond 500 ms |
+| After an early press, use Cancel, reopen and use Enter or Space. Also try an unbanded dialog and a release over the action from elsewhere | No stale or misplaced hint. Cancel and keyboard activation still work | Show the hint for every rejected click or extend the wait to the keyboard |
 | Disconnect during a press on End or on the interrupt button below the conversation. Lift over Restore, then tap separately | Neither action runs on release. The fresh tap restores once | Skip the button comparison. Also start beside the button |
 | While holding End through disconnection, trigger Delete without a new press and dismiss it. Lift over Restore | Delete opens one confirmation. No restore is sent | A click outside the covered actions consumes the press |
 | Reconnect during a press on Restore. Lift over End or the interrupt button below the conversation | End may ask. No stop, restore or interrupt request | Drop the press check on interrupt |
@@ -120,6 +132,12 @@ the focused action becomes disabled:
 
 For a control of a page that is in another place in the other layout, what does the same
 comes first ([places](places.md#dialogs-of-these-controls)).
+
+The page body is never an opener. A conversation opened directly by
+its address may have no opener at all. When deletion removes the
+conversation and its dialogs, use the current page heading if there is
+no usable return target. If the heading has yet to arrive, keep the
+fallback pending unless the person has focused something else.
 
 The log has a name and can be scrolled with the keyboard.
 
@@ -216,6 +234,11 @@ Resize the conversation with one agent from its left edge. Its right edge stays 
 place, and the head, log and composer reflow together. The wide layout
 keeps its wrapping and its own scroll regions for code and tables.
 
+The conversation can cover the right of the bar. It is modal, so even
+the visible part of the bar is unavailable until the conversation closes.
+Leaving a strip for the bar would take space from the log without
+making the controls usable.
+
 - Widths are in CSS pixels. The available width is the layout viewport's width
   excluding the page scrollbar. The usual width is 560 px, or the available width
   if smaller. The [compact layout](phone-layout.md) follows the window width.
@@ -270,6 +293,8 @@ dismissal and focus fallback also exercise the existing dialog rules.
 
 | Case | Expected | Detects |
 | --- | --- | --- |
+| Open an offline conversation by address and from a seat. Delete from Settings and from the conversation. Also delete elsewhere while the confirmation is open | After the deletion report and dismissal, focus reaches the desk or list heading when the opener is gone or missing. Preserve any surviving usable focus | Treat the body as an opener, leave focus in a removed dialog or move it on acceptance alone |
+| Open a conversation at 360 and 1440 px, try to focus the bar, then close and use the language or account control | The bar takes no input until closing, then works as usual | Leave a bar control active behind the modal or inaccessible after closing |
 | Drag left and right near the top and bottom of the grip, outside its mark, in both themes | Edge follows the pointer and stops at 400 px or with 160 px of backdrop; grip and focus visible | Wrong edge, limits or invisible control |
 | Long name, draft, file, wide table and code at 400 px in English and Japanese | Controls reachable and no horizontal overflow of the conversation; wide content scrolls within the log | Clipping or panel-wide horizontal scroll |
 | Just above and at 720 px available, with and without a scrollbar, then grow again | Grip hidden at the boundary; widths above and below 560 px neither jump wider on shrink nor lose the choice; compact layout follows its own breakpoint | Off-by-one, scrollbar counted as backdrop, or saved choice lost |
