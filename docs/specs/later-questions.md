@@ -2,7 +2,7 @@
 title: Questions for later
 description: How the operator sees, answers and asks back about a question that an agent left without holding its turn open.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [3, 4]
 related_specs: [question-card, question-delivery, first-release, notifications, places, look]
 ---
@@ -132,6 +132,9 @@ meanwhile", 7. "Needed by", 8. "What a different answer costs", 9. the room, if 
 asked.
 
 It opens at its start, with the focus on the title, so that a long question is read from the top.
+
+While the question is open, the link to the conversation says that it keeps waiting
+([words](question-card.md#words-on-the-cards)).
 
 **It shows the question as the list has it**, and follows it while it is open: to a rewritten text, to an answer that
 somebody else gave, to its end. If the question is not in a new list any more, the dialog keeps what it last showed
