@@ -292,6 +292,32 @@ describe("the actions under a name plate", () => {
     expect(opener(remove)).toBeNull();
   });
 
+  it("does not follow the link that moves under a repeated press of Restore", async () => {
+    const fake = open("#/desk/r1", AWAY);
+    const point = { clientX: 340, clientY: 399, bubbles: true, cancelable: true };
+    const click = (detail: number, init: MouseEventInit = {}, at = 100) => {
+      const event = new MouseEvent("click", { ...point, detail, ...init });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      return event;
+    };
+    const link = seat("pc.d");
+    expect(link.getAttribute("href")).toBe("#/desk/r1/agent/pc.d");
+    expect(link.dispatchEvent(click(1))).toBe(true);
+    expect(link.dispatchEvent(click(2))).toBe(false);
+    await fireEvent(button(restore), click(1, {}, 0));
+    expect(link.dispatchEvent(click(1))).toBe(false);
+    expect(link.dispatchEvent(click(1, {}, 499))).toBe(false);
+    expect(link.dispatchEvent(click(0))).toBe(true);
+    expect(link.dispatchEvent(click(1, { ctrlKey: true }))).toBe(true);
+    expect(link.dispatchEvent(click(1, { clientX: 300 }))).toBe(true);
+    expect(link.dispatchEvent(click(1, { clientY: 450 }))).toBe(true);
+    expect(seat("pc.a").dispatchEvent(click(1))).toBe(true);
+    expect(link.dispatchEvent(click(1, {}, 500))).toBe(true);
+    expect(fake.request.mock.calls.filter(([event]) => event === "restore")).toEqual([
+      ["restore", { agent_id: "pc.d" }],
+    ]);
+  });
+
   it("keeps focus on resize and after Cancel, then falls back when the pair goes", async () => {
     const fake = open("#/desk/r1", AWAY);
     for (const label of [restore, remove]) {

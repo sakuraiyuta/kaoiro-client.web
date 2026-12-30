@@ -27,12 +27,35 @@
   const context = $derived(contextUse(agent));
   const app = useApp();
   const limit = $derived(seatMark(agent, app.operator));
+
+  // A launch notice can move the link under a second press of Restore.
+  // Two quick clicks at the same point can both have a click count of one.
+  let press: { x: number; y: number; at: number } | undefined;
+  function remember(event: MouseEvent): void {
+    if (event.detail && event.target instanceof HTMLButtonElement) {
+      press = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+    }
+  }
+
+  function guardLink(event: MouseEvent): void {
+    if (!event.detail || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (
+      event.detail > 1 ||
+      (press &&
+        event.clientX === press.x &&
+        event.clientY === press.y &&
+        event.timeStamp - press.at < 500)
+    ) {
+      event.preventDefault();
+    }
+  }
 </script>
 
 <div class="place">
   <a
     class={["seat", { waits }]}
     href={placeLink({ desk, agent: agent.agentId })}
+    onclick={guardLink}
     aria-label={t.agent.openTalk(agent.displayName)}
     title={agent.agentId}
   >
@@ -52,7 +75,9 @@
     </span>
   </a>
   {#if lobby && app.operator && agent.state === "disconnected"}
-    <div class="pair"><OfflineActions {lobby} agentId={agent.agentId} /></div>
+    <div class="pair" onclickcapture={remember}>
+      <OfflineActions {lobby} agentId={agent.agentId} />
+    </div>
   {/if}
 </div>
 
