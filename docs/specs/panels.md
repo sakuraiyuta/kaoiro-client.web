@@ -19,7 +19,8 @@ goes into chat, a draft, a status line or the count, order or marks of
 what waits. No controls, questions or permission decisions in a panel.
 Draw v1 directly in Svelte under [ADR-0008](../adr/0008-svelte-panels.md).
 The catalog v2 adds a table of [assignments](assignments.md). That spec
-has its checks and its drawing. All other rules here hold for both.
+has its checks and its drawing, and lets a panel show the picture of an
+agent. All other rules here hold for both.
 
 ## Connection
 
@@ -163,8 +164,9 @@ keys below inside the surface, with no extra properties at any depth.
 
 On any mismatch, including an unknown catalog or surface version, show
 only the server's `text` inside the frame, one line per LF including blank
-lines. Allow LF only here. If any other forbidden character occurs in
-that text, replace the entire body with the fixed safety notice. Never
+lines. Allow LF only here. If that text is empty or any other forbidden
+character occurs in it, replace the entire body with the fixed safety
+notice, whatever the catalog ID. Never
 mix drawn and fallback parts.
 
 - All content is literal. No HTML, Markdown, links or requests. Preserve
