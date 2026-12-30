@@ -51,7 +51,12 @@
 </script>
 
 {#if offered}
-  <button class="btn halt" disabled={app.launches?.canAsk(agentId) !== true} onclick={ask}>
+  <button
+    class="btn halt"
+    data-end-agent={action === "stop" ? "" : undefined}
+    disabled={app.launches?.canAsk(agentId) !== true}
+    onclick={ask}
+  >
     {t[action]}
   </button>
 {/if}

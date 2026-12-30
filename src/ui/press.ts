@@ -1,9 +1,13 @@
 // A confirmation can open under the finger. Wait for a 500 ms gap in presses
 // because a touch click can reach the button under the finger at release.
-const since = new WeakMap<HTMLDialogElement, number>();
+type Confirmation = { since: number; explain: (button: HTMLButtonElement) => void };
+const confirmations = new WeakMap<HTMLDialogElement, Confirmation>();
 
-export function openedConfirmation(dialog: HTMLDialogElement): void {
-  since.set(dialog, performance.now());
+export function openedConfirmation(
+  dialog: HTMLDialogElement,
+  explain: Confirmation["explain"],
+): void {
+  confirmations.set(dialog, { since: performance.now(), explain });
 }
 
 const buttonOf = (e: Event) => (e.target instanceof Element ? e.target.closest("button") : null);
@@ -17,12 +21,14 @@ export function watchPress(signal: AbortSignal): void {
   function down(event: PointerEvent): void {
     if (!event.isPrimary) return;
     last = event.button === 0 ? buttonOf(event) : null;
-    const dialog = last?.matches(".main") && last.closest("dialog");
-    if (!dialog) return;
-    const start = since.get(dialog);
-    if (start !== undefined && event.timeStamp - start < 500) {
-      since.set(dialog, event.timeStamp);
+    if (!last?.matches(".main")) return;
+    const dialog = last.closest("dialog");
+    const confirmation = dialog && confirmations.get(dialog);
+    if (confirmation && event.timeStamp - confirmation.since < 500) {
+      confirmation.since = event.timeStamp;
+      const button = last;
       last = null;
+      if (!button.matches(":disabled")) confirmation.explain(button);
     }
   }
 

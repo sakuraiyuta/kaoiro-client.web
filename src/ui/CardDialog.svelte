@@ -66,7 +66,7 @@
     {#if over}<p><strong>{t.over}</strong></p>{/if}
     {#if unknown}<p><strong>{t.unknown}</strong></p>{/if}
     {#if earlier}
-      <p><strong>{t.earlier}</strong></p>
+      <p><strong>{last?.declined ? t.earlierDecline : t.earlier}</strong></p>
     {:else if reply === undefined}
       {#if over}<p>{t.notAnswered}</p>{/if}
     {:else if reply.kind === "refused"}

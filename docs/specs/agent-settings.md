@@ -182,8 +182,8 @@ permissions throughout.
   press does not extend the gap. From 500 ms on, apply the usual
   [outside click rules](moving-around.md#closing-by-a-click-outside).
   Pressing End twice in the confirmation itself is outside this rule.
-  This changes neither confirmation checks nor Escape, Cancel, Close
-  or any other dialog.
+  The gap after End leaves confirmation checks, Escape, Cancel, Close
+  and all other dialogs unchanged.
 - Leave focus on a surviving control. If the focused button or the opener
   of a closing confirmation is gone or cannot take focus, focus the
   Settings heading while Settings is on top. A change of state never

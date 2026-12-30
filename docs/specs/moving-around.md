@@ -95,8 +95,9 @@ ends. A disabled action never shows the hint. Enabling it again leaves
 the region empty until another early press. A click rejected only because
 it began elsewhere gives no such message.
 
-Reserve space for the full sentence even if it wraps. Showing or clearing
-it moves neither button and takes no focus.
+While the action button is present, reserve space for the full sentence
+even if it wraps. Showing or clearing it moves neither button and takes
+no focus.
 
 The click need not report the same pointer type or id. Keyboard and
 scripted clicks with a count of zero leave the record alone. A click
@@ -111,7 +112,7 @@ on either side of 500 ms so scheduling delays do not decide the result.
 | Case | Expect | Negative control |
 | --- | --- | --- |
 | For each warning, press at 300 ms and 700 ms from opening, then at 1200 ms. Repeat on a short phone screen in both languages | One hint after the first press, still there after the second. Same button bounds and no send until the last press, then one send | Omit the hint, insert a new row on demand or extend the wait beyond 500 ms |
-| Press early, then lose the connection in a confirmation that stays open. Also press while desk deletion is disabled pending counts | Only the disconnection warning remains on loss. The hint keeps its space and stays empty while disabled and on becoming available again | Keep asking for another press, bring back a stale hint or collapse the reserved space |
+| Press early, then lose the connection in a confirmation that stays open. Also press while desk deletion is disabled pending counts | Only the existing warnings remain on loss. The hint keeps its space and stays empty while disabled and on becoming available again | Keep asking for another press, bring back a stale hint or collapse the reserved space |
 | After an early press, use Cancel, reopen and use Enter or Space. Also try an unbanded dialog and a release over the action from elsewhere | No stale or misplaced hint. Cancel and keyboard activation still work | Show the hint for every rejected click or extend the wait to the keyboard |
 | Disconnect during a press on End or on the interrupt button below the conversation. Lift over Restore, then tap separately | Neither action runs on release. The fresh tap restores once | Skip the button comparison. Also start beside the button |
 | While holding End through disconnection, trigger Delete without a new press and dismiss it. Lift over Restore | Delete opens one confirmation. No restore is sent | A click outside the covered actions consumes the press |

@@ -222,7 +222,10 @@ export class Workspace {
     const content = cardKey(card);
     const previous = this.replies.get(key);
     const kind = previous?.state.kind;
-    const notice = previous?.unconfirmedRemember ? { unconfirmedRemember: true as const } : {};
+    const notice = {
+      ...(previous?.unconfirmedRemember ? { unconfirmedRemember: true as const } : {}),
+      ...(payload.cancelled ? { declined: true as const } : {}),
+    };
     if (kind === "sending" || kind === "passed_on") return;
     if (!this.#live || cardStatus(this.#link().lobby, card) !== "waiting") return;
     this.replies.set(key, { content, state: { kind: "sending" }, ...notice });
@@ -237,7 +240,6 @@ export class Workspace {
       content,
       state: stateOf(outcome),
       ...notice,
-      ...(payload.cancelled ? { declined: true as const } : {}),
       ...(outcome.kind === "unconfirmed" && payload.remember ? { unconfirmedRemember: true } : {}),
     });
   }

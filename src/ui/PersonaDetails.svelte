@@ -96,7 +96,13 @@
     gap: 4px 12px;
     margin: 0;
   }
+  dt,
+  h3 {
+    overflow-wrap: anywhere;
+  }
   dt {
+    /* Use a little of the gap to keep Description intact at 360px. */
+    margin-inline-end: -2px;
     font-weight: 700;
   }
   h3 {
