@@ -33,14 +33,14 @@ built on it.
 
 ## Candidates for the next work
 
-Nothing here is started, and the rows are in no order. The operator decides which one is next.
+Nothing here is built, and the rows are in no order. The operator decides which one is next.
 
 | Candidate | What there is | What is left |
 |-----------|---------------|--------------|
 | Work report card | At the desk: the [reports](../specs/desk-sheet.md) of the agents with the state, the next step and the course, their [panels](../specs/panels.md), and a [message to the lead](../specs/desk-lead.md) | A reply that refers to the version of a report, and a card where there is no sheet ([the state sheet](../specs/desk.md#the-state-sheet)). Decide first whether a card is still needed next to the desk |
 | Review card | Its purpose, in the table above | A spec, and what the server needs for it |
 | Charts | [ADR-0008](../adr/0008-svelte-panels.md#room-to-grow) leaves room for a new catalog | [Issue 2129](https://github.com/sakuraiyuta/kaoiro/issues/2129) in the kaoiro repository: the catalog and its limits, then how this client draws it |
-| Website of this project | The decision [below](#documentation-for-users) | When it starts, and what it contains |
+| Website of this project | The decision [below](#documentation-for-users), and a [proposed structure with one sample page](../site/README.md) | The choices of the operator after the sample, then the other pages |
 | Back to the place on the page after a reload | A trial and its measurements, in [issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18) | The decision, then a spec |
 
 [Features](../features.md) lists more that is described and not built.
