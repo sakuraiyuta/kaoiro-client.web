@@ -7,6 +7,7 @@ import { ja } from "../src/i18n/ja";
 import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
+import { waitingOf } from "../src/ui/waiting";
 import { answeredRow, askedRow, later, permission, question, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
 
@@ -414,7 +415,17 @@ describe("the link to the conversation", () => {
     expect(link()).toBe(t.write("A"));
   });
 
-  it("is not there while that conversation is open", async () => {
+  it("is not on a request card while that conversation is open", async () => {
+    const fake = open(question("a", "q1"), { hash: "#/agent/a" });
+    const [first] = waitingOf(fake.link.lobby!, new Set());
+    if (first?.kind !== "card") throw new Error("no card");
+    fake.workspace.card = first.card;
+    await tick();
+    expect(dialog()).not.toBeNull();
+    expect(link()).toBeNull();
+  });
+
+  it("is not on a question for later while that conversation is open", async () => {
     const fake = open(wire("a"), { hash: "#/agent/a", more: [list(later("soft"))] });
     fake.questions.show("soft");
     await tick();
