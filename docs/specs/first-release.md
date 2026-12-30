@@ -2,7 +2,7 @@
 title: First release
 description: What the first release contains with the kaoiro server as it is, what stands in for missing server features, and the units it is built in.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [2, 5, 6, 7]
 ---
 
@@ -44,9 +44,10 @@ draft and an answer belong to one agent and one request with the content that wa
 the client checks again when it sends. The request itself takes one answer: while one is on
 its way or was passed on, no other is sent, also not to changed content under the same id,
 and the card says so. After `ok` the card says "passed on" and stays until the state of the agent
-no longer has the request. A request that replaces another one starts without a draft,
-and the old draft is shown for copying. When a request disappears, the note says "no
-longer waiting", with what is known of the own answer: none, refused, passed on, or
+no longer has the request; a card whose decline this page passed on says that. The words of a card are
+in [question card](question-card.md#words-on-the-cards). A request that replaces another one starts
+without a draft, and the old draft is shown for copying. When a request disappears, the note says
+"no longer waiting", with what is known of the own answer: none, refused, passed on, or
 unconfirmed, and stays until the person closes the card. Who or what ended it, and
 whether the answer counted, is not known and not said. If the state does not tell
 whether the agent still waits, for example because a cut list leaves the agent out, the

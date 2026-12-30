@@ -153,21 +153,24 @@ describe("a mark does not look like a button", () => {
     expect(shapes("mark")).toEqual(new Set(["edge 1px", "corners 3px"]));
   });
 
-  it("draws a button that cannot be pressed with a dashed edge, no fill and grey text", () => {
-    const [disabled] = rules.filter(({ selector }) => selector === ".btn.btn:disabled");
-    expect(disabled!.declarations).toEqual(
-      expect.arrayContaining([
-        { property: "border", value: "2px dashed var(--edge)" },
-        { property: "background", value: "transparent" },
-        { property: "color", value: "var(--dim)" },
-      ]),
-    );
-    // Whatever the level: after the rules of the levels, and as specific as the most specific.
-    const at = (name: string) => sheet.indexOf(name);
-    for (const level of [".btn:is(.careful, .halt).main", ".btn.gone.main", ".btn.main {"]) {
-      expect(at(".btn.btn:disabled"), level).toBeGreaterThan(at(level));
-    }
-  });
+  it.each([".btn.btn:disabled", '.btn.restore[aria-disabled="true"]'])(
+    "draws %s with a dashed edge, no fill and grey text",
+    (target) => {
+      const disabled = rules.find(({ selector }) => selector.split(/,\s*/).includes(target));
+      expect(disabled!.declarations).toEqual(
+        expect.arrayContaining([
+          { property: "border", value: "2px dashed var(--edge)" },
+          { property: "background", value: "transparent" },
+          { property: "color", value: "var(--dim)" },
+        ]),
+      );
+      // Whatever the level: after the rules of the levels, and as specific as the most specific.
+      const at = (name: string) => sheet.indexOf(name);
+      for (const level of [".btn:is(.careful, .halt).main", ".btn.gone.main", ".btn.main {"]) {
+        expect(at(target), level).toBeGreaterThan(at(level));
+      }
+    },
+  );
 
   it("is lower and does not change under the pointer", () => {
     const marks = of("mark");

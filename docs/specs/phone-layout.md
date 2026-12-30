@@ -2,7 +2,7 @@
 title: Phone layout
 description: How the pages use the small window of a phone, with the heights they have to keep.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [first-release, moving-around, desk]
 ---
@@ -46,6 +46,15 @@ can be reached.
 Targets for a finger stay at least 40 pixels high, except links within a text. The page itself never scrolls sideways.
 The row of seats does, and content that needs its form does so in itself, such as code and
 the output of a tool.
+
+## Seats
+
+The [buttons under a plate](places.md#buttons-under-a-name-plate) scroll
+with their seat, outside every fold. Keep the pair on one line with the
+same padding and gap, each target at least 40 by 40 px. Widen a short seat
+from 116 px as needed to fit both labels and the cross, up to 200 px at
+the normal 16 px button text size. With enlarged text let the seat grow
+to keep both actions legible.
 
 ## Conversation
 
