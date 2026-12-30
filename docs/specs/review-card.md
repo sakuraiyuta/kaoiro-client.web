@@ -81,17 +81,28 @@ client, even if the text or paragraph number matches.
 
 ## Limits and compatibility
 
-The proposed limits reuse the [server's question budgets][limits]. The
-whole encoded question content, including the nonempty paragraph array,
-fits in 15,000 UTF-8 JSON bytes. The whole encoded notes array, including
-paragraph numbers and JSON overhead, fits in 5,000 UTF-8 JSON bytes; it can
-contain at most one nonblank note per paragraph. A review shares the
-24,000-byte stored row limit and the active and retained question limits.
-Server validation is authoritative. The card shows why an oversized batch
-cannot be sent and keeps the notes editable. An oversized document is
-refused before publication and the agent can shorten it. Neither side
-truncates. These are proposed limits, with the full final row and delivery
-path to be checked in the server work.
+Ordinary questions currently allow 15,000 UTF-8 JSON bytes for
+[content][content-limit], 5,000 for [one comment][answer] and 24,000 for a
+[stored row without exchanges][limits]. In a sample split on blank lines
+and encoded as UTF-8 JSON arrays of paragraphs, 48 of 58 English client
+documents and 10 of 21 Japanese AI settings documents fit within 15,000
+bytes. These counts cover the paragraph array alone.
+
+Server design sets review-specific limits for content, the notes batch
+and the final stored row using representative document and note sizes.
+Reviews share the active and retained question counts. Count JSON overhead
+and check storage and delivery at the chosen limits, including retained
+rows. There is at most one nonblank note per paragraph. The server
+refuses oversized input in full. The card explains the limit and keeps
+oversized notes editable.
+
+- Split an over-limit document by section and have the agent request each
+  section as a separate review.
+- Raise the review-specific limit so the document can be submitted as one
+  review, after checking the larger storage and delivery budget.
+
+Recommend splitting exceptional documents by section. Keeping the limit
+sized for typical documents reduces the storage and delivery budget.
 
 | Combination | Behaviour |
 |-------------|-----------|
@@ -108,6 +119,7 @@ without a paragraph position. The [channel contract][channels] describes
 the existing paths this draft extends.
 
 [limits]: https://github.com/sakuraiyuta/kaoiro/blob/5c677d63fef24fce0fc9de2b544cae7448d958f1/server/lib/kaoiro_server/question_rules.ex#L14-L46
+[content-limit]: https://github.com/sakuraiyuta/kaoiro/blob/5c677d63fef24fce0fc9de2b544cae7448d958f1/server/lib/kaoiro_server/question_rules.ex#L290-L313
 [answer]: https://github.com/sakuraiyuta/kaoiro/blob/5c677d63fef24fce0fc9de2b544cae7448d958f1/server/lib/kaoiro_server/question_rules.ex#L341-L368
 [revise]: https://github.com/sakuraiyuta/kaoiro/blob/5c677d63fef24fce0fc9de2b544cae7448d958f1/server/lib/kaoiro_server/question_rules.ex#L143-L169
 [wrapper]: https://github.com/sakuraiyuta/kaoiro/blob/5c677d63fef24fce0fc9de2b544cae7448d958f1/wrapper/agent-common/src/operator_questions.ts#L249-L273
