@@ -19,8 +19,8 @@ the buttons to attach files and to send](../images/site-talk-en.png)
 
 ## Open a conversation
 
-At a desk, select an agent. An entry for a raised mark or an error has **Conversation**, and a question or permission
-card that you opened from **Waiting for you** has **Open conversation with …**. **Close** or Escape takes you back.
+At a desk, select an agent. Some entries under **Waiting for you**, and the cards that you open from there, also have a
+link to the conversation. **Close** or Escape takes you back.
 
 ## Read what it did
 

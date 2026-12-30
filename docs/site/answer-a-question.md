@@ -88,8 +88,8 @@ can still answer meanwhile. You can ask back three times on one question. Asking
 ## Good to know
 
 - You can close a card at any time, also with Escape. What you wrote stays while the page is open.
-- On a card that you opened from **Waiting for you**, **Open conversation with …** opens the conversation with the
-  agent. A message there is not an answer to the card.
+- A card that you opened from **Waiting for you** has a link to the conversation with the agent. A message there is not
+  an answer to the card.
 - You can also open a card from the conversation with the agent.
 - A mark that an agent raised has **Done**: select it when you have dealt with it.
 - **Order of the desks** offers "What waits first" and "Name", **Order of the agents** offers "Name". Once the
