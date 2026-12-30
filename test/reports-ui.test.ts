@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
@@ -195,8 +195,20 @@ describe("replying to a report", () => {
     await send();
     expect(screen.getByText(en.reports.outdated)).toBeTruthy();
     expect(fake.request.mock.calls.filter(([event]) => event === "attach_open")).toEqual([]);
+    let opened!: (outcome: Outcome) => void;
+    fake.request.mockImplementation((event) =>
+      event === "attach_open"
+        ? new Promise((resolve) => (opened = resolve))
+        : Promise.resolve({ kind: "done", reply: {} }),
+    );
     await send();
     expect(fake.request.mock.calls.filter(([event]) => event === "attach_open")).toHaveLength(1);
+    expect((reply(leadPaper()) as HTMLButtonElement).disabled).toBe(true);
+    change(fake, report("a", { revision: 3 }));
+    await tick();
+    opened({ kind: "done", reply: {} });
+    await waitFor(() => expect(sent(fake)).toHaveLength(1));
+    expect(sent(fake)[0]?.[1]).toMatchObject({ agent_id: "a", text: `${reference}\nbody` });
   });
 
   it("uses the author's conversation and the original sheet even from another page", async () => {
@@ -338,6 +350,8 @@ describe("replying to a report", () => {
     expect(screen.getByRole("button", { name: "この報告に返信" })).toBeTruthy();
     fake.operator = false;
     await tick();
+    await fireEvent.click(screen.getByRole("button", { name: i18n.t.desk.others }));
+    expect(screen.getByText("reached by a")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "この報告に返信" })).toBeNull();
   });
 });
