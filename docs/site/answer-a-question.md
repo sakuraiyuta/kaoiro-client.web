@@ -50,7 +50,8 @@ Answer the stopped ones first. Both kinds of card below can be marked Stopped: w
 The card says "The agent waits until you answer."
 
 1. Choose one option or write **In your own words**, not both: choosing clears your words, and writing clears the
-   choice. Where the card says "You can choose several.", tick options and add words. With several questions, answer each.
+   choice. Where the card says "You can choose several.", tick one or more options, add words, or both. With several
+   questions, answer each.
 2. Select **Send the answer**, or **Decline to answer**.
 3. The card says that your answer was passed on. When the agent has gone on, it says "The agent is no longer waiting for
    this." Close the card.
