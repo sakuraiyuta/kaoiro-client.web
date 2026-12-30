@@ -75,8 +75,9 @@ describe("the words of the cards", () => {
       cards.answer,
       cards.declined,
       cards.declinedOnly,
-      cards.incomplete(1),
-      cards.incomplete(2),
+      cards.incomplete(1, true),
+      cards.incomplete(1, false),
+      cards.incomplete(2, true),
       cards.ownWords,
       cards.orOwnWords,
       cards.onlyOne,
@@ -88,6 +89,7 @@ describe("the words of the cards", () => {
       "You declined to answer. That was passed on to the agent's computer. The agent has not gone on yet.",
       "You declined to answer. That was passed on to the agent's computer. It is not known whether it counted.",
       "To send, answer the question.",
+      "To send, answer the question.",
       "To send, answer every question.",
       "In your own words",
       "Or write your own answer",
@@ -97,10 +99,11 @@ describe("the words of the cards", () => {
     ]);
     expect(words(ja)).toEqual([
       "この内容で回答",
-      "回答を断ったことをホストに伝えました。エージェントはまだ動き出していません。",
-      "回答を断ったことはホストに伝えました。反映されたかどうかは分かりません。",
-      "回答すると送信できます。",
-      "すべての質問に回答すると送信できます。",
+      "回答しないことをホストに伝えました。エージェントはまだ動き出していません。",
+      "回答しないことはホストに伝えました。反映されたかどうかは分かりません。",
+      "選択するか入力すると、回答できます。",
+      "入力すると、回答できます。",
+      "すべての質問で選択または入力すると、回答できます。",
       "自由に入力して回答",
       "または自由に入力して回答",
       "選択肢を選ぶと入力は消え、入力すると選択は外れます。",
@@ -260,6 +263,26 @@ describe("a decline", () => {
     await inCard().findByText(t.declined);
   });
 
+  it("is not carried to other content or another request", async () => {
+    const fake = open(question("a", "q1"));
+    await decline();
+    await inCard().findByText(t.declined);
+    /** Opens the card of the request that the agent holds open now. */
+    const reopen = async (row: Json) => {
+      await fireEvent(dialog(), new Event("close"));
+      fake.push(["envelope", row]);
+      const [first] = waitingOf(fake.link.lobby!, new Set());
+      if (first?.kind !== "card") throw new Error("no card");
+      fake.workspace.card = first.card;
+      await tick();
+    };
+    await reopen(question("a", "q1", { questions: [OTHER_QUESTION] }));
+    expect(inCard().getByText(t.earlier)).toBeTruthy();
+    expect(declines()).toEqual([]);
+    await reopen(question("a", "q2"));
+    expect(status().trim()).toBe("");
+  });
+
   it("is not what a denied permission says", async () => {
     open(permission("a", "p1"));
     await press(en.waiting.look);
@@ -293,20 +316,33 @@ describe("what is missing before an answer can be sent", () => {
   it("is said for one question, until it is answered", async () => {
     open(question("a", "q1"));
     await press(en.waiting.answer);
-    expect(inCard().getByText(t.incomplete(1))).toBeTruthy();
+    expect(inCard().getByText(t.incomplete(1, true))).toBeTruthy();
     await fireEvent.click(screen.getByLabelText(/First/));
-    expect(inCard().queryByText(t.incomplete(1))).toBeNull();
+    expect(inCard().queryByText(t.incomplete(1, true))).toBeNull();
+  });
+
+  const open1 = { question: "Free?", header: "", multiSelect: false, options: [] };
+
+  it.each([
+    ["one question with options", {}, ja.cards.incomplete(1, true)],
+    ["one question without options", { questions: [open1] }, ja.cards.incomplete(1, false)],
+    ["several questions", two, ja.cards.incomplete(2, true)],
+  ])("names in Japanese how to answer %s", async (_, more, words) => {
+    i18n.locale = "ja";
+    open(question("a", "q1", more));
+    await press(ja.waiting.answer);
+    expect(inCard().getByText(words)).toBeTruthy();
   });
 
   it("is said for several questions, until all are answered", async () => {
     open(question("a", "q1", two));
     await press(en.waiting.answer);
     const [first, second] = screen.getAllByLabelText(/First/);
-    expect(inCard().getByText(t.incomplete(2))).toBeTruthy();
+    expect(inCard().getByText(t.incomplete(2, true))).toBeTruthy();
     await fireEvent.click(first!);
-    expect(inCard().getByText(t.incomplete(2))).toBeTruthy();
+    expect(inCard().getByText(t.incomplete(2, true))).toBeTruthy();
     await fireEvent.click(second!);
-    expect(inCard().queryByText(t.incomplete(2))).toBeNull();
+    expect(inCard().queryByText(t.incomplete(2, true))).toBeNull();
   });
 });
 

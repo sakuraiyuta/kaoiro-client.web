@@ -875,8 +875,10 @@ export const ja: Messages = {
     preview: (label) => `例: ${label}`,
     answer: "この内容で回答",
     decline: "回答しない",
-    incomplete: (questions) =>
-      questions === 1 ? "回答すると送信できます。" : "すべての質問に回答すると送信できます。",
+    incomplete: (questions, choosable) => {
+      if (questions > 1) return "すべての質問で選択または入力すると、回答できます。";
+      return choosable ? "選択するか入力すると、回答できます。" : "入力すると、回答できます。";
+    },
     input: "実行予定の内容",
     inputCut: "長すぎるため、サーバー側で内容が省略されています。",
     noInput: "実行内容がエージェントから届いていません。",
@@ -902,7 +904,7 @@ export const ja: Messages = {
     allow: "今回だけ許可",
     deny: "許可しない",
     passedOn: "ホストに渡しました。エージェントはまだ動き出していません。",
-    declined: "回答を断ったことをホストに伝えました。エージェントはまだ動き出していません。",
+    declined: "回答しないことをホストに伝えました。エージェントはまだ動き出していません。",
     unconfirmed: "応答がありません。判断が届いている可能性があります。",
     offline: "切断中です。入力した内容はここに残り、送信されません。",
     over: "エージェントは、もうこの回答を待っていません。",
@@ -910,7 +912,7 @@ export const ja: Messages = {
     earlier: "内容が変わる前に、この依頼へ回答済みです。その回答で確定したかもしれません。",
     unknown: "まだ回答を待っているかどうか分かりません。現在は送信できません。",
     passedOnOnly: "回答はホストに渡しました。反映されたかどうかは分かりません。",
-    declinedOnly: "回答を断ったことはホストに伝えました。反映されたかどうかは分かりません。",
+    declinedOnly: "回答しないことはホストに伝えました。反映されたかどうかは分かりません。",
     write: (name) => `${name} との会話を開く`,
   },
   later: {

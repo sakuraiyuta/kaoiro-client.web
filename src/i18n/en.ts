@@ -891,7 +891,7 @@ export const en = {
     preview: (label: string) => `Example: ${label}`,
     answer: "Send this answer",
     decline: "Decline to answer",
-    incomplete: (questions: number): string =>
+    incomplete: (questions: number, _choosable: boolean): string =>
       questions === 1 ? "To send, answer the question." : "To send, answer every question.",
     input: "What it would do",
     inputCut: "The server left out what the tool would do, because it is too long.",

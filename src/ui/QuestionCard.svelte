@@ -97,7 +97,9 @@
       {t.decline}
     </button>
     {#if answers === null && !disabled}
-      <p class="sub">{t.incomplete(card.questions.length)}</p>
+      <p class="sub">
+        {t.incomplete(card.questions.length, card.questions[0]!.options.length > 0)}
+      </p>
     {/if}
   </div>
 </form>
@@ -181,6 +183,10 @@
   .sub {
     color: var(--sub);
     font-size: var(--fs-small);
+  }
+  /* The ring of the field does not touch the sentence above it. */
+  .own + .sub {
+    margin-bottom: 8px;
   }
   .acts {
     display: flex;
