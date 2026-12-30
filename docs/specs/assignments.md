@@ -170,15 +170,14 @@ the grey are therefore a little different here.
 In Chrome 157 with the fonts of the page, both languages, 20 rows:
 
 - At the limit of each number of stages, and in blocks from 259 to 379 pixels (a window of 360 with a scroll bar, up to
-  480), nothing was wider than its place, and no state and no date or time broke. With 115 instead of 130 pixels
-  for a stage "In progress" took two lines. A font that is much wider (DejaVu Sans) breaks it too, and so does text of twice the
-  size, there also a date and a time. In both cases nothing in this part was too wide or cut.
+  480), nothing was wider than its place, and no state and no date or time broke. With 115 instead of 130 pixels for a
+  stage "In progress" took two lines. A font that is much wider (DejaVu Sans) breaks it too, and so does text of twice
+  the size, there also a date and a time. In both cases nothing in this part was too wide or cut.
 - The longest reason takes 8 lines in the narrowest column. The highest row of a table, 512 pixels, had an ID of 256
   letters.
 - Rows with ordinary values are 59 pixels high, 78 with "(author)" on a line of its own, and up to 98 in English.
 - Twenty pieces of work with six stages are 1700 to 2100 pixels high as a table and 6300 to 7500 as blocks on a phone.
-  At a
-  desk the panel of the lead stands above the status line and the message field, so a large one moves those down.
+  At a desk the panel of the lead stands above the status line and the message field, so a large one moves those down.
 
 ## Checked
 
