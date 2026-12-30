@@ -61,18 +61,21 @@ export class OwnCss {
     }
   }
 
-  /** The page shows what was chosen, so the mark goes out of the address. */
+  /** The page shows what was chosen, so a mark in the address of this moment goes out. */
   #show(sheets: CSSStyleSheet[]): void {
     document.adoptedStyleSheets = sheets;
-    if (!this.off) return;
     this.off = false;
+    // "Back" can lead to an entry that still has the mark, after an earlier success.
+    if (!marked(location.search)) return;
     const url = new URL(location.href);
-    // Pair by pair, so that the rest of the query keeps the form that it has.
-    url.search = url.search
+    // Pair by pair, so that the rest of the query keeps its form. The "?" that is put before a
+    // pair, and before the rest, is the separator: one that a name begins with stays.
+    const rest = url.search
       .slice(1)
       .split("&")
-      .filter((pair) => !new URLSearchParams(pair).has("own-css"))
+      .filter((pair) => !new URLSearchParams(`?${pair}`).has("own-css"))
       .join("&");
+    url.search = rest && `?${rest}`;
     history.replaceState(history.state, "", url);
   }
 }

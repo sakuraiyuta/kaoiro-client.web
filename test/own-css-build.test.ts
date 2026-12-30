@@ -11,6 +11,8 @@ function outside(css: string): string {
     else {
       let depth = 1;
       for (i += "@layer client{".length; depth > 0; i += 1) {
+        // A brace in a string is counted too: better a failure than no end.
+        if (i >= css.length) throw Error("The layer of the client does not end");
         if (css[i] === "{") depth += 1;
         else if (css[i] === "}") depth -= 1;
       }

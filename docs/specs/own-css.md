@@ -129,7 +129,7 @@ The server does not change.
 | Another tab applies while the dialog is open | The field is not replaced; this tab keeps its look until it is loaded again | — |
 | Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages; before the login, and separately as a viewer | In a wide window the focus is on "Custom CSS"; in a narrow one on "Custom CSS" with the menu open, and on "Menu" when it has closed; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
 
-Size of the implementation: 223 net added lines in `src/`, of which 38 are words, and 38 in `vite.config.ts` for the
+Size of the implementation: 226 net added lines in `src/`, of which 38 are words, and 38 in `vite.config.ts` for the
 layer and the script in the head.
 
 ## Not included

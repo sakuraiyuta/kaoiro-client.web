@@ -209,13 +209,36 @@ describe("the address that opens without it", () => {
     },
   );
 
-  it("leaves the rest of the query in the form that it has", async () => {
-    history.replaceState(null, "", "/?a=%20+b&own-css=off&flag#/");
+  it.each([
+    ["?a=%20+b&own-css=off&flag", "?a=%20+b&flag"],
+    // A "?" that begins a name is a part of the name.
+    ["?own-css=off&?a=1&?own-css=value&x=2", "??a=1&?own-css=value&x=2"],
+  ])("leaves the rest of %s in the form that it has", async (search, rest) => {
+    history.replaceState(null, "", `/${search}#/`);
     load();
     await press("Custom CSS");
     await press("Apply");
-    expect(location.search + location.hash).toBe("?a=%20+b&flag#/");
+    expect(location.search + location.hash).toBe(`${rest}#/`);
   });
+
+  it.each([["Apply"], ["Use the default look"]])(
+    "takes the mark also out of an older entry, when %s succeeds there",
+    async (button) => {
+      marked();
+      history.pushState(null, "", "/?own-css=off&x=keep#/desk/r2");
+      await press("Custom CSS");
+      await press("Apply");
+      await new Promise((resolve) => {
+        addEventListener("popstate", resolve, { once: true });
+        history.back();
+      });
+      await tick();
+      expect(location.search + location.hash).toBe("?own-css=off&x=keep#/desk/r1");
+      await press(button);
+      expect(location.search + location.hash).toBe("?x=keep#/desk/r1");
+      expect(history.state).toEqual({ opened: true });
+    },
+  );
 
   it("reads the mark once, so that going back to an older entry changes nothing", async () => {
     marked();
