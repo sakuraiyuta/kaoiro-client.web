@@ -93,7 +93,8 @@
   {/if}
   {@render children()}
   {#if band !== null}
-    <div class="pause" data-reserve={i18n.t.waitToConfirm}>
+    <div class="pause">
+      <span aria-hidden="true">{i18n.t.waitToConfirm}</span>
       <span role="status">{early ? i18n.t.waitToConfirm : ""}</span>
     </div>
   {/if}
@@ -153,12 +154,10 @@
     font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
-  .pause::before,
   .pause span {
     grid-area: 1 / 1;
   }
-  .pause::before {
-    content: attr(data-reserve);
+  .pause [aria-hidden] {
     visibility: hidden;
   }
   dialog:not(:has(> :global(.actions .main))) > .pause {
