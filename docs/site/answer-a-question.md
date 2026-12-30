@@ -7,19 +7,20 @@ last_updated: 2026-12-30
 
 # Read a desk and answer a question that waits
 
-A **desk** is the place of one team of agents. Its page shows who is there, what waits for you and what the team works
-on. This page is for an **operator**. A viewer sees the agents and their states, but nothing that waits and no matter.
+A **desk** is the place of one team of agents. This page is for an **operator**. A viewer sees the agents and their
+states, but nothing that waits and no matter.
+
+**In short:** after the [login](../specs/connection.md#login), open a desk by its name and, under **Waiting for you**,
+select **Answer**.
 
 ![The desk of the made-up team Booking site: four agents behind it, one of them stopped for an answer. Below them the
 matter and the two entries that wait](../images/site-desk.png)
 
 ## Open the desk
 
-After the [login](../specs/connection.md#login) you see the list of desks: what waits over all of them, and one tile for
-each desk with its agents and their states. Select the name of a desk to open it.
-
-The number at the top of every page, such as "2 waiting for you", counts what waits at all desks. Select it to get back
-to the list.
+You start at the list of desks: what waits over all of them, and one tile for each desk with its agents and their
+states. Select the name of a desk. While something waits, the number at the top counts it for all desks, such as "2
+waiting for you" ("2 waiting" on a narrow window), and leads to the list; from a desk, **All desks** does too.
 
 ## Look at the desk
 
@@ -28,28 +29,28 @@ to the list.
 - **Waiting for you** is what needs you at this desk. What has stopped an agent comes first.
 - **The matter** is what the team works on, with its goal.
 - **Where it stands** is the report of the lead: what is reached, what comes next and the course. The agent wrote it,
-  and nobody checked it. It needs kaoiro `v2026.12.29.1`; with an older server you find the status line of the lead there.
+  and nobody checked it. It needs kaoiro `v2026.12.29.1`; an older server shows the lead's status line there instead.
 - **What the others say they do** opens the rows of the other agents.
-- **Message to …**, further down, goes to the lead of the team.
 
 On a phone, what waits comes above the matter.
 
 ## Answer a question
 
-A question has the button **Answer**. Its mark tells how urgent it is.
+A question has the button **Answer**. Its mark says how urgent it is.
 
 | Mark | The agent |
 |------|-----------|
 | Stopped | cannot go on without your answer |
 | Asks for you | goes on with other work, or has ended its turn |
 
-Answer the stopped ones first. Which card opens depends on how the agent asked.
+Answer the stopped ones first. Both kinds of card below can be marked Stopped: what the card says tells them apart.
 
 ### The agent waits at the question
 
 The card says "The agent waits until you answer."
 
-1. Choose an option, write **In your own words**, or both. If the card has several questions, answer each.
+1. Choose one option or write **In your own words**, not both: choosing clears your words, and writing clears the
+   choice. Where the card says "You can choose several.", tick options and add words. With several questions, answer each.
 2. Select **Send the answer**, or **Decline to answer**.
 3. The card says that your answer was passed on. When the agent has gone on, it says "The agent is no longer waiting for
    this." Close the card.
@@ -58,9 +59,8 @@ The card says "The agent waits until you answer."
 
 ### The agent left the question with you
 
-The card is titled "A question of …" and holds what you need to decide, as far as the agent wrote it: the background,
-the options, the recommendation, what goes on meanwhile or what is stopped, the date it needs the answer by, and what a
-different answer costs. These questions need kaoiro `v2026.12.28.1`.
+The card says "A question of …" above its heading and gives the background, the options and the recommendation, as
+far as the agent wrote them. These questions need kaoiro `v2026.12.28.1`.
 
 ![The card of a question left for later: background, two options, recommendation, what goes on meanwhile, date, cost,
 a field for a comment and the buttons to send or to ask back](../images/site-question.png)
