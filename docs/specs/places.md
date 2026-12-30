@@ -282,7 +282,7 @@ of the window. Each way of the last column has to make its row fail. What does n
 | A desk at its middle and its end, the fold of the others closed and open, and the list; at 1440, 1280, 390 and 360 pixels, both languages and colour schemes, reports 350 ms late; Chrome, Firefox and WebKit | Back | Going when the page is drawn, without the reports; going before the lead's course has its form; folds not kept |
 | The same reload while the connection is lost and the bar is higher | Back | Keeping the scrolled distance instead of the place in the window |
 | In Firefox, the end of a list with a panel in the lobby | Back | Writing only at `pagehide`: the reports are gone by then |
-| Before the reports are there: wheel, PageDown, Tab, a press, dragging the scrollbar; the mouse only moves | Where the person left it; back for the mouse alone | Not listening to one of them |
+| Before the reports are there: wheel, a touch, PageDown, Tab, a press, dragging the scrollbar; the mouse only moves | Where the person left it; back for the mouse alone | Not listening to one of them |
 | Reports after 4 s, after 5.6 s, never; the start of the connection after 7 s | Back, not, not, back | No limit; a limit that counts from the load |
 | Reload again before the page is drawn, and again before the reports | Back to the first place | Writing the place of the page that is still at its top |
 | A login that is needed first; the page opened anew; another desk before the first is drawn; storage that refuses | As without this, without an error | Going also after the press of the login; not looking at the kind of the load, or at the address |
