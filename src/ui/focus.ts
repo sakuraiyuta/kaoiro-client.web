@@ -63,6 +63,11 @@ function settle(): void {
   else opener = closing;
 }
 
+export function focusDraft(field: HTMLTextAreaElement | null): void {
+  field?.focus();
+  field?.setSelectionRange(field.value.length, field.value.length);
+}
+
 /** Moves the focus, also to a heading. */
 export function focusOn(element: HTMLElement): void {
   if (element.tabIndex < 0) element.tabIndex = -1;

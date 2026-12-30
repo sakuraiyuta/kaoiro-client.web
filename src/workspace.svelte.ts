@@ -3,6 +3,7 @@ import { Attachments, type Why } from "./attachments.svelte";
 import type { PersonaImages } from "./personas.svelte";
 import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
 import { isResetting } from "./protocol/lobby";
+import { sheetOf } from "./protocol/sheets";
 import type { Json } from "./protocol/types";
 import {
   canAllow,
@@ -40,6 +41,7 @@ export interface MarkNote {
   refused: string | null;
 }
 
+type ReportReply = { room: string; original: string; line: string; warned?: string };
 type Request = (event: string, payload: Json) => Promise<Outcome>;
 
 /** What one login works on: images and unsent text. Nothing of it outlives the login. */
@@ -53,6 +55,8 @@ export class Workspace {
   readonly drafts = new SvelteMap<string, string>();
   /** What became of an attempt to send to an agent. */
   readonly sends = new SvelteMap<string, SendState>();
+  #reportReplies = new SvelteMap<string, ReportReply>();
+  reportFocus: string | null = null;
   permissionFocus = $state<string | null>(null);
   personaDetails = $state.raw<{ id: string; name: string } | null>(null);
   /** The open card. It keeps the request that it was opened for. */
@@ -117,8 +121,24 @@ export class Workspace {
    */
   async send(agentId: string): Promise<void> {
     if (!this.canSend(agentId)) return;
-    if (this.attachments.trays.has(agentId)) return this.attachments.send(agentId);
-    const draft = this.drafts.get(agentId)!;
+    const draft = this.drafts.get(agentId) ?? "";
+    const reply = this.#reportReplies.get(agentId);
+    const lobby = this.#link().lobby;
+    const sheet = reply && lobby ? sheetOf(lobby, reply.room) : null;
+    if (reply && sheet?.kind === "ready" && draft.split("\n", 1)[0] === reply.line) {
+      const revision = sheet.rows.find((row) => row.agentId === agentId)?.revision;
+      const observed = JSON.stringify([sheet.target, revision]);
+      if (reply.original !== observed && reply.warned !== observed) {
+        this.#reportReplies.set(agentId, { ...reply, warned: observed });
+        return;
+      }
+    }
+    if (reply?.warned) this.#reportReplies.set(agentId, { ...reply, warned: undefined });
+    if (this.attachments.trays.has(agentId)) {
+      return this.attachments.send(agentId).then(() => {
+        if (!this.drafts.has(agentId)) this.#reportReplies.delete(agentId);
+      });
+    }
     const text = draft.trim();
     this.sends.set(agentId, { kind: "sending" });
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
@@ -127,11 +147,26 @@ export class Workspace {
     // What the person typed meanwhile is a new message, blanks included.
     if (outcome.kind === "done" && this.drafts.get(agentId) === draft) {
       this.drafts.delete(agentId);
+      this.#reportReplies.delete(agentId);
     }
+  }
+
+  replyToReport(id: string, room: string, target: string, revision: number, line: string): void {
+    let draft = this.drafts.get(id) ?? "";
+    const previous = this.#reportReplies.get(id)?.line;
+    if (previous && draft.split("\n", 1)[0] === previous) draft = draft.slice(previous.length + 1);
+    this.write(id, `${line}\n${draft}`);
+    this.#reportReplies.set(id, { room, original: JSON.stringify([target, revision]), line });
+  }
+
+  reportWarning(agentId: string): boolean {
+    return this.#reportReplies.get(agentId)?.warned !== undefined;
   }
 
   write(agentId: string, text: string): void {
     if (this.gone.has(agentId)) return;
+    const reference = this.#reportReplies.get(agentId)?.line;
+    if (reference && text.split("\n", 1)[0] !== reference) this.#reportReplies.delete(agentId);
     if (text === "") this.drafts.delete(agentId);
     else this.drafts.set(agentId, text);
     const kind = this.sends.get(agentId)?.kind;
@@ -149,6 +184,7 @@ export class Workspace {
   /** Everything of the input of a deleted agent ends. */
   #forget(agentId: string): void {
     this.gone.add(agentId);
+    this.#reportReplies.delete(agentId);
     this.attachments.forget(agentId);
     this.drafts.delete(agentId);
     this.sends.delete(agentId);
@@ -234,7 +270,7 @@ export class Workspace {
     this.card = null;
     const { drafts, sends, answers, remarks, replies, seenErrors, clearing, markNotes } = this;
     const all = [drafts, sends, answers, remarks, replies, seenErrors, clearing, markNotes];
-    for (const held of all) held.clear();
+    for (const held of [...all, this.#reportReplies]) held.clear();
   }
 }
 

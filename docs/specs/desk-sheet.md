@@ -94,6 +94,72 @@ report alone; the status line of the agent is not shown there, because it can be
 The note of this paper and that of the lead say of the status line only that it can be about the desk before: a report
 belongs to this room and its matter.
 
+## Reply to a report
+
+The operator can tell an agent which report they are answering when writing
+from the desk.
+
+Put one Plain button immediately below each eligible report. The lead's button
+is outside the status-line fold, and the other agents' buttons are inside their
+existing fold. Offer it to operators for a report on the ready sheet of a live
+desk when its author has a connected seat there. This includes the current
+sheet when there is no open matter, including a `none:closed:` target after
+closure. The [last reports in the closed-matter lists](#a-closed-matter) are
+read-only, as are rows without a connected seat. The button is off while a
+send to its author is in progress. The lead's button is also off while the
+lead's input is paused under [Writing at a desk](desk-lead.md#writing-at-a-desk).
+
+Open the existing input for the author: the desk input for the confirmed lead,
+or the author's conversation for another agent. Insert the reference and a
+newline at the start of the draft, then focus the input with the caret at the
+end. Keep the existing text and attached files. If the previous inserted line
+is still the exact first line, replace just that line. The line is ordinary
+editable text. Pressing the report button sends nothing. The instruction sends
+the draft as usual, with its ordinary text and files. The client inserts no
+report body or new wire field.
+
+| English | Japanese |
+| ------- | -------- |
+| Reply to this report | この報告に返信 |
+| Reply to your report, revision 4 (11:15): | 第 4 版の報告 (11:15) への返信: |
+| This report is no longer current. Press Send again to reply to it. | 参照している報告は現在のものではありません。この報告に返信するには、もう一度送信してください。 |
+
+Use the report's revision and the same date and time display as on the desk,
+including its handling of a time that cannot be read. The line keeps the language
+in which it was inserted. The recipient identifies the author. Keep the original
+desk, sheet target and revision with the inserted line for the draft shared by
+both writing surfaces.
+
+When the operator presses Send or uses its keyboard shortcut, check the reply
+if the first line still exactly matches the inserted line and the original desk's
+sheet is ready. Look for the author's row with the same sheet target and revision.
+If it cannot be found, the first attempt shows the warning below the field and
+does not send. The next attempt sends to the same author if the observed target
+and revision are unchanged. An absent row counts in place of the revision, so a
+target change requires a fresh warning even if the row is still absent. A different observed result requires a fresh warning if the
+reference still differs. Editing the second or later lines does not reset the warning.
+
+With an unready sheet or an edited or deleted reference, use the usual send rules.
+Changing the lead or what page is open preserves the original author and desk of
+the reply. When sending stops with a warning, including when the report has
+changed again, scroll just far enough to show the warning. Leave the draft and
+focus in place. Holding down the send shortcut only tries to send once. Check
+at the start of sending, and then follow the usual attachment, send and recovery rules with the
+reference as part of the text. This feature uses the desk entry points and existing
+inputs and instruction. Conversation cards, a waiting-room entry point, a revision
+archive and server changes are out of scope.
+
+### Reply checks
+
+| Exercise | Outcome to check |
+| -------- | ---------------- |
+| Reply to the lead and another agent, including on a live desk's `none:closed:` sheet | The author's existing input has focus at the end. The first line has the displayed report time and revision. Opening sends nothing, and the instruction has no report quote or extra wire field |
+| With text and files, press Reply twice on the same report, then pick another report | Only one reference line is inserted. An exact previous reference is replaced, and the rest of the draft and the files stay. While sending or uploading, the author's reply button is off |
+| Switch languages after opening a reply, including for a report from another day | The inserted line keeps its language and uses the desk's time format. Editing or deleting it leaves ordinary draft text |
+| Try Send and its shortcut from either input when the original ready sheet has a different target with the same revision, a higher or lower revision on the same target, or no row for the author. Also send from the conversation while viewing a different desk or the desk list | The first attempt warns and sends nothing. Edit the second line and submit again with the same mismatch to send to the original author. If the mismatch changes, the next attempt warns again. Another author's report, a panel or status update, or the same target and revision do not warn |
+| Reconnect before the sheet is ready, and receive an update during upload | An unavailable sheet adds no warning. A mismatching ready sheet warns. A confirmed send with files starts the usual upload, whose existing rules determine the outcome |
+| Inspect Chrome with agent states changing every 0.5 seconds | At 360, 390, 800 and 1440 pixels, in both languages and themes, the control stays with its report and works by keyboard and touch. The field and Send are visible when opening a reply, and each warning scrolls into view if needed when a send stops. Reopening a desk or conversation with a warning keeps the usual page position. Holding the shortcut sends nothing after the first attempt is stopped. Focus and draft stay put on unrelated updates. Viewers, disconnected authors and last reports in the closed-matter lists have no reply control. Pausing the lead's input disables only the lead's reply button |
+
 ## When there are no rows
 
 One line, at the top of the paper of the lead, in the size of a source. Only for a person to whom the server offers

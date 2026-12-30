@@ -2,7 +2,7 @@
 title: One lead per room
 description: Choosing a lead for every device and addressing the right agent.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [desk, desk-sheet, team-work, attachments, connection]
 ---
@@ -108,6 +108,9 @@ not restore it. A room that disappears takes its choice with it.
   [fallback](moving-around.md#where-the-focus-goes).
 
 ## Writing at a desk
+
+[Replying to a report](desk-sheet.md#reply-to-a-report) opens this same input
+for the confirmed lead, subject to the writing pause below.
 
 Only a connected lead with a seat gets an input. Drafts, files and
 sends stay with their agent. A change with no focus inside the composer
