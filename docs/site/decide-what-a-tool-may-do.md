@@ -1,0 +1,60 @@
+---
+title: Decide what a tool may do
+description: Read what an agent wants to do, then allow it, remember that for the session or deny it.
+status: draft
+last_updated: 2026-12-30
+---
+
+# Decide what a tool may do
+
+[日本語](ja/decide-what-a-tool-may-do.md)
+
+An agent may not do everything by itself, such as running a command. It asks, and it stops until you decide. This page
+is for an **operator**.
+
+**In short:** under **Waiting for you**, select **Look at it**, read **What it would do**, then select **Allow this
+once** or **Deny**.
+
+![The card of a permission: the tool, what it would do, a field for a message, the choice not to be asked again in this
+session, and the buttons to allow once or deny](../images/site-permission-en.png)
+
+## Find the request
+
+A request is listed under **Waiting for you**, as "Wants to use the tool …" with the mark **Stopped**, on the list of
+desks and at the desk of the agent. In a conversation with the agent, **Answer the permission request** opens the same
+card. You can also [be told when something waits](../specs/notifications.md).
+
+## Read before you decide
+
+The card asks **Use the tool …?** and shows **What it would do**, for example the command that would run. Read all of it.
+If the card cannot show all of it, you can only deny it here. The bundled dashboard can allow it, but it shows no more.
+
+## Allow or deny
+
+1. If you like, write a **Message with your decision**. An agent run by Codex takes none.
+2. Select **Allow this once** or **Deny**.
+
+Some requests also offer **Do not ask again in this session**. Read the list below it: each line says what will be
+allowed without asking, for this agent and its helpers. When you tick the box, the button reads **Allow and do not ask
+again**. It holds until the agent starts a new session or is restarted. Single items cannot be taken back.
+
+## What happens next
+
+The card says that your answer was passed on to the computer where the agent runs. When the agent has gone on, it says
+"The agent is no longer waiting for this." Close the card. "Passed on" does not tell whether the answer counted.
+
+- If the card says that there was no answer, your decision may still have arrived. After "do not ask again", it then says
+  how to clear that: start a new session.
+- If the request was replaced while the card was open, the old card sends nothing. Open the current one.
+
+## Good to know
+
+- A question is not a permission. Answering one never allows a tool
+  ([answer a question that waits](answer-a-question.md)).
+- What you wrote on a card stays while the page is open.
+
+## Details
+
+- [Permissions and questions](../specs/first-release.md#rules-for-the-parts)
+- [Remembering an approval for the session](../specs/session-tool-approvals.md)
+- [Cards in a conversation](../specs/conversation-cards.md)
