@@ -41,7 +41,6 @@ Nothing here is started, and the rows are in no order. The operator decides whic
 | Review card | Its purpose, in the table above | A spec, and what the server needs for it |
 | Charts | [ADR-0008](../adr/0008-svelte-panels.md#room-to-grow) leaves room for a new catalog | [Issue 2129](https://github.com/sakuraiyuta/kaoiro/issues/2129) in the kaoiro repository: the catalog and its limits, then how this client draws it |
 | Website of this project | The decision [below](#documentation-for-users) | When it starts, and what it contains |
-| Back to the place on the page after a reload | A trial and its measurements, in [issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18) | The decision, then a spec |
 
 [Features](../features.md) lists more that is described and not built.
 
