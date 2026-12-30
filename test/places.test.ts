@@ -733,7 +733,7 @@ describe("the dialogs that were opened from a fold", () => {
     }
   });
 
-  it("leave the focus at the heading, when the control is not offered any more", async () => {
+  it("wait for the list, preferring a returning control over its heading", async () => {
     const fake = open("#/", TEAM);
     await unfold(en.desks.listFold);
     await press(en.roomActions.create);
@@ -743,7 +743,10 @@ describe("the dialogs that were opened from a fold", () => {
     expect(screen.queryByRole("button", { name: en.roomActions.create })).toBeNull();
     await fireEvent.click(button(en.matters.cancel, dialog()));
     await focused();
-    expect(document.activeElement!.tagName).toBe("H2");
+    expect(document.activeElement).toBe(document.body);
+    fake.push(TEAM[1]!);
+    await focused();
+    expect(document.activeElement).toBe(button(en.roomActions.create));
   });
 
   it("keep the result of a reset that runs while the fold closes and the width changes", async () => {
