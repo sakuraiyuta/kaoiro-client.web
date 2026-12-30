@@ -56,8 +56,7 @@ does nothing.
 
 - While a **start** note remains for an agent that has never connected,
   disable the row to preserve
-  [the choice to start again](starting-agents.md#after-a-start). This
-  takes precedence over the expiry of the wait below.
+  [the choice to start again](starting-agents.md#after-a-start).
 - Follow `canAsk` while a reply is pending or its outcome is unconfirmed.
   For the latter say that the note must be closed before choosing again.
 - For a restore accepted before this run, follow the
@@ -66,12 +65,8 @@ does nothing.
   count and recheck before sending. Keep “Asked.” for this run's own
   requests. A skipped row on the paper still gives the reason at the
   time. Closing that paper cannot make the agent available sooner.
-- For this group action only, also exclude an agent whose **start**
-  was passed on to the host. This wait ends as soon as a minute
-  has passed since the reply (`quiet`), the client loses its connection
-  (`lost`), the host reports failure or the operator closes the note.
-  A host disappearing alone does not set `lost`. A host reporting a start
-  does not establish a connection.
+  When skipping a restore still awaiting connection, move its open note
+  to the new paper. Show a later host failure there.
 
 ## Sending
 
@@ -171,8 +166,9 @@ Reuse the effect, host, deletion, refusal and close messages.
   choices and focus when the focused row loses its host. Check the
   count and ids when an initially absent host returns before or after
   confirmation. No new agent joins when it goes offline. Check moves in
-  both scopes, failed starts, unanswered requests and each way the extra
-  wait ends.
+  both scopes, failed starts, unanswered requests and each way the
+  restore wait ends. A newly started agent that connected and then
+  disconnected is immediately selectable even with a start note.
 - Hold the first reply, change the next row as in the table, then release
   it. Check the confirmed count and which rows say “Asked.” while sending.
   Assert the exact ordered calls. Check double press, ordinary refusal,
@@ -181,7 +177,9 @@ Reuse the effect, host, deletion, refusal and close messages.
 - Reverse report and reply order. Check late failure and individual
   remedies. Connection removes skipped and refused rows from the paper
   but leaves an individual refusal. Run twice, also while old notes
-  remain. Replace unsent rows by a group and by a single restore.
+  remain. Check that a late failure after skipping a pending individual
+  or group restore appears on the new paper. Replace unsent rows by a
+  group and by a single restore.
   Restoring the lead keeps the lead.
 - Ask for 46 agents, lose the host, wait a minute and regain it. All are
   selectable again. In a separate run, accept all at the same instant

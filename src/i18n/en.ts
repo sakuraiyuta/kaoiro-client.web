@@ -478,6 +478,8 @@ export const en = {
     moved: "No longer at this desk.",
     unsure: "Cannot confirm the desk or connection.",
     previous: "Still waiting for a previous request.",
+    restoreWait:
+      "Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted.",
     unknownReply:
       "The outcome of the previous request is unknown. Close this dialog and then the note to select this agent.",
     openStart: "A note about its start is still open.",

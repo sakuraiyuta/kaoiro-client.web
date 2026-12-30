@@ -56,7 +56,7 @@ function settle(): void {
   const top = dialogs.at(-1);
   const heading = top
     ? top.querySelector<HTMLElement>("h2")
-    : (document.querySelector<HTMLElement>("main h1") ?? document.querySelector("main h2"));
+    : document.querySelector<HTMLElement>("main h1, main #login-title");
   const places = [from, ...standIns(control), log, heading];
   const place = places.find((element) => usable(element) && (!top || top.contains(element)));
   if (place) focusOn(place);

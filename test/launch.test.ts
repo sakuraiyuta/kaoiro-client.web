@@ -1203,6 +1203,31 @@ describe("the order in which the reply, the report and the states arrive", SLOW,
 
 describe("restoring an agent", () => {
   const named = t.restoreNamed("PC.OFF");
+  it("keeps focus below the conversation until an unconfirmed restore is dismissed", async () => {
+    const fake = open("#/desk/r1/agent/pc.off");
+    let release!: (outcome: Outcome) => void;
+    fake.request.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    const restore = button(t.restore);
+    restore.focus();
+    await fireEvent.click(restore);
+    fake.push(hosts([]));
+    await tick();
+    expect(button(t.restore)).toBe(restore);
+    release({ kind: "unconfirmed" });
+    await settle();
+    expect(button(t.restore)).toBe(restore);
+    expect(document.activeElement).toBe(restore);
+    expect(restore.disabled).toBe(false);
+    expect(restore.getAttribute("aria-disabled")).toBe("true");
+    fake.push(hosts());
+    await tick();
+    await fireEvent.click(restore);
+    expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.off" }]);
+    fake.launches.dismiss(fake.launches.notes[0]!);
+    await tick();
+    expect(restore.getAttribute("aria-disabled")).toBe("false");
+  });
+
   it("is offered on the desk and in the conversation while the host is there", async () => {
     const fake = open("#/desk/r1/agent/pc.off");
     expect(within(dialog()).getByText(t.restoreHint).hidden).toBe(false);

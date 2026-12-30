@@ -40,14 +40,7 @@
     if (!room || !known || !member(lobby, room, id) || online === null) return "unsure";
     if (desk !== null && desk !== room) return "moved";
     if (!launches.canAsk(id)) return note?.reply === "unconfirmed" ? "unknownReply" : "previous";
-    if (
-      note?.reply === "passed_on" &&
-      (note.action === "start" || note.action === "restore") &&
-      !note.lost &&
-      !note.quiet &&
-      note.report?.ok !== false
-    )
-      return "previous";
+    if (launches.restoring(id)) return "previous";
     const hosts = lobby.hosts;
     if (!hosts?.hosts.has(hostOf(id))) return !hosts || hosts.incomplete ? "hostUnknown" : "noHost";
     return null;
@@ -118,7 +111,7 @@
         {name}{rows.some((r) => r.name === name && r.id !== id) ? ` (${id})` : ""}
         {#if asked.has(id)}
           · {t.asked}{:else if reason}
-          · {t[reason]}{/if}
+          · {reason === "previous" && launches.restoring(id) ? t.restoreWait : t[reason]}{/if}
       </span>
     </label>
   {/each}

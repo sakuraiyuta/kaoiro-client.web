@@ -32,33 +32,39 @@
   const host = $derived(hostOf(agentId));
   const reachable = $derived(lobby.hosts?.hosts.has(host) === true);
   const unknown = $derived(lobby.hosts === null || lobby.hosts.incomplete);
-  const hint = $derived(reachable ? t.restoreHint : unknown ? t.hostUnknown : t.noHost);
-  const ready = $derived(reachable && app.launches?.canAsk(agentId) === true);
+  const waiting = $derived(app.launches?.restoring(agentId));
+  const reply = $derived(
+    app.launches?.notes.find((n) => n.agentId === agentId && n.action === "restore")?.reply,
+  );
+  const keep = $derived(waiting || reply === "waiting" || reply === "unconfirmed");
+  const hint = $derived(
+    waiting ? t.restoreWait : reachable ? t.restoreHint : unknown ? t.hostUnknown : t.noHost,
+  );
+  const ready = $derived(reachable && !waiting && app.launches?.canAsk(agentId) === true);
 </script>
 
 {#if app.operator && connected(lobby, agentId) === false}
-  {#if reachable || paired}
+  {#if reachable || paired || keep}
     <button
       data-check-press
-      class={["btn", { restore: paired }]}
+      class={["btn", "restore", { paired }]}
       data-control={control}
-      disabled={!paired && !ready}
-      aria-disabled={paired ? !ready : undefined}
+      aria-disabled={!ready}
       aria-label={full ? undefined : t.restoreNamed(name)}
-      aria-describedby={full || paired ? id : undefined}
+      aria-describedby={id}
       title={full ? undefined : hint}
       onclick={() => ready && app.launches?.ask("restore", agentId, host)}
     >
       {t.restore}
     </button>
-    {#if full || paired}<p class="hint" {id} hidden={paired}>{hint}</p>{/if}
+    <span class="hint" {id} hidden={!full}>{hint}</span>
   {:else}
     <small>{hint}</small>
   {/if}
 {/if}
 
 <style>
-  .restore {
+  .paired {
     color: var(--go-text);
     border-color: currentColor;
   }

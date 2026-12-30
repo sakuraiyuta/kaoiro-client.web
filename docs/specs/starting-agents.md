@@ -262,7 +262,7 @@ in the count.
   In the conversation and beside an offline agent known only by name,
   show the host reason in place of the button
   when the host is absent or unknown, except while awaiting a restore
-  reply or connection as described below.
+  reply or connection or holding an unconfirmed restore as described below.
   With the host present and no such wait, show the
   session hint beside the button in the conversation and as a tooltip
   beside a name.
@@ -313,7 +313,9 @@ across tabs. No server change is required.
 While awaiting the restore reply or connection, keep each individual
 Restore button and its focus wherever the agent is still listed and
 known to be offline. Use `aria-disabled="true"` and ignore pointer and
-keyboard activation. Once accepted, replace the usual hint with the
+keyboard activation. Keep that focusable button for an unconfirmed
+reply too. Use the same grey text and dashed border as at the seat.
+Once accepted, replace the usual hint with the
 reason below for the duration of the wait, even if the host goes away.
 Show it beside the button in the conversation and in the tooltip
 elsewhere. Give the button the same accessible description. Keep the
@@ -321,7 +323,7 @@ usual rules for a disabled Settings fieldset.
 
 | English | Japanese |
 | --- | --- |
-| Restore requested. Waiting up to 60 seconds for the agent to connect. | 復元を依頼しました。受付から最長 60 秒、接続を待ちます。 |
+| Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted. | 復元を依頼しました。接続されない場合は、受付から 60 秒後にもう一度依頼できます。 |
 
 ### Checks for the wait
 
@@ -333,7 +335,7 @@ Count outgoing `restore` calls by id. Control the time of the reply.
 | Keep focus through the reply. Try click, Enter and Space. Check the reason in both languages at 360 and 1440 px | Same button, focus and name. The reason can be read. No second request | Disable the focused button natively or show only the session hint |
 | Dismiss the note, replace a group row, lose and regain the host, then reconnect the client with the agent still offline | The wait outlives the visible note and keeps its deadline | Release on dismissal, a skipped row or reconnect |
 | Begin with a failure already on file. Receive a success, then a fresh failure. Also try a fresh failure before the reply | Only the new failure ends the wait. A new press can send after the reply | Reuse an old failure, count a process as connected or miss an early failure |
-| Connect and disconnect again. Separately delete the agent. Try both orders with the reply | No remaining wait. No offer after deletion | Require the full minute after connection or keep waiting for a deleted id |
+| Connect and disconnect again. Separately delete the agent. Try both orders with the reply | No remaining wait or timer. No offer after deletion | Require the full minute after connection or keep a timer for a deleted id |
 | Delay the reply. Try at 59,999 and 60,000 ms after acceptance. Also retry after an early failure and cross the first deadline | Only a fresh press at or after expiry can send in the silent case. A second wait has its own deadline | Time from send, never expire, restart on reconnect or release the second wait too early |
 | Refusal, missing reply, new login, reload or another tab | Usual refusal and missing reply rules. No wait carried into another login or page | Give every reply a minute or persist the wait |
 
