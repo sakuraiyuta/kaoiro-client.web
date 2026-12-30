@@ -73,6 +73,29 @@ describe("text of agents", () => {
     expect(renderMarkdown(">".repeat(33) + " deep")).toBeNull();
     expect(renderMarkdown("> ".repeat(5) + "fine")).not.toBeNull();
   });
+
+  it("reads a long run of spaces without stalling, and keeps every space", () => {
+    const text = `a${" ".repeat(99_998)}b`;
+    const start = performance.now();
+    const html = renderMarkdown(text);
+    // A few milliseconds. With a time that grows with the square of the length it is above 5 s.
+    expect(performance.now() - start).toBeLessThan(2_000);
+    expect(html === `<p>${text}</p>\n`).toBe(true);
+    const code = `a${" ".repeat(50_000)}b\n`;
+    expect(renderMarkdown("```\n" + code + "```") === `<pre><code>${code}</code></pre>\n`).toBe(
+      true,
+    );
+  });
+
+  it("breaks a line at each line break, with and without spaces before it", () => {
+    expect(renderMarkdown("a\nb  \nc   \nd")).toBe("<p>a<br>b<br>c<br>d</p>\n");
+  });
+
+  it("ends an address before the bracket around it", () => {
+    const result = dom("[https://example.org/doc]");
+    expect(result.querySelector("a")?.getAttribute("href")).toBe("https://example.org/doc");
+    expect(result.textContent).toBe("[https://example.org/doc]\n");
+  });
 });
 
 /**
