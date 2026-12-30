@@ -8,7 +8,7 @@ related_specs: [later-questions, conversation-cards, desk]
 
 # Review card
 
-An operator can read the exact version of a document that an agent asked
+An operator can read the exact document that an agent asked
 them to review, comment on its paragraphs and return the comments together.
 
 Each card holds an agent-requested review of one plain-text document.
@@ -21,8 +21,9 @@ reply. The card uses client controls and needs no new A2UI component.
 ## Ask and read
 
 The agent names the document, says what to review and provides its
-paragraphs in order. It says what waits for the review or what can go on
-meanwhile, and can say when it needs the review. The agent leaves this
+paragraphs in order. The request states whether the agent has stopped for
+the review, using the existing `waiting` flag. It says what has stopped
+or what can go on meanwhile and can include a deadline. The agent leaves this
 request without holding a tool call open. The server saves the document
 with the request and returns the request ID. Changes to the document need
 a new request with a new ID. The agent withdraws the earlier request if
@@ -49,8 +50,9 @@ the review and grants no permission or approval. Enter in a note edits text.
 
 A draft is local to the open page and keyed by request ID. It stays when
 closing the dialog or losing the connection. The operator can edit while
-offline. Tell the operator near the editor that reloading the page clears
-unsent notes. Sending requires a live, authorized connection with the
+offline. Near the editor, say “Reloading this page clears unsent notes.”
+(「ページを再読み込みすると、未送信のコメントが消えます。」) Sending
+requires a live, authorized connection with the
 review capability and a known open request with that ID. Logout, loss of
 the capability or refusal for lack of role clears the review and draft as
 for [questions for later](later-questions.md#what-was-written).
@@ -65,10 +67,11 @@ batch as one input, with the same read-by-ID recovery and receipt semantics
 as other questions.
 
 A finished review opens read-only, with its original document, its outcome
-and any saved notes alongside their paragraphs. On a withdrawn request,
-unsent notes remain copyable under “What you wrote” while the page retains
-the request and draft. A new request starts with an empty draft even if
-paragraph text or numbering matches.
+and any saved notes alongside their paragraphs. If the request ends after
+an answer elsewhere, a withdrawal or a close, unsent notes remain copyable
+under “What you wrote” while the page retains the request and draft.
+A new request starts with an empty draft even if paragraph text or
+numbering matches.
 
 ## Limits and compatibility
 
@@ -97,7 +100,7 @@ oversized notes editable.
 |-------------|-----------|
 | Review-capable client and server | The client opts in to the new review capability. It shows and sends reviews only with the server's echo. Ordinary later questions continue as before. |
 | Old server | Without the echo, the client has no review card. A capable wrapper reports that a review is unavailable and sends no ordinary question in its place. |
-| Old client with a capable server | It can tell that a review has stopped an agent. It gets no review rows, including in the completed list. The server refuses ordinary answer and ask-back requests that name a review ID. |
+| Old client with a capable server | The server signals that an agent has stopped for a review using a notice the client already displays. It sends no review rows, including in the completed list, and refuses ordinary answer and ask-back requests that name a review ID. |
 | Old wrapper with a capable server | It cannot create or claim a review. Kept reviews remain recoverable for a capable wrapper of the same agent. Ordinary questions keep their existing path. |
 
 The current server rejects the entire question store if its file contains
@@ -127,6 +130,7 @@ describes the paths this draft extends.
 | Confirm a review without comments | A deliberate submission delivers one empty batch marked as no approval. An untouched or merely closed draft sends nothing. |
 | Withdraw a review with an unsent draft, then ask again with the edited document | The original document is read-only and its notes are copyable. The new request has a different ID and an empty draft. The server refuses a send to the withdrawn request. |
 | Reopen an answered review or reload with an unsent draft | The answered review shows its original document, saved notes and outcome. Reload clears the unsent draft as the card explains. |
+| Draft notes in two tabs and send the review from one | Both tabs show the saved answer. The other tab stops offering Send and keeps its unsent notes copyable under “What you wrote”. |
 | Lose a send reply or disconnect the requesting agent | The client reconciles without resending. The agent can read the saved batch after returning. |
 | Send JSON at the byte limit and one byte over, including multibyte text and escaping; send a duplicate or out-of-range paragraph number | Valid content within all limits survives intact. Invalid input changes no row and queues no delivery. |
 | Try ordinary answer and ask-back requests against a review, and send a review answer to an ordinary question | All are refused. The rows remain open and both valid answer paths still work. |
