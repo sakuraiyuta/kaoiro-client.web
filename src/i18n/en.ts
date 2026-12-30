@@ -181,6 +181,10 @@ export const en = {
     copy: "the copied settings",
   },
   reports: {
+    reply: "Reply to this report",
+    reference: (revision: number, time: string) =>
+      `Reply to your report, revision ${revision} (${time}):`,
+    outdated: "This report is no longer current. Press Send again to reply to it.",
     where: "Where it stands",
     byLead: (time: string) => `(lead), reported at ${time}`,
     reportedAt: (time: string) => `Reported at ${time}`,

@@ -3,7 +3,7 @@
   import { flushSync, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { hasSheets, sheetOf } from "../protocol/sheets";
-  import type { LobbyState, Room } from "../protocol/types";
+  import type { LobbyState, Room, SheetRow } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
@@ -11,7 +11,7 @@
   import { leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import Fold from "./Fold.svelte";
   import FoldButton from "./FoldButton.svelte";
-  import { focusOn } from "./focus";
+  import { focusDraft, focusOn } from "./focus";
   import Lead from "./Lead.svelte";
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
@@ -136,6 +136,19 @@
     previous = next;
   });
 
+  function replyTo({ agentId, revision, reportedAt }: SheetRow) {
+    const workspace = app.workspace;
+    if (!workspace || sheet?.kind !== "ready") return;
+    const line = t.reports.reference(revision, i18n.moment(reportedAt));
+    const { target } = sheet;
+    flushSync(() => workspace.replyToReport(agentId, roomId, target, revision, line));
+    if (agentId === confirmed) focusDraft(document.querySelector(".talk textarea"));
+    else {
+      workspace.reportFocus = agentId;
+      location.hash = app.router.link({ agent: agentId });
+    }
+  }
+
   function write() {
     flushSync(() => (original = null));
     document.querySelector<HTMLTextAreaElement>(".talk textarea")?.focus();
@@ -185,6 +198,17 @@
     return () => abort.abort();
   });
 </script>
+
+{#snippet replyButton(row: SheetRow, paused = false)}
+  <button
+    class="btn report-reply"
+    disabled={paused ||
+      ["sending", "uploading"].includes(app.workspace?.sends.get(row.agentId)?.kind ?? "")}
+    onclick={() => replyTo(row)}
+  >
+    {t.reports.reply}
+  </button>
+{/snippet}
 
 <div class="far wall">
   <div class="column">
@@ -289,6 +313,7 @@
                 {t.reports.byLead(i18n.moment(report.reportedAt))}
               </p>
               <Report row={report} lead />
+              {#if leadHere}{@render replyButton(report, paused)}{/if}
             {/if}
             {#if panel}
               {#key lead.agentId}<Panel
@@ -343,6 +368,7 @@
                         <StatusText {lobby} agentId={agent.agentId} inParts />
                         {#if report !== undefined}
                           <div class="report"><Report row={report} /></div>
+                          {#if app.operator && isPresent(agent)}{@render replyButton(report)}{/if}
                         {/if}
                         {#if panel}<Panel {panel} name={agent.displayName} />{/if}
                       </li>
@@ -551,6 +577,9 @@
     padding-top: 6px;
     border-top: 1px solid var(--line);
   }
+  .report-reply {
+    margin-top: 6px;
+  }
   /* A label without a colour. */
   .left b {
     font-size: var(--fs-small);
@@ -586,6 +615,10 @@
       grid-column: 2;
       grid-row: 1 / span 2;
       min-width: 0;
+    }
+    li > .report-reply {
+      grid-column: 2;
+      justify-self: start;
     }
     .report,
     .alone {

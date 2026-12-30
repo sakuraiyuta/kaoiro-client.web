@@ -19,6 +19,7 @@ built, or that it is not built or not reviewed yet.
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
 | [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
+| [review-card](review-card.md) | draft | Reviewing a version of a document with paragraph comments |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
 | [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |

@@ -31,11 +31,15 @@ const MAIL = /^mailto:([a-z0-9.!$&'*+\-/=^_`{|}~]+@[a-z0-9.-]+)$/i;
  * The text is untrusted: only the tags above survive, only links have an attribute,
  * and what stands after a link to say where it leads is made here.
  */
-export function renderMarkdown(text: string): string | null {
+export function renderMarkdown(text: string, wrapped = false): string | null {
   if (text.length > MAX_LENGTH) return null;
   try {
-    const tokens = marked.lexer(text);
+    const tokens = marked.lexer(text, { ...marked.defaults, breaks: !wrapped });
     if (depth(tokens) > MAX_DEPTH) return null;
+    if (wrapped)
+      marked.walkTokens(tokens, (token) => {
+        if (token.type === "heading") token.depth = Math.min(6, Math.max(4, token.depth + 2));
+      });
     const fragment = DOMPurify.sanitize(marked.parser(tokens), {
       ALLOWED_TAGS,
       ALLOWED_ATTR: ["href", "start"],
@@ -47,9 +51,33 @@ export function renderMarkdown(text: string): string | null {
     for (const link of fragment.querySelectorAll("a")) secure(link);
     const holder = document.createElement("div");
     holder.append(fragment);
+    if (wrapped) join(holder);
     return holder.innerHTML;
   } catch {
     return null;
+  }
+}
+
+const WIDE = "[\\p{scx=Han}\\p{scx=Hira}\\p{scx=Kana}\\uFF01-\\uFF60\\u2014\\u2015\\u2026]";
+const JOINT = new RegExp(`${WIDE}\\n *${WIDE}`, "u");
+
+/** A browser shows a space where a line was wrapped, also between Japanese characters. */
+function join(holder: Element): void {
+  const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  // Code keeps its breaks and is no neighbour, so a character of no script stands for it.
+  const inCode = (node: Text) => node.parentElement!.closest("pre, code") !== null;
+  const all = nodes.map((node) => (inCode(node) ? "\0".repeat(node.length) : node.data)).join("");
+  let start = 0;
+  for (const node of nodes) {
+    const from = start;
+    start += node.length;
+    if (inCode(node)) continue;
+    node.data = node.data.replace(/\n */g, (gap, at: number) => {
+      const near = all.slice(Math.max(0, from + at - 2), from + at + gap.length + 2);
+      return JOINT.test(near) ? "" : gap;
+    });
   }
 }
 
