@@ -331,6 +331,7 @@ describe("something else in its place", () => {
     `${DESK}\n`,
     `${DESK}\nx\nothers`,
     `${DESK}\n\nothers`,
+    `${DESK}\n \nothers`,
   ])("is taken out and ignored: %j", async (text) => {
     sessionStorage.setItem(KEY, text);
     const router = load();

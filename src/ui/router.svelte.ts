@@ -58,7 +58,7 @@ export class Router {
     try {
       const kept = store?.getItem(KEY)?.split("\n") ?? [];
       store?.removeItem(KEY);
-      if (again && kept[1] && isFinite(Number(kept[1]))) this.#left = kept;
+      if (again && kept[1]?.trim() && isFinite(Number(kept[1]))) this.#left = kept;
     } catch {
       // Storage can refuse, as it can hold anything. This is then a load like any other.
     }
