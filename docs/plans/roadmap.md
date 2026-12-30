@@ -29,7 +29,7 @@ built on it.
 |-------|-----------|---------|
 | 1 | Question card with comparison | Show background, a comparison of options and a recommendation; the operator answers in place. Also tests whether it can replace form-based questions |
 | 2 | Work report card | Show progress, direction and remaining work, so the operator can check often without managing details; the next instruction can be sent from the card |
-| 3 | Review card | Comment on lines of a diff or paragraphs of a document and return the comments to the peer |
+| 3 | [Review card](../specs/review-card.md) | Return comments on a document's paragraphs together |
 
 ## Candidates for the next work
 
@@ -38,7 +38,7 @@ Nothing here is started, and the rows are in no order. The operator decides whic
 | Candidate | What there is | What is left |
 |-----------|---------------|--------------|
 | Work report card | At the desk: the [reports](../specs/desk-sheet.md) of the agents with the state, the next step and the course, their [panels](../specs/panels.md), and a [message to the lead](../specs/desk-lead.md) | A reply that refers to the version of a report, and a card where there is no sheet ([the state sheet](../specs/desk.md#the-state-sheet)). Decide first whether a card is still needed next to the desk |
-| Review card | Its purpose, in the table above | A spec, and what the server needs for it |
+| [Review card](../specs/review-card.md) | Draft for plain-text documents | Server support and implementation |
 | Charts | [ADR-0008](../adr/0008-svelte-panels.md#room-to-grow) leaves room for a new catalog | [Issue 2129](https://github.com/sakuraiyuta/kaoiro/issues/2129) in the kaoiro repository: the catalog and its limits, then how this client draws it |
 | Website of this project | The decision [below](#documentation-for-users) | When it starts, and what it contains |
 | Back to the place on the page after a reload | A trial and its measurements, in [issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18) | The decision, then a spec |

@@ -119,7 +119,8 @@ slot; they do not append. An update that exceeds a slot is returned to the agent
 ## Pointing
 
 The operator can point at a place on the sheet or in a result, write a comment
-there, and hand over several comments at once.
+there, and hand over several comments at once. For a review requested by an agent,
+see [Review card](review-card.md).
 
 ## Delegating decisions
 
