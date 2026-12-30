@@ -1,3 +1,4 @@
+import { SvelteMap } from "svelte/reactivity";
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { HostReport, Json, LobbyState } from "./protocol/types";
 import { isPresent, listedName, LOBBY } from "./ui/desks";
@@ -66,6 +67,8 @@ export class Launches {
   /** The report that was there before each request; it says nothing about it. */
   #before = new Map<number, HostReport | undefined>();
   #timers = new Map<number, ReturnType<typeof setTimeout>>();
+  // Keep the request and its original report even if the note is closed.
+  #restores = new SvelteMap<string, { key: number; before?: HostReport }>();
   #keys = 0;
   #ended = false;
 
@@ -101,10 +104,22 @@ export class Launches {
     return this.#link().phase === "live" && !open;
   }
 
+  restoring(id: string): boolean {
+    const request = this.#restores.get(id);
+    return !!request && !this.notes.some((n) => n.key === request.key && n.reply === "waiting");
+  }
+
   skip(group: symbol, agentId: string, name: string, skip: Skip): void {
-    const old = this.notes.find((n) => n.agentId === agentId && n.group);
+    const request = this.#restores.get(agentId)?.key;
+    const old = this.notes.find((n) => n.agentId === agentId && (n.group || n.key === request));
     // Carry an unresolved request and its timer into the new paper.
-    if (old && (old.reply === "waiting" || old.reply === "unconfirmed" || skip === "previous")) {
+    if (
+      old &&
+      (old.reply === "waiting" ||
+        old.reply === "unconfirmed" ||
+        old.key === request ||
+        skip === "previous")
+    ) {
       this.notes = [...this.notes.filter((n) => n !== old), { ...old, group, skip }];
       return;
     }
@@ -114,14 +129,16 @@ export class Launches {
   }
 
   async ask(action: Exclude<LaunchAction, "start">, agentId: string, host: string, group?: symbol) {
-    if (!this.canAsk(agentId)) return;
+    if (!this.canAsk(agentId) || (action === "restore" && this.restoring(agentId))) return;
     for (const note of this.notes) if (note.agentId === agentId) this.dismiss(note);
     const key = this.#add({ action, agentId, reply: "waiting", group });
+    if (action === "restore") this.#restores.set(agentId, { key, before: this.#before.get(key) });
     const outcome =
       action === "restore"
         ? await this.#change("restore", { agent_id: agentId })
         : await this.#change("stop", { host_id: host, agent_id: agentId });
     if (this.#ended) return;
+    if (action === "restore" && outcome.kind !== "done") this.#restores.delete(agentId);
     this.#update(key, {
       reply: outcome.kind === "done" ? "passed_on" : outcome.kind,
       reason: outcome.kind === "refused" ? outcome.reason : null,
@@ -138,6 +155,18 @@ export class Launches {
    */
   observe(): void {
     const { phase, lobby } = this.#link();
+    if (phase === "live" && lobby) {
+      for (const [id, { before }] of this.#restores) {
+        const report = lobby.reports.get(id);
+        if (
+          lobby.deleted.has(id) ||
+          connected(lobby, id) ||
+          (report !== before && report?.ok === false)
+        ) {
+          this.#restores.delete(id);
+        }
+      }
+    }
     for (const note of this.notes) {
       if (note.agentId === null) continue;
       if (note.reply === "skipped") {
@@ -186,14 +215,19 @@ export class Launches {
   }
 
   dismiss(note: LaunchNote): void {
-    clearTimeout(this.#timers.get(note.key));
-    this.#timers.delete(note.key);
+    if (note.agentId === null || this.#restores.get(note.agentId)?.key !== note.key) {
+      clearTimeout(this.#timers.get(note.key));
+      this.#timers.delete(note.key);
+    }
     this.#before.delete(note.key);
     this.notes = this.notes.filter(({ key }) => key !== note.key);
   }
 
   end(): void {
     this.#ended = true;
+    this.#restores.clear();
+    for (const timer of this.#timers.values()) clearTimeout(timer);
+    this.#timers.clear();
     for (const note of this.notes) this.dismiss(note);
   }
 
@@ -217,9 +251,14 @@ export class Launches {
   #wait(key: number): void {
     const note = this.notes.find((other) => other.key === key);
     if (note?.reply !== "passed_on") return;
+    const id = note.agentId;
     this.#timers.set(
       key,
-      setTimeout(() => this.#update(key, { quiet: true }), QUIET_MS),
+      setTimeout(() => {
+        if (id && this.#restores.get(id)?.key === key) this.#restores.delete(id);
+        this.#update(key, { quiet: true });
+        this.#timers.delete(key);
+      }, QUIET_MS),
     );
   }
 

@@ -546,6 +546,47 @@ describe("a click beside a dialog", () => {
 });
 
 describe("the focus", () => {
+  it.each(["desk", "login", "elsewhere"])("waits for a missing page heading: %s", async (next) => {
+    const fake = new FakeApp("#/desk/r1/agent/a", [ALL], { matters: "v1" });
+    fake.push([
+      "matters_snapshot",
+      {
+        matters: [
+          {
+            id: "m1",
+            room_id: "r1",
+            room_name: "Zebra",
+            title: "Ship",
+            goal: null,
+            opened_at: "2026-01-01T00:00:00Z",
+            closed_at: null,
+          },
+        ],
+      },
+    ]);
+    const view = render(Root, { app: fake.app });
+    expect(dialogs()).toHaveLength(1);
+    fake.router.place.agent = null;
+    await tick();
+    const secondary = document.querySelector("main h2");
+    expect(secondary).toBeTruthy();
+    expect(document.activeElement).not.toBe(secondary);
+    const other = screen.getByRole("button", { name: en.ownCss.title });
+    if (next === "elsewhere") other.focus();
+    if (next === "login") {
+      const signedOut = new FakeApp("#/", [], {});
+      Object.assign(signedOut.session, { kind: "logged_out", ended: true, failure: null });
+      await view.rerender({ app: signedOut.app });
+    } else fake.push(ROOMS);
+    await tick();
+    const target =
+      next === "elsewhere"
+        ? other
+        : document.querySelector(next === "login" ? "#login-title" : "main h1");
+    expect(target).toBeTruthy();
+    await vi.waitFor(() => expect(document.activeElement).toBe(target));
+  });
+
   it("returns to the desk heading after opening a conversation by address", async () => {
     const fake = open("#/desk/r1/agent/a", [ALL, ROOMS]);
     expect(dialogs()).toHaveLength(1);

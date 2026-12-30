@@ -201,7 +201,7 @@ it.each([done, { kind: "refused", reason: "no_session" } as const])(
     const labels = check().map((c) => c.labels![0]!.textContent);
     expect(labels[0]).toContain(t.asked);
     expect(labels[1]).toContain(t.asked);
-    expect(labels[2]).toContain(t.previous);
+    expect(labels[2]).toContain(t.restoreWait);
     release(done);
     await finished();
   },
@@ -302,8 +302,75 @@ it("leaves one paper, preserves the remedy and dismisses only problems", async (
   expect(paper()).toBeNull();
 });
 
+it.each(["failure then start", "arrival before reply"])(
+  "keeps the one-minute notice and Close after %s",
+  async (order) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const fake = open();
+    await show();
+    await fireEvent.click(check()[1]!);
+    let release!: (answer: Outcome) => void;
+    fake.request.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    await submit(1);
+    expect(sent(fake)).toEqual(ids("pc.a"));
+    if (order === "arrival before reply") {
+      fake.push(connected("pc.a"));
+      fake.push(["envelope", wire("pc.a", { seq: 3, state: "disconnected" })]);
+    }
+    release(done);
+    await vi.advanceTimersByTimeAsync(0);
+    if (order === "failure then start") {
+      fake.push(failure("pc.a"));
+      fake.push(["spawn_result", { agent_id: "pc.a", ok: true }]);
+    }
+    expect(fake.launches.restoring("pc.a")).toBe(false);
+    await vi.advanceTimersByTimeAsync(59999);
+    expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(1);
+    const reason = order === "failure then start" ? t.quietStarted : t.quiet;
+    expect(within(paper()).getByText("PC.A: " + reason)).toBeTruthy();
+    await dismiss();
+    expect(paper()).toBeNull();
+  },
+);
+
+it.each(["failure while sending", "move before sending"])(
+  "keeps the skipped agent's failure and remedy on the new paper: %s",
+  async (order) => {
+    const fake = open();
+    await show();
+    await fireEvent.click(check()[0]!);
+    await submit(1);
+    await finished();
+    await show();
+    if (order === "move before sending") {
+      fake.push(rooms(both, "lobby"));
+      await tick();
+      expect(check()[1]!.labels![0]!.textContent).toContain(t.moved);
+    }
+    expect(marks()).toEqual([true, false]);
+    let release!: (answer: Outcome) => void;
+    fake.request.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    await submit(1);
+    expect(sent(fake)).toEqual(ids("pc.b", "pc.a"));
+    if (order === "failure while sending") fake.push(failure("pc.b"));
+    release(done);
+    await finished();
+    if (order === "move before sending") {
+      expect(within(paper()).getByText("PC.B: " + t.moved)).toBeTruthy();
+      fake.push(failure("pc.b"));
+      await tick();
+    }
+    expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
+    const one = within(paper());
+    expect(one.getByText(t.pending(1))).toBeTruthy();
+    expect(one.getByText(/PC.B: /).textContent).toContain(t.reports.already_running);
+    expect(one.getByText(t.end)).toBeTruthy();
+  },
+);
+
 it.each(["silence", "lost"])(
-  "announces once and releases all 46 after %s",
+  "announces once and releases all 46 only at the original deadline after %s",
   async (mode) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const list = events(Array.from({ length: 46 }, (_, i) => "pc." + i));
@@ -323,8 +390,12 @@ it.each(["silence", "lost"])(
     await tick();
     await show();
     expect(button(t.selected(0)).disabled).toBe(true);
-    if (mode === "lost") fake.reconnected(list);
-    else await vi.advanceTimersByTimeAsync(1);
+    if (mode === "lost") {
+      fake.reconnected(list);
+      await tick();
+      expect(button(t.selected(0)).disabled).toBe(true);
+    }
+    await vi.advanceTimersByTimeAsync(1);
     await tick();
     expect(button(t.selected(46)).disabled).toBe(false);
     expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
@@ -398,13 +469,13 @@ it("allows a restore after arrival even if the start note remains for placement"
   const fake = open();
   await start(fake, "lobby");
   fake.push(connected("pc.a"));
-  fake.push(["envelope", wire("pc.a", { seq: 3, state: "disconnected" })], failure("pc.a"));
+  fake.push(["envelope", wire("pc.a", { seq: 3, state: "disconnected" })]);
   expect(fake.launches.notes[0]?.arrived).toBe(true);
   await show();
   expect(marks()).toEqual([true, true]);
 });
 
-it("keeps a never-connected start separate and releases failed or dismissed restores", async () => {
+it("keeps a never-connected start separate and releases only the failed restore", async () => {
   const fake = open(events([...both, "pc.c"]));
   await start(fake, "r1");
   fake.push(failure("pc.a"));
@@ -416,12 +487,137 @@ it("keeps a never-connected start separate and releases failed or dismissed rest
   fake.push(failure("pc.b"));
   fake.launches.dismiss(fake.launches.notes.find((n) => n.agentId === "pc.c")!);
   await tick();
-  expect(marks()).toEqual([false, true, true]);
-  await submit(2);
+  expect(marks()).toEqual([false, true, false]);
+  await submit(1);
   await finished();
+  expect(sent(fake)).toEqual(ids("pc.b", "pc.c", "pc.b"));
   expect(fake.launches.notes.filter((n) => n.agentId === "pc.a").map((n) => n.action)).toEqual([
     "start",
   ]);
+});
+
+function timed() {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const fake = new FakeApp("#/", events(), {});
+  const ask = (id = "pc.a") => fake.launches.ask("restore", id, "pc");
+  return { fake, ask };
+}
+
+it("starts at acceptance and keeps the deadline without a note or a connection", async () => {
+  const { fake, ask } = timed();
+  let release!: (answer: Outcome) => void;
+  fake.request.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+  const first = ask();
+  await vi.advanceTimersByTimeAsync(5000);
+  await ask();
+  release(done);
+  await first;
+  expect(fake.launches.restoring("pc.a")).toBe(true);
+  fake.launches.dismiss(fake.launches.notes[0]!);
+  await ask();
+  await vi.advanceTimersByTimeAsync(59999);
+  fake.reconnected(events());
+  await ask();
+  expect(sent(fake)).toEqual(ids("pc.a"));
+  await vi.advanceTimersByTimeAsync(1);
+  expect(sent(fake)).toEqual(ids("pc.a"));
+  await ask();
+  expect(sent(fake)).toEqual(ids("pc.a", "pc.a"));
+});
+
+it("distinguishes fresh failure from old failure and a started process, per agent", async () => {
+  const { fake, ask } = timed();
+  fake.push(failure("pc.a"));
+  await ask();
+  fake.launches.dismiss(fake.launches.notes[0]!);
+  fake.push(hosts([]), hosts());
+  await ask();
+  await ask("pc.b");
+  expect(sent(fake)).toEqual(ids(...both));
+  fake.push(["spawn_result", { agent_id: "pc.a", ok: true }]);
+  await ask();
+  expect(sent(fake)).toEqual(ids(...both));
+  await vi.advanceTimersByTimeAsync(10000);
+  fake.push(failure("pc.a"));
+  await ask();
+  await vi.advanceTimersByTimeAsync(50000);
+  expect(fake.launches.restoring("pc.b")).toBe(false);
+  // The first request's note was dismissed. Its timer still fires now.
+  expect(fake.launches.restoring("pc.a")).toBe(true);
+  await ask();
+  expect(sent(fake)).toEqual(ids(...both, "pc.a"));
+  await vi.advanceTimersByTimeAsync(10000);
+  await ask();
+  expect(sent(fake)).toEqual(ids(...both, "pc.a", "pc.a"));
+});
+
+it.each(["arrival", "failure", "deletion"])(
+  "remembers %s before or after the reply",
+  async (which) => {
+    for (const early of [true, false]) {
+      const { fake, ask } = timed();
+      fake.push(failure("pc.a"));
+      const first = ask();
+      if (!early) await first;
+      if (which === "arrival") {
+        fake.push(connected("pc.a"));
+        fake.push(["envelope", wire("pc.a", { seq: 3, state: "disconnected" })]);
+      } else if (which === "failure") fake.push(failure("pc.a"));
+      else fake.push(["agent_deleted", { agent_id: "pc.a" }]);
+      const retry = early ? ask() : null;
+      await first;
+      await retry;
+      expect(sent(fake)).toEqual(ids("pc.a"));
+      expect(fake.launches.restoring("pc.a")).toBe(false);
+      if (which !== "deletion") {
+        await ask();
+        expect(sent(fake)).toEqual(ids("pc.a", "pc.a"));
+      }
+      vi.useRealTimers();
+    }
+  },
+);
+
+it("does not keep a refused restore or carry a dismissed wait into another login", async () => {
+  const { fake, ask } = timed();
+  fake.request.mockResolvedValueOnce({ kind: "refused", reason: "no_session" });
+  await ask();
+  await ask();
+  expect(sent(fake)).toEqual(ids("pc.a", "pc.a"));
+  const previous = fake.launches;
+  previous.dismiss(previous.notes[0]!);
+  expect(vi.getTimerCount()).toBe(1);
+  fake.nextLogin();
+  expect(previous.restoring("pc.a")).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+  await ask();
+  expect(sent(fake)).toEqual(ids("pc.a", "pc.a", "pc.a"));
+});
+
+it("keeps focus and states why an individual restore cannot be repeated", async () => {
+  const fake = open();
+  const name = t.restoreNamed("PC.A");
+  const restore = button(name);
+  restore.focus();
+  await fireEvent.click(restore);
+  fake.push(hosts([]));
+  await tick();
+  expect(button(name)).toBe(restore);
+  expect(document.activeElement).toBe(restore);
+  expect(restore.title).toBe(t.restoreWait);
+  expect(document.getElementById(restore.getAttribute("aria-describedby")!)!.textContent).toBe(
+    t.restoreWait,
+  );
+  fake.push(hosts());
+  await tick();
+  expect(restore.getAttribute("aria-disabled")).toBe("true");
+  await fireEvent.click(restore);
+  expect(sent(fake)).toEqual(ids("pc.a"));
+  fake.push(failure("pc.a"));
+  await tick();
+  expect(restore.title).toBe(t.restoreHint);
+  await fireEvent.click(restore);
+  expect(sent(fake)).toEqual(ids("pc.a", "pc.a"));
 });
 
 it("explains how to release an unanswered individual request", async () => {
@@ -433,21 +629,27 @@ it("explains how to release an unanswered individual request", async () => {
   expect(check()[0]!.labels![0]!.textContent).toContain(t.unknownReply);
 });
 
-it("moves a real pending note to the latest paper and still gets its host result", async () => {
-  const fake = open();
-  await show();
-  await fireEvent.click(check()[1]!);
-  await submit(1);
-  await finished();
-  await show();
-  expect(marks()).toEqual([false, true]);
-  await submit(1);
-  await finished();
-  expect(sent(fake)).toEqual(ids(...both));
-  expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
-  expect(within(paper()).getByText("PC.A: " + t.previous)).toBeTruthy();
-  fake.push(failure("pc.a"));
-  await tick();
-  expect(within(paper()).getByText(/PC.A: /).textContent).toContain(t.reports.already_running);
-  expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
-});
+it.each(["individual", "group"])(
+  "moves a pending %s note and still gets its host result",
+  async (from) => {
+    const fake = open();
+    if (from === "individual") await fake.launches.ask("restore", "pc.a", "pc");
+    else {
+      await show();
+      await fireEvent.click(check()[1]!);
+      await submit(1);
+      await finished();
+    }
+    await show();
+    expect(marks()).toEqual([false, true]);
+    await submit(1);
+    await finished();
+    expect(sent(fake)).toEqual(ids(...both));
+    expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
+    expect(within(paper()).getByText("PC.A: " + t.previous)).toBeTruthy();
+    fake.push(failure("pc.a"));
+    await tick();
+    expect(within(paper()).getByText(/PC.A: /).textContent).toContain(t.reports.already_running);
+    expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
+  },
+);

@@ -243,9 +243,10 @@ in the count.
   [Settings](agent-settings.md#after-stopping-an-agent), keep Restore in
   place while the agent is offline. Its tooltip (`title`) and accessible
   description give the same information, with no host sentence in the row.
-  Use the existing words in both languages. For a listed host, `canAsk`
-  requires a live connection and no pending or unconfirmed request for
-  that agent in [the launch notes](#what-is-known-after-a-request).
+  Apply the [wait after acceptance](#waiting-for-a-restore) first.
+  Otherwise, for a listed host, `canAsk` requires a live connection and
+  no pending or unconfirmed request for that agent in
+  [the launch notes](#what-is-known-after-a-request).
   Whenever Restore is unavailable, keep the same button with
   `aria-disabled="true"` instead of `disabled`. Keep focus and the Tab
   stop, use the usual dashed edge and grey text, and ignore activation
@@ -260,7 +261,9 @@ in the count.
 - Only an explicit press sends a single restore request for this id.
   In the conversation and beside an offline agent known only by name,
   show the host reason in place of the button
-  when the host is absent or unknown. With the host present, show the
+  when the host is absent or unknown, except while awaiting a restore
+  reply or connection or holding an unconfirmed restore as described below.
+  With the host present and no such wait, show the
   session hint beside the button in the conversation and as a tooltip
   beside a name.
 - `ok` means passed on. Reasons of a refusal are said in words, among them that the agent is
@@ -272,6 +275,69 @@ in the count.
   it ended cannot be seen here, because the agent was not connected before either; the note
   says so and that restoring can be tried again after some seconds. That button is in the note,
   and it takes the place of the note of the first restore.
+
+### Waiting for a restore
+
+Prevent a second restore while the first may still bring the agent
+back. Use one wait per agent id in this page's operator login. Check
+it in `Launches.ask` before sending `restore` and in every control:
+under the plate, beside a name without a seat, below the conversation,
+in Settings and in [both group lists](restoring-agents.md#previous-requests).
+Closing a launch note does not cancel the wait. Starting again from a
+failed start creates a new agent. Leave that action, Stop, Delete and
+the [press checks](moving-around.md#pressing-a-button) alone.
+
+Keep the existing rules until the reply. A refusal adds no wait.
+An unconfirmed request still blocks another until its note is closed.
+On `ok`, wait until the **first** of these events:
+
+- The page sees this agent connected or deleted.
+- The page receives a new host failure for this id (`spawn_result`
+  with `ok: false`). Compare with the report present at **send**, as
+  for launch notes. Count a new arrival even with the same reason
+  and time. The report identifies an agent, not which request caused it.
+  A report that the process started does not establish a connection.
+- 60 seconds pass from receipt of `ok`. Use the same minute as the
+  note's `quiet` timer, even if the note is dismissed or replaced.
+  Limit the wait because a process can exit without another report.
+
+If the connection, deletion or new failure was seen between sending
+and acceptance, block another request until the reply as usual and
+skip the wait on `ok`. Later reports cannot restart it. Neither an
+absent host, a cut list, a move nor a client reconnect ends or restarts it.
+Expiry only restores the usual checks. Never resend automatically or
+let an earlier timer release a later request. Discard the wait with
+the login or operator role and on reload. Do not store or share it
+across tabs. No server change is required.
+
+While awaiting the restore reply or connection, keep each individual
+Restore button and its focus wherever the agent is still listed and
+known to be offline. Use `aria-disabled="true"` and ignore pointer and
+keyboard activation. Keep that focusable button for an unconfirmed
+reply too. Use the same grey text and dashed border as at the seat.
+Once accepted, replace the usual hint with the
+reason below for the duration of the wait, even if the host goes away.
+Show it beside the button in the conversation and in the tooltip
+elsewhere. Give the button the same accessible description. Keep the
+usual rules for a disabled Settings fieldset.
+
+| English | Japanese |
+| --- | --- |
+| Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted. | 復元を依頼しました。接続されない場合は、受付から 60 秒後にもう一度依頼できます。 |
+
+### Checks for the wait
+
+Count outgoing `restore` calls by id. Control the time of the reply.
+
+| Case | Expect | Negative control |
+| --- | --- | --- |
+| Restore from each place in turn. After acceptance try all other places, including another group. Try a second id with the same name | One request for the first id. The second can still be restored | Release on acceptance, check only the first button or block both ids |
+| Keep focus through the reply. Try click, Enter and Space. Check the reason in both languages at 360 and 1440 px | Same button, focus and name. The reason can be read. No second request | Disable the focused button natively or show only the session hint |
+| Dismiss the note, replace a group row, lose and regain the host, then reconnect the client with the agent still offline | The wait outlives the visible note and keeps its deadline | Release on dismissal, a skipped row or reconnect |
+| Begin with a failure already on file. Receive a success, then a fresh failure. Also try a fresh failure before the reply | Only the new failure ends the wait. A new press can send after the reply | Reuse an old failure, count a process as connected or miss an early failure |
+| Connect and disconnect again. Separately delete the agent. Try both orders with the reply | No remaining wait. No offer after deletion | Require the full minute after connection |
+| Delay the reply. Try at 59,999 and 60,000 ms after acceptance. Also retry after an early failure and cross the first deadline | Only a fresh press at or after expiry can send in the silent case. A second wait has its own deadline | Time from send, never expire, restart on reconnect or release the second wait too early |
+| Refusal, missing reply, new login, reload or another tab | Usual refusal and missing reply rules. No wait carried into another login or page | Give every reply a minute or persist the wait |
 
 ## In every case
 
@@ -300,8 +366,9 @@ in the count.
 - The server sends the directory with a new connection and after a renaming. An agent that was
   started and never connected is therefore listed at its desk from the next connection on.
 - If the host disappears, notes stay. Controls that need the host go
-  except for [Restore](#restore) under a name plate and in Settings,
-  which stays in place but cannot be used.
+  except for [Restore](#restore) under a name plate, in Settings or
+  [while awaiting a restore reply or connection](#waiting-for-a-restore).
+  It stays in place but cannot be used.
 
 ## In the state of the connection
 

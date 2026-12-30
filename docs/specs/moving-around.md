@@ -145,8 +145,9 @@ The page body is never an opener. A conversation opened by address or
 reloaded may have no opener at all. When it closes without a usable
 return target, focus the current page heading without scrolling. This
 also applies when deletion removes the conversation and its dialogs.
-If the heading has yet to arrive, keep the fallback pending unless the
-person has focused something else.
+Use the page's `h1`, or the login heading on the login page.
+If the heading has yet to arrive, wait for it even if a matter already
+has a heading, unless the person has focused something else.
 
 The log has a name and can be scrolled with the keyboard.
 
