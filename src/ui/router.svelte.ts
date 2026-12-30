@@ -3,6 +3,9 @@ import { PageState } from "./page.svelte";
 
 /** What a reload comes back to, a line each: the address, `pageTop`, and the open folds. */
 const KEY = "kaoiro-client-ng.place";
+/** The keys of a reload are nothing that is done on the page. Ctrl or Cmd comes before the R. */
+const reloads = ({ key = "", ctrlKey, metaKey }: Partial<KeyboardEvent>) =>
+  /^(F5|Control|Meta|Shift)$/.test(key) || ((ctrlKey || metaKey) && /^r$/i.test(key));
 const pageTop = () => document.querySelector("main")!.getBoundingClientRect().top;
 
 /** Where the person is. The address keeps it, so that "back" and a reload work. */
@@ -57,7 +60,7 @@ export class Router {
     // Storage can hold anything.
     if (again && kept[1] && isFinite(Number(kept[1]))) this.#left = kept;
     for (const act of ["wheel", "pointerdown", "keydown"])
-      addEventListener(act, () => (this.#left = null), { signal, capture: true, passive: true });
+      addEventListener(act, (e) => reloads(e) || (this.#left = null), { signal, capture: true });
     const leave = () => {
       const left = this.#left ?? [location.hash, pageTop(), ...this.#page.folds];
       try {

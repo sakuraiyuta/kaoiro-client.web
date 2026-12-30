@@ -237,6 +237,36 @@ describe("the person", () => {
     expect(router.open().folds.size).toBe(0);
   });
 
+  const press = (key: string, more: KeyboardEventInit = {}) =>
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...more }));
+
+  it.each<[string, string[], KeyboardEventInit]>([
+    ["F5", ["F5"], {}],
+    ["Ctrl+R", ["Control", "r"], { ctrlKey: true }],
+    ["Cmd+R", ["Meta", "r"], { metaKey: true }],
+    ["Ctrl+Shift+R", ["Control", "Shift", "R"], { ctrlKey: true, shiftKey: true }],
+  ])("asks for another reload with %s and keeps the place of the first", (_, keys, more) => {
+    kept(DESK, -844, "others");
+    load();
+    for (const key of keys) press(key, more);
+    leave();
+    expect(written()).toEqual([DESK, "-844", "others"]);
+  });
+
+  it.each<[string, KeyboardEventInit]>([
+    ["End", { ctrlKey: true }],
+    ["ArrowDown", { metaKey: true }],
+    ["r", {}],
+    ["Alt", { altKey: true }],
+    ["F6", {}],
+  ])("ends it with any other key: %s %j", async (key, more) => {
+    kept(DESK, -844, "others");
+    const router = load();
+    press(key, more);
+    await whole(router);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
   it("does not end it by moving the mouse", async () => {
     kept(DESK, -844);
     const router = load();

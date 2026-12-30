@@ -192,8 +192,9 @@ the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, 
 - If the reports take longer than 5 seconds from the moment the page is drawn, it stays where it is. The time that the
   connection takes before that does not count.
 - Whatever the person does on the page first ends it, and the page does not move by itself any more: the wheel, a
-  touch, a key, or a press, also on the scrollbar. A mouse that only moves does not. If this happens before the page
-  is drawn, as with the press of a new login, the folds stay closed too. After that they are open already and stay so.
+  touch, a key, or a press, also on the scrollbar. A mouse that only moves does not, nor do the keys of a reload:
+  F5, Ctrl or Cmd with R, also with Shift, and Ctrl, Cmd or Shift alone. If this happens before the page is drawn, as
+  with the press of a new login, the folds stay closed too. After that they are open already and stay so.
 - Another reload before the page is there keeps the place of the first.
 - If the address names an open conversation, the page behind it comes back. The conversation opens
   [at its end](moving-around.md#where-a-conversation-opens), as always.
@@ -295,7 +296,7 @@ of the window. Each way of the last column has to make its row fail. What does n
 | In Firefox, the end of a list with a panel in the lobby | Back | Writing only at `pagehide`: the reports are gone by then |
 | Before the reports are there: wheel, a touch, PageDown, Tab, a press, dragging the scrollbar; the mouse only moves | Where the person left it; back for the mouse alone. The folds that were open stay open; if it happens before the page is drawn, they stay closed | Not listening to one of them; closing the folds when it happens after the page is drawn |
 | Reports after 4 s, after 5.6 s, never; the start of the connection after 7 s | Back, not, not, back; open folds are open each time | No limit; a limit that counts from the load |
-| Reload again before the page is drawn, and again before the reports | Back to the first place | Writing the place of the page that is still at its top |
+| Reload again before the page is drawn, and again before the reports, also with the real keys F5, Ctrl+R and Ctrl+Shift+R; Ctrl+End before the reports | Back to the first place; at the end that was there for Ctrl+End | Writing the place of the page that is still at its top; taking the keys of a reload for something done on the page |
 | In Chrome, a tab that is put away while another one is in front, and then is chosen again: a desk with the fold of the others closed and open, and the list | Back | Writing only when the page is left; looking only for a reload |
 | The person goes to another site and comes "back" | As without this | Coming back after every load from the history |
 | A login that is needed first; the page opened anew; another desk before the first is drawn | As without this, the folds closed | Going also after the press of the login; not looking at the kind of the load, or at the address |
