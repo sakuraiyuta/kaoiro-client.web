@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderMarkdown } from "../src/ui/markdown";
 
-const dom = (text: string) => {
+const dom = (text: string, wrapped = false) => {
   const holder = document.createElement("div");
-  holder.innerHTML = renderMarkdown(text)!;
+  holder.innerHTML = renderMarkdown(text, wrapped)!;
   return holder;
 };
 
@@ -72,6 +72,82 @@ describe("text of agents", () => {
     expect(renderMarkdown("a".repeat(100_001))).toBeNull();
     expect(renderMarkdown(">".repeat(33) + " deep")).toBeNull();
     expect(renderMarkdown("> ".repeat(5) + "fine")).not.toBeNull();
+  });
+});
+
+/** "Personality" in docs/specs/persona-details.md. */
+describe("a file that was wrapped by hand", () => {
+  const link = "[あ](https://example.org/)";
+  it.each([
+    ["挟\nむ", "挟む"],
+    ["た。\n「次」", "た。「次」"],
+    ["次…\n次", "次…次"],
+    ["！\n？", "！？"],
+    ["𠮷\n𠮷", "𠮷𠮷"],
+    ["の\nkaoiro", "の\nkaoiro"],
+    ["kaoiro\nの", "kaoiro\nの"],
+    ["よい\n(例)", "よい\n(例)"],
+    ["第\n1", "第\n1"],
+    ["a\nb", "a\nb"],
+    ["word…\nnext", "word…\nnext"],
+    ["한국\n어", "한국\n어"],
+    ["は\n`c`", "は\n<code>c</code>"],
+    ["は\n`あ`", "は\n<code>あ</code>"],
+    ["`あ`\nは", "<code>あ</code>\nは"],
+    ["**は**\n`あ`\n**は**", "<strong>は</strong>\n<code>あ</code>\n<strong>は</strong>"],
+    ["**強い**\n次", "<strong>強い</strong>次"],
+    ["次\n**強い**", "次<strong>強い</strong>"],
+    ["[あ](https://kaoiro.test/)\nい", "あい"],
+    ["あ \nい", "あ \nい"],
+    ["あ  \nい", "あ<br>い"],
+    ["あ\\\nい", "あ<br>い"],
+  ])("joins %j as a browser should show it", (text, html) => {
+    expect(renderMarkdown(text, true)).toBe(`<p>${html}</p>\n`);
+  });
+
+  it("joins before and in a link, and not after its destination", () => {
+    const text = (source: string) => dom(source, true).textContent;
+    expect(text(`い\n${link}`)).toBe("いあ (example.org)\n");
+    expect(text("[あ\nい](https://example.org/)")).toBe("あい (example.org)\n");
+    expect(text(`${link}\nい`)).toBe("あ (example.org)\nい\n");
+  });
+
+  it("joins in items and quotations, and keeps paragraphs, items and code blocks", () => {
+    const text = "- あ\n  い\n- う\n\n> え\n> お\n\nか\n\nき\n\n```\nく\n  け\n```";
+    const result = dom(text, true);
+    const texts = (name: string) => [...result.querySelectorAll(name)].map((e) => e.textContent);
+    expect(texts("li")).toEqual(["あい", "う"]);
+    expect(texts("p")).toEqual(["えお", "か", "き"]);
+    expect(texts("pre")).toEqual(["く\n  け\n"]);
+  });
+
+  it("puts its headings below level 3", () => {
+    const levels = (text: string) =>
+      [...dom(text, true).querySelectorAll("h1, h2, h3, h4, h5, h6")].map((e) => e.localName);
+    const all = [1, 2, 3, 4, 5, 6].map((level) => `${"#".repeat(level)} x`).join("\n");
+    expect(levels(all)).toEqual(["h4", "h4", "h5", "h6", "h6", "h6"]);
+    expect(levels("x\n===\n\nx\n---\n\n- # x\n\n> ### x")).toEqual(["h4", "h4", "h4", "h5"]);
+  });
+
+  it("has the same limits, and joining makes no element", () => {
+    expect(renderMarkdown("a".repeat(100_001), true)).toBeNull();
+    expect(renderMarkdown(">".repeat(33) + " deep", true)).toBeNull();
+    const text = "a <あ\nい> <script>alert(1)</script> &lt;b\n> ![絵](https://x.test/x.png)";
+    const result = dom(text, true);
+    expect(result.querySelector("script, img, b")).toBeNull();
+    expect(result.textContent).toContain("<script>alert(1)</script>");
+    expect(dom("[x](javascript:alert(1))", true).querySelector("a")).toBeNull();
+  });
+
+  it("changes nothing for other texts", () => {
+    const text =
+      "# 一\n## 二\n### 三\n#### 四\n##### 五\n###### 六\n\n挟\nむ  \nword\n次 \n**強い**\n`日本`\nの [あ](https://example.org/)\nい\n\n- あ\n  い\n\n```\nあ\n  い\n```";
+    // Taken from the client before it knew wrapped files (1be7db0).
+    const before =
+      '<h1>一</h1>\n<h2>二</h2>\n<h3>三</h3>\n<h4>四</h4>\n<h5>五</h5>\n<h6>六</h6>\n<p>挟<br>む<br>word<br>次<br><strong>強い</strong><br><code>日本</code><br>の <a href="https://example.org/" target="_blank" rel="noopener noreferrer">あ</a> <span class="where" dir="ltr">(example.org)</span><br>い</p>\n<ul>\n<li>あ<br>い</li>\n</ul>\n<pre><code>あ\n  い\n</code></pre>\n';
+    renderMarkdown(text, true);
+    expect(renderMarkdown(text)).toBe(before);
+    expect(renderMarkdown(text, false)).toBe(before);
   });
 });
 

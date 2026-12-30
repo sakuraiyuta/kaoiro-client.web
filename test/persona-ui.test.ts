@@ -271,14 +271,13 @@ describe("persona details", () => {
           license: text,
           min_kaoiro_version: text,
           states: [text],
-          personality: text,
         }),
       );
       await open();
       await screen.findByText(en.persona.personality);
       const detail = dialog();
       expect(detail.querySelector("script, img, strong")).toBeNull();
-      expect(detail.textContent!.split(text).length - 1).toBe(8);
+      expect(detail.textContent!.split(text).length - 1).toBe(7);
       const link = detail.querySelector("a");
       if (homepage === "https://example.org/info") {
         expect(link?.href).toBe(homepage);
@@ -290,4 +289,49 @@ describe("persona details", () => {
       }
     },
   );
+
+  it("shows the personality as Markdown that stays untrusted, below its heading", async () => {
+    const fake = enter();
+    const personality =
+      "## Role\n\nOne **strong**\nline\n\n- a\n  - `b`\n\n> q\n\n|x|\n|-|\n|y|\n\n" +
+      "<b>raw</b> <script>alert(1)</script> ![plan](https://x.test/x.png)\n" +
+      `[bad](javascript:alert(1)) [own](https://kaoiro.test/device) [here](${location.origin}/) ` +
+      "[docs](https://docs.example/ref)";
+    fake.readPersona.mockResolvedValue(response({ ...answers, personality }));
+    await open();
+    const heading = await screen.findByText(t.personality);
+    const text = heading.nextElementSibling as HTMLElement;
+    expect(heading.localName).toBe("h3");
+    expect(text.dir).toBe("auto");
+    expect(text.querySelector("h4")?.textContent).toBe("Role");
+    expect(text.querySelector("p")?.textContent).toBe("One strong\nline");
+    for (const name of ["strong", "li li code", "blockquote", "td"])
+      expect(text.querySelector(name), name).toBeTruthy();
+    expect(text.querySelector("br, script, img, b, h1, h2, h3")).toBeNull();
+    expect(text.textContent).toContain("<b>raw</b> <script>alert(1)</script> plan");
+    expect([...text.querySelectorAll("a")].map((a) => [a.href, a.target, a.rel])).toEqual([
+      ["https://docs.example/ref", "_blank", "noopener noreferrer"],
+    ]);
+  });
+
+  it("shows a personality beyond the limit as plain text", async () => {
+    const fake = enter();
+    const personality = "**a**\n" + "b".repeat(100_000);
+    fake.readPersona.mockResolvedValue(response({ ...answers, personality }));
+    await open();
+    const text = (await screen.findByText(t.personality)).nextElementSibling!;
+    expect(text.querySelector("strong")).toBeNull();
+    expect(text.textContent!.trim()).toBe(personality);
+  });
+
+  it("is the one wide dialog", async () => {
+    const fake = enter();
+    fake.readPersona.mockResolvedValue(response());
+    await open();
+    expect(dialog().classList.contains("wide")).toBe(true);
+    await close();
+    await fireEvent.click(screen.getByRole("button", { name: en.change.renameNamed("A") }));
+    expect(screen.getAllByRole("dialog").length).toBe(2);
+    expect(document.querySelector("dialog.wide")).toBeNull();
+  });
 });
