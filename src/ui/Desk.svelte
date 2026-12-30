@@ -5,7 +5,6 @@
   import { hasSheets, sheetOf } from "../protocol/sheets";
   import type { LobbyState, Room } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
-  import AwayAgents from "./AwayAgents.svelte";
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
@@ -247,8 +246,9 @@
     {/if}
     {#if team !== undefined}
       <div class="seats">
-        {#if lead !== undefined}<Seat agent={lead} desk={roomId} lead />{/if}
-        {#each others as agent (agent.agentId)}<Seat {agent} desk={roomId} />{/each}
+        {#each lead ? [lead, ...others] : others as agent (agent.agentId)}
+          <Seat {agent} desk={roomId} lead={agent === lead} {lobby} />
+        {/each}
         {#if team.seats.length === 0 && team.absent.length === 0}
           <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
         {/if}
@@ -262,7 +262,6 @@
 <div class="column board">
   {#if team !== undefined}
     <RestoreGroup {page} teams={[team]} />
-    <AwayAgents {lobby} {page} seats={team.seats} />
     <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
   {/if}
   <!-- In one column what waits comes first. -->
@@ -621,7 +620,7 @@
   @media (max-width: 640px) {
     .seats {
       flex-wrap: nowrap;
-      padding: 6px 4px 0;
+      padding: 6px 6px 0;
       overflow-x: auto;
     }
     .seats > :global(*)::after {

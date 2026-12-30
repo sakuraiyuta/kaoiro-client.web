@@ -7,20 +7,20 @@
   import { hostOf } from "./launch";
 
   /**
-   * Brings back an agent that is not connected. `full` also says what that does, `named`
-   * says who it is where the name is not next to it.
+   * The conversation shows the hint in full. Beside Delete, keep a focusable
+   * button with the reason even when the host is not available.
    */
   let {
     lobby,
     agentId,
     full = false,
-    named = false,
+    paired = false,
     control,
   }: {
     lobby: LobbyState;
     agentId: string;
     full?: boolean;
-    named?: boolean;
+    paired?: boolean;
     /** The name of this button in both layouts, for the focus; see `focus.ts`. */
     control?: string;
   } = $props();
@@ -31,29 +31,36 @@
   const name = $derived(nameOf(lobby, agentId));
   const host = $derived(hostOf(agentId));
   const reachable = $derived(lobby.hosts?.hosts.has(host) === true);
-  const hostUnknown = $derived(lobby.hosts === null || lobby.hosts.incomplete);
+  const unknown = $derived(lobby.hosts === null || lobby.hosts.incomplete);
+  const hint = $derived(reachable ? t.restoreHint : unknown ? t.hostUnknown : t.noHost);
+  const ready = $derived(reachable && app.launches?.canAsk(agentId) === true);
 </script>
 
 {#if app.operator && connected(lobby, agentId) === false}
-  {#if reachable}
+  {#if reachable || paired}
     <button
-      class="btn"
+      class={["btn", { restore: paired }]}
       data-control={control}
-      disabled={app.launches?.canAsk(agentId) !== true}
-      aria-label={full || named ? undefined : t.restoreNamed(name)}
-      aria-describedby={full ? id : undefined}
-      title={full ? undefined : t.restoreHint}
-      onclick={() => app.launches?.ask("restore", agentId, host)}
+      disabled={!paired && !ready}
+      aria-disabled={paired ? !ready : undefined}
+      aria-label={full ? undefined : t.restoreNamed(name)}
+      aria-describedby={full || paired ? id : undefined}
+      title={full ? undefined : hint}
+      onclick={() => ready && app.launches?.ask("restore", agentId, host)}
     >
-      {named ? t.restoreNamed(name) : t.restore}
+      {t.restore}
     </button>
-    {#if full}<p class="hint" {id}>{t.restoreHint}</p>{/if}
+    {#if full || paired}<p class="hint" {id} hidden={paired}>{hint}</p>{/if}
   {:else}
-    <small>{named ? `${name}: ` : ""}{hostUnknown ? t.hostUnknown : t.noHost}</small>
+    <small>{hint}</small>
   {/if}
 {/if}
 
 <style>
+  .restore {
+    color: var(--go-text);
+    border-color: currentColor;
+  }
   .hint {
     font-size: var(--fs-small);
   }

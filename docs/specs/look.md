@@ -13,9 +13,9 @@ The operator asked on 2026-12-28 for a colour that tells a dangerous action, for
 importance of a state, and for sizes of text that separate the overview from the details, on the green of a
 blackboard. Of two drafts the operator chose one, and took small text that is not that small from the other.
 
-This spec changes how things look. Where they are is said in [places](places.md). The
-actions themselves stay: what a button does and sends, when it is there and when it can be pressed, what is asked
-before, and what closes a dialog. The words stay too, except the new ones in the table at the end.
+This spec covers appearance and the words in the table at the end.
+See [places](places.md) for positions and each action's spec for when it
+appears and can be used, including [Restore](starting-agents.md#restore).
 
 ## Actions
 

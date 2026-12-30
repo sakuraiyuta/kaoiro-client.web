@@ -1205,8 +1205,8 @@ describe("restoring an agent", () => {
   const named = t.restoreNamed("PC.OFF");
   it("is offered on the desk and in the conversation while the host is there", async () => {
     const fake = open("#/desk/r1/agent/pc.off");
-    expect(screen.getByText(t.restoreHint)).toBeTruthy();
-    expect(screen.getByText(`FAR.B: ${t.noHost}`)).toBeTruthy();
+    expect(within(dialog()).getByText(t.restoreHint).hidden).toBe(false);
+    expect(button(t.restoreNamed("FAR.B")).title).toBe(t.noHost);
     await fireEvent.click(button(t.restore));
     await settle();
     expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.off" }]);
@@ -1218,7 +1218,46 @@ describe("restoring an agent", () => {
       hosts([], { hosts_incomplete: true }),
     );
     await tick();
-    expect(screen.getByText(`FAR.B: ${t.hostUnknown}`)).toBeTruthy();
+    expect(button(t.restoreNamed("FAR.B")).title).toBe(t.hostUnknown);
+  });
+
+  it("keeps Restore focusable but inert without its host and still asks before Delete", async () => {
+    const fake = open("#/desk/r1", [agents(), rooms()]);
+    const restore = button(named);
+    restore.focus();
+    for (const [event, hint] of [
+      [null, t.hostUnknown],
+      [hosts(), t.restoreHint],
+      [hosts([]), t.noHost],
+      [hosts([], { hosts_incomplete: true }), t.hostUnknown],
+    ] as const) {
+      if (event) fake.push(event);
+      await tick();
+      expect(document.activeElement).toBe(restore);
+      expect(restore.disabled).toBe(false);
+      expect(restore.title).toBe(hint);
+      const description = document.getElementById(restore.getAttribute("aria-describedby")!)!;
+      expect(description.textContent).toBe(hint);
+      expect(description.hidden).toBe(true);
+      expect(restore.getAttribute("aria-disabled")).toBe(String(hint !== t.restoreHint));
+      if (hint !== t.restoreHint) {
+        await fireEvent.click(restore);
+        await fireEvent.click(button(en.change.removeNamed("PC.OFF")));
+        expect(dialog().textContent).toContain("pc.off");
+        await fireEvent.click(button(en.matters.cancel, dialog()));
+        await settle();
+      }
+    }
+    fake.push(hosts([PC], { hosts_incomplete: true }));
+    await tick();
+    expect(sent(fake, "restore")).toEqual([]);
+    expect(sent(fake, "delete_agent")).toEqual([]);
+    fake.request.mockResolvedValue({ kind: "unconfirmed" });
+    await fireEvent.click(restore);
+    await settle();
+    expect(restore.getAttribute("aria-disabled")).toBe("true");
+    await fireEvent.click(restore);
+    expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.off" }]);
   });
 
   it("is not offered for an agent that a cut list may have left out", () => {

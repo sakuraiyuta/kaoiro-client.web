@@ -50,12 +50,11 @@ the output of a tool.
 ## Seats
 
 The [buttons under a plate](places.md#buttons-under-a-name-plate) scroll
-with their seat, outside every fold. Keep the pair on one line, with
-at least 8 px between targets, each at least 40 by 40 px. Use less
-horizontal padding before widening a short seat from 116 px to fit both
-labels and the cross. Allow up to 200 px at normal text size. Keep the
-button text at 16 px and allow room for the wider of each button's two
-states. With enlarged text let the seat grow to keep both actions legible.
+with their seat, outside every fold. Keep the pair on one line with the
+same padding and gap, each target at least 40 by 40 px. Widen a short seat
+from 116 px as needed to fit both labels and the cross, up to 200 px at
+the normal 16 px button text size. With enlarged text let the seat grow
+to keep both actions legible.
 
 ## Conversation
 
