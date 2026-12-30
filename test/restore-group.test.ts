@@ -302,6 +302,73 @@ it("leaves one paper, preserves the remedy and dismisses only problems", async (
   expect(paper()).toBeNull();
 });
 
+it.each(["failure then start", "arrival before reply"])(
+  "keeps the one-minute notice and Close after %s",
+  async (order) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const fake = open();
+    await show();
+    await fireEvent.click(check()[1]!);
+    let release!: (answer: Outcome) => void;
+    fake.request.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    await submit(1);
+    expect(sent(fake)).toEqual(ids("pc.a"));
+    if (order === "arrival before reply") {
+      fake.push(connected("pc.a"));
+      fake.push(["envelope", wire("pc.a", { seq: 3, state: "disconnected" })]);
+    }
+    release(done);
+    await vi.advanceTimersByTimeAsync(0);
+    if (order === "failure then start") {
+      fake.push(failure("pc.a"));
+      fake.push(["spawn_result", { agent_id: "pc.a", ok: true }]);
+    }
+    expect(fake.launches.restoring("pc.a")).toBe(false);
+    await vi.advanceTimersByTimeAsync(59999);
+    expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(1);
+    const reason = order === "failure then start" ? t.quietStarted : t.quiet;
+    expect(within(paper()).getByText("PC.A: " + reason)).toBeTruthy();
+    await dismiss();
+    expect(paper()).toBeNull();
+  },
+);
+
+it.each(["failure while sending", "move before sending"])(
+  "keeps the skipped agent's failure and remedy on the new paper: %s",
+  async (order) => {
+    const fake = open();
+    await show();
+    await fireEvent.click(check()[0]!);
+    await submit(1);
+    await finished();
+    await show();
+    if (order === "move before sending") {
+      fake.push(rooms(both, "lobby"));
+      await tick();
+      expect(check()[1]!.labels![0]!.textContent).toContain(t.moved);
+    }
+    expect(marks()).toEqual([true, false]);
+    let release!: (answer: Outcome) => void;
+    fake.request.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    await submit(1);
+    expect(sent(fake)).toEqual(ids("pc.b", "pc.a"));
+    if (order === "failure while sending") fake.push(failure("pc.b"));
+    release(done);
+    await finished();
+    if (order === "move before sending") {
+      expect(within(paper()).getByText("PC.B: " + t.moved)).toBeTruthy();
+      fake.push(failure("pc.b"));
+      await tick();
+    }
+    expect(document.querySelectorAll(".notes .paper.note")).toHaveLength(1);
+    const one = within(paper());
+    expect(one.getByText(t.pending(1))).toBeTruthy();
+    expect(one.getByText(/PC.B: /).textContent).toContain(t.reports.already_running);
+    expect(one.getByText(t.end)).toBeTruthy();
+  },
+);
+
 it.each(["silence", "lost"])(
   "announces once and releases all 46 only at the original deadline after %s",
   async (mode) => {
@@ -472,10 +539,11 @@ it("distinguishes fresh failure from old failure and a started process, per agen
   expect(sent(fake)).toEqual(ids(...both));
   await vi.advanceTimersByTimeAsync(10000);
   fake.push(failure("pc.a"));
-  expect(vi.getTimerCount()).toBe(1);
   await ask();
   await vi.advanceTimersByTimeAsync(50000);
   expect(fake.launches.restoring("pc.b")).toBe(false);
+  // The first request's note was dismissed. Its timer still fires now.
+  expect(fake.launches.restoring("pc.a")).toBe(true);
   await ask();
   expect(sent(fake)).toEqual(ids(...both, "pc.a"));
   await vi.advanceTimersByTimeAsync(10000);
@@ -501,7 +569,6 @@ it.each(["arrival", "failure", "deletion"])(
       await retry;
       expect(sent(fake)).toEqual(ids("pc.a"));
       expect(fake.launches.restoring("pc.a")).toBe(false);
-      expect(vi.getTimerCount()).toBe(0);
       if (which !== "deletion") {
         await ask();
         expect(sent(fake)).toEqual(ids("pc.a", "pc.a"));

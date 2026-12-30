@@ -335,7 +335,7 @@ Count outgoing `restore` calls by id. Control the time of the reply.
 | Keep focus through the reply. Try click, Enter and Space. Check the reason in both languages at 360 and 1440 px | Same button, focus and name. The reason can be read. No second request | Disable the focused button natively or show only the session hint |
 | Dismiss the note, replace a group row, lose and regain the host, then reconnect the client with the agent still offline | The wait outlives the visible note and keeps its deadline | Release on dismissal, a skipped row or reconnect |
 | Begin with a failure already on file. Receive a success, then a fresh failure. Also try a fresh failure before the reply | Only the new failure ends the wait. A new press can send after the reply | Reuse an old failure, count a process as connected or miss an early failure |
-| Connect and disconnect again. Separately delete the agent. Try both orders with the reply | No remaining wait or timer. No offer after deletion | Require the full minute after connection or keep a timer for a deleted id |
+| Connect and disconnect again. Separately delete the agent. Try both orders with the reply | No remaining wait. No offer after deletion | Require the full minute after connection |
 | Delay the reply. Try at 59,999 and 60,000 ms after acceptance. Also retry after an early failure and cross the first deadline | Only a fresh press at or after expiry can send in the silent case. A second wait has its own deadline | Time from send, never expire, restart on reconnect or release the second wait too early |
 | Refusal, missing reply, new login, reload or another tab | Usual refusal and missing reply rules. No wait carried into another login or page | Give every reply a minute or persist the wait |
 

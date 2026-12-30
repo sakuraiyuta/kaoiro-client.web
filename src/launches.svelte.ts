@@ -113,7 +113,13 @@ export class Launches {
     const request = this.#restores.get(agentId)?.key;
     const old = this.notes.find((n) => n.agentId === agentId && (n.group || n.key === request));
     // Carry an unresolved request and its timer into the new paper.
-    if (old && (old.reply === "waiting" || old.reply === "unconfirmed" || old.key === request)) {
+    if (
+      old &&
+      (old.reply === "waiting" ||
+        old.reply === "unconfirmed" ||
+        old.key === request ||
+        skip === "previous")
+    ) {
       this.notes = [...this.notes.filter((n) => n !== old), { ...old, group, skip }];
       return;
     }
@@ -150,7 +156,7 @@ export class Launches {
   observe(): void {
     const { phase, lobby } = this.#link();
     if (phase === "live" && lobby) {
-      for (const [id, { key, before }] of this.#restores) {
+      for (const [id, { before }] of this.#restores) {
         const report = lobby.reports.get(id);
         if (
           lobby.deleted.has(id) ||
@@ -158,8 +164,6 @@ export class Launches {
           (report !== before && report?.ok === false)
         ) {
           this.#restores.delete(id);
-          clearTimeout(this.#timers.get(key));
-          this.#timers.delete(key);
         }
       }
     }
@@ -248,7 +252,6 @@ export class Launches {
     const note = this.notes.find((other) => other.key === key);
     if (note?.reply !== "passed_on") return;
     const id = note.agentId;
-    if (note.action === "restore" && id && this.#restores.get(id)?.key !== key) return;
     this.#timers.set(
       key,
       setTimeout(() => {
