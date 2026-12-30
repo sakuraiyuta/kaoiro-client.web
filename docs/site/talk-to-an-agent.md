@@ -20,7 +20,7 @@ the buttons to attach files and to send](../images/site-talk-en.png)
 ## Open a conversation
 
 At a desk, select an agent. An entry for a raised mark or an error has **Conversation**, and a question or permission
-card has **Open conversation with …**. **Close** or Escape takes you back.
+card that you opened from **Waiting for you** has **Open conversation with …**. **Close** or Escape takes you back.
 
 ## Read what it did
 
@@ -46,7 +46,7 @@ An unsent draft stays while the page is open. At a desk with a lead, you can als
 ## Stop its work
 
 **Stop the current work** is there only while the agent works. It asks for the current work to stop. The agent stays,
-and you can go on writing. Its state shows whether the work stopped.
+and you can go on writing. Look at its state and the conversation to see what happened.
 
 ## Good to know
 

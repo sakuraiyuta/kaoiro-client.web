@@ -33,7 +33,7 @@ desks appear.
 4. Go back to the client. The list of desks appears.
 
 The code is valid for a few minutes, and the page says how many. **Cancel** gives up. If the page says "No answer from
-the server", the server cannot be reached, or it does not allow this client yet: tell the person who runs the server.
+the server", the server may be unreachable, or it may not allow this client yet: tell the person who runs the server.
 
 ## Find your way
 

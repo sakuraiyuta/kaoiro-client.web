@@ -36,16 +36,16 @@ If the card cannot show all of it, you can only deny it here. The bundled dashbo
 
 Some requests also offer **Do not ask again in this session**. Before you tick it, read the text and the list below it:
 they say what will be allowed without asking, for this agent and its helpers. When you tick the box, the button reads
-**Allow and do not ask again**. It holds until the agent starts a new session or is restarted. Single items cannot be
-taken back.
+**Allow and do not ask again**. Select it to confirm. The permission holds until the agent starts a new session or is
+restarted. Single items cannot be taken back.
 
 ## What happens next
 
 When your answer has been passed on to the computer where the agent runs, the card says so. When the request is over, it
 says "The agent is no longer waiting for this." Close the card. "Passed on" does not tell whether the answer counted.
 
-- If the card says that there was no answer, your decision may still have arrived. After "do not ask again", it then says
-  how to clear that: start a new session.
+- If the card says that there was no answer, your decision may still have arrived. After **Allow and do not ask again**,
+  it then says how to clear that: start a new session.
 - If the request was replaced while the card was open, the old card sends nothing. Open the current one.
 
 ## Good to know

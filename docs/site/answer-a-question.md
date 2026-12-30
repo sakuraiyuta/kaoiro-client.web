@@ -31,9 +31,9 @@ waiting for you" ("2 waiting" on a narrow window), and leads to the list; from a
 - **Waiting for you** is what needs you at this desk. What has stopped an agent comes first.
 - **The matter** is what the team works on, with its goal.
 - **Where it stands** is the report of the lead: what is reached, what comes next and the course. The agent wrote it,
-  and nobody checked it. It needs kaoiro `v2026.12.29.1`; an older server shows the lead's status line there instead.
-  **Reply to this report** starts a message to its author with a line that names the report. Nothing is sent until you
-  select **Send**.
+  and nobody checked it. It needs kaoiro `v2026.12.29.1`. While the lead has no report, the lead's status line is there
+  instead. **Reply to this report** starts a message to its author with a line that names the report. Nothing is sent
+  until you select **Send**.
 - **What the others say they do** opens the rows of the other agents.
 
 On a phone, what waits comes above the matter.
@@ -88,7 +88,8 @@ can still answer meanwhile. You can ask back three times on one question. Asking
 ## Good to know
 
 - You can close a card at any time, also with Escape. What you wrote stays while the page is open.
-- **Open conversation with …** opens the conversation with the agent. A message there is not an answer to the card.
+- On a card that you opened from **Waiting for you**, **Open conversation with …** opens the conversation with the
+  agent. A message there is not an answer to the card.
 - You can also open a card from the conversation with the agent.
 - A mark that an agent raised has **Done**: select it when you have dealt with it.
 - **Order of the desks** offers "What waits first" and "Name", **Order of the agents** offers "Name". Once the
