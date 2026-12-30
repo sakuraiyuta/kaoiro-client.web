@@ -44,7 +44,7 @@ draft and an answer belong to one agent and one request with the content that wa
 the client checks again when it sends. The request itself takes one answer: while one is on
 its way or was passed on, no other is sent, also not to changed content under the same id,
 and the card says so. After `ok` the card says "passed on" and stays until the state of the agent
-no longer has the request; a declined question says that it was declined. The words of a card are
+no longer has the request; a card whose decline this page passed on says that. The words of a card are
 in [question card](question-card.md#words-on-the-cards). A request that replaces another one starts
 without a draft, and the old draft is shown for copying. When a request disappears, the note says
 "no longer waiting", with what is known of the own answer: none, refused, passed on, or

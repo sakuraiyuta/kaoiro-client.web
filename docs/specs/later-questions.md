@@ -133,8 +133,8 @@ asked.
 
 It opens at its start, with the focus on the title, so that a long question is read from the top.
 
-While the question is open, the link to the conversation says that it keeps waiting
-([words](question-card.md#words-on-the-cards)).
+The words of the link to the conversation are those of
+[question card](question-card.md#words-on-the-cards).
 
 **It shows the question as the list has it**, and follows it while it is open: to a rewritten text, to an answer that
 somebody else gave, to its end. If the question is not in a new list any more, the dialog keeps what it last showed
