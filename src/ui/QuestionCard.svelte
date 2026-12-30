@@ -48,6 +48,7 @@
 
 <form onsubmit={submit}>
   {#each card.questions as question, index (index)}
+    {const exclusive = $derived(!question.multiple && question.options.length > 0)}
     <fieldset>
       <legend>
         {#if question.header !== ""}<small>{question.header}</small>{/if}
@@ -75,9 +76,13 @@
           </details>
         {/if}
       {/each}
-      <label class="own" for="{id}-{index}-own">{t.ownWords}</label>
+      <label class="own" for="{id}-{index}-own">
+        {exclusive ? t.orOwnWords : question.options.length > 0 ? t.ownWordsToo : t.ownWords}
+      </label>
+      {#if exclusive}<p class="sub" id="{id}-{index}-hint">{t.onlyOne}</p>{/if}
       <textarea
         id="{id}-{index}-own"
+        aria-describedby={exclusive ? `${id}-${index}-hint` : undefined}
         rows="2"
         readonly={closed}
         value={draft.words[index]}
@@ -91,7 +96,9 @@
     <button type="button" class="btn" {disabled} onclick={() => workspace.answer(card, null)}>
       {t.decline}
     </button>
-    {#if answers === null && !disabled}<p class="sub">{t.incomplete}</p>{/if}
+    {#if answers === null && !disabled}
+      <p class="sub">{t.incomplete(card.questions.length)}</p>
+    {/if}
   </div>
 </form>
 
