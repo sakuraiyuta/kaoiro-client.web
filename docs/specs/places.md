@@ -115,14 +115,25 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
   a seat without a known room have no pair.
 - The face and plate make one link to the conversation. Directly below it,
   outside the link, put "Restore" and "Delete" side by side in that order.
-  Tab follows this order, skipping disabled buttons. Show only the verbs.
+  Tab stops on Restore even when unavailable, then on Delete if enabled.
+  Show only the verbs.
   Keep the accessible names `launch.restoreNamed` and `change.removeNamed`
-  with the agent's name. Use the seat's id even for equal names.
+  with the agent's name. On reorder, both buttons and any focus on them
+  follow the seat by agent id, even for equal names. Pressing on one
+  button and releasing on another does nothing.
 - Keep the bottoms of the plates level within each row, including seats
   without buttons. Leave space below those plates for the same button
   height when a row has a pair. Empty space has no action. Keep the pair
-  clear of the edge of the board. At 190 px both labels and the cross fit
-  on one line. See [phone layout](phone-layout.md#seats) for smaller seats.
+  clear of the edge of the board. Only these two buttons use 8 px padding
+  on each side at all widths. Keep 8 px between them. Reserve the width
+  of each enabled button so the row stays still when it becomes disabled.
+  At 190 px both labels and the cross fit on one line.
+  See [phone layout](phone-layout.md#seats) for smaller seats.
+
+  With 16 px Noto Sans CJK JP and the buttons from `base.css`, Chrome 157
+  measured 174.56 px in English (77.97 and 88.59 px) and 130.03 px in
+  Japanese (52.02 and 70.02 px), including the 8 px gap in both totals.
+  With the usual 14 px padding the English pair took 198.56 px.
 - There is no second list or fold for these seats. Agents known only by
   name keep their count, state, links and individual controls below the
   seats. [Restoring several agents](restoring-agents.md), the conversation,
@@ -138,12 +149,15 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
 ### Checks for the pair
 
 In Chrome use both languages and colour schemes at 360, 390, 640, 641,
-900, 901, 1280 and 1440 px. Check the [contrast](look.md#colours) on the wall.
+900, 901, 1280 and 1440 px. Check [contrast](look.md#colours) for enabled
+text against paper, edges against the wall and disabled text against the wall.
 
 | Case | Expect | Negative control |
 |------|--------|------------------|
 | Desk with 15 offline agents, then a mixed row and the lobby, including long names | One pair per offline seat, aligned plates, visible focus rings and reachable last pair | No second list, clipped labels, overlap or page overflow |
 | Switch a neighbour between thinking and using a tool every 500 ms and change host availability, with order fixed | The same buttons stay at the same coordinates and keep their targets | No jump on enable or disable, including in a scrolled row |
+| Swap two seats between press and release over the other agent's button | Focus follows the original agent id | No restore request or Delete confirmation |
+| Focus Restore, lose the host, try click, Enter and Space, then regain the host. Repeat while a request is pending or unconfirmed | Tab still reaches the same Restore with its description and focus stays there | No request while unavailable, focus transfer or automatic retry |
 | Viewer, connected agent, unknown state or unknown room | Conversation link where there is a seat | No seat actions |
 | Host present, absent, missing from a cut list or list pending | [Restore descriptions](starting-agents.md#restore) match. Delete still opens its confirmation while live | No visible host sentence, restore without a host or automatic send on return |
 | Connection lost, request pending or outcome unknown | Respect each action's existing restrictions | No duplicate request or bypass through a seat |

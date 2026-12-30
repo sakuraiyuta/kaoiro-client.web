@@ -245,6 +245,10 @@ in the count.
   Use the existing words in both languages. For a listed host, `canAsk`
   requires a live connection and no pending or unconfirmed request for
   that agent in [the launch notes](#what-is-known-after-a-request).
+  Whenever Restore is unavailable, keep the same button with
+  `aria-disabled="true"` instead of `disabled`. Keep focus and the Tab
+  stop, use the usual dashed edge and grey text, and ignore activation
+  by pointer or keyboard. Delete keeps its native disabled state.
 
   | Host list | Restore | Tooltip and description |
   |-----------|---------|-------------------------|
@@ -287,7 +291,9 @@ in the count.
 - If the agent connects, loses its connection, moves or is deleted while a confirmation is open,
   or its host disappears, the confirmation closes with a word about it. A new connection alone
   is no such change, except for "stop the process", which is offered only for a report of the
-  same connection. Nothing is offered for one that was deleted.
+  same connection. Losing the host leaves a
+  [Delete confirmation](changing-agents.md#delete) open.
+  Nothing is offered for one that was deleted.
 - An agent that is not connected keeps the name it was given. What the server says about it has
   no name then. It is known from the directory, or from when the agent was connected.
 - The server sends the directory with a new connection and after a renaming. An agent that was
