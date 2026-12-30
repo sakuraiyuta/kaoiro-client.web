@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../src/ui/base.css", import.meta.url), "utf8");
 const [light, dark] = [...css.matchAll(/:root \{(.*?)\}/gs)].map(
@@ -33,18 +33,34 @@ function luminance(hex: string): number {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 
-it.each([
+/** The outer edge of each mark of an assignments table on the paper, and the signs in the discs. */
+const MARKS: Record<string, string[]> = {
+  paper: ["done", "warn-edge", "stop", "skip"],
+  done: ["sign"],
+  skip: ["sign"],
+  warn: ["warn-ink"],
+};
+
+const SCHEMES: [string, Map<string | undefined, string | undefined>][] = [
   ["light", light!],
   ["dark", new Map([...light!, ...dark!])],
-])("text has a contrast of 4.5 in the %s colours", (_, colours) => {
-  for (const [surface, inks] of Object.entries(TEXT)) {
-    for (const ink of inks) {
-      const [a, b] = [ink, surface].map((name) => luminance(colours.get(name)!)) as [
-        number,
-        number,
-      ];
-      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-      expect(ratio, `${ink} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+];
+const KINDS = [
+  ["text", TEXT, 4.5],
+  ["marks", MARKS, 3],
+] as const;
+
+describe.each(SCHEMES)("in the %s colours", (_, colours) => {
+  it.each(KINDS)("%s have enough contrast", (_, pairs, least) => {
+    for (const [surface, inks] of Object.entries(pairs)) {
+      for (const ink of inks) {
+        const [a, b] = [ink, surface].map((name) => luminance(colours.get(name)!)) as [
+          number,
+          number,
+        ];
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        expect(ratio, `${ink} on ${surface}`).toBeGreaterThanOrEqual(least);
+      }
     }
-  }
+  });
 });

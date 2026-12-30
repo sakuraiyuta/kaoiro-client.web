@@ -1,6 +1,7 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { Panel } from "../protocol/panels";
+  import Assignments from "./Assignments.svelte";
 
   type Body = Extract<Panel["body"], { catalogId: string }>;
   let { body, heading }: { body: Body; heading: "h2" | "h3" | "h4" | "h6" } = $props();
@@ -22,6 +23,8 @@
 {#snippet block(part: Body["blocks"][number])}
   {#if part.component === "Text"}
     <p dir="auto">{part.text}</p>
+  {:else if part.component === "Assignments"}
+    <Assignments {part} title={body.title} />
   {:else if part.component === "Steps"}
     <ol>
       {#each part.items as item}

@@ -4,7 +4,7 @@ description: Colours for what is dangerous and what is urgent, five kinds of tex
 status: accepted
 last_updated: 2026-12-30
 related_adrs: [5]
-related_specs: [places, phone-layout, usage-limits, agent-permissions]
+related_specs: [places, phone-layout, usage-limits, agent-permissions, assignments]
 ---
 
 # Look
@@ -100,6 +100,8 @@ The [button for waiting cards in a conversation](conversation-cards.md#placement
   the operator asked on 2026-12-28: a button has an edge of 2 pixels and round corners of 8 pixels, a mark an edge
   of 1 pixel and corners of 3 pixels. A mark is lower than a button and does not change under the pointer. This holds
   for every level, also for the filled ones.
+- The marks in a table of [assignments](assignments.md#colours-of-the-marks) are not of these levels. They tell what an
+  agent wrote about a piece of work: a disc or a ring of 22 pixels with a sign in it, and the word beside it.
 - Which limits are shown, when, and with what words, is said only in [usage limits](usage-limits.md); this spec gives
   the marks and bars their colours.
 - Every other notice, for example that a list is cut, that a request has no known end, or that a setting is being
@@ -138,6 +140,7 @@ table below.
 | Text, also the hint in an empty field and the text of a button that cannot be pressed | What is behind it | 4.5 to 1 |
 | The edge or the fill of a button that can be pressed, of a field, a checkbox and a mark with an edge | What is around it | 3 to 1 |
 | The edge of a bar, and the filled part of a bar | What is around it, and its empty part | 3 to 1 |
+| The disc or ring of a mark of assignments, and the sign in a disc | The paper, and the disc | 3 to 1 |
 | The ring of the focus | What is around it | 3 to 1 |
 
 The thin lines inside a paper are no edges of this kind. What lies under the shade of a dialog is not measured.

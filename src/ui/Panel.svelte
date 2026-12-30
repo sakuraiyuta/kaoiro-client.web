@@ -1,7 +1,7 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
-  import { PANEL_V1, type Panel } from "../protocol/panels";
-  import PanelV1 from "./PanelV1.svelte";
+  import type { Panel } from "../protocol/panels";
+  import PanelBody from "./PanelBody.svelte";
 
   type Props = { panel: Panel; name: string; heading?: "h2" | "h3" | "h4" | "h6"; left?: boolean };
   let { panel, name, heading = "h4", left = false }: Props = $props();
@@ -29,8 +29,8 @@
     {/if}
     {#if left}<b>{t.reports.left}</b>{/if}
   </p>
-  {#if panel.body.catalogId === PANEL_V1}
-    <PanelV1 body={panel.body} {heading} />
+  {#if panel.body.catalogId !== null}
+    <PanelBody body={panel.body} {heading} />
   {:else if panel.body.text === null}
     {t.panels.unsafe}
   {:else}

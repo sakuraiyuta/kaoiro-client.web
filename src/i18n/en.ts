@@ -188,6 +188,18 @@ export const en = {
     plus: "Plus",
     minus: "Minus",
     equal: "Equal",
+    work: "Work",
+    agent: "Agent",
+    nobody: "Unassigned",
+    done: "Done",
+    active: "In progress",
+    stopped: "Stopped",
+    skipped: "Left out",
+    planned: "Not started",
+    author: "(author)",
+    authorNote:
+      "(author): a time given by the agent that wrote this panel, not recorded by the server",
+    times: (zone: string) => `Times: ${zone}`,
   },
   explanation: {
     about: (subject: string) => `About ${subject}`,

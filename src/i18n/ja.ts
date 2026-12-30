@@ -186,6 +186,18 @@ export const ja: Messages = {
     plus: "プラス",
     minus: "マイナス",
     equal: "等しい",
+    work: "作業",
+    agent: "担当",
+    nobody: "担当なし",
+    done: "完了",
+    active: "作業中",
+    stopped: "停止中",
+    skipped: "省略",
+    planned: "これから",
+    author: "(申告)",
+    authorNote:
+      "(申告): このパネルを書いたエージェントが伝えた時刻です。サーバーの記録ではありません",
+    times: (zone: string) => `時刻: ${zone}`,
   },
   explanation: {
     about: (subject: string) => `${subject} の説明`,
