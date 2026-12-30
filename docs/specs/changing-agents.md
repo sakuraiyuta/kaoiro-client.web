@@ -2,7 +2,7 @@
 title: Changing agents
 description: Name and deletion of one agent from its desk.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_adrs: [5]
 related_specs: [starting-agents, connection, desk, agent-permissions]
 ---
@@ -44,8 +44,10 @@ Only operators see any of this.
 
 ## Delete
 
-- "Delete" is next to "Restore", only for an agent that is not connected, and in the note of a
-  start that failed. The links to the bundled dashboard for it go.
+- For an offline agent, Delete stands to the right of Restore
+  [under its plate](places.md#buttons-under-a-name-plate). The host
+  need not be connected or known. Delete is also available beside a name
+  without a seat, in the conversation and in the note of a failed start.
 - The confirmation names the agent and its id. As long as no list has an agent whose start
   failed, its name is the one in the note of the start. It says what happens:
   - gone for good: its entry, its conversation here, what is needed to restore it, and its right
