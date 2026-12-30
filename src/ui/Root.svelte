@@ -6,6 +6,7 @@
   import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
   import DeleteDialog from "./DeleteDialog.svelte";
+  import { LOBBY } from "./desks";
   import Desk from "./Desk.svelte";
   import { watchFocus } from "./focus";
   import Home from "./Home.svelte";
@@ -33,6 +34,10 @@
     if (app.questions?.shown) app.questions.show(null);
   });
 
+  $effect(() => {
+    const asked = lobby?.sheets.rooms.get(place.desk ?? LOBBY);
+    if (app.link.phase === "live") app.router.drawn(asked?.sheet.kind !== "unconfirmed");
+  });
   $effect(() => {
     document.documentElement.lang = i18n.locale;
   });

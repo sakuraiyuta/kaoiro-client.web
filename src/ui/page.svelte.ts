@@ -15,15 +15,19 @@ export type Asked =
 /** What belongs to a page and not to the place of a button on it. */
 export class PageState {
   asked = $state.raw<Asked | null>(null);
-  /** The folds that are open. A page begins with all of them closed. */
-  readonly #open = new SvelteSet<string>();
+  /** The folds that are open. A page begins with all of them closed, but for a reload. */
+  readonly folds: SvelteSet<string>;
+
+  constructor(folds: readonly string[] = []) {
+    this.folds = new SvelteSet(folds);
+  }
 
   isOpen(fold: string): boolean {
-    return this.#open.has(fold);
+    return this.folds.has(fold);
   }
 
   flip(fold: string): void {
-    if (!this.#open.delete(fold)) this.#open.add(fold);
+    if (!this.folds.delete(fold)) this.folds.add(fold);
   }
 
   open(asked: Asked): void {

@@ -1,6 +1,6 @@
 ---
 title: Places
-description: Where things are on the pages, which controls a narrow window folds away, and how the bar at the top stays.
+description: Where things are on the pages, which controls a narrow window folds away, how the bar at the top stays, and what a reload comes back to.
 status: accepted
 last_updated: 2026-12-30
 related_adrs: [5]
@@ -216,16 +216,60 @@ other. The lobby has no button to copy or delete, as today.
   its own button whenever it has rows, even for a viewer.
   Other folds have a button only if the person has at least one control inside.
   A viewer has the buttons of the list and desk with only the orders behind them.
-- A fold is closed when a page opens. After that only its button changes it. It keeps its state while the page is
+- A fold is closed when a page opens. The only exception is [a reload](#after-a-reload) that opens again what was open.
+  After that only its button changes it. It keeps its state while the page is
   open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
   desk is another page.
 - Each lead has a separate fold on that page. The first report for that
-  lead shows the button closed. A change of lead uses the new lead's fold.
+  lead shows the button closed, unless a reload opened this fold again. A change of lead uses the new lead's fold.
   Returning to a previous lead or getting the report back after a reconnect
   restores the choice for that lead.
 - The button says whether it is open, also to a screen reader, and its controls follow it in the order of the Tab
   key. Escape does not close it, because it covers nothing.
 - The outcome of an action is told where it is told today, outside the fold.
+
+## After a reload
+
+A reload of the same address comes back to what the person was reading. The operator decided this on 2026-12-30
+([issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18)). It holds for a desk and for the list of desks.
+The same holds for a tab that the browser put away to save memory and loads again when the person returns to it, where
+the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, "reload" means both.
+
+**What the person sees.**
+
+- The [folds](#folds) that were open are open again as soon as the page is drawn.
+- Then each line is where it was in the window, as far as the page is the same. A bar that has another height than
+  before the reload, as with a notice, makes no difference. A page that is shorter now shows its end.
+- The page goes there once: when the reports of the desk, on the list those of the lobby, are no longer awaited, and
+  after that the [course](desk-sheet.md#the-course) of the lead, if there is one, has its form as a band or a list. The
+  screen does not show the reports before that. If the connection is [live](connection.md#connection) and no reports
+  are asked for, or they cannot be read, it goes at once. Before the connection is live, and so also during a login, it
+  does not go. Until it goes, the page is where the browser put it.
+- If the reports take longer than 5 seconds from the moment the page is drawn, it stays where it is. The time that the
+  connection takes before that does not count.
+- Whatever the person does on the page first ends it, and the page does not move by itself any more: the wheel, a
+  touch, a key, or a press, also on the scrollbar. A mouse that only moves does not, nor do the keys of a reload:
+  F5, Ctrl or Cmd with R, also with Shift, and Ctrl, Cmd or Shift alone. If this happens before the page is drawn, as
+  with the press of a new login, the folds stay closed too. After that they are open already and stay so.
+- Another reload before the page is there keeps the place of the first.
+- If the address names an open conversation, the page behind it comes back. The conversation opens
+  [at its end](moving-around.md#where-a-conversation-opens), as always.
+
+**What is kept.** The address, how far the page was from the top of the window, and the names of the open folds: ids and
+a number, no text of a person or an agent. It is written when the page is left, into the `sessionStorage` of the tab,
+and taken out by the next load, whether that uses it or not. A browser that puts tabs away does not tell them when it
+does, so there it is also written when the tab goes out of sight or comes back. If the browser refuses its storage, or
+if what is there does not have this form, a reload is as without this, also for the folds: what is there is taken out
+and ignored, and the router starts as always.
+
+**As before.** A page that was opened anew, or that "back" reaches from another site; "back" within the client; a tab
+that was put away by a browser that does not say so. A reload does not bring back unsent text, the focus, a dialog
+without an address, notes about actions, nor a list that a button opens, such as the closed matters and the questions
+that are over.
+
+It is part of the router, because that knows the address. A step within the client, as with
+["back"](#the-bar-at-the-top), does not run it. Nothing is written while the person reads, and the server is not asked
+for anything more.
 
 ## Dialogs of these controls
 
@@ -267,7 +311,8 @@ space before の.
   only an open matter, it is two. A dialog that is open and the focus stay when the number of columns changes.
 - At 360 by 575 pixels, with three and with ten agents, folds closed, connected, names of up to ten characters:
   the heading of what waits and the state of its first row are seen on a desk without scrolling.
-- The folds: closed at first; open after a new state, after a new connection during which the list of desks was not
+- The folds: closed at first, but for [a reload that opens them again](#checked-after-a-reload);
+  open after a new state, after a new connection during which the list of desks was not
   there, and after narrow, wide, narrow; closed at the next desk; the order of the Tab key.
 - For renaming, starting, copying, creating and deleting: the dialog is opened from a fold, then the window gets
   wide, then the connection is new. The dialog, its target and the typed text are still there. Two tests follow from
@@ -291,8 +336,30 @@ space before の.
   end of a desk with the course of a report as a band: the page is at the place that was left.
 - The opened menu in a bar that scrolls: grabbing the scrollbar with a mouse and a flick with a finger from the free
   space or a notice move the bar and leave the menu open. A press on another control of the bar or on the page closes it.
+- The place [after a reload](#after-a-reload), by its own table below.
 - A phone held upright with the keyboard on the screen, tried by making the window lower than 500 pixels: the bar
   scrolls away and the page does not jump.
+
+### Checked after a reload
+
+In a real browser, while the state of an agent changes every half second. "Back" means: the same line at the same height
+of the window. Each way of the last column has to make its row fail. What does not need a layout is also a unit test.
+
+| Case | Expected | Fails with |
+|------|----------|------------|
+| A desk at its middle and its end, the folds of the lead's line and of the others closed and open, and the list; at 1440, 1280, 390 and 360 pixels, both languages and colour schemes, reports 350 ms late; Chrome, Firefox and WebKit | Back | Going when the page is drawn, without the reports; going before the lead's course has its form; folds not kept |
+| The same reload while the connection is lost and the bar is higher | Back | Keeping the scrolled distance instead of the place in the window |
+| In Firefox, the end of a list with a panel in the lobby | Back | Writing only at `pagehide`: the reports are gone by then |
+| Before the reports are there: wheel, a touch, PageDown, Tab, a press, dragging the scrollbar; the mouse only moves | Where the person left it; back for the mouse alone. The folds that were open stay open; if it happens before the page is drawn, they stay closed | Not listening to one of them; closing the folds when it happens after the page is drawn |
+| Reports after 4 s, after 5.6 s, never; the start of the connection after 7 s | Back, not, not, back; open folds are open each time | No limit; a limit that counts from the load |
+| Reload again before the page is drawn, and again before the reports, also with the real keys F5, Ctrl+R and Ctrl+Shift+R; Ctrl+End before the reports | Back to the first place; at the end that was there for Ctrl+End | Writing the place of the page that is still at its top; taking the keys of a reload for something done on the page |
+| In Chrome, a tab that is put away while another one is in front, and then is chosen again: a desk with the fold of the others closed and open, and the list | Back | Writing only when the page is left; looking only for a reload |
+| The person goes to another site and comes "back" | As without this | Coming back after every load from the history |
+| A login that is needed first; the page opened anew; another desk before the first is drawn | As without this, the folds closed | Going also after the press of the login; not looking at the kind of the load, or at the address |
+| Storage that refuses; something else kept in its place: text without lines, `null`, a number, an object, a list, the address alone, a distance that is blank or no number | As without this, the folds closed, without an error, nothing left in the storage, and "back" within the client works | Reading it without care, so that the start of the router ends there |
+| A conversation is open, then closed | The page behind is back both times; the log is at its end | Leaving the page alone while a conversation is open |
+| The browser says that the page goes, but it stays; the person scrolls and reloads | Back to the later place | Writing only the first time |
+| A desk that is shorter after the reload | Its end | Waiting for the old height |
 
 ## Not included
 

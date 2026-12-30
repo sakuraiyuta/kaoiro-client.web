@@ -66,7 +66,7 @@ export class App {
   start(): () => void {
     const abort = new AbortController();
     const { signal } = abort;
-    this.router.start(signal);
+    this.router.start(signal, storage("sessionStorage"));
     this.notifier.start(signal);
     window.addEventListener("storage", (event) => this.#onStorage(event), { signal });
     window.addEventListener("online", () => this.#connection.retryNow(), { signal });
