@@ -99,6 +99,8 @@ Two things differ from other texts, because this one is a file that is often wra
   Everywhere else it is a space: next to Latin letters, digits, ASCII signs, code and Korean. The characters are those that
   Unicode uses with Han, Hiragana or Katakana (this includes 、。「」・ー), the full-width forms U+FF01 to U+FF60, and
   U+2014, U+2015 and U+2026. A space that is written before the break stays.
+- **Code is never joined to its neighbours**, also if it holds Japanese text: the break before or after it is a space.
+  So is the break after a link that is followed by where it leads, since that stands between the two characters.
 
 **Headings** belong below "Personality", which is a heading of level 3. Levels 1 and 2 of the text become 4, level 3
 becomes 5, and all others 6. They look alike, as in every Markdown of the client. "Personality" has a thin line below
@@ -137,8 +139,9 @@ Both controls open the same dialog outside the launch forms. It uses
 `Dialog` with `focusTitle`, `closeAtHeading` and a new switch for the width. Removing the control ends the read.
 
 `Markdown.svelte` and `renderMarkdown` get one switch for a wrapped file. Without it their result is the same as before,
-character by character. Joining happens on the text nodes of the sanitised result, outside `pre`, and only removes a line
-break and the spaces after it, so it can make no element or attribute. Its work grows linearly with the text.
+character by character. The levels of headings are set before the result is sanitised. Joining happens on the text nodes of
+the sanitised result: both characters have to be outside `pre` and `code`, with none of these between them. It only removes a
+line break and the spaces after it, so it can make no element or attribute. Its work grows linearly with the text.
 
 With it: a row in the table of [moving around](moving-around.md#closing-by-a-click-outside), in [features](../features.md) and at the
 persona field of [starting agents](starting-agents.md#start-an-agent).
@@ -150,10 +153,10 @@ persona field of [starting agents](starting-agents.md#start-an-agent).
 | Tests | Operator and viewer in both places; no persona chosen; unknown persona; not connected; role lost while open | A viewer gets a control |
 | Tests | Image set other than the ID; `..`, `a/b` and an empty ID; 200, 404, 403, 503, timeout, broken form, another ID; two failures in a row; close and open before the first answer | The image set is asked for, the ID is not checked, 404 is a failure, the alert stays while reading, or a late answer is shown |
 | Tests | HTML, Markdown and a script in every field of the table; website with `javascript:`, no host, the server, this client | Anything but text or an allowed link is drawn |
-| Tests | Personality with a heading, nested list, emphasis, code, quotation and table; with HTML, a script, an image, and links to `javascript:`, the server, this client and elsewhere; 100,001 characters | Marks of Markdown are left, an element of the pack or a forbidden link is drawn, or the long text is not plain |
-| Tests | Breaks: Japanese to Japanese, to Latin, to code, at the edge of `**`, in a list item and a quotation; `a` to `b`; Korean; a character outside the BMP; two spaces, a backslash, an empty line, a code block | A break is left in a sentence, a space is inside Japanese text, English words run together, or a meant break is lost |
-| Tests | The same text without the switch, in a conversation: line breaks, spaces and levels of headings | Another text of the client changes |
-| Tests | Levels 1 to 6, also in a list | A heading is above level 4 |
+| Tests | Personality with a heading, nested list, emphasis, code, quotation and table; with HTML, a script, an image, and links to `javascript:`, the server, this client and elsewhere; 100,001 characters; 33 quotations in each other | Marks of Markdown are left, an element of the pack or a forbidden link is drawn, or the text beyond a limit is not plain |
+| Tests | Breaks: Japanese to Japanese, to Latin, to code, before and after code that holds Japanese text, at the edge of `**`, before, in and after a link with and without its destination shown, in a list item and a quotation; `a` to `b`; Korean; a character outside the BMP; one space, two spaces, a backslash, an empty line, a code block | A break is left in a sentence, a space is inside Japanese text, code is joined to its neighbour, English words run together, or a meant break is lost |
+| Tests | One text with line breaks, spaces, all levels of headings, code and a link, without the switch: equal to a fixed string taken from the client at `1be7db0` | Another text of the client changes, also if both ways change together |
+| Tests | Each level from 1 to 6, also underlined headings and one in a list and in a quotation | One of them is not 4, 4, 5, 6, 6, 6 in this order |
 | Tests | Draft, choice of persona and unsent message before and after; Escape closes one dialog; focus back on each control | The lower dialog closes or its draft changes |
 | Chrome, stand-in server, an agent that changes its state every 0.5 seconds | 1440, 1280, 390 and 360 pixels, light and dark, both languages, with a `personality.md` of a bundled pack and with one that has a long code line and a wide table: 720 pixels or the window less 24, less where the browser itself keeps a margin; no gap between joined characters; distance of headings; selected text and place of reading stay | The dialog scrolls sideways, the content is drawn again, or another dialog has a new width |
 | Chrome, stand-in server | 360 pixels and wide, light and dark, both languages: size of the target, height of the head, sign on a picture and on an initial, 5,000 characters of personality, no sideways scroll | |
