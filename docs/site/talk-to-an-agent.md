@@ -1,6 +1,6 @@
 ---
 title: Talk to an agent
-description: Read what an agent did, write to it with files and stop its work.
+description: Read what an agent did, write to it with files and ask it to stop.
 status: draft
 last_updated: 2026-12-30
 ---
@@ -19,22 +19,23 @@ the buttons to attach files and to send](../images/site-talk-en.png)
 
 ## Open a conversation
 
-At a desk, select an agent. A card has **Open conversation with …**, and an entry that waits can have
-**Open conversation**. **Close** or Escape leads back to where you were.
+At a desk, select an agent. An entry for a raised mark or an error has **Conversation**, and a question or permission
+card has **Open conversation with …**. **Close** or Escape takes you back.
 
 ## Read what it did
 
 The conversation opens at the newest entry. **Show earlier entries** brings older ones. Tick **Messages between agents**
-or **Tools and system** to see those too. The head shows the state of the agent, its model, how full its context is and
-the limits of its account.
+or **Tools and system** to see those too. The head shows the agent's state, model, context use and limits. In a narrow
+window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**.
 
 ## Write to it
 
 1. Write in **Message to …**.
-2. Select **Send**, or press **Ctrl + Enter**. The line below the field then says "Passed on to the agent's computer."
+2. Select **Send**, or press **Ctrl + Enter**. Once the server passes it on, the line below the field says "Passed on
+   to the agent's computer."
 
 If it says that there was no answer, the message may have arrived: look at the conversation before you send it again.
-What you wrote stays while the page is open. At a desk with a lead, you can also write to the lead right there.
+An unsent draft stays while the page is open. At a desk with a lead, you can also write to the lead right there.
 
 ## Send files
 
@@ -44,15 +45,15 @@ What you wrote stays while the page is open. At a desk with a lead, you can also
 
 ## Stop its work
 
-**Stop the current work** is there only while the agent works. It stops the work, not the agent, and you can go on
-writing. The page then says "The stop was passed on."
+**Stop the current work** is there only while the agent works. It asks for the current work to stop. The agent stays,
+and you can go on writing. Its state shows whether the work stopped.
 
 ## Good to know
 
 - While the agent is not connected, you cannot write to it. An operator can
   [restore it](../specs/starting-agents.md#restore).
-- When the agent waits for you, a button above the field opens the card: **Answer the permission request**, **Answer the
-  question** or how many wait.
+- While one question or permission waits, a button above the field reads **Answer the question** or **Answer the
+  permission request** (**Answer** in a narrow window). With more, it shows how many and opens a list.
 
 ## Details
 

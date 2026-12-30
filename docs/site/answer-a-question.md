@@ -58,8 +58,8 @@ While you can answer, the card says "The agent waits until you answer."
    without a choice**, or both. A question without options has the field **In your own words**. With several questions,
    answer each.
 2. Select **Send this answer**, or **Decline to answer**.
-3. The card says that your answer was passed on, or that you declined to answer and that this was passed on. When the
-   agent has gone on, it says "The agent is no longer waiting for this." Close the card.
+3. When your answer, or your decline, has been passed on, the card says so. When the request is over, it says "The
+   agent is no longer waiting for this." Close the card.
 
 "Passed on" means that the answer went to the computer where the agent runs. The card cannot tell whether it counted.
 
@@ -73,13 +73,17 @@ a field for a comment and the buttons to send or to ask back](../images/site-que
 
 1. Choose an option, write a **Comment**, or both. Some questions ask you to put all options in order: check them one
    after the other, or check none and send a comment alone.
-2. Select **Send this answer**. The card shows your answer and what became of it, for example "Answered. Not handed over
-   yet" and later "Answered. The agent has taken it in".
-3. Close the card. The question is now under **Questions that are over**, at the end of the list of desks.
+2. Select **Send this answer**. Once the server has recorded it, the card shows your answer and what became of it, for
+   example "Answered. Not handed over yet" and later "Answered. The agent has taken it in".
+3. After the card says "Answered", close it. You find the question under **Questions that are over**, at the end of the
+   list of desks.
 
-Not ready to decide? Select **Ask back**, write your question and select **Send the question back**. The question moves
-under "Waiting for the agent's reply" and is not counted until the reply arrives. You can still answer meanwhile. Asking
-back and ordering need kaoiro `v2026.12.29.1`.
+A date under **Needed by** is what the agent wrote. The question does not close by itself when it has passed.
+
+Not ready to decide? Select **Ask back**, write your question and select **Send the question back**. Once the server has
+recorded it, the question moves under "Waiting for the agent's reply" and is not counted until the reply arrives. You
+can still answer meanwhile. You can ask back three times on one question. Asking back and ordering need kaoiro
+`v2026.12.29.1`.
 
 ## Good to know
 
@@ -87,8 +91,8 @@ back and ordering need kaoiro `v2026.12.29.1`.
 - **Open conversation with …** opens the conversation with the agent. A message there is not an answer to the card.
 - You can also open a card from the conversation with the agent.
 - A mark that an agent raised has **Done**: select it when you have dealt with it.
-- **Order of the desks** puts what waits first, or orders by name. **Order of the agents** orders them by name or by
-  the latest answer.
+- **Order of the desks** offers "What waits first" and "Name", **Order of the agents** offers "Name". Once the
+  conversations have arrived, both offer "Latest answer" too. In a narrow window they are under **Actions and order**.
 - An answer never allows a tool. A permission has its own card, with **Allow this once** and **Deny**.
 - Other things wait in the same list: a permission, a mark that an agent raised, or a turn that ended with an error.
 

@@ -21,8 +21,8 @@ session, and the buttons to allow once or deny](../images/site-permission-en.png
 ## Find the request
 
 A request is listed under **Waiting for you**, as "Wants to use the tool …" with the mark **Stopped**, on the list of
-desks and at the desk of the agent. In a conversation with the agent, **Answer the permission request** opens the same
-card. You can also [be told when something waits](../specs/notifications.md).
+desks and at the desk of the agent. You can also open the card from a [conversation with the agent](talk-to-an-agent.md),
+or [be told when something waits](../specs/notifications.md).
 
 ## Read before you decide
 
@@ -34,14 +34,15 @@ If the card cannot show all of it, you can only deny it here. The bundled dashbo
 1. If you like, write a **Message with your decision**. An agent run by Codex takes none.
 2. Select **Allow this once** or **Deny**.
 
-Some requests also offer **Do not ask again in this session**. Read the list below it: each line says what will be
-allowed without asking, for this agent and its helpers. When you tick the box, the button reads **Allow and do not ask
-again**. It holds until the agent starts a new session or is restarted. Single items cannot be taken back.
+Some requests also offer **Do not ask again in this session**. Before you tick it, read the text and the list below it:
+they say what will be allowed without asking, for this agent and its helpers. When you tick the box, the button reads
+**Allow and do not ask again**. It holds until the agent starts a new session or is restarted. Single items cannot be
+taken back.
 
 ## What happens next
 
-The card says that your answer was passed on to the computer where the agent runs. When the agent has gone on, it says
-"The agent is no longer waiting for this." Close the card. "Passed on" does not tell whether the answer counted.
+When your answer has been passed on to the computer where the agent runs, the card says so. When the request is over, it
+says "The agent is no longer waiting for this." Close the card. "Passed on" does not tell whether the answer counted.
 
 - If the card says that there was no answer, your decision may still have arrived. After "do not ask again", it then says
   how to clear that: start a new session.

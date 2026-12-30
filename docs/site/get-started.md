@@ -32,9 +32,8 @@ desks appear.
    both pages show the same code.
 4. Go back to the client. The list of desks appears.
 
-The code is valid for a few minutes, and the page says how many. **Cancel** gives up. If the page says that there was no
-answer, the server cannot be reached, or it does not list the address of the client yet: tell the person who runs the
-server.
+The code is valid for a few minutes, and the page says how many. **Cancel** gives up. If the page says "No answer from
+the server", the server cannot be reached, or it does not allow this client yet: tell the person who runs the server.
 
 ## Find your way
 
@@ -47,6 +46,7 @@ User and server settings are not here: they are in the dashboard of your server.
 - Without **Stay logged in on this browser**, the login ends when you close the tab. **Log out** ends it at once.
 - With it, the login can last up to 30 days. The button reads **End the login saved in this browser**.
 - When a login ends soon, the page says so. You approve it again as above.
+- If the page warns about other tabs after you log out, do what it says.
 - Logging out removes the login from this browser only. It does not cancel a copy somewhere else. If you lose a device,
   tell the person who runs the server ([what they can do](../guides/deployment.md#a-lost-device)).
 
