@@ -25,6 +25,7 @@
   const id = $props.id();
   const workspace = $derived(app.workspace);
   const attachments = $derived(workspace?.attachments);
+  const reportWarning = $derived(workspace?.reportWarning(agentId));
   const draft = $derived(workspace?.drafts.get(agentId) ?? "");
   const sent = $derived(workspace?.sends.get(agentId));
   const takes = $derived(attachments?.takes(agentId) ?? null);
@@ -63,7 +64,7 @@
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }): void {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
     event.preventDefault();
-    event.currentTarget.form?.requestSubmit();
+    if (!event.repeat) event.currentTarget.form?.requestSubmit();
   }
 
   function add(to: string, list: Iterable<File>): void {
@@ -173,7 +174,13 @@
   </button>
   <p class="keys" id="{id}-keys">{t.hint}</p>
   <div class="status">
-    {#if workspace?.reportWarning(agentId)}<p role="status">{i18n.t.reports.outdated}</p>{/if}
+    {#if reportWarning !== undefined}
+      {#key reportWarning}
+        <p role="status" {@attach (p) => p.scrollIntoView?.({ block: "nearest" })}>
+          {i18n.t.reports.outdated}
+        </p>
+      {/key}
+    {/if}
     <p role="status">
       {#if !live && !atStake(sent)}
         {t.offline}

@@ -235,10 +235,25 @@ describe("replying to a report", () => {
     await fireEvent.input(field(screen.getByRole("dialog")), {
       target: { value: `${reference}\nEdited body` },
     });
+    expect(within(screen.getByRole("dialog")).getByText(en.reports.outdated)).toBeTruthy();
     await send();
     expect(sent(fake)).toEqual([
       ["instruction", { agent_id: "b", text: `${reference}\nEdited body` }],
     ]);
+  });
+
+  it("requires a fresh shortcut press after a report warning", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    await fireEvent.click(reply(leadPaper()));
+    change(fake, report("a", { revision: 2 }));
+    await tick();
+    await fireEvent.keyDown(field(), { key: "Enter", ctrlKey: true });
+    await fireEvent.keyDown(field(), { key: "Enter", ctrlKey: true, repeat: true });
+    expect(screen.getByText(en.reports.outdated)).toBeTruthy();
+    expect(sent(fake)).toEqual([]);
+    await fireEvent.keyDown(field(), { key: "Enter", ctrlKey: true });
+    expect(sent(fake)).toHaveLength(1);
   });
 
   it("warns about a lower revision and warns again when the row disappears", async () => {

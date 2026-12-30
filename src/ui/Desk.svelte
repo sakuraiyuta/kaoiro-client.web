@@ -141,7 +141,8 @@
     const workspace = app.workspace;
     if (!workspace || sheet?.kind !== "ready") return;
     const line = t.reports.reference(revision, i18n.moment(reportedAt));
-    workspace.replyToReport(agentId, roomId, sheet.target, revision, line);
+    const { target } = sheet;
+    flushSync(() => workspace.replyToReport(agentId, roomId, target, revision, line));
     if (agentId === confirmed) focusDraft(document.querySelector(".talk textarea"));
     else {
       workspace.reportFocus = agentId;
@@ -201,7 +202,7 @@
 
 {#snippet replyButton(row: SheetRow, paused = false)}
   <button
-    class="btn"
+    class="btn report-reply"
     disabled={paused ||
       ["sending", "uploading"].includes(app.workspace?.sends.get(row.agentId)?.kind ?? "")}
     onclick={() => replyTo(row)}
@@ -577,6 +578,9 @@
     padding-top: 6px;
     border-top: 1px solid var(--line);
   }
+  .report-reply {
+    margin-top: 6px;
+  }
   /* A label without a colour. */
   .left b {
     font-size: var(--fs-small);
@@ -612,6 +616,10 @@
       grid-column: 2;
       grid-row: 1 / span 2;
       min-width: 0;
+    }
+    li > .report-reply {
+      grid-column: 2;
+      justify-self: start;
     }
     .report,
     .alone {
