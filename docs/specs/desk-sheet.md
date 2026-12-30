@@ -135,8 +135,8 @@ if the first line still exactly matches the inserted line and the original desk'
 sheet is ready. Look for the author's row with the same sheet target and revision.
 If it cannot be found, the first attempt shows the warning below the field and
 does not send. The next attempt sends to the same author if the observed target
-and revision are unchanged, or the author's row is still absent after a warning
-about its absence. A different observed result requires a fresh warning if the
+and revision are unchanged. An absent row counts in place of the revision, so a
+target change requires a fresh warning even if the row is still absent. A different observed result requires a fresh warning if the
 reference still differs. Editing the second or later lines does not reset the warning.
 
 With an unready sheet or an edited or deleted reference, use the usual send rules.

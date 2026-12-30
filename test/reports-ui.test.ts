@@ -143,6 +143,205 @@ const says = (name: string) => en.desk.says(name);
 const text = (root: Element) => root.textContent!.replace(/\s+/g, " ").trim();
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
+describe("replying to a report", () => {
+  const reply = (root: HTMLElement) => within(root).getByRole("button", { name: en.reports.reply });
+  const field = (root: ParentNode = document) => root.querySelector("textarea")!;
+  const send = () => fireEvent.click(screen.getByRole("button", { name: en.composer.send }));
+  const reference = en.reports.reference(1, i18n.moment(at(2)));
+  const sent = (fake: FakeApp) =>
+    fake.request.mock.calls.filter(([event]) => event === "instruction");
+
+  function change(fake: FakeApp, row: Json, removed: string[] = []) {
+    const lobby = applyEvent(fake.link.lobby!, "state_sheet_changed", {
+      room_id: "r1",
+      target: "m1",
+      removed,
+      row,
+    });
+    fake.link = { ...fake.link, lobby };
+  }
+
+  it("adds only one first line, keeps the draft and files, and focuses the lead's input", async () => {
+    const events: Events = [
+      ...EVENTS,
+      [
+        "snapshot",
+        {
+          agents: {
+            a: wire("a", {
+              ext: { session_capabilities: { supports_attachments: true } },
+            }),
+            b: wire("b"),
+          },
+        },
+      ],
+    ];
+    const fake = open("#/desk/r1", events);
+    await show(fake, [report("a")]);
+    fake.workspace.write("a", "body");
+    const file = new File(["a"], "a.png", { type: "image/png" });
+    fake.workspace.attachments.add("a", [file]);
+    await tick();
+    await fireEvent.click(reply(leadPaper()));
+    await fireEvent.click(reply(leadPaper()));
+    expect(field().value).toBe(`${reference}\nbody`);
+    expect(field().selectionStart).toBe(field().value.length);
+    expect(document.activeElement).toBe(field());
+    expect(fake.workspace.attachments.trays.get("a")?.map((item) => item.file)).toEqual([file]);
+    expect(sent(fake)).toEqual([]);
+
+    change(fake, report("a", { revision: 2 }));
+    await tick();
+    await send();
+    expect(screen.getByText(en.reports.outdated)).toBeTruthy();
+    expect(fake.request.mock.calls.filter(([event]) => event === "attach_open")).toEqual([]);
+    await send();
+    expect(fake.request.mock.calls.filter(([event]) => event === "attach_open")).toHaveLength(1);
+  });
+
+  it("uses the author's conversation and the original sheet even from another page", async () => {
+    const fake = open();
+    await show(fake, [report("a"), report("b")]);
+    await fireEvent.click(reply(rowOf(othersPaper(), "B")));
+    expect(location.hash).toBe("#/desk/r1/agent/b");
+    for (const hash of ["#/desk/r2/agent/b", "#/agent/b"]) {
+      fake.router.place = { desk: hash.includes("r2") ? "r2" : null, agent: "b" };
+      await tick();
+      const dialog = screen.getByRole("dialog");
+      const input = field(dialog);
+      expect(input.value).toBe(`${reference}\n`);
+      if (hash.includes("r2")) {
+        expect(document.activeElement).toBe(input);
+        expect(input.selectionStart).toBe(input.value.length);
+      }
+      change(fake, report("b", { revision: hash.includes("r2") ? 2 : 3 }));
+      await tick();
+      await fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+      expect(sent(fake)).toEqual([]);
+      expect(within(dialog).getByText(en.reports.outdated)).toBeTruthy();
+    }
+    await fireEvent.input(field(screen.getByRole("dialog")), {
+      target: { value: `${reference}\nEdited body` },
+    });
+    await send();
+    expect(sent(fake)).toEqual([
+      ["instruction", { agent_id: "b", text: `${reference}\nEdited body` }],
+    ]);
+  });
+
+  it("warns about a lower revision and warns again when the row disappears", async () => {
+    const fake = open();
+    await show(fake, [report("a", { revision: 3 })]);
+    await fireEvent.click(reply(leadPaper()));
+    change(fake, report("a", { revision: 2 }));
+    await tick();
+    await send();
+    expect(sent(fake)).toEqual([]);
+    change(fake, report("b"), ["a"]);
+    await tick();
+    await send();
+    expect(sent(fake)).toEqual([]);
+    expect(screen.getByText(en.reports.outdated)).toBeTruthy();
+    await send();
+    expect(sent(fake)).toHaveLength(1);
+  });
+
+  it("warns after a target change with the same revision, including two targets with no row", async () => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    await fireEvent.click(reply(leadPaper()));
+    function nextMatter(id: string, rows: Json[]) {
+      const lobby = applyEvent(fake.link.lobby!, "matters_snapshot", { matters: [matter({ id })] });
+      fake.link = { ...fake.link, lobby };
+      sheet(fake, rows, "r1", id);
+    }
+    nextMatter("m2", [report("a")]);
+    await tick();
+    await send();
+    expect(sent(fake)).toEqual([]);
+    nextMatter("m3", []);
+    await tick();
+    await send();
+    expect(sent(fake)).toEqual([]);
+    nextMatter("m4", []);
+    await tick();
+    await send();
+    expect(sent(fake)).toEqual([]);
+    await send();
+    expect(sent(fake)).toHaveLength(1);
+  });
+
+  it.each(["Changed first line\nBody", "Body"])(
+    "sends an edited draft without warning: %j",
+    async (draft) => {
+      const fake = open();
+      await show(fake, [report("a")]);
+      await fireEvent.click(reply(leadPaper()));
+      change(fake, report("a", { revision: 2 }));
+      await tick();
+      await send();
+      expect(screen.getByText(en.reports.outdated)).toBeTruthy();
+      await fireEvent.input(field(), { target: { value: draft } });
+      expect(screen.queryByText(en.reports.outdated)).toBeNull();
+      await send();
+      expect(sent(fake)).toEqual([["instruction", { agent_id: "a", text: draft }]]);
+    },
+  );
+
+  it.each(["same row", "unready sheet"])("uses ordinary Send for a %s", async (state) => {
+    const fake = open();
+    await show(fake, [report("a")]);
+    await fireEvent.click(reply(leadPaper()));
+    change(fake, report("b"));
+    if (state === "unready sheet") {
+      fake.link = { ...fake.link, lobby: withoutSheets(fake.link.lobby!) };
+    }
+    await tick();
+    await send();
+    expect(sent(fake)).toEqual([["instruction", { agent_id: "a", text: reference }]]);
+  });
+
+  it("pauses only the lead's reply button and excludes disconnected rows", async () => {
+    const fake = open("#/desk/r1", [
+      ...EVENTS,
+      [
+        "snapshot",
+        {
+          agents: {
+            a: wire("a"),
+            b: wire("b"),
+            c: wire("c", { state: "disconnected" }),
+          },
+        },
+      ],
+      rooms({ a: "r1", b: "r1", c: "r1" }),
+    ]);
+    await show(fake, [report("a"), report("b"), report("c")]);
+    expect(
+      within(rowOf(othersPaper(), "C")).queryByRole("button", { name: en.reports.reply }),
+    ).toBeNull();
+    await fireEvent.click(reply(leadPaper()));
+    await lead(fake, "b");
+    expect((reply(leadPaper()) as HTMLButtonElement).disabled).toBe(true);
+    expect((reply(rowOf(othersPaper(), "A")) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("allows the current sheet after closure, keeping the language of insertion", async () => {
+    const fake = open("#/desk/r1", [...EVENTS, ["matters_snapshot", { matters: [] }]]);
+    await lead(fake, "a");
+    sheet(fake, [report("a")], "r1", "none:closed:m1");
+    await tick();
+    await fireEvent.click(reply(leadPaper()));
+    i18n.locale = "ja";
+    await tick();
+    expect(field().value).toBe(`${reference}\n`);
+    expect(screen.getByRole("button", { name: "この報告に返信" })).toBeTruthy();
+    fake.operator = false;
+    await tick();
+    expect(screen.queryByRole("button", { name: "この報告に返信" })).toBeNull();
+  });
+});
+
 describe("the paper of the lead", () => {
   const toggle = (name = "A") => screen.getByRole("button", { name: says(name) });
 
@@ -253,8 +452,9 @@ describe("the paper of the lead", () => {
   it("has no next step and no course where the report has none", async () => {
     const fake = open();
     await show(fake, [report("a")]);
-    // What follows the report is the status line.
-    expect(screen.getByText("reached by a").nextElementSibling!.textContent).toBe(says("A"));
+    const reply = screen.getByText("reached by a").nextElementSibling!;
+    expect(reply.textContent).toBe(en.reports.reply);
+    expect(reply.nextElementSibling!.textContent).toBe(says("A"));
     expect(screen.queryByRole("list", { name: en.reports.course })).toBeNull();
     expect(heading(en.reports.course)).toBeNull();
   });

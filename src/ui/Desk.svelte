@@ -3,7 +3,7 @@
   import { flushSync, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import { hasSheets, sheetOf } from "../protocol/sheets";
-  import type { LobbyState, Room } from "../protocol/types";
+  import type { LobbyState, Room, SheetRow } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import AwayAgents from "./AwayAgents.svelte";
   import Composer from "./Composer.svelte";
@@ -12,7 +12,7 @@
   import { leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import Fold from "./Fold.svelte";
   import FoldButton from "./FoldButton.svelte";
-  import { focusOn } from "./focus";
+  import { focusDraft, focusOn } from "./focus";
   import Lead from "./Lead.svelte";
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
@@ -137,6 +137,18 @@
     previous = next;
   });
 
+  function replyTo({ agentId, revision, reportedAt }: SheetRow) {
+    const workspace = app.workspace;
+    if (!workspace || sheet?.kind !== "ready") return;
+    const line = t.reports.reference(revision, i18n.moment(reportedAt));
+    workspace.replyToReport(agentId, roomId, sheet.target, revision, line);
+    if (agentId === confirmed) focusDraft(document.querySelector(".talk textarea"));
+    else {
+      workspace.reportFocus = agentId;
+      location.hash = app.router.link({ agent: agentId });
+    }
+  }
+
   function write() {
     flushSync(() => (original = null));
     document.querySelector<HTMLTextAreaElement>(".talk textarea")?.focus();
@@ -186,6 +198,17 @@
     return () => abort.abort();
   });
 </script>
+
+{#snippet replyButton(row: SheetRow, paused = false)}
+  <button
+    class="btn"
+    disabled={paused ||
+      ["sending", "uploading"].includes(app.workspace?.sends.get(row.agentId)?.kind ?? "")}
+    onclick={() => replyTo(row)}
+  >
+    {t.reports.reply}
+  </button>
+{/snippet}
 
 <div class="far wall">
   <div class="column">
@@ -290,6 +313,7 @@
                 {t.reports.byLead(i18n.moment(report.reportedAt))}
               </p>
               <Report row={report} lead />
+              {#if leadHere}{@render replyButton(report, paused)}{/if}
             {/if}
             {#if panel}
               {#key lead.agentId}<Panel
@@ -344,6 +368,7 @@
                         <StatusText {lobby} agentId={agent.agentId} inParts />
                         {#if report !== undefined}
                           <div class="report"><Report row={report} /></div>
+                          {#if app.operator && isPresent(agent)}{@render replyButton(report)}{/if}
                         {/if}
                         {#if panel}<Panel {panel} name={agent.displayName} />{/if}
                       </li>

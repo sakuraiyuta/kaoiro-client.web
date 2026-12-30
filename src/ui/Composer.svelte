@@ -172,6 +172,7 @@
     {t.send}
   </button>
   <p class="keys" id="{id}-keys">{t.hint}</p>
+  {#if workspace?.reportWarning(agentId)}<p role="status">{i18n.t.reports.outdated}</p>{/if}
   <div class="status">
     <p role="status">
       {#if !live && !atStake(sent)}
