@@ -89,8 +89,9 @@ The [button for waiting cards in a conversation](conversation-cards.md#placement
   anything stopped there is only the second part.
 - What is stopped has a red edge of 6 pixels: at the start of its row in the list, at the top of the plate of a seat,
   and at the top of the tile of its desk.
-- A question or permission card has the mark "stopped" above its heading while the agent waits for this answer and
-  it can be given. Otherwise the card says what it says today, without the mark.
+- A question or permission card has the mark "stopped" above its heading, and below it the line that the agent waits,
+  while the agent waits for this answer and it can be given. Otherwise the card says what it says today, without the
+  two ([words](question-card.md#words-on-the-cards)).
 - On the tile of a desk the shape of the agent's own state is at its face if the level is stopped, fault or
   attention. Context and [limits](usage-limits.md#not-included) have no shape there. The line below says the states
   in words, as today.

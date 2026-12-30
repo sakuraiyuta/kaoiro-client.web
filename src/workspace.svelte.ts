@@ -30,6 +30,8 @@ export interface Reply {
   content: string;
   state: SendState;
   unconfirmedRemember?: true;
+  /** What was sent was a refusal to answer the question. */
+  declined?: true;
 }
 
 type Mark = Waiting & { kind: "mark" };
@@ -235,6 +237,7 @@ export class Workspace {
       content,
       state: stateOf(outcome),
       ...notice,
+      ...(payload.cancelled ? { declined: true as const } : {}),
       ...(outcome.kind === "unconfirmed" && payload.remember ? { unconfirmedRemember: true } : {}),
     });
   }

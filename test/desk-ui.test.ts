@@ -397,7 +397,7 @@ describe("what waits for the person", () => {
     open("#/", { events });
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
     const send = screen.getByRole<HTMLButtonElement>("button", { name: en.cards.answer });
-    const words = screen.getByLabelText<HTMLTextAreaElement>(en.cards.ownWords);
+    const words = screen.getByLabelText<HTMLTextAreaElement>(en.cards.orOwnWords);
     const second = screen.getByLabelText<HTMLInputElement>(/Second/);
     expect(send.disabled).toBe(true);
     expect(screen.getByText("<b>pre</b>")).toBeTruthy();
@@ -477,7 +477,7 @@ describe("what waits for the person", () => {
   it("keeps the card of a request that ended elsewhere, and what was written", async () => {
     const { app } = open("#/", { events });
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.answer }));
-    const words = screen.getByLabelText<HTMLTextAreaElement>(en.cards.ownWords);
+    const words = screen.getByLabelText<HTMLTextAreaElement>(en.cards.orOwnWords);
     await fireEvent.input(words, { target: { value: "draft" } });
     push(app, ["envelope", question("a", "q2")]);
     expect(await screen.findByText(en.cards.over)).toBeTruthy();
@@ -489,7 +489,7 @@ describe("what waits for the person", () => {
     );
     await fireEvent(screen.getByRole("dialog"), new Event("close"));
     await fireEvent.click(await screen.findByRole("button", { name: en.waiting.answer }));
-    expect(screen.getByLabelText<HTMLTextAreaElement>(en.cards.ownWords).value).toBe("");
+    expect(screen.getByLabelText<HTMLTextAreaElement>(en.cards.orOwnWords).value).toBe("");
   });
 
   it("does not take a lost connection for the end of a request", async () => {

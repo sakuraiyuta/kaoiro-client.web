@@ -889,10 +889,14 @@ export const en = {
     stops: "The agent waits until you answer.",
     several: "You can choose several.",
     ownWords: "In your own words",
+    orOwnWords: "Or write your own answer",
+    ownWordsToo: "Your own words, with or without a choice",
+    onlyOne: "Choosing an option clears your words, and writing clears the choice.",
     preview: (label: string) => `Example: ${label}`,
-    answer: "Send the answer",
+    answer: "Send this answer",
     decline: "Decline to answer",
-    incomplete: "Every question needs an answer.",
+    incomplete: (questions: number, _choosable: boolean): string =>
+      questions === 1 ? "To send, answer the question." : "To send, answer every question.",
     input: "What it would do",
     inputCut: "The server left out what the tool would do, because it is too long.",
     noInput: "The agent did not say what the tool would do.",
@@ -918,6 +922,8 @@ export const en = {
     allow: "Allow this once",
     deny: "Deny",
     passedOn: "Passed on to the agent's computer. The agent has not gone on yet.",
+    declined:
+      "You declined to answer. That was passed on to the agent's computer. The agent has not gone on yet.",
     unconfirmed: "No answer. Your decision may have arrived.",
     offline: "Not connected. What you wrote stays here and is not sent.",
     over: "The agent is no longer waiting for this.",
@@ -927,7 +933,9 @@ export const en = {
     unknown: "It is not known whether the agent still waits for this. Nothing can be sent now.",
     passedOnOnly:
       "Your answer was passed on to the agent's computer. It is not known whether it counted.",
-    write: (name: string) => `Write to ${name} instead`,
+    declinedOnly:
+      "You declined to answer. That was passed on to the agent's computer. It is not known whether it counted.",
+    write: (name: string) => `Open conversation with ${name}`,
   },
   later: {
     of: (name: string) => `A question of ${name}`,

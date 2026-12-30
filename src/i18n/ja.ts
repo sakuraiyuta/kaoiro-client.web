@@ -873,10 +873,16 @@ export const ja: Messages = {
     stops: "回答するまで、このエージェントは待機します。",
     several: "複数選択できます。",
     ownWords: "自由に入力して回答",
+    orOwnWords: "または自由に入力して回答",
+    ownWordsToo: "自由に入力 (選択と併用できます)",
+    onlyOne: "選択肢を選ぶと入力は消え、入力すると選択は外れます。",
     preview: (label) => `例: ${label}`,
     answer: "この内容で回答",
     decline: "回答しない",
-    incomplete: "すべての質問に回答してください。",
+    incomplete: (questions, choosable) => {
+      if (questions > 1) return "すべての質問で選択または入力すると、回答できます。";
+      return choosable ? "選択するか入力すると、回答できます。" : "入力すると、回答できます。";
+    },
     input: "実行予定の内容",
     inputCut: "長すぎるため、サーバー側で内容が省略されています。",
     noInput: "実行内容がエージェントから届いていません。",
@@ -902,6 +908,7 @@ export const ja: Messages = {
     allow: "今回だけ許可",
     deny: "許可しない",
     passedOn: "ホストに渡しました。エージェントはまだ動き出していません。",
+    declined: "回答しないことをホストに伝えました。エージェントはまだ動き出していません。",
     unconfirmed: "応答がありません。判断が届いている可能性があります。",
     offline: "切断中です。入力した内容はここに残り、送信されません。",
     over: "エージェントは、もうこの回答を待っていません。",
@@ -909,7 +916,8 @@ export const ja: Messages = {
     earlier: "内容が変わる前に、この依頼へ回答済みです。その回答で確定したかもしれません。",
     unknown: "まだ回答を待っているかどうか分かりません。現在は送信できません。",
     passedOnOnly: "回答はホストに渡しました。反映されたかどうかは分かりません。",
-    write: (name) => `代わりに ${name} へメッセージを送信`,
+    declinedOnly: "回答しないことはホストに伝えました。反映されたかどうかは分かりません。",
+    write: (name) => `${name} との会話を開く`,
   },
   later: {
     of: (name) => `${name} の質問`,

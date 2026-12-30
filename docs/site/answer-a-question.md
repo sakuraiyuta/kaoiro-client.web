@@ -47,14 +47,15 @@ Answer the stopped ones first. Both kinds of card below can be marked Stopped: w
 
 ### The agent waits at the question
 
-The card says "The agent waits until you answer."
+While you can answer, the card says "The agent waits until you answer."
 
-1. Choose one option or write **In your own words**, not both: choosing clears your words, and writing clears the
-   choice. Where the card says "You can choose several.", tick one or more options, add words, or both. With several
-   questions, answer each.
-2. Select **Send the answer**, or **Decline to answer**.
-3. The card says that your answer was passed on. When the agent has gone on, it says "The agent is no longer waiting for
-   this." Close the card.
+1. Choose one option or use **Or write your own answer**, not both: choosing clears your words, and writing clears the
+   choice. Where the card says "You can choose several.", tick one or more options, fill **Your own words, with or
+   without a choice**, or both. A question without options has the field **In your own words**. With several questions,
+   answer each.
+2. Select **Send this answer**, or **Decline to answer**.
+3. The card says that your answer was passed on, or that you declined to answer and that this was passed on. When the
+   agent has gone on, it says "The agent is no longer waiting for this." Close the card.
 
 "Passed on" means that the answer went to the computer where the agent runs. The card cannot tell whether it counted.
 
@@ -79,8 +80,7 @@ back and ordering need kaoiro `v2026.12.29.1`.
 ## Good to know
 
 - You can close a card at any time, also with Escape. What you wrote stays while the page is open.
-- **Write to … instead** opens the conversation with the agent. A message there is not an answer: the question keeps
-  waiting.
+- **Open conversation with …** opens the conversation with the agent. A message there is not an answer to the card.
 - You can also open a card from the conversation with the agent.
 - An answer never allows a tool. A permission has its own card, with **Allow this once** and **Deny**.
 - Other things wait in the same list: a permission, a mark that an agent raised, or a turn that ended with an error.
