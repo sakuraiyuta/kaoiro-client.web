@@ -30,6 +30,10 @@
   --go-text: #27644e;
   /* The bar of a step that is in progress: a weaker green than that of one that is done. */
   --bar-active: #5f9c80;
+  /* The discs of an assignments table, and the white sign in them. */
+  --done: #2e8b57;
+  --skip: #7f8f88;
+  --sign: #fff;
   --focus: #1f5fbf;
   --link: #1f5fbf;
   --code: #e4eae5;
@@ -77,6 +81,7 @@
     --act-ink: #10231b;
     --go-text: #9ccbb7;
     --bar-active: #5e9a7f;
+    --done: #349a61;
     --focus: #8fbcff;
     --link: #a8caff;
     --code: #222b27;

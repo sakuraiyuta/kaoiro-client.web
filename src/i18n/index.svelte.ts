@@ -57,6 +57,20 @@ export const i18n = {
   day(at: number | string): string {
     return format(at, { month: "long", day: "numeric", weekday: "short" });
   },
+  /** The day in few letters, with its year if that is not `year`. */
+  shortDay(at: string, year: number): string {
+    return format(at, {
+      year: new Date(at).getFullYear() === year ? undefined : "numeric",
+      // In English 1/2 could be two different days.
+      month: current === "en" ? "short" : "numeric",
+      day: "numeric",
+    });
+  },
+  /** The time zone of this device, by the name it has in summer and in winter. */
+  zone(): string {
+    const parts = new Intl.DateTimeFormat(current, { timeZoneName: "longGeneric" }).formatToParts();
+    return parts.find(({ type }) => type === "timeZoneName")!.value;
+  },
   /** A date that can be years ago. */
   date(at: number | string): string {
     return format(at, { year: "numeric", month: "short", day: "numeric" });

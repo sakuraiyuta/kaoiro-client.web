@@ -45,7 +45,8 @@ export function channelTransport(url: string, version: string): OpenTransport {
     }, HEARTBEAT_MS);
 
     socket.onopen = () => {
-      const declaration = { name: "kaoiro-client-ng", version, features: ["panels.v1"] };
+      const features = ["panels.v1", "panels.v2"];
+      const declaration = { name: "kaoiro-client-ng", version, features };
       const join = [JOIN_REF, JOIN_REF, TOPIC, "phx_join", { client_declaration: declaration }];
       socket.send(JSON.stringify(join));
     };

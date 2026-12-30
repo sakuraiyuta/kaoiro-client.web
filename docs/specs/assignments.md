@@ -1,7 +1,7 @@
 ---
 title: Assignments in a panel
 description: Which agent has which piece of work and how far each of its stages is - what is checked, how it is drawn at each width, and the marks.
-status: draft
+status: accepted
 last_updated: 2026-12-30
 related_adrs: [1, 8]
 related_specs: [panels, connection, look, phone-layout]
@@ -165,9 +165,9 @@ the grey are therefore a little different here.
 | Times: Japan Standard Time | 時刻: 日本標準時 |
 | (author): a time given by the agent that wrote this panel, not recorded by the server | (申告): このパネルを書いたエージェントが伝えた時刻です。サーバーの記録ではありません |
 
-## Measured before
+## Measured
 
-With a drawing of this form over the built client, in Chrome 157 with the page's fonts, both languages, 20 rows:
+In Chrome 157 with the fonts of the page, both languages, 20 rows:
 
 - At the limit of each number of stages, and in blocks from 259 to 379 pixels (a window of 360 with a scroll bar, up to
   480), nothing was wider than its place, and no state and no date or time broke. With 115 instead of 130 pixels
@@ -189,7 +189,7 @@ With a drawing of this form over the built client, in Chrome 157 with the page's
 | An empty text, and one with a character that is not allowed, for a surface of v1, of v2 and of an unknown catalog that cannot be drawn; an empty text beside a surface that can | The notice for all three; the surface | Give the notice to v2 alone: the unknown catalog leaves an empty frame |
 | An update with a higher `revision` and an older `reported_at` | It replaces the panel | Keep the newer `reported_at`: the update is lost |
 | 1 to 6 stages at the limit and half a pixel below it; blocks at 259, 274 and 379; both languages | Table, then blocks. Nothing too wide, no state, date or time broken | 115 pixels for a stage: "In progress" breaks |
-| The page zoomed to 200 percent at 1440 | Blocks, and the same as above | - |
+| Four stages at a desk at 1440, the page zoomed to 200 percent | Blocks, and the same as above | - |
 | The text alone at twice the size, as a table and at 360 | States, dates and times may break. In this part nothing is cut or goes sideways, and blocks have two columns | - |
 | The first frame, at a place just wide enough and one just too narrow | The right form in it | Leave out the reading before the first drawing: the first frame has blocks at both |
 | A panel with a Table before Assignments, then after it, and one of v1, each replaced by the next while the Table is scrolled and has the focus | The same element, position and focus | Draw all parts in one list: the Table is made anew |
@@ -197,7 +197,7 @@ With a drawing of this form over the built client, in Chrome 157 with the page's
 | Four stages at 1440: a desk, the paper of the others, the lobby, a closed matter; and a desk at 1280, 1024, 390 and 360 | Table at the first two and at 1280 and 1024, else blocks | Decide by the window: a table in the lobby breaks "In progress" |
 | With the pictures loaded, and width, year, names and personas the same: the states of all assigned agents change every 0.5 seconds for 10 seconds, one of them goes offline | No change of an element, an attribute, a text, the address of a picture or a position in the panel | Draw the picture of the state of the agent: it changes. To show that the observer sees: a new name is a change |
 | An agent that is renamed, at another desk, offline, deleted, never known, called `__proto__`; one that from the start only the directory has, with a name and a picture; null; a persona without a picture | [The agent](#the-agent) | Without the look into the directory the one that only stands there is an ID |
-| The requests while these are drawn for the first time | One for each known persona whose picture of `idle` is not read yet. None for the unknown, the deleted and null | - |
+| The requests while these are drawn for the first time and each one succeeds | One for each different address of an `idle` picture that is not read yet. None for a persona without a picture, for the unknown, the deleted and null | - |
 | Device in Tokyo, New York and UTC; second 59; a time of last year, and an open page over the turn of the year; both sources; only null cells. The first second of the year 1 in New York and the last of 9999 in Tokyo are accepted and drawn | [A stage](#a-stage). No line about the zone without a time, none about "(author)" without one | - |
 | The accessibility tree of both forms | [For a screen reader](#for-a-screen-reader), each word once | Without the hidden word the dash has no name |
 | Contrast from what is drawn, light and dark | At least 3 to 1 for each mark against the paper and each sign against its disc, 4.5 for the text | Without its edge the yellow fails |
