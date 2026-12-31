@@ -91,12 +91,11 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   expect([...new Set(members.map((path) => path.split("/")[0]))].sort()).toEqual(
     ["index.html", "assets", ...publicEntries, "build-info.json", "LICENSE", noticesName].sort(),
   );
-  expect(members).toEqual(
-    expect.arrayContaining([
-      "manifest.webmanifest",
-      ...publicIcons.map((name) => `icons/${name}`),
-    ]),
-  );
+  const expectedPublicFiles = [
+    "manifest.webmanifest",
+    ...publicIcons.map((name) => `icons/${name}`),
+  ];
+  expect(members).toEqual(expect.arrayContaining(expectedPublicFiles));
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
   expect(members).not.toContain("notifications.js");
   const listing = execFileSync("tar", ["-tvzf", archive], { encoding: "utf8" }).trim();
