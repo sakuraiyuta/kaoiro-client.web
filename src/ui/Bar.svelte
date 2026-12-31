@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import type { WorkspaceApp } from "../workspace-app.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import brandMark from "./brand-mark.svg";
   import { isOpenList } from "./focus";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
@@ -13,6 +14,7 @@
     extraStatus,
     alerts,
     foldAccount = false,
+    alwaysFold = false,
     showConnection = true,
     initialOutage = false,
   }: {
@@ -21,6 +23,7 @@
     extraStatus?: Snippet;
     alerts?: Snippet;
     foldAccount?: boolean;
+    alwaysFold?: boolean;
     showConnection?: boolean;
     initialOutage?: boolean;
   } = $props();
@@ -32,6 +35,7 @@
       : [],
   );
   const stopped = $derived(waiting.filter(isStopped).length);
+  const folded = $derived(alwaysFold || (foldAccount && narrow.current));
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
   let header = $state<HTMLElement>();
@@ -83,14 +87,11 @@
 </svelte:head>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
-<header
-  class={{ "inline-account": !foldAccount }}
-  {onkeydown}
-  onfocusin={stay}
-  bind:this={header}
-  bind:offsetHeight={height}
->
-  <h1>{t.appName}</h1>
+<header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
+  <h1>
+    <span class="brand-name">{t.appName}</span>
+    <img class="brand-mark" src={brandMark} alt="" />
+  </h1>
   <div class="status" role="status">
     {#if showConnection && app.link.phase === "connecting"}
       <span class="mark" data-level="work">{t.connection.connecting}</span>
@@ -119,7 +120,7 @@
       </strong>
     </a>
   {/if}
-  {#if foldAccount && narrow.current}
+  {#if folded}
     <button
       class="btn toggle"
       aria-expanded={open}
@@ -147,6 +148,35 @@
   }
   h1 {
     font-size: var(--fs-text);
+    white-space: nowrap;
+  }
+  .brand-mark {
+    display: none;
+  }
+  @media (width < 640px) {
+    .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .brand-mark {
+      display: block;
+      width: 28px;
+      height: 28px;
+    }
+  }
+  .menu {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding-top: 8px;
+  }
+  .menu[hidden] {
+    display: none;
   }
   .status {
     display: flex;
@@ -201,17 +231,6 @@
     .toggle {
       flex: none;
     }
-    .menu {
-      display: flex;
-      flex: 1 0 100%;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      align-items: center;
-      padding-top: 8px;
-    }
-    .menu[hidden] {
-      display: none;
-    }
   }
   /* The bar stays in a window that is high enough; docs/specs/places.md has the rules. */
   @media screen and (min-height: 500px) {
@@ -224,9 +243,6 @@
       overflow-y: auto;
       /* The ring of a control in a bar that scrolls is not cut. */
       scroll-padding: 8px;
-    }
-    header.inline-account {
-      overflow: visible;
     }
     :global(html) {
       scroll-padding-top: calc(var(--bar-height, 0px) + 8px);

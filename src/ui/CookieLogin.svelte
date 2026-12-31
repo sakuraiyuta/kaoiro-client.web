@@ -1,10 +1,11 @@
 <script module lang="ts">
   import type { CookieProvider, OAuthFailure } from "../auth/cookie-session";
-  export type CookieLoginFailure = "tokenRejected" | "tokenFailed" | OAuthFailure | "ended";
+  type TokenFailure = "tokenRejected" | "tokenFailed" | "tokenNotSaved";
+  export type CookieLoginFailure = TokenFailure | OAuthFailure | "ended";
 
   export type CookieLoginView =
     | { kind: "checking" }
-    | { kind: "unavailable"; initial?: boolean }
+    | { kind: "unavailable"; initial?: boolean; retrying?: boolean }
     | { kind: "loggingOut" }
     | { kind: "unconfirmedLogout" }
     | { kind: "trial" }
@@ -19,6 +20,7 @@
 
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { focusOn } from "./focus";
   import githubLogo from "./provider-logos/github.svg";
   import googleDark from "./provider-logos/google-dark.png";
   import googleLight from "./provider-logos/google-light.png";
@@ -46,6 +48,30 @@
     nextcloud: "Nextcloud",
   };
   let token = $state("");
+  let field = $state<HTMLInputElement>();
+  let panel = $state<HTMLElement>();
+  let heading = $state<HTMLHeadingElement>();
+  let previous: CookieLoginView["kind"] | undefined;
+
+  $effect.pre(() => {
+    const kind = view.kind;
+    const active = document.activeElement;
+    // A browser can discard focus while replacing a retry button or the form.
+    if (previous !== kind && heading && panel?.contains(active) && !active?.closest("footer")) {
+      focusOn(heading);
+    }
+    previous = kind;
+  });
+  $effect(() => {
+    if (view.kind !== "methods") return;
+    if (
+      view.failure === "tokenRejected" ||
+      view.failure === "tokenFailed" ||
+      view.failure === "tokenNotSaved"
+    ) {
+      field?.focus();
+    }
+  });
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
@@ -56,15 +82,18 @@
   }
 </script>
 
-<section class="paper" aria-labelledby={id}>
-  <h2 {id}>{t.login.title}</h2>
+<section class="paper" aria-labelledby="login-title" bind:this={panel}>
+  <h2 id="login-title" bind:this={heading}>{t.login.title}</h2>
   {#if view.kind === "checking"}
     <p role="status">{t.cookieLogin.checking}</p>
   {:else if view.kind === "loggingOut"}
     <p role="status">{t.cookieLogin.loggingOut}</p>
   {:else if view.kind === "unavailable"}
-    <p class="message fault" role="status">
-      {view.initial ? t.cookieLogin.initialUnavailable : t.connection.waiting}
+    <p class={["message", !view.retrying && "fault"]} role="status">
+      {#if view.retrying}{t.connection.connecting}
+      {:else if view.initial}{t.cookieLogin.initialUnavailable}
+      {:else}{t.connection.waiting}
+      {/if}
     </p>
     <button class="btn main" type="button" onclick={onRetry}>{t.connection.retry}</button>
   {:else if view.kind === "unconfirmedLogout"}
@@ -89,7 +118,8 @@
             type="password"
             autocomplete="off"
             bind:value={token}
-            disabled={view.pending}
+            bind:this={field}
+            readonly={view.pending}
             aria-invalid={view.failure === "tokenRejected" || undefined}
             aria-describedby={view.failure === "tokenRejected" ? `${id}-failure` : undefined}
           />
@@ -211,11 +241,12 @@
   .message {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid var(--stop-text);
+    border: 1px solid var(--edge);
     border-radius: 4px;
     overflow-wrap: anywhere;
   }
   .fault {
+    border-color: var(--stop-text);
     color: var(--stop-text);
   }
   .attention {

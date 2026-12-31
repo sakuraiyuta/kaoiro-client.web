@@ -17,6 +17,7 @@ export class CookieApp extends WorkspaceApp {
   #everLive = $state(false);
   #session = new CookieSession(SERVER);
   #scope = new AbortController();
+  #versionCheck?: AbortController;
   #broadcast?: BroadcastChannel;
   #user?: string;
   #firstCheck = true;
@@ -39,7 +40,9 @@ export class CookieApp extends WorkspaceApp {
       this.#broadcast.addEventListener(
         "message",
         () => {
-          if (this.login.kind !== "loggingOut") this.#signedOut();
+          if (this.login.kind !== "loggingOut" && this.login.kind !== "unconfirmedLogout") {
+            this.#signedOut();
+          }
         },
         { signal: lifetime.signal },
       );
@@ -54,12 +57,11 @@ export class CookieApp extends WorkspaceApp {
       },
       { signal: lifetime.signal },
     );
-    void this.#session.serverVersion(lifetime.signal).then((version) => {
-      if (!lifetime.signal.aborted) this.serverVersion = version;
-    });
+    this.#readVersion();
     this.#checkTicket();
     return () => {
       lifetime.abort();
+      this.#versionCheck?.abort();
       this.#broadcast?.close();
       this.#broadcast = undefined;
       this.#resetRequests();
@@ -108,12 +110,15 @@ export class CookieApp extends WorkspaceApp {
   }
 
   protected override linkChanged(becameLive: boolean): void {
-    if (becameLive) this.#everLive = true;
+    if (becameLive) {
+      this.#everLive = true;
+      this.#readVersion();
+    }
     if (!this.#checkingTicket) return;
     if (this.link.phase === "waiting") {
       this.login = { kind: "unavailable", initial: this.#firstCheck };
-    } else if (this.link.phase === "connecting") {
-      this.login = { kind: "checking" };
+    } else if (this.link.phase === "connecting" && this.login.kind === "unavailable") {
+      this.login = { ...this.login, retrying: true };
     }
   }
 
@@ -130,7 +135,7 @@ export class CookieApp extends WorkspaceApp {
     const response = await this.#session.logIn(token.trim(), signal);
     if (signal.aborted) return;
     if (response?.status === 204) {
-      this.#failure = undefined;
+      this.#failure = "tokenNotSaved";
       this.#resetRequests();
       this.#checkTicket();
     } else {
@@ -159,6 +164,15 @@ export class CookieApp extends WorkspaceApp {
     } else {
       this.login = { kind: "unconfirmedLogout" };
     }
+  }
+
+  #readVersion(): void {
+    this.#versionCheck?.abort();
+    this.#versionCheck = new AbortController();
+    const { signal } = this.#versionCheck;
+    void this.#session.serverVersion(signal).then((version) => {
+      if (!signal.aborted) this.serverVersion = version;
+    });
   }
 
   #checkTicket(): void {
@@ -198,6 +212,7 @@ export class CookieApp extends WorkspaceApp {
     if (this.#methodsPending) return;
     clearTimeout(this.#methodsTimer);
     this.#methodsPending = true;
+    if (this.login.kind === "unavailable") this.login = { ...this.login, retrying: true };
     const signal = this.#scope.signal;
     const methods = await this.#session.methods(signal);
     if (signal.aborted) return;
