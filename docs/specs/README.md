@@ -14,6 +14,7 @@ built, or that it is not built or not reviewed yet.
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
+| [status-line-history](status-line-history.md) | draft | Earlier status lines of an agent, how many are kept, and erasing them |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
@@ -26,6 +27,7 @@ built, or that it is not built or not reviewed yet.
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
 | [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |
 | [look](look.md) | accepted | Colours for dangerous actions and urgent states, the sizes of text and of windows over the page |
+| [faces-after-a-turn](faces-after-a-turn.md) | draft | How long a face keeps the picture of a turn that ended |
 | [own-css](own-css.md) | accepted | A person's own CSS for this browser, and the address that opens the page without it |
 | [places](places.md) | accepted | Where things are on the pages, what a narrow window folds away, and what a reload comes back to |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
@@ -42,6 +44,7 @@ built, or that it is not built or not reviewed yet.
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-settings](agent-settings.md) | draft | Editing and applying the settings of one agent |
+| [agent-software-version](agent-software-version.md) | draft | Which version of the kaoiro part runs an agent |
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
