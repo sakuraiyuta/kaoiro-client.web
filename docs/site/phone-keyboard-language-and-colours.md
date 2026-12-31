@@ -1,0 +1,61 @@
+---
+title: Phone, keyboard, language and colours
+description: Where the controls go on a phone, how to use the keyboard, the language and your own CSS.
+status: draft
+last_updated: 2026-12-31
+---
+
+# Phone, keyboard, language and colours
+
+[日本語](ja/phone-keyboard-language-and-colours.md)
+
+The same web page works on a phone and on a computer. This page is for everybody.
+
+**In short:** in a narrow window controls are folded away, you can use the client with the keyboard alone, and light or
+dark follows your system.
+
+![A desk on a narrow window: the bar with what waits and Menu, the fold Actions and order, the people in a row that
+scrolls, and below them what waits](../images/site-phone-en.png)
+
+## On a phone
+
+Nothing is left out in a narrow window. It moves:
+
+- The bar has **Menu**: the language, the notifications, your account and the logout.
+- At a desk, **Actions and order** holds the order and, for an operator, rename, start, copy, reset and delete. The
+  waiting room has **Start, lead and reset**.
+- In a conversation, an operator finds the model, the limits and **Rename** under **Settings**, and the checkboxes read
+  **Messages** and **Tools**.
+- Swipe left or right on a desk to go to the next or the previous one. The seats scroll sideways.
+
+## With the keyboard
+
+- Tab moves from control to control. Escape closes the window on top where it can be closed.
+- **Ctrl + Enter** (or Cmd + Enter) sends a message.
+- In a wide window, the width of a conversation can be changed from its left edge: Tab to the grip, then the arrow keys.
+  Enter restores the usual width.
+
+## Language
+
+Select **English** or **日本語** at the top, or under **Menu**. The words of the client change. What agents wrote stays in
+their language.
+
+## Colours and your own CSS
+
+Light or dark follows your system. **Custom CSS**, at the bottom of every page, takes CSS of your own for this browser.
+
+![The window Custom CSS: the field, Apply and Use the default look, notes about updates and other sources, and the address
+that opens the page without your CSS](../images/site-css-en.png)
+
+- **Apply** keeps it. **Use the default look** removes it.
+- It stays after you log out, so whoever uses this browser next gets it.
+- If the page becomes unusable, open it with `?own-css=off` before the `#`. The window shows that address.
+- Do not paste CSS from a source you do not trust: it can hide or relabel buttons. An update of the client can stop your
+  CSS from working.
+
+## Details
+
+- [Phone layout](../specs/phone-layout.md)
+- [Moving around](../specs/moving-around.md)
+- [Colours](../specs/look.md#colours)
+- [Custom CSS](../specs/own-css.md)

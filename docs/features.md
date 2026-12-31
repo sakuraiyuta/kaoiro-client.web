@@ -169,6 +169,8 @@ from the note after an unconfirmed move.
 | Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
+| A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
+| Choosing an older session to continue | [Starting agents](specs/starting-agents.md#not-included) |
 
 **Planned or described, and not built.**
 
