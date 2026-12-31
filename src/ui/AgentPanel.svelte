@@ -15,6 +15,7 @@
   import { flushSync, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
+  import { taskCount, tasksFor } from "../protocol/tasks";
   import type { LobbyState } from "../protocol/types";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentSettings from "./AgentSettings.svelte";
@@ -29,11 +30,13 @@
   import HeldFiles from "./HeldFiles.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
   import RenameAgent from "./RenameAgent.svelte";
+  import RunningWork from "./RunningWork.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
   import UsageLines from "./UsageLines.svelte";
   import { seatMark } from "./usage-words";
+  import WorkPoints from "./WorkPoints.svelte";
   import { agentOf, waitingOf } from "./waiting";
 
   let { lobby, agentId, onclose }: { lobby: LobbyState; agentId: string; onclose: () => void } =
@@ -41,6 +44,7 @@
 
   const app = useApp();
   const t = $derived(i18n.t);
+  const tasks = $derived(tasksFor(app.link, app.operator, agentId));
   const id = $props.id();
   const agent = $derived(lobby.agents.get(agentId));
   const persona = $derived(personaOf(lobby, agentId));
@@ -265,11 +269,14 @@
           height={narrow.current ? 48 : 104}
         />
       {/snippet}
-      {#if app.operator && persona !== null && !persona.placeholder}
-        <PersonaTrigger {persona} picture={portrait} />
-      {:else}
-        {@render portrait()}
-      {/if}
+      <span class="portrait">
+        <WorkPoints count={taskCount(tasks)} compact={narrow.current} />
+        {#if app.operator && persona !== null && !persona.placeholder}
+          <PersonaTrigger {persona} picture={portrait} />
+        {:else}
+          {@render portrait()}
+        {/if}
+      </span>
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
@@ -317,6 +324,7 @@
       </div>
     {/if}
     {#if app.operator}
+      <RunningWork {tasks} />
       <Transcript
         {lobby}
         {agentId}
@@ -422,6 +430,9 @@
     align-items: flex-end;
     padding: 12px 20px 0;
     border-bottom: 7px solid var(--mat-edge);
+  }
+  .portrait {
+    align-self: flex-end;
   }
   header > div {
     flex: 1;

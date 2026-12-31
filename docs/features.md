@@ -95,6 +95,7 @@ page.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Open an agent and see its name, state and id | Both | - | [Conversation](specs/phone-layout.md#conversation) |
+| See points for running child tasks at the seat and in the conversation, and open the list of running work | Operator | `task_snapshot`, `task` | [Running work](specs/running-work.md) |
 | Resize the conversation from the left edge of a wide window | Both | - | [Conversation width](specs/moving-around.md#conversation-width) |
 | Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |
 | Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |
@@ -177,7 +178,7 @@ from the note after an unconfirmed move.
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
-| Choosing an older session to continue | [Starting agents](specs/starting-agents.md#not-included) |
+| Choosing an older session to continue | [Continuing an older session](specs/continuing-sessions.md) |
 
 **Planned or described, and not built.**
 

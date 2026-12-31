@@ -143,6 +143,7 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
   of each enabled button so the row stays still when it becomes disabled.
   At 190 px both labels and the cross fit on one line.
   See [phone layout](phone-layout.md#seats) for smaller seats.
+  The operator sees [points of running work](running-work.md#where-and-when) above the face.
 
   With 16 px Noto Sans CJK JP and the buttons from `base.css`, Chrome 157
   measured 174.56 px in English (77.97 and 88.59 px) and 130.03 px in

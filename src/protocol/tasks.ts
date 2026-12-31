@@ -1,3 +1,4 @@
+import type { ConnectionView } from "./connection";
 import { isRecord, parseEnvelope } from "./parse";
 import type { Envelope, LobbyState, RunningTask, TaskGroups } from "./types";
 
@@ -116,4 +117,9 @@ export function taskCount(tasks: ReadonlyMap<string, RunningTask> | undefined): 
   let count = 0;
   for (const task of tasks?.values() ?? []) if (!OUT_OF_COUNT.has(task.type)) count++;
   return count;
+}
+
+/** What is allowed to be visible on the current page. */
+export function tasksFor(link: ConnectionView, operator: boolean, agentId: string) {
+  if (operator && link.phase === "live") return link.lobby?.tasks?.get(agentId);
 }
