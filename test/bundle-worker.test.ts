@@ -7,6 +7,11 @@ it("uses only bundle windows for focus and opens the bundle on click", async () 
   const handlers = new Map<string, (event: any) => void>();
   const shown = vi.fn(async () => {});
   const open = vi.fn(async () => {});
+  const database = {
+    open: vi.fn(() => {
+      throw Error("unexpected database access");
+    }),
+  };
   let windows = [{ url: "https://example.test/index.html", focused: true }];
   const worker = {
     addEventListener: (name: string, fn: (event: any) => void) => handlers.set(name, fn),
@@ -18,7 +23,11 @@ it("uses only bundle windows for focus and opens the bundle on click", async () 
     },
     registration: { getNotifications: async () => [], showNotification: shown },
   };
-  new Function("self", "location", code)(worker, { origin: "https://example.test" });
+  new Function("self", "location", "indexedDB", code)(
+    worker,
+    { origin: "https://example.test" },
+    database,
+  );
   const fire = async (name: string, fields: object) => {
     let pending: Promise<unknown> | undefined;
     handlers.get(name)!({ ...fields, waitUntil: (p: Promise<unknown>) => (pending = p) });
@@ -38,5 +47,11 @@ it("uses only bundle windows for focus and opens the bundle on click", async () 
   await fire("notificationclick", { notification: { data: {}, close: () => {} } });
   expect(open).toHaveBeenCalledWith("/web/");
   expect(handlers.has("push")).toBe(false);
+  await fire("message", {
+    source: { id: "page" },
+    data: { type: "state", server: "https://example.test", user: "owner" },
+    ports: [{ postMessage: () => {} }],
+  });
+  expect(database.open).not.toHaveBeenCalled();
   expect(code).not.toContain("Authorization");
 });
