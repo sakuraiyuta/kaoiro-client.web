@@ -48,15 +48,19 @@ const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: /^M
 it("puts the text back to the letter, sends nothing and moves the focus there", async () => {
   const app = open([said(1, TEXT), failed(2)]);
   const [button] = buttons();
-  const note = document.getElementById(button!.getAttribute("aria-describedby")!)!;
-  expect(note.textContent).toBe(t.withoutFiles);
+  const notes = () =>
+    button!
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)!.textContent);
+  expect(notes()).toEqual([t.withoutFiles]);
   button!.focus();
   await fireEvent.click(button!);
   expect(app.workspace.drafts.get("a")).toBe(TEXT);
   expect([field().value, field().selectionStart]).toEqual([TEXT, TEXT.length]);
   expect(document.activeElement).toBe(field());
   expect(button!.disabled).toBe(true);
-  expect(note.textContent).toBe(t.fieldInUse);
+  expect(notes()).toEqual([t.fieldInUse, t.withoutFiles]);
   expect(app.workspace.drafts.has("b")).toBe(false);
   expect(app.request).not.toHaveBeenCalled();
 });
@@ -135,4 +139,44 @@ it("is there only with the field, and for an operator", async () => {
   await tick();
   expect(within(screen.getByRole("log")).getByText(t.error)).toBeTruthy();
   expect(buttons()).toHaveLength(0);
+});
+
+it("leaves the chosen files where they are", async () => {
+  const app = open([said(1, "one"), failed(2)]);
+  const takes = { session_capabilities: { supports_attachments: true } };
+  app.push(["envelope", wire("a", { ext: takes, ts: at(3), seq: 3 })]);
+  await tick();
+  const file = new File(["x"], "p.png", { type: "image/png" });
+  await fireEvent.click(screen.getByRole("button", { name: en.attach.button }));
+  await fireEvent.change(document.querySelector("input[type=file]")!, {
+    target: { files: [file] },
+  });
+  const chosen = app.workspace.attachments.trays.get("a");
+  expect(chosen).toHaveLength(1);
+  expect(buttons()[0]!.disabled).toBe(false);
+  await fireEvent.click(buttons()[0]!);
+  expect(app.workspace.drafts.get("a")).toBe("one");
+  expect(app.workspace.attachments.trays.get("a")).toBe(chosen);
+  expect(app.request).not.toHaveBeenCalled();
+});
+
+it("takes a nearer instruction that a replay brings after the error", async () => {
+  const app = open([said(1, "one"), failed(4)]);
+  const replay = { pane_agent_id: "a", envelope: said(3, "nearer") };
+  app.push(["history_replay_envelope", replay]);
+  app.push(["history_replay_envelope", { pane_agent_id: "a", envelope: said(2, "older") }]);
+  await tick();
+  await fireEvent.click(buttons()[0]!);
+  expect(app.workspace.drafts.get("a")).toBe("nearer");
+});
+
+it("goes by the time of the entries and not by their arrival", async () => {
+  const app = open([]);
+  for (const entry of [failed(4), said(5, "later"), said(3, "nearest"), said(1, "first")]) {
+    app.push(["envelope", entry]);
+  }
+  await tick();
+  expect(buttons()).toHaveLength(1);
+  await fireEvent.click(buttons()[0]!);
+  expect(app.workspace.drafts.get("a")).toBe("nearest");
 });

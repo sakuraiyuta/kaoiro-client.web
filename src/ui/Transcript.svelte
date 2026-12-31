@@ -249,12 +249,15 @@
               <button
                 class="btn"
                 disabled={!field.empty}
-                aria-describedby="{id}-{index}"
+                aria-describedby={field.empty
+                  ? `${id}-${index}`
+                  : `${id}-${index}-used ${id}-${index}`}
                 onclick={() => field.put(instruction)}
               >
                 {t.putBack}
               </button>
-              <small id="{id}-{index}">{field.empty ? t.withoutFiles : t.fieldInUse}</small>
+              {#if !field.empty}<small id="{id}-{index}-used">{t.fieldInUse}</small>{/if}
+              <small id="{id}-{index}">{t.withoutFiles}</small>
             {/if}
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
