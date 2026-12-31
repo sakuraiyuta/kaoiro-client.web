@@ -21,32 +21,46 @@ that an erase cannot reach ([below](#erasing)).
 
 ## Where
 
-A button "History" stands after the time of the status line, for the lead and in each row of the others, also in the
-waiting room. It is there for everyone, at every width, and wraps below the time where the row is narrow. A line behind a
-[fold](places.md#folds) has its button there too.
+A button "History" opens the history of one agent. It is there for everyone and at every width.
+
+- **At a desk** it stands after the time of the status line, for the lead and in each row of the others, and wraps below
+  the time where the row is narrow. A line behind a [fold](places.md#folds) has its button there too. A viewer has the
+  lead among the others.
+- **In the waiting room**, whose seats show no status line, it stands below the name plate of the seat, outside the link
+  to the conversation, and below Restore and Delete if they are there. The status line itself is not added to a seat.
 
 | Status line | Button |
 |-------------|--------|
 | Written, whole or cut | Yes |
-| Cleared | Yes, after "Has not written anything about its work." |
+| Cleared | Yes, at a desk after "Has not written anything about its work." |
 | Never written, or not known | No |
+
+An agent whose room is not known has none. There is no other way in, also not from the conversation.
 
 It opens a [wide window](look.md#windows-over-the-page), "Status line history of NAME". The focus starts at the heading.
 A click outside, Escape and Close close it. It belongs to the page and not to the button, so it stays when a fold closes,
-the lead changes or the agent moves. It closes when the agent is deleted or the login ends. An operator who becomes a
-viewer keeps the window without the parts for operators.
+the lead changes or the agent moves. It closes when the agent is deleted or the login ends.
 
 ## Reading
 
 `status_line_history` with `agent_id`, by `request()`: a failure makes no new connection.
 
-- It is read on opening, when a newer status line of this agent arrives, when the kept number changes, and on each new
-  live connection. The page never asks by a timer. Only the newest read counts; a reply after closing is dropped.
+- It is read on opening, when a newer status line of this agent arrives, on each `status_line_settings`, also one with the
+  same number, and on each new live connection. The page never asks by a timer.
+- Only the newest read counts; what makes a new read necessary also makes the ones on their way void. A reply after
+  closing is dropped.
 - While it reads for the first time the window says so. Later the rows stay until the answer.
-- While the connection is lost the rows stay, and the window says that there is no connection.
-- **If a read fails, the rows go** and "Try again" is there. They could be text that somebody has erased.
+- **If the connection is lost the rows stay**, and the window says that there is no connection. A read that was on its way
+  then is no failure.
+- **If a read is refused, fails or has no reply in time, the rows go** and "Try again" is there. They could be text that
+  somebody has erased.
+- **If the role changes, everything goes**: the rows, the number, what is open and the replies on their way. The window
+  stays, empty, and reads again with the new role. A viewer may not be allowed to read this agent; that is a failure.
 - The reply counts if `entries` is an array. A row needs a whole `seq` from 1, a text `updated_at`, and a `text` that is
   a text or null. Other rows are left out, and the window says that some could not be read.
+
+The server tells a change of the kept number to operators only. A viewer can see rows that are gone since, until the next
+status line, a new connection or opening the window again.
 
 ## A row
 
@@ -57,8 +71,8 @@ Newest first, in the order of the server. Each row has its time, with the date i
   read as Markdown for inside a line, or shown as plain text if the reader cannot do that. A longer one is cut there and
   is plain text, because it can end inside a link. An empty first line says so.
 - A cleared line says "Cleared".
-- A row is known by its `(updated_at, seq)`. What is open stays open after another read, also the row that was the newest,
-  so that a new line does not close what is being read.
+- A row is known by its `(updated_at, seq)`. An older row that the person opened stays open after another read. The newest
+  one is folded when a newer one comes.
 
 A text has at most 16 KiB and a history at most 100 rows, so only open rows are read as Markdown in full.
 
@@ -68,38 +82,51 @@ For operators, below the rows: a number field with the present number, its range
 all agents. It is there once `status_line_settings` has arrived. The range is the `min` and `max` of the server (1 to
 100; 20 unless something else was set).
 
-- "Save" is available while live, for a whole number in the range that is not the present one. It sends
-  `set_status_line_retention`.
-- **A lower number asks first**, in a window with a red band: the server erases what is over it at once, for every agent.
-  A higher number is sent without a question; it brings nothing back.
-- The number shown as present changes only by `status_line_settings`, also by the choice of somebody else. A number that
-  the person has typed stays in the field.
+"Save" is available while live, for a whole number in the range that is not the present one. **It always asks first**, for
+a higher number too: the server takes the number alone, not the one that the person saw. If somebody else has raised it
+in the meantime, a number that looks higher here erases entries. The question names the number. It says that the limit
+holds for all agents, and that what is over it when the server applies it is erased.
+
+The number shown as present changes only by `status_line_settings`. A number that the person has typed stays in the field.
 
 ## Erasing
 
-For operators, below the number: "Erase the history", with a red edge. It is available while live and while there is
-something to erase: not for an empty history, nor for one that has only "Cleared".
+For operators, below the number: "Erase the history", with a red edge. It is available while live, while the rows are
+there, and while there is something to erase: not for no row, nor for a single one that is "Cleared".
 
-It asks in a window with a red band, which names the agent and says what goes and what stays. `clear_status_line` erases
-the present line and all rows, and leaves one row "Cleared". The agent is not told. What it writes later is kept as
-usual. Copies stay in the conversation, in what other agents have read, in the logs of the hosts and in backups.
+`clear_status_line` erases the present line and all rows **as they are when the server handles it**, and leaves one row
+"Cleared". The request has only `agent_id`, so a line that was written a moment before goes too, and the question says so.
+The agent is not told. What it writes after that is kept as usual and is no sign of a failure. Copies stay in the
+conversation, in what other agents have read, in the logs of the hosts and in backups.
 
-A question about erasing or a lower number closes without sending if the connection changes, the agent is deleted or the
-role is lost. While a request is on its way it stays and cannot be sent again.
+## The two questions
 
-## Results
+Both are compact windows with a red band, and send through `change()`. A question holds what it was opened for: the agent
+and its newest row, or the number.
 
-Both changes go through `change()`. The question shows the result, as when
-[closing a conversation](agent-conversations.md#closing-one); saving a higher number shows it beside the field.
+**Before it was sent**, a question closes, and nothing is sent, when one of these is seen:
 
-| Outcome | What happens |
-|---------|--------------|
-| Done | The question closes. The rows are read again |
-| Refused | Said with its reason. It can be sent again |
-| Unconfirmed: no reply, or `status_line_unavailable` | The page connects again and reads again. The question says that the old text may still be there, and offers only Close |
+| | Number | Erasing |
+|---|---|---|
+| A new connection, a lost one, another role, the end of the login | Yes | Yes |
+| `status_line_settings`, also with the same number | Yes | No |
+| A newer status line of this agent, written or cleared; a read that failed; the agent deleted | No | Yes |
 
-`status_line_unavailable` is unconfirmed for these two requests alone: the server answers it when the write failed half
-way, and then serves the last lines until its store is repaired. For reading it is a failure.
+The person then looks at what is there now and asks again.
+
+**Once it was sent**, it stays until the person closes it, whatever arrives, also when the event about the own change
+comes before the reply. It cannot be sent twice. It shows the result:
+
+| Outcome | Said | Then |
+|---------|------|------|
+| Done | It was saved, or erased | Close |
+| Refused | The reason | Close, or send again; once something of the table above was seen, only Close |
+| Unconfirmed: no reply, or `status_line_unavailable` | It is not known. Look at the kept number and at the history | Close |
+
+After an unconfirmed result the page [connects again](connection.md#requests) and reads again. **Nothing is sent again by
+itself.** `status_line_unavailable` is unconfirmed for these two requests alone. The server gives it also when a write
+failed half way. From then on it refuses to read a history, while the last status lines and the number still arrive,
+until its store is repaired. For reading it is a failure.
 
 ## Words
 
@@ -118,14 +145,16 @@ way, and then serves the last lines until its store is repaired. For reading it 
 | Number | Entries kept per agent ({min} to {max}) | エージェントごとに残す件数 ({min}〜{max}) |
 | Its note | For all agents. Now: {n}. | すべてのエージェントに共通の設定です。現在 {n} 件。 |
 | Save | Save | 保存 |
-| Lower number: heading | Keep only {n} entries? | 残す件数を {n} 件に減らしますか? |
-| Text | Older entries of every agent are erased at once. This cannot be undone. | すべてのエージェントで、これを超える古い履歴がすぐに消えます。元に戻せません。 |
-| Button | Erase and save | 消去して保存 |
+| Number: heading | Keep up to {n} entries per agent? | 残す件数を {n} 件にしますか? |
+| Text | This holds for all agents. Older entries over {n} are erased when the server applies it. This cannot be undone. | すべてのエージェントに適用します。適用の時点で {n} 件を超えている古い履歴は消えます。元に戻せません。 |
+| Button | Save for all agents | 全員に適用 |
+| Done | Saved. | 保存しました。 |
 | Erase: button | Erase the history | 履歴を消去 |
 | Heading | Erase the status lines of {name}? | {name} の作業状況を消去しますか? |
-| Text | The present status line and its whole history are erased. This cannot be undone. | 現在の作業状況と履歴をすべて消去します。元に戻せません。 |
+| Text | The status line and the whole history are erased as they are when the server handles this. This cannot be undone. | サーバーが処理する時点の、現在の作業状況と履歴をすべて消去します。元に戻せません。 |
 | What stays | Copies stay in the conversation and in what other agents have read. If a secret was written, make it invalid. | 会話の記録と、ほかのエージェントが読んだ内容には残ります。秘密が書かれていた場合は、その秘密を無効にしてください。 |
-| Unconfirmed | It is not known whether this was done. The old text may still be there. Look at the history, and try again if needed. If this goes on, the store of the server has to be repaired. | 完了したか確認できません。古い内容が残っている可能性があります。履歴を確かめ、必要ならもう一度行ってください。続く場合は、サーバー側で保存先の復旧が必要です。 |
+| Done | Erased. | 消去しました。 |
+| Unconfirmed | It is not known whether this was done. Check both the number of entries and the history. If this goes on, the store of the server has to be repaired. | 完了したか確認できません。残す件数と履歴の両方を確かめてください。続く場合は、サーバー側で保存先の復旧が必要です。 |
 
 Cancel and Close are the words of the other windows.
 
@@ -134,25 +163,27 @@ Cancel and Close are the words of the other windows.
 | | Bundled dashboard | This client | Why |
 |---|---|---|---|
 | Where the number is set | The settings | The window of the history | This client has no page of settings |
-| A lower number | Sent when the field is left | Asks first | It erases entries of every agent for good |
+| A new number | Sent when the field is left | Always asks first | It can erase entries of every agent for good, and the page cannot know whether it does |
+| A question to erase | Stays when something changes | Closes | The person agreed to erase what they saw |
 | Where the number came from | Said | Not said | It changes nothing that the person can do here |
 | Size of an entry in bytes | Said | Not said | The text itself is there |
 | After a failed read | The old rows stay | They go | Text that was erased must not stay as if it were there |
-| A row that was the newest | Folds when a newer one comes | Stays open | It may be being read |
 
 ## Checked
 
 | Area | Cases | Negative control |
 |------|-------|------------------|
-| Button | Each row of the table under [Where](#where), lead and others, waiting room, viewer | Show it for "not known" |
-| Reading | Opening, a newer line, a change of the number, a new connection, two reads answered in reverse, a reply after closing, each failure; nothing asked for ten seconds | Take the older reply; keep the rows after a failure |
-| Rows | One and 100 rows, 160 and 161 characters, a link across the cut, an empty first line, cleared, a broken row, a script and an image in the text | Read the cut line as Markdown; render every row in full |
-| Open rows | The newest and an older one, with a newer line arriving | Know a row by its place |
-| Number | 0, 1, 100, 101, 1.5, empty, the same, higher, lower; a change by somebody else with and without typed text | Send a lower number without the question; show the reply as the present number |
-| Erasing | Nothing to erase, done, refused, `status_line_unavailable`, no reply, a second press, the connection lost with the question open | Treat `status_line_unavailable` as refused |
-| Who | A viewer reads and sees neither number nor erase; the role lost with the window and with the question open | Go by the role at the time of opening |
-| Page, in Chrome | 360 and 1440 pixels, both languages, a word of 300 characters, keyboard only, the focus after closing, a double press on each button that opens a question | Leave out the wrap |
+| Button | Each row of the table under [Where](#where), lead and others, a seat of the waiting room with and without Restore, viewer | Show it for "not known"; put it into the link of the seat |
+| Reading | Opening, a newer line, the number changed, lowered and set back to the same, a new connection, two reads answered in reverse, a reply after closing, each failure, no reply in time, the connection lost while reading; nothing asked for ten seconds | Take the older reply; keep the rows after a failure; skip the read for the same number |
+| Role | Operator to viewer: rows, number and open rows go; the old reply comes after the change; the new read is refused. A viewer when the number changes: no read | Keep the rows until the new answer |
+| Rows | One and 100 rows, 160 and 161 characters, a link across the cut, an empty first line, cleared, a broken row, a script and an image in the text; an older row that was opened, and the newest, when a newer line comes | Read the cut line as Markdown; render every row in full; know a row by its place |
+| Number | 0, 1, 100, 101, 1.5, empty, the same; higher and lower both ask. Shown 20, set to 50 by somebody else, 30 wanted: the change seen before the question, with it open, and only after sending | Send a higher number without the question; keep the question open after the change |
+| Erasing | Nothing to erase; the question open while somebody else erases and the agent then writes; a failed read with the question open; the own event before the reply; a line written after the erase | Compare the agent alone; close on the own event |
+| Results | Done, refused and sent again, refused and then a change, `status_line_unavailable`, no reply, a second press | Treat `status_line_unavailable` as refused; send again by itself |
+| Page, in Chrome | 360 and 1440 pixels, both languages, a word of 300 characters, keyboard only, the focus after closing, a double press on each button that opens a question, the row of seats with and without the button | Leave out the wrap |
 
-With a real server of kaoiro: write three lines, lower the number to 2, erase, and see the same in a second browser.
+With a real server of kaoiro and two browsers: both operators, for the two examples of a change by somebody else; then one
+of them a viewer, for what each is told.
 
-Estimate: 330 lines in `src/` (window 210, state and parsing 45, buttons and page 35, words 40) and 380 in tests.
+Estimate: 390 lines in `src/` (window 200, the questions 85, state and parsing 45, buttons and page 40, words 20) and 470 in
+tests.
