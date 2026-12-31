@@ -16,7 +16,7 @@ interface Node {
 /** Every `<Dialog>` and `<dialog>` of the components, with what decides its kind. */
 function windows(): string[] {
   const found: string[] = [];
-  for (const file of readdirSync(ui)
+  for (const file of readdirSync(ui, { encoding: "utf8", recursive: true })
     .filter((name) => name.endsWith(".svelte"))
     .sort()) {
     const source = readFileSync(new URL(file, ui), "utf8");
@@ -32,7 +32,8 @@ function windows(): string[] {
         found.push(`${file}: ${text("compact") ?? text("band") ?? "wide"}`);
       }
       if (type === "RegularElement" && name === "dialog") {
-        const marked = /\bwindow\b/.test(text("class") ?? "");
+        // Whole names: a class that only ends in "window" gets none of the sizes.
+        const marked = (text("class") ?? "").split(/[^\w-]+/).includes("window");
         found.push(`${file}: <dialog>${marked ? " window" : ""}`);
       }
       Object.values(value).forEach(walk);

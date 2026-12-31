@@ -707,7 +707,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  @media (min-width: 641px) {
+  @media (width > 640px) {
     .agent-actions {
       max-width: 30em;
     }
