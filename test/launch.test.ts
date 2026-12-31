@@ -919,7 +919,7 @@ describe("ending an agent", () => {
     const without: [string, unknown] = ["snapshot", { agents: {} }];
     const changes: Events[] = [
       [seats!, rooms({ "pc.a": "r2" })],
-      [seats!, names, ["rooms_snapshot", { rooms: [], memberships: {} }]],
+      [seats!, ["rooms_snapshot", { rooms: [], memberships: {} }]],
       [seats!, desks!, hosts([])],
       [agents({ "pc.a": wire("pc.a", { state: "disconnected" }) })],
       [without, names],
@@ -1532,9 +1532,8 @@ describe("what the lists tell about an agent", () => {
     ];
     expect(told(of({ "pc.z": "r1" }, cut)).room).toBe("r1");
     expect(told(of({}, cut)).room).toBeNull();
-    // Without a place an agent is in the waiting room, if there is such an agent.
-    expect(told(of({}), names(entry)).room).toBe("lobby");
-    expect(told(of({}), names()).room).toBeNull();
+    // Without a place an agent is in the waiting room.
+    expect(told(of({})).room).toBe("lobby");
     // The name is the one that was given, which only the directory has for sure.
     expect(told(agents({ "pc.z": wire("pc.z") })).name).toBeNull();
     expect(told(names(entry)).name).toBe("Z");
