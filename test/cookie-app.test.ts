@@ -194,7 +194,6 @@ it("scrubs navigation credentials and submits a typed token only as a same-origi
   joined(transports.at(-1)!, "viewer");
   await flush();
   expect(app.operator).toBe(false);
-  expect(screen.queryByRole("switch", { name: /Notifications/ })).toBeNull();
   expect(taken("/session/new")).toHaveLength(1);
   expect(taken("/session/new")[0]?.[1]).toMatchObject({
     method: "POST",
@@ -205,8 +204,8 @@ it("scrubs navigation credentials and submits a typed token only as a same-origi
     expect(init).toMatchObject({ credentials: "same-origin", redirect: "error" });
     expect(new Headers(init.headers).has("Authorization")).toBe(false);
   }
-  expect(screen.queryByRole("switch", { name: "Notifications" })).toBeNull();
   await fireEvent.click(screen.getByText("Menu"));
+  expect(screen.queryByRole("switch", { name: /Notifications/ })).toBeNull();
   expect(screen.getByText("2027.01.01.1")).toBeDefined();
   expect(screen.getByRole("link", { name: "Open the legacy dashboard" }).getAttribute("href")).toBe(
     "/index.html",
