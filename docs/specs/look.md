@@ -170,7 +170,7 @@ A confirmation with a warning band and a form for a name alone are compact; ever
 | Browser window | Height, at most | Wide | Compact |
 |----------------|-----------------|------|---------|
 | Up to 640 pixels wide | The height of the screen less 24 pixels; a card of a question or a permission and a question for later less 16 | 520 pixels; persona details 720; a card and a question for later 820 | 520 pixels |
-| From 641 pixels | 90 percent of the height: 5 percent stay free above and below | 80 percent of the width, at least 820 and at most 1056 pixels, which is 80 percent of the [widest content](../guides/design.md#layout) | 520 pixels |
+| Above 640 pixels | 90 percent of the height: 5 percent stay free above and below | 80 percent of the width, at least 820 and at most 1056 pixels, which is 80 percent of the [widest content](../guides/design.md#layout) | 520 pixels |
 
 - No window is wider than the browser window less what the browser itself keeps at its sides, 19 pixels each at
   normal text size.
@@ -179,16 +179,16 @@ A confirmation with a warning band and a form for a name alone are compact; ever
   where [Allow once and Deny](#allow-once-and-deny) say so.
 - Larger text leaves these sizes as they are; only what the browser keeps at the sides grows with it. A zoom of the
   browser makes its window narrower and lower in pixels, and the rows above apply to what is left.
-- From 641 pixels the sizes of a window are percentages, not `vw` or `dvh`: with those, Chrome 157 stops holding the
+- Above 640 pixels the sizes of a window are percentages, not `vw` or `dvh`: with those, Chrome 157 stops holding the
   line that is read when the window of the browser changes its size.
 
 ### Allow once and Deny
 
 They are what a person presses in a hurry. A permission card that waits for its first answer, without the offer to
 [remember it](session-tool-approvals.md), with its whole input, and whose title and line above it (who asks) are one
-line each, shows both buttons whole when it opens, on a browser window of 641 pixels or wider and 560 pixels or higher.
+line each, shows both buttons whole when it opens, on a browser window wider than 640 pixels and 560 pixels or higher.
 
-- From 641 pixels the box with the input of a permission card is at most 90 percent of the height less 380 pixels, but at
+- Above 640 pixels the box with the input of a permission card is at most 90 percent of the height less 380 pixels, but at
   least 120 pixels and at most 45 percent of the height. The rest of a card whose title and line above it are one
   line each takes about 370 pixels. The box scrolls by itself. Up to 640 pixels it is at most 45 percent.
 - Elsewhere the buttons are reached by scrolling: with a title or a line above it of two lines or more, as a long tool
@@ -200,9 +200,10 @@ line each, shows both buttons whole when it opens, on a browser window of 641 pi
 
 ### Inside a wide window
 
-From 641 pixels on; up to 640 nothing changes:
+Above 640 pixels; up to 640 nothing changes:
 
-- A list of choices and a field of one line are at most 30 em wide. A field of several lines takes the width.
+- A drop-down list and a field of one line are at most 30 em wide. A field of several lines takes the width. The
+  choices of a question and of a change of the lead take it too.
 - A button that stands alone on its row is as wide as its words, as Close of Custom CSS.
 - The two columns for End, Restore and Delete in [agent settings](agent-settings.md#after-stopping-an-agent) are
   together at most 30 em. Its two buttons for a session stand one to a row, as on a window of 520 pixels.
@@ -215,10 +216,13 @@ From 641 pixels on; up to 640 nothing changes:
   the form that renames an agent: it is opened from Settings up to 640 pixels and from the head of the conversation
   above, and these are two places, so a change across 640 closes it and what was typed is lost.
 - Where the width of a window changes, its lines are wrapped anew and the place is left to the browser's scroll
-  anchoring. Where enough follows the paragraph that was read to set it at the top after the change too, the view stays
-  near it, without a promise of the same line: from 700 to 1440 pixels it can begin with the next paragraph. Nearer the
-  end, the view goes to where the end of the text is seen. A browser without scroll anchoring keeps the distance from
-  the top.
+  anchoring. After a change that does not cross 640 pixels, where enough follows the paragraph that was read to set it
+  at the top after the change too, the view stays near it, without a promise of the same line: from 700 to 1440 pixels
+  it can begin with the next paragraph. Nearer the end, the view goes to where the end of the text is seen. A browser
+  without scroll anchoring keeps the distance from the top.
+- A change across 640 pixels keeps the distance from the top too, since the two sides size a window differently. The
+  view can then begin with another paragraph, an earlier one after narrowing: read at the 12th of 35 paragraphs and
+  narrowed from 1440 to 640 pixels, it began with the 7th.
 - The width never follows the content, so a change of the state of an agent cannot move a window sideways. Its height
   follows the content, as before.
 - The rule for [pressing a button](moving-around.md#pressing-a-button) and the
@@ -263,7 +267,7 @@ the input is in `PermissionCard`.
 | Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings; ending a process after a restore that answers that it already runs, and delete with the name after a failed start, both from the notes inside Settings; closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
 | Chrome, agent settings | The check of [End and a disconnection](agent-settings.md#stopping-restoring-and-deleting) with the new sizes, at a height where the first press then lies outside | Settings closes |
 | Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is cut, a sideways scroll |
-| Chrome at 1440 × 900 | Settings, start, copy, form of a matter, Custom CSS, notifications | A list, a field of one line or a lone button spans the window |
+| Chrome at 1440 × 900 | Settings, start, copy, form of a matter, Custom CSS, notifications | A drop-down list, a field of one line or a lone button spans the window |
 | Chrome, Custom CSS with `dialog { width: 600px }` | A wide and a compact window | The declaration of the person loses |
 | Tests | Which windows are wide and which compact; the conversation | A window changes its kind without this table, or the conversation carries the class |
 

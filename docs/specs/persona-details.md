@@ -112,7 +112,7 @@ to the text above and below it, not the larger one of the browser.
 This dialog is a [wide window](look.md#windows-over-the-page), from the moment it opens. At 1056 pixels a line holds
 about 63 Japanese characters. A wide table or code block scrolls in itself; the dialog never scrolls sideways.
 
-Keep the two columns of field names and values. Up to 640 pixels they are one to two; from 641 pixels the column of
+Keep the two columns of field names and values. Up to 640 pixels they are one to two; above 640 pixels the column of
 names is as wide as its longest name, at most a third ([look](look.md#inside-a-wide-window)). At normal text size
 and widths of 360 px or more, keep each word that fits on one line
 intact, using a little of the gap between columns if needed. Preserve
