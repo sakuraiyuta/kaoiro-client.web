@@ -70,7 +70,7 @@ what can be missing. Look through them again when a new engine or a new kind of 
 | `agent-common/src/permission.ts`, `decide`: every request passes here | The input, when it is over the limit | a |
 | `claude-code/src/host.ts`, `#canUseTool` | Nothing more. The input is passed on as it came | |
 | `codex/src/app_server_approval.ts`, `dialogInput`, file change | The changes: no record of the item, or an empty one | e |
-| The same, command | The command and the network: the request may leave out both. The text for a running command: Codex 0.180.0 puts it into `command`, and the wrapper checks nothing | f |
+| The same, command | The command and the network: the request may leave out both. The text for a running command: Codex 0.180.0 puts it into `command`, by its source (`codex-rs/core/src/tools/approvals.rs`; no request of a running Codex was captured), and the wrapper checks nothing | f |
 | `antigravity/src/permission_relay.ts`, `relayInput` | An input that is no object, or that does not fit with its marks | c |
 | `muse/src/permission_display.ts`, `permissionDisplay` | An input that was not reported, is out of date or contradicts itself; one that was too large | d; a |
 | `grok/src/host.ts`, the answer to `session/request_permission` | An input that is no object | d |
