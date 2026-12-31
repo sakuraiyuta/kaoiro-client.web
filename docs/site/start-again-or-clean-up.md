@@ -2,7 +2,7 @@
 title: Start again or clean up
 description: Reset a desk, delete a desk, and close conversations between agents.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Start again or clean up
@@ -46,7 +46,7 @@ of the desk stays open, on the list of desks.
 ![The list of conversations between agents: who talks to whom, the number of turns and the start, with a button to close
 each one](../images/site-conversations-en.png)
 
-A closed conversation cannot be opened again. This needs kaoiro `v2026.12.28.1`.
+A closed conversation cannot be opened again. This needs kaoiro://agents `v2026.12.28.1`.
 
 ## Details
 

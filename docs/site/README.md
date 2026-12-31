@@ -4,14 +4,14 @@ The structure of the [website of this project](../plans/roadmap.md#documentation
 Pages 1 to 12 are written, in English and Japanese.
 
 The pages are for a person who uses the client. Each says what that person does. The details stay in the
-[specs](../specs/README.md) and are linked, not copied. Where something needs the operator role or a newer kaoiro
-server, the page says so in short.
+[specs](../specs/README.md) and are linked, not copied. Where something needs the operator role or a newer
+kaoiro://agents server, the page says so in short.
 
 ## Pages
 
 | # | Page | You want to | Details in |
 |---|------|-------------|------------|
-| 1 | [Get started](get-started.md) ([日本語](ja/get-started.md)) | Check what you need, log in, stay logged in and log out | [login](../specs/connection.md#login), [deployment](../guides/deployment.md) |
+| 1 | [Get started](get-started.md) ([日本語](ja/get-started.md)) | Check what you need, log in, stay logged in and log out | [login](../specs/server-bundle.md#opening-and-signing-in), [login at another address](../specs/connection.md#login), [deployment](../guides/deployment.md) |
 | 2 | [Read a desk and answer a question that waits](answer-a-question.md) ([日本語](ja/answer-a-question.md)) | See what a team needs from you and answer it, clear a mark with **Done**, order desks and agents | [places](../specs/places.md), [questions for later](../specs/later-questions.md), [order](../specs/moving-around.md#order-of-desks-and-agents) |
 | 3 | [Decide what a tool may do](decide-what-a-tool-may-do.md) ([日本語](ja/decide-what-a-tool-may-do.md)) | Read what an agent wants to do, then allow it, remember that for the session or deny it | [permissions](../specs/first-release.md#rules-for-the-parts), [session approvals](../specs/session-tool-approvals.md) |
 | 4 | [Talk to an agent](talk-to-an-agent.md) ([日本語](ja/talk-to-an-agent.md)) | Read what it did, write to it with files, stop its work | [conversation](../specs/phone-layout.md#conversation), [attachments](../specs/attachments.md) |
@@ -33,7 +33,7 @@ would look for it.
 
 The operator decided on 2026-12-30, after the sample page:
 
-- **Languages**: English and Japanese. The Japanese pages are in [ja/](ja/), with the same file names. Both say the same,
-  with the words of the client in that language.
-- **Place**: later below the website of kaoiro itself, not a site of its own.
+- **Languages**: English and Japanese. The Japanese pages are in [ja/](ja/), with the same file names. Both say the
+  same, with the words of the client in that language.
+- **Place**: later below the website of kaoiro://agents itself, not a site of its own.
 - **Publishing**: not now.

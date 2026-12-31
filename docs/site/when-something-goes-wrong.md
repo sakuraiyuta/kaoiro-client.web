@@ -49,7 +49,7 @@ that it cannot go on until the settings are applied again.
 ![The settings of an agent that is stopped: the values to reapply and the button to reapply the same permission
 settings](../images/site-recovery-en.png)
 
-This needs kaoiro `v2026.12.28.1`.
+This needs kaoiro://agents `v2026.12.28.1`.
 
 ## Details
 

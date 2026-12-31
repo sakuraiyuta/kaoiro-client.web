@@ -2,7 +2,7 @@
 title: Follow the work
 description: Give a team a matter with a goal, see where it stands, read its panels, close it and look back.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Follow the work
@@ -28,22 +28,22 @@ When the lead of the team has sent a report, the desk shows **Where it stands**:
 the **Course**. The agent wrote it, and nobody checked it. While there is no report, the lead's status line is there
 instead. A desk without a lead has neither: [choose one](set-up-a-team.md#choose-a-lead).
 
-**What the others say they do** opens the status lines and reports of the other agents. Reports need kaoiro
+**What the others say they do** opens the status lines and reports of the other agents. Reports need kaoiro://agents
 `v2026.12.29.1`.
 
 ## Panels
 
 An agent can also write a **panel**, marked **Read only**: a text, a comparison table, a list of steps, or a table of
-who does which work. You cannot press anything in it, and nobody checked it either. A panel of the lead is on the
-paper of the lead. The others are in **What the others say they do**. Panels need kaoiro `v2026.12.29.1`, a table of work
-`v2026.12.31.1`.
+who does which work. You cannot press anything in it, and nobody checked it either. A panel of the lead is on the paper
+of the lead. The others are in **What the others say they do**. Panels need kaoiro://agents `v2026.12.29.1`, a table of
+work `v2026.12.31.1`.
 
 ![A panel with a table of work: each piece of work with its agent and the stages design, build and review, marked done,
 in progress or not started, with date and time](../images/site-panel-en.png)
 
 In that table, each row is a piece of work and each column after the agent is a stage. A mark tells **Done**, **In
-progress**, **Stopped**, **Left out** or **Not started** (a dash), and the key below names them all. **(author)** after a
-time means that the agent who wrote the panel gave it. The server did not record it.
+progress**, **Stopped**, **Left out** or **Not started** (a dash), and the key below names them all. **(author)** after
+a time means that the agent who wrote the panel gave it. The server did not record it.
 
 ## Close a matter
 
@@ -53,8 +53,8 @@ sessions stay as they are. If you tick **Then reset this desk**, a confirmation 
 
 ## Look back
 
-- **Closed matters of this team**, on the matter, lists them, and **All closed matters** on the list of desks lists those
-  of every desk.
+- **Closed matters of this team**, on the matter, lists them, and **All closed matters** on the list of desks lists
+  those of every desk.
 - **Last reports** of a closed matter shows what the agents reported in the end, and their panels.
 - A matter that stays open after its desk was deleted is on the list of desks, under **Open matters without a desk**.
 
