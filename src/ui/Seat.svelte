@@ -46,7 +46,6 @@
 </script>
 
 <div class="place">
-  <WorkPoints count={taskCount(tasksFor(app.link, app.operator, agent.agentId))} />
   <a
     class={["seat", { waits }]}
     href={placeLink({ desk, agent: agent.agentId })}
@@ -69,6 +68,7 @@
       {/if}
     </span>
   </a>
+  <WorkPoints count={taskCount(tasksFor(app.link, app.operator, agent.agentId))} />
   {#if lobby && app.operator && agent.state === "disconnected"}
     <div class="pair" onclickcapture={remember}>
       <OfflineActions {lobby} agentId={agent.agentId} />
@@ -87,6 +87,9 @@
   }
   :global(:has(> .place > .points)) > .place:not(:has(> :global(.points))) {
     padding-top: var(--seat-points-height);
+  }
+  .place > :global(.points) {
+    order: -1;
   }
   .pair {
     display: flex;

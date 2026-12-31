@@ -277,7 +277,7 @@ export const en = {
     failed: "The reports could not be read.",
   },
   runningWork: {
-    points: (n: number) => `${n} child tasks reported running`,
+    points: (n: number) => `${n} child ${n === 1 ? "task" : "tasks"} reported running`,
     list: (n: number) => `Running work (${n})`,
     subagent: "Subagent",
     workflow: "Workflow",

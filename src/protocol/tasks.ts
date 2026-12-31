@@ -68,25 +68,34 @@ function active(
   return { ...task, start: visible && keepStart ? previous.start : task.start, showAt };
 }
 
-export function readTasks(state: LobbyState, data: unknown): TaskGroups | null {
+export function readTasks(
+  state: LobbyState,
+  data: unknown,
+): { tasks: TaskGroups; dropped: number } | null {
   if (!isRecord(data)) return null;
   const groups = new Map<string, ReadonlyMap<string, RunningTask>>();
   const at = Date.now();
+  let dropped = 0;
   for (const [agentId, rows] of Object.entries(data)) {
-    if (!isRecord(rows)) return null;
+    if (!isRecord(rows)) {
+      dropped++;
+      continue;
+    }
     const tasks = new Map<string, RunningTask>();
     for (const [id, value] of Object.entries(rows)) {
       const envelope = parseEnvelope(value);
-      if (envelope?.agentId !== agentId) return null;
-      const change = report(envelope);
-      if (change?.id !== id) return null;
+      const change = envelope?.agentId === agentId ? report(envelope) : null;
+      if (change?.id !== id) {
+        dropped++;
+        continue;
+      }
       if (change.task !== null) tasks.set(id, active(change.task, undefined, at, false));
     }
     if (tasks.size !== 0 && state.agents.get(agentId)?.state !== "disconnected") {
       groups.set(agentId, tasks);
     }
   }
-  return groups;
+  return { tasks: groups, dropped };
 }
 
 export function taskEvent(state: LobbyState, envelope: Envelope): LobbyState | null {

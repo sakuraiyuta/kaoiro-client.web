@@ -76,20 +76,25 @@
 
 <style>
   details {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: min(calc(27dvh + 40px), calc(16em + 40px));
+    overflow-y: auto;
     padding: 0 16px;
-    border-bottom: 1px solid var(--line);
+    box-shadow: inset 0 -1px var(--line);
   }
   summary {
+    position: sticky;
+    top: 0;
     min-height: 40px;
     padding-block: 9px;
+    background: var(--paper);
     font-weight: 700;
     cursor: pointer;
   }
   ul {
     display: grid;
     gap: 8px;
-    max-height: min(27dvh, 16em);
-    overflow-y: auto;
     margin: 0 0 10px;
     padding: 0;
     list-style: none;

@@ -51,6 +51,7 @@
   let top = 0;
   let size = "";
   let width = 0;
+  let edge = 0;
   let anchor: ReturnType<typeof reading>;
   /**
    * Until when a movement counts as made by the person: shortly after they turned the
@@ -67,6 +68,7 @@
     top = log.scrollTop;
     size = `${log.scrollHeight} ${log.clientHeight}`;
     width = breadth();
+    edge = log.getBoundingClientRect().top;
     if (!following) anchor = reading();
   }
 
@@ -83,12 +85,20 @@
     const node = shown[low];
     const item = drawn[low];
     if (node && item)
-      return { node, item, at: low, items: drawn, offset: node.getBoundingClientRect().top - edge };
+      return {
+        node,
+        item,
+        at: low,
+        items: drawn,
+        edge,
+        offset: node.getBoundingClientRect().top - edge,
+      };
   }
 
-  function keepAt(node: HTMLElement, offset: number): void {
+  function keepAt(node: HTMLElement, offset: number, shift = 0): void {
     const row = node.getBoundingClientRect();
-    log.scrollTop += row.top - log.getBoundingClientRect().top - Math.max(offset, 1 - row.height);
+    log.scrollTop +=
+      row.top - log.getBoundingClientRect().top - Math.max(offset, 1 - row.height) + shift;
   }
 
   function toEnd(): void {
@@ -116,11 +126,13 @@
     const observer = new ResizeObserver(() => {
       if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
       if (following) return toEnd();
-      const held = width !== breadth() && anchor?.node.isConnected ? anchor : undefined;
-      if (held) keepAt(held.node, held.offset);
+      const shift = log.getBoundingClientRect().top - edge;
+      const held =
+        (width !== breadth() || shift !== 0) && anchor?.node.isConnected ? anchor : undefined;
+      if (held) keepAt(held.node, held.offset, shift);
       look();
       // The rounding of the steps of a drag must not add up.
-      if (held && anchor?.node === held.node) anchor.offset = held.offset;
+      if (held && anchor?.node === held.node) anchor.offset = held.offset - shift;
     });
     observer.observe(log);
     observer.observe(content);
@@ -130,11 +142,16 @@
   function scrolled(): void {
     const { scrollTop, scrollHeight, clientHeight } = log;
     // Keep the pre-reflow anchor until the size observer has used it.
-    if (width !== breadth() || scrollTop === top) return;
+    const sameSize = size === `${scrollHeight} ${clientHeight}`;
+    if (
+      width !== breadth() ||
+      scrollTop === top ||
+      (!sameSize && edge !== log.getBoundingClientRect().top)
+    )
+      return;
     const before = top;
     const person = dragging || performance.now() < hand;
     if (person) byHand();
-    const sameSize = size === `${scrollHeight} ${clientHeight}`;
     look();
     // With a new size it was not the person who moved the view, and the observer is next.
     if (!sameSize) return;

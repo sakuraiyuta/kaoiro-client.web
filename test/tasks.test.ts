@@ -49,17 +49,31 @@ describe("running work reports", () => {
     expect(view.tasks?.size).toBe(0);
   });
 
-  it.each([
-    { a: { task: child("b", "task") } },
-    { a: { task: child("a", "task", { agent_id: "b" }) } },
-    { a: { wrong: child("a", "task") } },
-    { a: ["broken"] },
-  ])("drops a malformed snapshot with its previous state", (tasks) => {
+  it("keeps good rows and later updates when one snapshot contains bad rows", () => {
     const view = snapshot(listed(), { a: { old: child("a", "old") } });
-    const bad = snapshot(view, tasks);
-    expect(bad.tasks).toBeNull();
+    const next = snapshot(view, {
+      a: {
+        good: child("a", "good"),
+        wrongOuterId: child("b", "wrongOuterId"),
+        wrongInnerId: child("a", "wrongInnerId", { agent_id: "b" }),
+        wrongTaskKey: child("a", "wrongTaskId"),
+        malformed: false,
+      },
+      b: ["broken section"],
+    });
+    expect([...next.tasks!.get("a")!.keys()]).toEqual(["good"]);
+    expect(next.tasks?.has("b")).toBe(false);
+    expect(next.dropped).toBe(view.dropped + 5);
+    const live = liveTask(next, child("a", "new"));
+    expect([...live.tasks!.get("a")!.keys()]).toEqual(["good", "new"]);
+  });
+
+  it("counts a malformed snapshot container without replacing the previous list", () => {
+    const view = snapshot(listed(), { a: { old: child("a", "old") } });
+    const bad = applyEvent(view, "task_snapshot", { tasks: [] });
+    expect(bad.tasks).toBe(view.tasks);
     expect(bad.dropped).toBe(view.dropped + 1);
-    expect(liveTask(bad, child("a", "new")).tasks).toBeNull();
+    expect([...liveTask(bad, child("a", "new")).tasks!.get("a")!.keys()]).toEqual(["old", "new"]);
   });
 
   it("drops a mismatched live payload independently of the snapshot keys", () => {

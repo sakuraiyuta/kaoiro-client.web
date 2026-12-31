@@ -13,7 +13,7 @@ import {
 } from "./parse";
 import { QUESTION_REDUCERS } from "./questions";
 import { noSheets, SHEET_REDUCERS } from "./sheets";
-import { readTasks, taskEvent, withoutTasks } from "./tasks";
+import { readTasks, taskEvent } from "./tasks";
 import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
 /** The newest entries kept for each agent. The server keeps 200. */
@@ -83,9 +83,7 @@ export function applyEvent(state: LobbyState, event: string, payload: unknown): 
   const reducer = Object.hasOwn(REDUCERS, event) ? REDUCERS[event] : undefined;
   if (reducer === undefined) return state;
   const next = isRecord(payload) ? reducer(state, payload) : null;
-  if (next !== null) return withoutDeleted(next);
-  const before = event === "task_snapshot" ? withoutTasks(state) : state;
-  return { ...before, dropped: before.dropped + 1 };
+  return next === null ? { ...state, dropped: state.dropped + 1 } : withoutDeleted(next);
 }
 
 const BY_AGENT = [
@@ -134,8 +132,9 @@ const REDUCERS: Record<string, Reducer> = {
   },
 
   task_snapshot(state, payload) {
-    const tasks = readTasks(state, payload.tasks);
-    return tasks === null ? null : { ...state, tasks };
+    const report = readTasks(state, payload.tasks);
+    if (report === null) return null;
+    return { ...state, tasks: report.tasks, dropped: state.dropped + report.dropped };
   },
 
   envelope(state, payload) {

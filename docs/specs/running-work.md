@@ -59,14 +59,20 @@ Keep the parent's conversation and actions intact.
 A parent reported disconnected has no points or rows: drop its remembered tasks. A later live
 report can add them again. When this client's connection ends, discard task state and hide its
 points and list rather than presenting the last count as current. Each new connection starts
-with no points or list until a valid snapshot arrives. The snapshot replaces the set. Apply
+with no points or list until a snapshot map arrives. The snapshot replaces the set. Drop and
+count malformed agent sections and rows individually. Drop and count a malformed snapshot
+container as one event and keep the previous set. Apply
 later reports in arrival order on that connection. A server restart follows the same rule.
 Losing the operator role clears the data immediately.
 
 The points stay still, use a neutral colour and leave waiting indicators visible.
-The grouped indicator has one accessible name with the full count; individual dots are hidden
+The grouped indicator has one accessible name with the full count. At a seat it follows
+the conversation link in reading order. Individual dots are hidden
 from assistive technology. The fold is a keyboard-operable disclosure and its list has real list
-semantics. Changes do not repeatedly read the entire list aloud. At 360 px rows wrap without
+semantics. Changes do not repeatedly read the entire list aloud. When space is short, the list shrinks
+and scrolls without reducing the visible message field. Opening, closing or replacing the list
+keeps the reading position in the transcript while the reader is away from the end.
+At 360 px rows wrap without
 horizontal scrolling and the points do not overlap the controls; at 1440 px the same content and
 count remain available.
 
@@ -91,10 +97,10 @@ count remain available.
 
 | Area | Cases | Negative control |
 |------|-------|------------------|
-| State | Start, update, complete, duplicate start, two agents with the same task id, disconnected parent, reconnect, server restart, old connection event, no snapshot and malformed snapshot | Keep the old set across connections or let an event replace the parent state |
+| State | Start, update, complete, duplicate start, two agents with the same task id, disconnected parent, reconnect, server restart, old connection event, no snapshot, malformed container and malformed rows among valid rows | Keep the old set across connections, let a task replace the parent state, or discard the whole snapshot for one bad row |
 | Selection | Every excluded type, unknown type, `skip_transcript`, retired pair; commands at 9.999 s and 10 s with unchanged input; updated snapshot rows, future or unreadable starts | Count `local_bash`, hide an unknown type, omit the duration from the start, or remove the recheck |
 | Roles and data | Operator, admin, viewer, role loss; mismatched ids, untrusted description and long text | Show retained tasks to a viewer; render description as markup |
-| Page, in Chrome | 0, 1, 8 and 9 roots; 360 and 1440 px, both languages, fold, keyboard, reader and viewer | Remove the full count when capped |
+| Page, in Chrome | 0, 1, 8 and 9 roots; both languages; 1440×900, 1280×600, 720×450 and 360×420; composer height, reading position, portrait focus, keyboard and viewer | Restore the portrait replacement, hide the full count, forget the transcript adjustment or let the list push the composer out |
 
 Estimate: 220–300 lines in `src/` and 220–320 in tests. Implement the task state and lifecycle
 first, then the seat and conversation display; each part is checked before the next.

@@ -270,21 +270,14 @@
           height={narrow.current ? 48 : 104}
         />
       {/snippet}
-      {#snippet picture()}
+      <span class={["portrait", { "has-points": count > 0 }]}>
+        <WorkPoints {count} compact={narrow.current} />
         {#if app.operator && persona !== null && !persona.placeholder}
           <PersonaTrigger {persona} picture={portrait} />
         {:else}
           {@render portrait()}
         {/if}
-      {/snippet}
-      {#if count > 0}
-        <span class="portrait">
-          <WorkPoints {count} compact={narrow.current} />
-          {@render picture()}
-        </span>
-      {:else}
-        {@render picture()}
-      {/if}
+      </span>
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
@@ -440,7 +433,19 @@
     border-bottom: 7px solid var(--mat-edge);
   }
   .portrait {
+    position: relative;
     align-self: flex-end;
+  }
+  .portrait:not(.has-points) {
+    display: contents;
+  }
+  .portrait > :global(.points) {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    height: 12px;
   }
   header > div {
     flex: 1;
@@ -499,6 +504,10 @@
       align-items: center;
       padding: 6px 14px 0;
       border-bottom-width: 4px;
+    }
+    .portrait > :global(.points) {
+      top: -6px;
+      height: 8px;
     }
     header :global(.face) {
       align-self: flex-end;
