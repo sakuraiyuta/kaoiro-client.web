@@ -83,7 +83,7 @@
 </script>
 
 <section class="paper" aria-labelledby="login-title" bind:this={panel}>
-  <h2 id="login-title" bind:this={heading}>{t.appName}</h2>
+  <h2 id="login-title" bind:this={heading}>{t.login.title}</h2>
   {#if view.kind === "checking"}
     <p role="status">{t.cookieLogin.checking}</p>
   {:else if view.kind === "loggingOut"}
@@ -172,7 +172,6 @@
   }
   h2 {
     font-size: var(--fs-subject);
-    white-space: nowrap;
   }
   form {
     display: grid;

@@ -151,7 +151,7 @@ it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet"
   expect(app.login).toMatchObject({ kind: "methods", providers: ["google", "github"] });
   expect(taken("/session/ticket")).toHaveLength(3);
   const heading = document.getElementById("login-title");
-  expect(heading?.textContent).toBe(PRODUCT_NAME);
+  expect(heading?.textContent).toBe("Log in");
   expect(document.title).toBe(PRODUCT_NAME);
   expect(document.activeElement).toBe(heading);
 

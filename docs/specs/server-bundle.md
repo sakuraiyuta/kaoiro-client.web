@@ -152,7 +152,8 @@ each live connection. Existing device-mode wording stays in use there.
 
 | When | English | 日本語 |
 |---|---|---|
-| Login heading and browser title | kaoiro://agents | kaoiro://agents |
+| Login heading | Log in | ログイン |
+| Browser title | kaoiro://agents | kaoiro://agents |
 | Checking | Checking your login… | ログイン状態を確認しています… |
 | Initial connection fails | Unable to reach the server. Trying again shortly. | サーバーに接続できません。まもなく再試行します。 |
 | Reconnection or login methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
