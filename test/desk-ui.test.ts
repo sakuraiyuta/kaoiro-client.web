@@ -365,6 +365,7 @@ describe("what waits for the person", () => {
       since: null,
       tool: "Bash",
       input: null,
+      received: "{}",
       unseen: null,
     };
     await tick();

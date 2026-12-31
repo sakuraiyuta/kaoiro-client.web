@@ -21,6 +21,7 @@
   const t = $derived(i18n.t.cards);
   const id = $props.id();
   const descriptionId = `${id}-remember`;
+  const unseenId = `${id}-unseen`;
   let remember = $state(false);
   let stated = $state(false);
   $effect.pre(() => {
@@ -33,7 +34,7 @@
 </script>
 
 {#if card.unseen !== null}
-  <p class="warn"><strong>{t.unseen[card.unseen]}</strong></p>
+  <p class="warn" id={unseenId}><strong>{t.unseen[card.unseen]}</strong></p>
 {/if}
 {#if card.input !== null}
   <h3>{card.unseen === null ? t.input : t.arrived}</h3>
@@ -74,7 +75,7 @@
 {/if}
 {#if card.unseen !== null}
   <label class="remember-toggle">
-    <input type="checkbox" bind:checked={stated} {disabled} />
+    <input type="checkbox" bind:checked={stated} {disabled} aria-describedby={unseenId} />
     {t.stated}
   </label>
 {/if}

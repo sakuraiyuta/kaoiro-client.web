@@ -17,9 +17,20 @@ const offer = {
   scope: "session",
   allows: [{ tool: "Bash", match: "prefix", value: "npm run" }],
 };
-const ask = (more: Json, id = "p") => permission("a", id, { remember: offer, ...more });
+/** `engine` is a field of the agent, the others are those of the request. */
+const ask = ({ engine, ...more }: Json, id = "p"): Json => {
+  const agent = permission("a", id, { remember: offer, ...more });
+  return { ...agent, ext: { ...(agent.ext as Json), ...(engine ? { engine } : {}) } };
+};
 const snapshot = (more: Json) => [["snapshot", { agents: { a: ask(more) } }]] as const;
 const ID = { tool_call_id: "x" };
+const CHANGES = [{ path: "a.txt", kind: { type: "add" }, diff: "+a" }];
+const NETWORK = { host: "example.org", protocol: "https" };
+/** The same for the agent and for its helper. */
+const codex = (tool: string, inputs: Json[]): Json[] =>
+  ["codex:", "codex:subagent:"].flatMap((from) =>
+    inputs.map((input) => ({ tool_name: from + tool, input: { reason: "why", ...input } })),
+  );
 
 const LONG: Json[] = [
   { truncated: true, input: undefined },
@@ -29,6 +40,8 @@ const LONG: Json[] = [
   { truncated: true, input: { kaoiro_input_unavailable: "why", ...ID } },
   { input: { kaoiro_input_omitted: "too large", ...ID } },
   { truncated: false, input: { kaoiro_input_omitted: "too large", kaoiro_input_mismatch: "m" } },
+  { input: { kaoiro_input_omitted: false } },
+  { input: { kaoiro_input_omitted: null } },
 ];
 const MISSING: Json[] = [
   { input: undefined },
@@ -40,6 +53,27 @@ const MISSING: Json[] = [
   { input: { kaoiro_input_unavailable: "why", ...ID } },
   { input: ID },
   { truncated: false, input: ID },
+  { input: { kaoiro_input_unavailable: false } },
+  { input: { kaoiro_input_unavailable: null } },
+  ...codex("file_change", [
+    { item_id: "i" },
+    { item_id: "i", changes_unavailable: true },
+    { changes: null, grant_root: "/w" },
+    { changes: [] },
+    { changes: {} },
+    { changes: CHANGES, changes_unavailable: false },
+  ]),
+  ...codex("command_execution", [
+    { kind: "command", cwd: "/w", approval_id: "x" },
+    { kind: "writeStdin" },
+    { command: null },
+    { command: "" },
+    { command: ["ls"] },
+    { network: {} },
+    { network: { protocol: "https" } },
+    { network: null },
+  ]),
+  { engine: "opencode", input: {} },
 ];
 const UNSEEN = [
   ...LONG.map((more) => [t.unseen.long, more] as const),
@@ -53,6 +87,17 @@ const WHOLE: Json[] = [
   { input: { tool_call: "x" } },
   { input: { kaoiro_input: { a: 1 }, kaoiro_input_mismatch: "m", ...ID } },
   { input: { deeper: { kaoiro_input_omitted: "of the tool itself" } } },
+  { engine: "opencode", input: { command: "ls" } },
+  { engine: "codex", input: {} },
+  ...codex("file_change", [{ item_id: "i", changes: CHANGES }]),
+  ...codex("command_execution", [
+    { command: "ls", kind: "command" },
+    { command: "write_stdin --session-id 1 y", kind: "writeStdin" },
+    { network: NETWORK, kind: "command" },
+  ]),
+  { input: { changes_unavailable: true } },
+  { input: { changes: [], network: {} } },
+  { tool_name: "codex:other", input: { kind: "command", changes_unavailable: true } },
 ];
 
 beforeEach(() => {
@@ -97,6 +142,9 @@ describe.each(UNSEEN)("%s %j", (words, more) => {
     const { input } = { input: { command: "ls" }, ...more } as { input?: unknown };
     const arrived = typeof input === "object" && input !== null && !Array.isArray(input);
     expect(screen.queryByText(t.arrived) !== null).toBe(arrived);
+    expect(document.getElementById(box()!.getAttribute("aria-describedby")!)!.textContent).toBe(
+      words,
+    );
     expect(screen.queryByLabelText(t.remember.label)).toBeNull();
     expect(screen.queryByRole("link", { name: en.waiting.dashboard })).toBeNull();
     isOff();
@@ -194,6 +242,38 @@ describe("the statement", () => {
       expect(screen.getByText(t.unknown)).toBeTruthy();
       expect(button(t.allowUnseen).disabled).toBe(true);
       app.push(["envelope", ask({ input: ID })]);
+      await tick();
+      isOff();
+      expect(calls).toEqual([]);
+    },
+  );
+
+  // The card looks the same for both contents.
+  it.each<[Json, Json]>([
+    [{ input: "first" }, { input: "second" }],
+    [{ input: undefined }, { input: null }],
+    [
+      { truncated: false, input: { kaoiro_input_omitted: "m" } },
+      { truncated: true, input: { kaoiro_input_omitted: "m" } },
+    ],
+    [
+      { truncated: true, input: ID },
+      { truncated: 1, input: ID },
+    ],
+  ])(
+    "is gone when %j becomes %j and back, and the store takes neither for the other",
+    async (one, two) => {
+      const { app, calls } = await state(one);
+      const [waiting] = waitingOf(app.link.lobby!, new Set());
+      if (waiting?.kind !== "card") throw new Error("No card");
+      app.push(["envelope", ask(two)]);
+      await tick();
+      expect(screen.getByText(t.unknown)).toBeTruthy();
+      expect(button(t.allowUnseen).disabled).toBe(true);
+      void app.workspace.decide(waiting.card, true, false, true);
+      void app.workspace.decide(waiting.card, false);
+      expect(calls).toEqual([]);
+      app.push(["envelope", ask(one)]);
       await tick();
       isOff();
       expect(calls).toEqual([]);

@@ -48,11 +48,37 @@ allow it unseen. The statement starts empty for each request and is not sent.
 | a | `truncated` is there and is not `false` | Every engine, when the input is too long |
 | b | `input` is absent or no object | A wrapper that dropped it |
 | c | `input` has `kaoiro_input_unavailable` or `kaoiro_input_omitted` at its top level | Antigravity. The first comes without `truncated`, also from the present wrapper; the second did in older ones |
-| d | `tool_call_id` is the only field of `input` | Muse, when it did not report the input. It comes without `truncated` |
+| d | `tool_call_id` is the only field of `input` | Muse and Grok, when the input was not reported. It comes without `truncated` |
+| e | The tool is `codex:file_change` or `codex:subagent:file_change`, and `changes` is no list with an entry, or `changes_unavailable` is there | Codex, when the wrapper has no record of the change |
+| f | The tool is `codex:command_execution` or `codex:subagent:command_execution`, and there is neither text in `command` nor in `network.host` | Codex, for a request that names neither |
+| g | The engine of the agent is `opencode`, and `input` has no field | OpenCode, when the input was not reported |
 
-A call without arguments also has form d and cannot be told apart, so it asks for the statement too.
-An empty object is a complete input: it has no arguments. So is one with `kaoiro_input_mismatch` next
+A call without arguments also has form d or g and cannot be told apart, so it asks for the statement
+too. In e and f, the names of the tools count: the same fields in the input of another tool mean
+nothing. Codex asks for the use of a network with `network` in place of the command, so that
+one is complete. The other fields (`reason`, `cwd`, `kind`, `grant_root`, `item_id`, `approval_id`) say
+why or where, and not what. `command_actions` is a reading of the command and never comes without it.
+From any other engine, an empty object is a complete input: it has no arguments. So is one with `kaoiro_input_mismatch` next
 to `kaoiro_input`: it shows what would run.
+
+**Where requests are made.** These are all the places in the wrappers of kaoiro at
+[d21fd8c](https://github.com/sakuraiyuta/kaoiro/tree/d21fd8cd/wrapper) that ask the operator, with
+what can be missing. Look through them again when a new engine or a new kind of request comes.
+
+| Place under `wrapper/` | What can be missing | Form |
+|---|---|---|
+| `agent-common/src/permission.ts`, `decide`: every request passes here | The input, when it is over the limit | a |
+| `claude-code/src/host.ts`, `#canUseTool` | Nothing more. The input is passed on as it came | |
+| `codex/src/app_server_approval.ts`, `dialogInput`, file change | The changes: no record of the item, or an empty one | e |
+| The same, command | The command and the network. The request may leave out both | f |
+| `antigravity/src/permission_relay.ts`, `relayInput` | An input that is no object, or that does not fit with its marks | c |
+| `muse/src/permission_display.ts`, `permissionDisplay` | An input that was not reported, is out of date or contradicts itself; one that was too large | d; a |
+| `grok/src/host.ts`, the answer to `session/request_permission` | An input that is no object | d |
+| `opencode/src/host.ts`, `#permission` | An input that is no object | g |
+| `agent-common/src/approval_gate.ts`: the tools of kaoiro itself, on every engine that has them | Nothing more. The input was checked before, and an empty one is whole | |
+
+When an engine gives a call no title, its wrapper names the tool "grok tool", "muse tool",
+"antigravity tool" or "OpenCode tool". If the input is there, such a request is not unseen.
 
 **Limit.** The client knows only these forms. A part of an input that an older wrapper left there
 without any mark looks like a whole one and is shown as one.
@@ -80,7 +106,8 @@ The card of an unseen request has, in this order:
   allows a request: neither a list nor a notification.
 - The statement is no draft, and it is kept apart from the choice to remember. The box is empty each
   time the card is opened, each time it becomes answerable again after a refusal or a missing reply, after a reconnect, and when the content of
-  the request changes, also when it changes back to what was checked before. During sending and after
+  the request changes, also when it changes back to what was checked before. The content is `input` and
+  `truncated` as they arrived, not what the card makes of them. The store compares the same. During sending and after
   `ok` the box and the label show what went out, disabled.
 - The choice to [remember an approval](session-tool-approvals.md) is never there for an unseen
   request, also not after the statement. An answer allows this one call.
@@ -100,8 +127,8 @@ The card of an unseen request has, in this order:
 | Allow, not checked; Deny | Allow this once; Deny | 今回だけ許可; 許可しない |
 
 The box is a native checkbox. Its `aria-describedby` points to the first line of the card, so a
-screen reader gets the reason with the statement. The whole label is a target at least 40 pixels
-high and wraps at 360 pixels. The order of Tab is the message, the box, Allow, Deny. The first focus
+screen reader gets the reason with the statement. The whole label is the target. Where the
+pointer is coarse, it is at least 40 pixels high, like every label of a checkbox. It wraps at 360 pixels. The order of Tab is the message, the box, Allow, Deny. The first focus
 stays on the title.
 
 ## Placement and words
@@ -195,7 +222,7 @@ Comparison with kaoiro's bundled dashboard at
 | --- | --- | --- |
 | Entries and role | Open each kind from both places. Include simultaneous kinds, another agent and each excluded kind. Open as a viewer, then lose and regain the operator role with a list or card open | Show a control to a viewer, mix in another agent or reopen a stale card |
 | Same path | Draft in one place and reopen from the other. Compare request body and count, including a session offer, a duplicate press, a refusal and an unconfirmed send | Send from the entry button or change the action sent by either entry point |
-| Unseen request | `truncated` true with no input, with an input and with a notice in it. Without `truncated`: no input; an input that is no object; `kaoiro_input_unavailable` with and without `tool_call_id`; `kaoiro_input_omitted`; `tool_call_id` alone. For each: the words, Deny at once, Allow before and after the box, body and number of requests, no `remember` also if an offer comes with it. Call the store without the statement. Close and open again, refuse, no reply, reconnect within one update, change only `truncated`, content A then B then A under one id, lose and regain the role: the box is empty each time. A complete request has no box: `tool_call_id` with another field, an empty object, `kaoiro_input` with `kaoiro_input_mismatch` | Enable Allow without the box; check only in the button and call the store; keep the box over a reopening; show what arrived as "What it would do"; treat a missing input as complete; leave out form c, and form d, each alone |
+| Unseen request | `truncated` true with no input, with an input and with a notice in it. Without `truncated`: no input; an input that is no object; `kaoiro_input_unavailable` with and without `tool_call_id`; `kaoiro_input_omitted`; `tool_call_id` alone; `false` and `null` as the values of the two marks. Codex, for the agent and its helper: no changes, `null`, an empty list, `changes_unavailable`; no command, with and without `network`. OpenCode with an empty object. For each: the words, Deny at once, Allow before and after the box, body and number of requests, no `remember` also if an offer comes with it. Call the store without the statement. Close and open again, refuse, no reply, reconnect within one update, change only `truncated`, also from one value to another that means the same; one text as `input` to another; content A then B then A under one id, lose and regain the role: the box is empty each time. A complete request has no box: `tool_call_id` with another field, an empty object, `kaoiro_input` with `kaoiro_input_mismatch`, changes, a command, a network, the fields of Codex under another tool. The box is described by the reason | Enable Allow without the box; check only in the button and call the store; keep the box over a reopening; show what arrived as "What it would do"; treat a missing input as complete; leave out each form alone; compare what the card shows and not what arrived; leave out the description of the box |
 | Focus | Open the card at 360 and 1440 pixels: the ring around the heading covers no line below it | Leave the lines where the ring reaches |
 | Layout | At 360 × 575 and 1440 × 900, including a conversation resized to 400 px, use both languages and a two-digit count. Check the log when reading earlier entries and when following its end, with a composer draft through working → permission-waiting → working. Check Stop and the waiting button alone and together. Read Answer in a 360 px English list | Place Stop and the waiting button at the same edge, split Answer, move the composer in the one-for-one switch, or lose the reading offset |
 | List and focus | Open with two or more entries. Check two → one → zero, a reconnect before questions arrive, and losing the role. Use Tab, Shift+Tab, outside clicks and Escape. Check focus on opening, when an answer disables or removes the focused action, and when closing with, without or after replacing the opener | Treat a pending list as empty, let Escape dismiss two dialogs, or leave focus on the page body after sending |
