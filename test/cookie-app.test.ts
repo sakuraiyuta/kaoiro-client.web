@@ -194,6 +194,7 @@ it("scrubs navigation credentials and submits a typed token only as a same-origi
   joined(transports.at(-1)!, "viewer");
   await flush();
   expect(app.operator).toBe(false);
+  expect(screen.queryByRole("switch", { name: /Notifications/ })).toBeNull();
   expect(taken("/session/new")).toHaveLength(1);
   expect(taken("/session/new")[0]?.[1]).toMatchObject({
     method: "POST",
