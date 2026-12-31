@@ -2,7 +2,7 @@
 title: Places
 description: Where things are on the pages, which controls a narrow window folds away, how the bar at the top stays, and what a reload comes back to.
 status: accepted
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]
 ---
@@ -27,7 +27,8 @@ When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
 [Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
-also before the login; the bar and its menu have none. When the page was opened with the mark that leaves the own style
+also before the login; the bar and its menu have none. Beside it operators get
+[Connected clients](connected-clients.md) if the server offers the list. When the page was opened with the mark that leaves the own style
 out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
 
 ## The bar at the top

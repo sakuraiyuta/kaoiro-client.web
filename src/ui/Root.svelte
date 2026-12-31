@@ -5,6 +5,7 @@
   import Bar from "./Bar.svelte";
   import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
+  import ClientsDialog from "./ClientsDialog.svelte";
   import DeleteDialog from "./DeleteDialog.svelte";
   import { LOBBY } from "./desks";
   import Desk from "./Desk.svelte";
@@ -30,6 +31,12 @@
   const lobby = $derived(app.link.lobby);
   const workspace = $derived(app.workspace);
   let styling = $state(false);
+  const listsClients = $derived(app.link.capabilities.client_list === "v1");
+  let listing = $state(false);
+
+  $effect(() => {
+    if (!listsClients) listing = false;
+  });
 
   $effect(() => {
     if (app.operator) return;
@@ -97,9 +104,15 @@
 <!-- Below all that a page has: the bar has no room for one more button. -->
 <footer>
   <button class="link" onclick={() => (styling = true)}>{i18n.t.ownCss.title}</button>
+  {#if listsClients}
+    <button class="link" onclick={() => (listing = true)}>{i18n.t.clients.title}</button>
+  {/if}
 </footer>
 {#if styling}
   <OwnCssDialog onclose={() => (styling = false)} />
+{/if}
+{#if listing && listsClients}
+  <ClientsDialog onclose={() => (listing = false)} />
 {/if}
 
 <style>
@@ -116,8 +129,11 @@
     padding: 8px 24px 0;
   }
   footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 24px;
     padding: 0 24px 12px;
-    text-align: center;
   }
   footer button {
     min-height: 40px;

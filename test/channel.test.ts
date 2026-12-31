@@ -60,7 +60,7 @@ it("joins once with the ticket in the address and names the client", () => {
       "phx_join",
       {
         client_declaration: {
-          name: "kaoiro-client-ng",
+          name: "kaoiro-client.web",
           version: "1.2.3",
           features: ["panels.v1", "panels.v2"],
         },
