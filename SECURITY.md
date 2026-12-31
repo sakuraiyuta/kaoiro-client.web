@@ -1,7 +1,7 @@
 # Security Policy
 
 This policy covers kaoiro-client.web, the browser client for
-<span style="white-space: nowrap">kaoiro://agents</span>.
+kaoiro://agents.
 
 ## Reporting a vulnerability
 

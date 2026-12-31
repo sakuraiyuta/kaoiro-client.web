@@ -1,8 +1,8 @@
 # kaoiro-client.web
 
-A web client for <span style="white-space: nowrap">kaoiro://agents</span>, the server that runs, watches and connects
-several CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where you see
-who waits for you, where the work stands and who does what.
+A web client for kaoiro://agents, the server ([source](https://github.com/sakuraiyuta/kaoiro)) that runs, watches and
+connects several CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where
+you see who waits for you, where the work stands and who does what.
 
 It is a full dashboard of its own, next to the one that comes with the server
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)). Both can be used at the same time with the same
@@ -33,8 +33,7 @@ where the work stands with its course, and what waits](docs/images/desk.png)
        alt="The same desk on a phone in dark colours">
 </p>
 
-The pictures show made-up work with the personas in
-<span style="white-space: nowrap">kaoiro://agents</span>. "Where it stands" and the course need the reports of agents,
+The pictures show made-up work with the personas in kaoiro://agents. "Where it stands" and the course need the reports of agents,
 which are available from server release `v2026.12.29.1`.
 
 [Features](docs/features.md) has the whole list, with what each one needs from the server.
