@@ -276,7 +276,7 @@ the input is in `PermissionCard`.
 | [Settings measurements](#separating-the-buttons-in-settings) | Compare each opener with the action in its confirmation, including after scrolling | Less than 8 px horizontally, a clipped label or an unreachable button. Remove the half-width limit on the two-column row, then separately the half-width limit on the session rows |
 | Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings; ending a process after a restore that answers that it already runs, and delete with the name after a failed start, both from the notes inside Settings; closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
 | Chrome, agent settings | The check of [End and a disconnection](agent-settings.md#stopping-restoring-and-deleting) with the new sizes, at a height where the first press then lies outside | Settings closes |
-| Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is cut, a sideways scroll |
+| Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is clipped, a sideways scroll |
 | Chrome at 1440 × 900 | Settings, start, copy, form of a matter, Custom CSS, notifications | A drop-down list, a field of one line or a lone button spans the window |
 | Chrome, Custom CSS with `dialog { width: 600px }` | A wide and a compact window | The declaration of the person loses |
 | Tests | Which windows are wide and which compact; the conversation | A window changes its kind without this table, or the conversation carries the class |
@@ -302,6 +302,9 @@ them. A scrollbar inside Settings takes another 15 px when present.
 | None | 641–817 px | 641–690 px |
 | Page only | 641–832 px | 641–705 px |
 | Page and Settings | 641–847 px | 641–720 px |
+
+At twice the text size, the English labels “End the agent” and
+“Delete” can wrap within a word.
 
 Use Chrome in English and Japanese, with text at 100 and 200 percent,
 with and without a permanent scrollbar. Pair each width below with

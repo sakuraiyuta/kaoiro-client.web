@@ -185,9 +185,10 @@ permissions throughout.
   [outside click rules](moving-around.md#closing-by-a-click-outside).
   A press on End **inside** the confirmation has a separate
   [rule for repeats](moving-around.md#a-second-press-in-the-same-place)
-  when Settings comes back into view. Its Cancel and Close also check
-  [where a press began](moving-around.md#pressing-a-button) if the
-  confirmation disappears before release. Escape works as usual.
+  when Settings comes back into view. If a confirmation disappears
+  before release, Cancel, Close and Apply in Settings also check
+  [where the press began](moving-around.md#pressing-a-button).
+  Escape works as usual.
 - Leave focus on a surviving control. If the focused button or the opener
   of a closing confirmation is gone or cannot take focus, focus the
   Settings heading while Settings is on top. A change of state never
