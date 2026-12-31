@@ -34,6 +34,7 @@ built, or that it is not built or not reviewed yet.
 | [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
+| [putting-an-instruction-back](putting-an-instruction-back.md) | accepted | Putting the last instruction back into the message field after a failed turn |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
