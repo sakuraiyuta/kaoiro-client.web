@@ -719,6 +719,7 @@ describe("running work on the channel", () => {
     const current = last();
     current.goLive();
     old.on.event("task_snapshot", { tasks: { a: { stale: child("a", "stale") } } });
+    expect(connection.view.lobby?.tasks).toBeNull();
     current.on.event("envelope", child("a", "before-snapshot"));
     expect(connection.view.lobby?.tasks).toBeNull();
     current.on.event("task_snapshot", { tasks: {} });
