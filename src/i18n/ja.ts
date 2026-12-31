@@ -27,6 +27,32 @@ export const ja: Messages = {
         "サーバーから応答がありません。サーバーに到達できないか、このページの origin が許可されていません。",
     },
   },
+  cookieLogin: {
+    checking: "ログイン状態を確認しています…",
+    token: "共有トークン",
+    pending: "ログインしています…",
+    provider: (provider: string) => `${provider} でログイン`,
+    failures: {
+      tokenRejected: "サーバーがトークンを受け付けませんでした。",
+      tokenFailed: "ログインできません。トークンを入力し直してください。",
+      providerError: "認証サービスでログインできませんでした。もう一度お試しください。",
+      notAllowed: "このアカウントにはログインの許可がありません。",
+      invalidState: "ログイン手続きが終了しました。最初からやり直してください。",
+      oauthFailed: "ログインを完了できませんでした。もう一度お試しください。",
+    },
+    trial: "ログインするには、お試し版のランチャーから kaoiro を開いてください。",
+    noMethod: "このサーバーではログイン方法が設定されていません。",
+    loggedIn: "ログイン中",
+    dashboard: "従来のダッシュボードを開く",
+    logoutConfirmation:
+      "このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。",
+    unconfirmedLogout:
+      "ログアウトを確認できませんでした。このブラウザのログインが残っている場合があります。画面を開き直すと、ログインした状態に戻ることがあります。",
+    retryLogout: "もう一度ログアウトする",
+    clientVersion: "クライアントのバージョン",
+    serverVersion: "サーバーのバージョン",
+    unknownVersion: "不明",
+  },
   connection: {
     connecting: "接続しています…",
     waiting: "切断されています。まもなく再接続します。",
