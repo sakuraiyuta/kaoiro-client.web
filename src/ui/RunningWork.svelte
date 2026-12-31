@@ -61,7 +61,7 @@
     <summary>{t.list(rows.length)}</summary>
     <ul role="list">
       {#each rows as [id, task] (id)}
-        {@const info = facts(task)}
+        {const info = $derived(facts(task))}
         <li>
           <span>{kind(task.type)}</span>
           <div>
