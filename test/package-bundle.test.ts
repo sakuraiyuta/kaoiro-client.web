@@ -87,8 +87,15 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   const archive = join(target, archiveName);
   const members = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).trim().split("\n");
   const publicEntries = readdirSync(join(root, "public"));
+  const publicIcons = readdirSync(join(root, "public/icons")).sort();
   expect([...new Set(members.map((path) => path.split("/")[0]))].sort()).toEqual(
     ["index.html", "assets", ...publicEntries, "build-info.json", "LICENSE", noticesName].sort(),
+  );
+  expect(members).toEqual(
+    expect.arrayContaining([
+      "manifest.webmanifest",
+      ...publicIcons.map((name) => `icons/${name}`),
+    ]),
   );
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
   expect(members).not.toContain("notifications.js");
@@ -181,16 +188,19 @@ it("refuses a shipped dependency with no license", () => {
 }, 30_000);
 
 it.each([
-  ["missing", "Missing built input: icon.svg"],
+  ["missing", "Missing public input: icon.svg"],
   ["unexpected", "Unexpected public input: assets"],
+  ["unexpected icon", "Unexpected public input: icons/extra.png"],
 ])(
   "refuses a build with a %s public file",
   (kind, message) => {
     const dir = fixture();
     if (kind === "missing") rmSync(join(dir, "public/icon.svg"));
-    else {
+    else if (kind === "unexpected") {
       mkdirSync(join(dir, "public/assets"));
       writeFileSync(join(dir, "public/assets/extra.txt"), "fixture");
+    } else {
+      writeFileSync(join(dir, "public/icons/extra.png"), "fixture");
     }
     const result = run(tag, dir);
     expect(result.status).toBe(1);
@@ -199,3 +209,12 @@ it.each([
   },
   30_000,
 );
+
+it("refuses a missing public manifest before building", () => {
+  const dir = fixture();
+  rmSync(join(dir, "public/manifest.webmanifest"));
+  const result = run(tag, dir);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Missing public input: manifest.webmanifest");
+  expect(readdirSync(temp)).toEqual(["repo"]);
+});

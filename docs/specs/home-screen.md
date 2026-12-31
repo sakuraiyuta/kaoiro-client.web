@@ -42,8 +42,8 @@ the bundle), which decides the path and scope of the worker and the address that
   it (`/web` to `/web/`), or the relative links of the page would resolve one level up
   (kaoiro issue 2212).
 - `id` is resolved against the origin and holds no name of the product, so the installed app
-  stays the same one if the path or the name changes later. The shared `appName` value is the
-  one place of the product's name; `name` and `short_name` both use it.
+  stays the same one if the path or the name changes later. The shared `PRODUCT_NAME` value is
+  the one place of the product's name; `name` and `short_name` both use it.
 - The page links the manifest and `icons/apple-touch-icon.png` (180 × 180, without
   transparency). WebKit
   [states](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) that iOS
@@ -102,6 +102,7 @@ present ones.
 |------|-------|------------------|
 | Manifest | The members of the table; no address starts with `/` or a scheme; each icon exists in its stated size; the iOS icon is 180 × 180 and opaque; the colours equal their names | An absolute `start_url`, a missing icon, another colour |
 | Build | Both builds contain the files. The check of the bundle that follows every `src` and `href` of the page below its path covers the new links | A link that stays `/manifest.webmanifest` or `/icons/…` in the bundle build |
+| Archive | The bundle contains `manifest.webmanifest` and the five PNG files in `icons/`; the allowlist accepts them alongside `icon.svg` | Remove `manifest.webmanifest` from `public/` |
 | Policy | The policy of the page has `manifest-src 'self'` | Remove it |
 | Chrome | The built page with the header, at the root and below a path: `Page.getAppManifest` reports no error and the icons resolve | The header without `manifest-src`: no manifest is read |
 | iPhone, by hand | Add it: name and icon; no browser bar; log in; with the client alone at the root, turn notifications on and receive one; open a link of an agent and come back; each window can be closed | Not automated |
@@ -109,9 +110,11 @@ present ones.
 ## Change
 
 Files: `public/manifest.webmanifest`, five PNG files in `public/icons/`, `public/icon.svg`,
-`index.html`, `vite.config.ts`, `tsconfig.json`, `src/i18n/app-name.ts`, `src/i18n/en.ts`,
-`src/i18n/ja.ts`, `test/build-targets.test.ts`, `test/config.test.ts` and
-`test/notices-ui.test.ts`.
+`index.html`, `vite.config.ts`, `tsconfig.json`, `src/product.ts`, `src/i18n/en.ts`,
+`src/i18n/ja.ts`, `scripts/package-bundle.mjs`, `test/build-targets.test.ts`,
+`test/config.test.ts`, `test/notices-ui.test.ts` and `test/package-bundle.test.ts`.
+
+Removed: `src/i18n/app-name.ts`; `src/product.ts` holds the shared product name.
 
 Documents that change with it: [deployment](../guides/deployment.md) (header, caching),
 [notifications](notifications.md#the-switch) (the words), [features](../features.md) (add to the
