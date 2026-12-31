@@ -139,6 +139,27 @@ export function contextUse(agent: Envelope): number | null {
   return typeof used === "number" && Number.isFinite(used) ? Math.round(used) : null;
 }
 
+/**
+ * Whether the context of an agent is full enough for the tired picture, as the bundled dashboard
+ * decides it (docs/specs/faces.md). The number counts as sent, not rounded.
+ */
+export function isTired(agent: Envelope | undefined): boolean {
+  if (agent === undefined) return false;
+  const { session_capabilities: capabilities, context } = agent.ext;
+  if (!isRecord(capabilities) || capabilities.supports_context_usage !== true) return false;
+  const used = isRecord(context) ? context.used_percentage : undefined;
+  return typeof used === "number" && Number.isFinite(used) && used >= 60;
+}
+
+/**
+ * The state whose picture a face asks for. No persona has one for waiting for an answer, so that
+ * takes the one of waiting for a permission.
+ */
+export function pictureState(state: string, tired: boolean): string {
+  if (state === "waiting_question") return "waiting_permission";
+  return tired && (state === "idle" || state === "waiting_input") ? "fatigued" : state;
+}
+
 export function modelOf(agent: Envelope): string | null {
   return typeof agent.ext.model === "string" ? agent.ext.model : null;
 }

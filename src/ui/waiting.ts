@@ -3,7 +3,7 @@ import { entryKey } from "../protocol/lobby";
 import { isRecord } from "../protocol/parse";
 import { askedBack, awaitsOperator } from "../protocol/questions";
 import { rememberOf, type RememberOffer } from "../protocol/remember";
-import type { Envelope, LobbyState, OperatorQuestion } from "../protocol/types";
+import type { Envelope, Json, LobbyState, OperatorQuestion } from "../protocol/types";
 
 export interface QuestionOption {
   label: string;
@@ -18,13 +18,19 @@ export interface Question {
   options: readonly QuestionOption[];
 }
 
+/** The input is too long to be shown, or it did not arrive. */
+export type Unseen = "long" | "missing";
+
 /** A request of an agent that the person can answer here. */
 export type Card = { agentId: string; requestId: string; since: string | null } & (
   | {
       kind: "permission";
       tool: string;
       input: string | null;
-      cut: boolean;
+      /** `input` and `truncated` as they arrived. Two that look alike here can differ in them. */
+      received: string;
+      /** Why nobody can see here what the tool would do. */
+      unseen: Unseen | null;
       remember?: RememberOffer;
     }
   | { kind: "question"; questions: readonly Question[] }
@@ -142,7 +148,7 @@ export function requestKey({ kind, agentId, requestId }: Card): string {
 }
 
 /**
- * Identifies a request with all that the card shows. A draft and the outcome of an answer
+ * Identifies a request with all that the card shows and all that arrived for it. A draft and the outcome of an answer
  * belong to that, so they never pass to another content, even under the same id.
  */
 export function cardKey(card: Card): string {
@@ -167,9 +173,50 @@ export function cardStatus(lobby: LobbyState | null, card: Card): "waiting" | "u
   return same ? "waiting" : "unknown";
 }
 
-/** Nobody can allow what the card does not show. */
-export function canAllow(card: Card): boolean {
-  return card.kind === "permission" && card.input !== null && !card.cut;
+/**
+ * What the card does not show can be allowed only after the person said for this very request
+ * that they have not seen it (`stated`).
+ */
+export function canAllow(card: Card, stated: boolean): boolean {
+  return card.kind === "permission" && (card.unseen === null || stated);
+}
+
+/**
+ * The forms in which a wrapper tells that an input is not the whole one, or that there is none;
+ * see "Allowing a request without seeing what it would do" in docs/specs/conversation-cards.md.
+ * This is the only place that decides it.
+ */
+function unseenOf({ tool_name: tool, input, truncated }: Json, engine: unknown): Unseen | null {
+  if (truncated !== undefined && truncated !== false) return "long";
+  if (!isRecord(input)) return "missing";
+  if (Object.hasOwn(input, "kaoiro_input_omitted")) return "long";
+  if (Object.hasOwn(input, "kaoiro_input_unavailable")) return "missing";
+  const names = Object.keys(input);
+  if (names.length === 1 && names[0] === "tool_call_id") return "missing";
+  if (names.length === 0 && engine === "opencode") return "missing";
+  return hasSubject(tool, input) ? null : "missing";
+}
+
+/** Codex sends a request also when it has only what goes with the change or the command. */
+function hasSubject(tool: unknown, input: Json): boolean {
+  switch (tool) {
+    case "codex:file_change":
+    case "codex:subagent:file_change":
+      return (
+        Array.isArray(input.changes) &&
+        input.changes.length > 0 &&
+        !Object.hasOwn(input, "changes_unavailable")
+      );
+    case "codex:command_execution":
+    case "codex:subagent:command_execution":
+      // Text for a running command is part of `command`, which then has this form.
+      if (input.kind === "writeStdin") {
+        return filled(input.command) && /^write_stdin --session-id \d+ ./s.test(input.command);
+      }
+      return filled(input.command) || (isRecord(input.network) && filled(input.network.host));
+    default:
+      return true;
+  }
 }
 
 /** Codex takes only yes or no; words with the decision would be lost. */
@@ -201,6 +248,7 @@ function permissionOf(agent: Envelope): Card | "unreadable" | null {
   if (!isRecord(pending) || !filled(pending.request_id) || !filled(pending.tool_name)) {
     return "unreadable";
   }
+  const unseen = unseenOf(pending, agent.ext.engine);
   return {
     kind: "permission",
     agentId: agent.agentId,
@@ -208,8 +256,9 @@ function permissionOf(agent: Envelope): Card | "unreadable" | null {
     since: sinceOf(pending.ts),
     tool: pending.tool_name,
     input: isRecord(pending.input) ? JSON.stringify(pending.input, null, 2) : null,
-    cut: pending.truncated === true,
-    remember: rememberOf(pending),
+    received: JSON.stringify({ input: pending.input, truncated: pending.truncated }),
+    unseen,
+    remember: unseen === null ? rememberOf(pending) : undefined,
   };
 }
 

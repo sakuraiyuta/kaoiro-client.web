@@ -123,6 +123,8 @@
     font-weight: 700;
   }
   h2 {
+    /* As far as the ring of the focus reaches, so that it covers no line. */
+    margin-block: 5px;
     font-size: var(--fs-subject);
     line-height: 1.5;
   }

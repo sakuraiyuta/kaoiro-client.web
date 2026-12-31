@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { DeskReset, type ResetRow } from "../resetting.svelte";
   import { useApp } from "./context";
-  import { leadOf, roomLabel } from "./desks";
+  import { isTired, leadOf, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
   import { stateLevel } from "./levels";
@@ -96,7 +96,12 @@
         <li>
           <label>
             <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
-            <Face persona={row.persona} state={agent?.state ?? "disconnected"} height={40} />
+            <Face
+              persona={row.persona}
+              state={agent?.state ?? "disconnected"}
+              tired={isTired(agent)}
+              height={40}
+            />
             <span class="who">
               {row.name}{row.agentId === current ? ` · ${i18n.t.desk.lead}` : ""}
               {#if agent !== undefined}
