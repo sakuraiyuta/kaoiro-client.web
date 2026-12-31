@@ -207,8 +207,18 @@ describe("presses across changes of controls", () => {
   }
 
   function click(target: Element, id = 1, detail = 1, pointerType = "touch") {
-    const init = { pointerId: id, pointerType, detail, bubbles: true, cancelable: true };
-    return target.dispatchEvent(new PointerEvent("click", init));
+    return clickAt(target, undefined, { pointerId: id, pointerType, detail });
+  }
+
+  function clickAt(target: Element, time?: number, options: PointerEventInit = {}) {
+    const event = new PointerEvent("click", {
+      detail: 1,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    if (time !== undefined) Object.defineProperty(event, "timeStamp", { value: time });
+    return target.dispatchEvent(event);
   }
 
   it("waits for a fresh press on the confirmation, starting again after each early press", async () => {
@@ -333,7 +343,7 @@ describe("presses across changes of controls", () => {
     vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 20, 40, 30));
   }
 
-  it("counts even early presses on End, then blocks every repeat until 500 ms", async () => {
+  it("counts even early presses on End and waits for a 500 ms gap", async () => {
     const fake = open("#/agent/pc.a");
     await fireEvent.click(button(en.settings.title));
     const settings = dialog();
@@ -342,17 +352,17 @@ describe("presses across changes of controls", () => {
     place(end);
     for (const time of [1, 201]) {
       down(end, time, inside);
-      expect(click(end)).toBe(false);
+      expect(clickAt(end, time)).toBe(false);
     }
     fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
     await tick();
     const cancel = button(en.matters.cancel, settings);
-    for (const time of [401, 700]) {
+    for (const time of [401, 900]) {
       down(cancel, time, inside);
       down(cancel, time, { isPrimary: false, pointerId: 2 });
-      expect(click(cancel, 9, 1, "mouse")).toBe(false);
+      expect(clickAt(cancel, time, { pointerId: 9, pointerType: "mouse" })).toBe(false);
     }
-    down(cancel, 701, inside);
+    down(cancel, 1400, inside);
     expect(click(cancel)).toBe(true);
     await tick();
     expect(settings.isConnected).toBe(false);
@@ -403,18 +413,110 @@ describe("presses across changes of controls", () => {
     expect(click(remove)).toBe(true);
   });
 
-  it("keeps the old Restore bounds until a primary press outside, even on empty space", () => {
+  it("keeps the first Restore when another Restore takes its place", () => {
+    const fake = open("#/desk/r1", [
+      agents(),
+      rooms({ "pc.b": "r1" }),
+      names({ ...NAMES, "pc.b": "Bob" }),
+      HOSTS,
+    ]);
+    const first = button(en.launch.restoreNamed("Far"));
+    const next = button(en.launch.restoreNamed("Bob"));
+    place(first);
+    place(next);
+    down(first, 1000, inside);
+    expect(clickAt(first, 1000)).toBe(true);
+    for (const time of [1160, 1320, 1480, 1640]) {
+      down(next, time, inside);
+      expect(clickAt(next, time)).toBe(false);
+    }
+    expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.far" }]);
+  });
+
+  it("counts presses on disabled Apply until the move preview arrives", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog();
+    const preview = held();
+    fake.request.mockImplementationOnce(preview.answer);
+    const move = within(settings).getByLabelText(en.settings.moveTo);
+    await fireEvent.change(move, { target: { value: "r2" } });
+    await fireEvent.click(button(en.launch.stop, settings));
+    const end = button(en.launch.stop, dialog());
+    place(end);
+    down(end, 1, inside);
+    expect(clickAt(end, 1)).toBe(false);
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await tick();
+    const apply = button(en.settings.apply, settings);
+    expect(apply.disabled).toBe(true);
+    for (const time of [161, 321, 481]) down(apply, time, inside);
+    await preview.give({ kind: "done", reply: { member_count: 1, closing_count: 0 } });
+    expect(apply.disabled).toBe(false);
+    down(apply, 641, inside);
+    expect(clickAt(apply, 641)).toBe(false);
+    expect(sent(fake, "move_agent")).toEqual([]);
+    down(apply, 1141, inside);
+    expect(clickAt(apply, 1141)).toBe(true);
+    await settle();
+    expect(sent(fake, "move_agent")).toHaveLength(1);
+  });
+
+  it("counts from the click after a long hold and allows a modified link", () => {
+    open();
+    const restore = button(en.launch.restoreNamed("Far"));
+    const link = screen.getByRole("link", { name: "Far" });
+    place(restore);
+    down(restore, 1000, inside);
+    expect(clickAt(restore, 1420)).toBe(true);
+    down(link, 1530, inside);
+    expect(clickAt(link, 1530)).toBe(false);
+    down(link, 1600, inside);
+    expect(clickAt(link, 1600, { ctrlKey: true })).toBe(true);
+  });
+
+  it("forgets a press released outside when the next primary press begins", () => {
+    open();
+    const restore = button(en.launch.restoreNamed("Far"));
+    const link = screen.getByRole("link", { name: "Far" });
+    place(restore);
+    down(restore, 1000, inside);
+    document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, isPrimary: true }));
+    down(link, 1100);
+    expect(clickAt(link, 1100)).toBe(true);
+  });
+
+  it("forgets only the cancelled primary click and keeps the interval", () => {
+    open();
+    const restore = button(en.launch.restoreNamed("Far"));
+    const link = screen.getByRole("link", { name: "Far" });
+    place(restore);
+    for (const isPrimary of [false, true]) {
+      const time = isPrimary ? 1100 : 1000;
+      down(restore, time, inside);
+      restore.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, isPrimary }));
+      expect(clickAt(link, time + 50)).toBe(isPrimary);
+    }
+    down(link, 1200, inside);
+    expect(clickAt(link, 1200)).toBe(false);
+  });
+
+  it.each([
+    [50, 20],
+    [10, 19],
+    [10, 50],
+  ])("ends the Restore check on empty space at %i, %i", (clientX, clientY) => {
     open();
     const restore = button(en.launch.restoreNamed("Far"));
     const remove = button(t.removeNamed("Far"));
     place(restore);
     down(restore, 1000, inside);
-    expect(click(restore)).toBe(true);
+    expect(clickAt(restore, 1000)).toBe(true);
     down(restore, 1100, inside);
-    expect(click(restore)).toBe(true);
+    expect(clickAt(restore, 1100)).toBe(true);
     down(remove, 1200, inside);
-    expect(click(remove)).toBe(false);
-    down(document.body, 1300, { ...inside, clientX: 50 });
+    expect(clickAt(remove, 1200)).toBe(false);
+    down(document.body, 1300, { clientX, clientY });
     down(remove, 1400, inside);
     expect(click(remove)).toBe(true);
   });
@@ -947,6 +1049,20 @@ describe("renaming an agent", () => {
     } finally {
       changeMedia();
     }
+  });
+
+  it("returns focus to Rename after crossing the width boundary twice", async () => {
+    open("#/agent/pc.a");
+    const opener = button(t.renameNamed("Ann"));
+    opener.focus();
+    await fireEvent.click(opener);
+    changeMedia("max-width: 640px");
+    await tick();
+    changeMedia();
+    await tick();
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await settle();
+    expect(document.activeElement).toBe(button(t.renameNamed("Ann")));
   });
 
   it("sends the name without the blanks around it, and changes none on the page", async () => {

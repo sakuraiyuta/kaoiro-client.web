@@ -37,9 +37,12 @@ export function watchPress(signal: AbortSignal): void {
         y >= rect.bottom
       ) {
         first = undefined;
-      } else if (event.button === 0 && last !== button) only = button;
+      } else if (event.button === 0 && last !== button) {
+        only = button;
+        first.at = event.timeStamp;
+      }
     }
-    // A blocked repeat cannot replace or prolong the original interval.
+    // A blocked repeat renews the interval but keeps the original bounds.
     if (!only && last?.matches(`${action}, .absent .restore`)) {
       first = { button: last, rect: last.getBoundingClientRect(), at: event.timeStamp };
       only = last;
@@ -60,6 +63,7 @@ export function watchPress(signal: AbortSignal): void {
     const button = buttonOf(event);
     const source = only;
     only = undefined;
+    if (first && source) first.at = event.timeStamp;
     const target =
       event.target instanceof Element
         ? event.target.closest("button, a, input, label, select, textarea, summary")
@@ -77,6 +81,11 @@ export function watchPress(signal: AbortSignal): void {
     }
   }
 
+  function cancel(event: PointerEvent): void {
+    if (event.isPrimary) only = undefined;
+  }
+
   window.addEventListener("pointerdown", down, capture);
+  window.addEventListener("pointercancel", cancel, capture);
   window.addEventListener("click", click, capture);
 }
