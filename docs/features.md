@@ -53,6 +53,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
+| See in a face that an agent waits for an answer; an operator also that its context is filling up | Both | - | [Faces](specs/faces.md) |
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
