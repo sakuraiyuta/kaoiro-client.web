@@ -45,6 +45,7 @@
   const app = useApp();
   const t = $derived(i18n.t);
   const tasks = $derived(tasksFor(app.link, app.operator, agentId));
+  const count = $derived(taskCount(tasks));
   const id = $props.id();
   const agent = $derived(lobby.agents.get(agentId));
   const persona = $derived(personaOf(lobby, agentId));
@@ -269,14 +270,21 @@
           height={narrow.current ? 48 : 104}
         />
       {/snippet}
-      <span class="portrait">
-        <WorkPoints count={taskCount(tasks)} compact={narrow.current} />
+      {#snippet picture()}
         {#if app.operator && persona !== null && !persona.placeholder}
           <PersonaTrigger {persona} picture={portrait} />
         {:else}
           {@render portrait()}
         {/if}
-      </span>
+      {/snippet}
+      {#if count > 0}
+        <span class="portrait">
+          <WorkPoints {count} compact={narrow.current} />
+          {@render picture()}
+        </span>
+      {:else}
+        {@render picture()}
+      {/if}
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
