@@ -49,7 +49,7 @@ authority. A lead needs kaoiro `v2026.12.29.1`.
 4. Give the new desk a name and select **Make the desk and start**.
 
 ![The window of a new team like Booking site: the name of the new desk, and a row for each agent with what would be asked
-for, one of them with something still to choose](../images/site-copy-en.png)
+for, some with something still to choose](../images/site-copy-en.png)
 
 The new agents know nothing of the old conversations, sessions, matter or lead. What a new agent may do is what it
 reports after the start. To start single agents, see [start, restore and end agents](start-restore-and-end-agents.md).

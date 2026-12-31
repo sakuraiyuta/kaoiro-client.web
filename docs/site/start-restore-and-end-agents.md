@@ -31,8 +31,9 @@ order**, or under **Start, lead and reset** in the waiting room.
 
 ## Restore an agent
 
-An agent that is not connected keeps its seat, with **Restore** and **Delete** under its name plate. **Restore** asks the
-host to continue the last saved session, or to start a new one if none was saved. With two or more such agents,
+An agent that is not connected has **Restore** and **Delete** under its name plate, or next to its name where it is
+listed by name only. **Restore** asks the connected host to continue the last saved session, or to start a new one if
+none was saved. With two or more such agents,
 **Restore offline agents** asks for them together, after one confirmation in which you can leave some out. It is at a
 desk and on the list of desks. On the list, a narrow window shows it under **Actions and order**.
 
@@ -43,14 +44,15 @@ The bundled dashboard can also continue an older session. This client continues 
 
 ## End an agent
 
-Open the conversation of the agent, select **Settings**, then **End the agent** and confirm. Work under way is broken off.
-The last saved session can be restored, but what was said last may be missing. To stop only the current work, use
+Open the conversation of the agent, select **Settings**, then **End the agent** and confirm. That asks the host to end the
+process and does not force it. When the agent ends, work under way is broken off. The last saved session can be
+restored, but what was said last may be missing. To stop only the current work, use
 [Stop the current work](talk-to-an-agent.md#stop-its-work).
 
 ## Delete an agent
 
-Only an agent that is not connected can be deleted, with **Delete** under its name plate, in its conversation or in
-**Settings**. It **cannot be undone**:
+Only an agent that is not connected can be deleted, with **Delete** under its name plate or next to its name, in its
+conversation or in **Settings**. It **cannot be undone**:
 
 - Gone: its entry, its conversation here, what is needed to restore it, and its right to connect.
 - What stays: what it said to others, in their conversations; the record of its starts and sessions on the server; its

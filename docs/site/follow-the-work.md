@@ -34,8 +34,8 @@ instead. A desk without a lead has neither: [choose one](set-up-a-team.md#choose
 ## Panels
 
 An agent can also write a **panel**, marked **Read only**: a text, a comparison table, a list of steps, or a table of
-who does which work. You cannot press anything in it, and nobody checked it either. A panel of the lead comes after the
-lead's report. The others are in **What the others say they do**. Panels need kaoiro `v2026.12.29.1`, a table of work
+who does which work. You cannot press anything in it, and nobody checked it either. A panel of the lead is on the
+paper of the lead. The others are in **What the others say they do**. Panels need kaoiro `v2026.12.29.1`, a table of work
 `v2026.12.31.1`.
 
 ![A panel with a table of work: each piece of work with its agent and the stages design, build and review, marked done,
@@ -48,8 +48,8 @@ time means that the agent who wrote the panel gave it. The server did not record
 ## Close a matter
 
 **Close the matter** asks first. A closed matter cannot be edited or opened again. The team, its conversations and
-sessions stay as they are. If you tick **Then reset this desk**, a second window opens for the reset, which asks on its
-own ([what a reset does](../specs/resetting-a-desk.md)).
+sessions stay as they are. If you tick **Then reset this desk**, a confirmation of the reset opens after the close
+([what a reset does](../specs/resetting-a-desk.md)).
 
 ## Look back
 

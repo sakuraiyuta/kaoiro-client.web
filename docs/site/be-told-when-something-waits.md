@@ -12,21 +12,21 @@ last_updated: 2026-12-31
 The bar at the top counts what waits for you, and the title of the page shows the number too. To hear of it while you
 look elsewhere, turn on notifications. This page is for an **operator**.
 
-**In short:** in the bar, select **Notifications: off** and allow notifications when the browser asks. For the time when
+**In short:** in the bar, select **Notifications: off** and allow notifications if the browser asks. For the time when
 all tabs are closed, select **Notifications with tabs closed**. In a narrow window both are under **Menu**.
 
-![The window Notifications with tabs closed: three warnings, the switch, the choice to notify when a turn ends and the
+![The window Notifications with tabs closed: warnings, the switch, the choice to notify when a turn ends and the
 agents for which it applies](../images/site-notify-en.png)
 
 ## While a page of the client is open
 
-1. Select **Notifications: off**. The browser asks; allow it.
+1. Select **Notifications: off**, and allow notifications if the browser asks.
 2. The button reads **Notifications: on**. If the browser blocks notifications for this site, the page says so: change
    that in the settings of the browser.
 
-While no page of the client has the focus, you are told of new questions, permission requests, raised marks and errors
-in **Waiting for you**. The notification names the agent and what kind of thing it is. It never contains the text of a
-question.
+While you are not looking at the client, as when you use another tab or app, the client asks your browser to notify you
+of new questions, permission requests that you can answer here, raised marks and errors in **Waiting for you**. The
+notification names the agent and what kind of thing it is. It never contains the text of a question.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 
@@ -36,11 +36,11 @@ You need a login that stays on this browser (**Stay logged in on this browser** 
 [push turned on](../guides/deployment.md#the-kaoiro-server): ask the person who runs it.
 
 1. Select **Notifications with tabs closed**.
-2. In the window, select **Notifications: off** to turn them on, and allow them in the browser.
+2. In the window, select **Notifications: off** to turn them on, and allow them if the browser asks.
 
-What arrives:
+What can arrive:
 
-- a permission request, and a question that the agent waits at,
+- a permission request, and a question that you answer on the spot,
 - while **Also notify when a turn ends** is ticked, that an agent ended its turn and waits for input. Untick an agent
   under **Agents whose finished turns are notified** to leave it out.
 
@@ -51,8 +51,8 @@ Marks, questions left for later and errors do not arrive this way. Several waits
 - Notifications stop after about three days unless you reopen the client.
 - The name of the agent can appear on the lock screen. Use a private device.
 - If the dashboard of your server sends notifications too, you may get two.
-- Logging out ends the notifications of that login. If the page warns that it could not confirm that they stopped, do
-  what it says before you hand the device to someone else.
+- Logging out asks for the notifications of that login to stop. If the page warns that it could not confirm that they
+  stopped, do what it says before you hand the device to someone else.
 
 ## Details
 
