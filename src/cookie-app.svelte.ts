@@ -114,8 +114,11 @@ export class CookieApp extends WorkspaceApp {
       this.#everLive = true;
       this.#readVersion();
     }
-    if (this.#checkingTicket && this.link.phase === "waiting") {
+    if (!this.#checkingTicket) return;
+    if (this.link.phase === "waiting") {
       this.login = { kind: "unavailable", initial: this.#firstCheck };
+    } else if (this.link.phase === "connecting" && this.login.kind === "unavailable") {
+      this.login = { ...this.login, retrying: true };
     }
   }
 
@@ -209,6 +212,7 @@ export class CookieApp extends WorkspaceApp {
     if (this.#methodsPending) return;
     clearTimeout(this.#methodsTimer);
     this.#methodsPending = true;
+    if (this.login.kind === "unavailable") this.login = { ...this.login, retrying: true };
     const signal = this.#scope.signal;
     const methods = await this.#session.methods(signal);
     if (signal.aborted) return;

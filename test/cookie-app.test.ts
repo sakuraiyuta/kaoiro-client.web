@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CookieApp } from "../src/cookie-app.svelte";
@@ -138,9 +138,13 @@ it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet"
   ticket = () => automatic.promise;
   const retry = screen.getByRole("button", { name: "Try now" });
   retry.focus();
+  const heading = document.getElementById("login-title")!;
+  const focusBeforeRemoval = vi.fn(() => retry.isConnected);
+  heading.addEventListener("focus", focusBeforeRemoval);
   await vi.advanceTimersByTimeAsync(1_301);
   expect(taken("/session/ticket")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "Try now" })).toBe(retry);
+  expect(screen.getByText("Connecting…")).toBeDefined();
   expect(document.activeElement).toBe(retry);
   automatic.resolve(empty(503));
   await flush();
@@ -150,8 +154,8 @@ it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet"
   await flush();
   expect(app.login).toMatchObject({ kind: "methods", providers: ["google", "github"] });
   expect(taken("/session/ticket")).toHaveLength(3);
-  const heading = document.getElementById("login-title");
-  expect(heading?.textContent).toBe("Log in");
+  expect(focusBeforeRemoval.mock.results[0]?.value).toBe(true);
+  expect(heading.textContent).toBe("Log in");
   expect(document.title).toBe(PRODUCT_NAME);
   expect(document.activeElement).toBe(heading);
 
@@ -541,6 +545,33 @@ it("uses the shared menu for language on a phone before and after login", async 
   await flush();
   await fireEvent.click(menu);
   expect(screen.getByRole("combobox", { name: "Language" })).toBeDefined();
+});
+
+it("sends one DELETE when logout is confirmed from the account menu", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+    this.querySelector("button")?.focus();
+  };
+  ticket = async () => reply();
+  const result = deferred<Response>();
+  logout = () => result.promise;
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+
+  await fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+  const dialog = screen.getByRole("dialog", { name: "Log out" });
+  expect(taken("/session")).toHaveLength(0);
+  const confirm = within(dialog).getByRole("button", { name: "Log out" });
+  await fireEvent.click(confirm);
+  await fireEvent.click(confirm);
+  expect(taken("/session")).toHaveLength(1);
+  expect(taken("/session")[0]?.[1].method).toBe("DELETE");
+  result.resolve(empty(204));
+  await flush();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(app.login.kind).toBe("methods");
 });
 
 it("normalises cookie sprite paths before fetching them", async () => {

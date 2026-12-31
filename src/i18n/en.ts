@@ -298,7 +298,7 @@ export const en = {
     filesOnly: "Files without text",
     newSession: "New session",
     clearedSession: "New session, the display was cleared",
-    server: "kaoiro",
+    server: PRODUCT_NAME,
   },
   composer: {
     label: (name: string) => `Message to ${name}`,

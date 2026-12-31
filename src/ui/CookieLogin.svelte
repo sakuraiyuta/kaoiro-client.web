@@ -5,7 +5,7 @@
 
   export type CookieLoginView =
     | { kind: "checking" }
-    | { kind: "unavailable"; initial?: boolean }
+    | { kind: "unavailable"; initial?: boolean; retrying?: boolean }
     | { kind: "loggingOut" }
     | { kind: "unconfirmedLogout" }
     | { kind: "trial" }
@@ -89,8 +89,11 @@
   {:else if view.kind === "loggingOut"}
     <p role="status">{t.cookieLogin.loggingOut}</p>
   {:else if view.kind === "unavailable"}
-    <p class="message fault" role="status">
-      {view.initial ? t.cookieLogin.initialUnavailable : t.connection.waiting}
+    <p class={["message", !view.retrying && "fault"]} role="status">
+      {#if view.retrying}{t.connection.connecting}
+      {:else if view.initial}{t.cookieLogin.initialUnavailable}
+      {:else}{t.connection.waiting}
+      {/if}
     </p>
     <button class="btn main" type="button" onclick={onRetry}>{t.connection.retry}</button>
   {:else if view.kind === "unconfirmedLogout"}
@@ -238,11 +241,12 @@
   .message {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid var(--stop-text);
+    border: 1px solid var(--edge);
     border-radius: 4px;
     overflow-wrap: anywhere;
   }
   .fault {
+    border-color: var(--stop-text);
     color: var(--stop-text);
   }
   .attention {

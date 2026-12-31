@@ -48,9 +48,9 @@ socket. A 401 enters the signed-out state. A timeout, bad response or 5xx
 uses the [connection backoff](connection.md#connection), also during first
 entry, and offers an immediate retry. Treat a failed login-method request
 as unavailable. Back off and retry the methods request separately
-while signed out. Keep the initial error and retry control visible
-while an attempt is in progress. Give each connection attempt its own
-ticket. The page never puts the ticket in storage.
+while signed out. Keep the retry control visible while an attempt is in
+progress and show the connecting message. Give each connection attempt
+its own ticket. The page never puts the ticket in storage.
 
 Fetch `GET /session/auth-methods` for the signed-out view. Offer the token
 form if the server advertises it and show the supported providers in the
@@ -157,6 +157,7 @@ each live connection. Existing device-mode wording stays in use there.
 | Checking | Checking your login… | ログイン状態を確認しています… |
 | Initial connection fails | Unable to reach the server. Trying again shortly. | サーバーに接続できません。まもなく再試行します。 |
 | Reconnection or login methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
+| Retry in progress | Connecting… | 接続しています… |
 | Immediate retry | Try now | 今すぐ再接続 |
 | Provider button | Log in with {provider} | {provider} でログイン |
 | Token field | Shared token | 共有トークン |

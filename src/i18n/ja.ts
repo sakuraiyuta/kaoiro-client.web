@@ -295,7 +295,7 @@ export const ja: Messages = {
     filesOnly: "添付ファイルのみ",
     newSession: "新しいセッション",
     clearedSession: "新しいセッション (表示を消去)",
-    server: "kaoiro",
+    server: PRODUCT_NAME,
   },
   composer: {
     label: (name) => `${name} へのメッセージ`,

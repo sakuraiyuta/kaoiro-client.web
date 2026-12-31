@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import type { WorkspaceApp } from "../workspace-app.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import brandMark from "./brand-mark.svg";
   import { isOpenList } from "./focus";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
@@ -87,7 +88,10 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
 <header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
-  <h1>{t.appName}</h1>
+  <h1>
+    <span class="brand-name">{t.appName}</span>
+    <img class="brand-mark" src={brandMark} alt="" />
+  </h1>
   <div class="status" role="status">
     {#if showConnection && app.link.phase === "connecting"}
       <span class="mark" data-level="work">{t.connection.connecting}</span>
@@ -145,6 +149,23 @@
   h1 {
     font-size: var(--fs-text);
     white-space: nowrap;
+  }
+  .brand-mark {
+    display: none;
+  }
+  @media (width < 640px) {
+    .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .brand-mark {
+      display: block;
+      width: 28px;
+      height: 28px;
+    }
   }
   .menu {
     display: flex;

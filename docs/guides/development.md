@@ -40,8 +40,8 @@ The kaoiro server has to list `http://localhost:5173` in
 | `src/main.ts`, `src/bundle.ts` | Mount the device and cookie pages, respectively | All |
 | `src/ui/` | Components | All |
 
-`protocol/` and `auth/` know neither Svelte nor the page, so their tests need no
-component.
+`protocol/` and `auth/` do not depend on Svelte components. The cookie
+session reads the browser location when it consumes a login return.
 
 ## Tests
 
