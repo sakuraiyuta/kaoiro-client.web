@@ -707,4 +707,14 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  @media (min-width: 641px) {
+    .agent-actions {
+      max-width: 30em;
+    }
+    /* Side by side, the second button would get under Start of its confirmation. */
+    .ends > .pick {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
 </style>

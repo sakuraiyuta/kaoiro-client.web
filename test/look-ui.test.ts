@@ -218,6 +218,8 @@ describe("the level of a button", () => {
     const opens = async (name: string) => {
       await press(name, document.body);
       expect([band(), starts().classList.contains("main")]).toEqual([expect.anything(), false]);
+      // A confirmation with a band stays small.
+      expect(dialog().classList.contains("compact")).toBe(true);
     };
     const fake = open();
     for (const name of [en.roomActions.remove, en.deskReset.open, en.matters.close]) {

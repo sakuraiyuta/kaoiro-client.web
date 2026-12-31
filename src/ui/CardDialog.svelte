@@ -41,7 +41,7 @@
 </script>
 
 <dialog
-  class="paper"
+  class="paper window"
   data-waiting-card
   aria-labelledby={id}
   {@attach modal(() => reachable)}
@@ -100,8 +100,6 @@
 
 <style>
   dialog {
-    width: min(820px, calc(100vw - 16px));
-    max-height: calc(100dvh - 16px);
     padding: 22px 28px;
     border: 0;
     overflow-wrap: anywhere;

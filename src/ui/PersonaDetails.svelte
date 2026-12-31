@@ -96,6 +96,11 @@
     gap: 4px 12px;
     margin: 0;
   }
+  @media (min-width: 641px) {
+    dl {
+      grid-template-columns: fit-content(33%) minmax(0, 1fr);
+    }
+  }
   dt,
   h3 {
     overflow-wrap: anywhere;

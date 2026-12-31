@@ -109,6 +109,12 @@
     overflow-wrap: anywhere;
     font-size: var(--fs-text);
   }
+  /* The box gives up the room that the window keeps, so that Allow once and Deny stay in view. */
+  @media (min-width: 641px) {
+    pre {
+      max-height: clamp(120px, 90vh - 380px, 45vh);
+    }
+  }
   .warn {
     margin-top: 10px;
   }

@@ -104,7 +104,7 @@
     </ol>
   {/snippet}
   <dialog
-    class="paper"
+    class="paper window"
     data-waiting-card
     aria-labelledby={id}
     {@attach modal(() => true)}
@@ -319,8 +319,6 @@
 
 <style>
   dialog {
-    width: min(820px, calc(100vw - 16px));
-    max-height: calc(100dvh - 16px);
     padding: 22px 28px;
     overflow-y: auto;
     border: 0;

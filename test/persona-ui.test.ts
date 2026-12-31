@@ -329,9 +329,13 @@ describe("persona details", () => {
     fake.readPersona.mockResolvedValue(response());
     await open();
     expect(dialog().classList.contains("wide")).toBe(true);
+    // A window that is read is wide, and a form for a name alone stays small.
+    expect([...dialog().classList]).toContain("window");
+    expect(dialog().classList.contains("compact")).toBe(false);
     await close();
     await fireEvent.click(screen.getByRole("button", { name: en.change.renameNamed("A") }));
     expect(screen.getAllByRole("dialog").length).toBe(2);
     expect(document.querySelector("dialog.wide")).toBeNull();
+    expect(dialog().classList.contains("compact")).toBe(true);
   });
 });
