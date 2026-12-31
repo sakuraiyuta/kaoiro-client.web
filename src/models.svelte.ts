@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import type { Channel, ConnectionView } from "./protocol/connection";
+import { randomUUID } from "./protocol/uuid";
 
 /** The host gives up earlier, so its own reason comes first. */
 export const READ_TIMEOUT_MS = 45_000;
@@ -79,7 +80,7 @@ export class ModelReads {
     const channel = this.#ports.channel();
     if (channel === null || !this.canAsk(at)) return;
     const key = keyOf(at);
-    const id = crypto.randomUUID();
+    const id = randomUUID();
     const timer = setTimeout(() => this.#finish(key, id, "timeout"), READ_TIMEOUT_MS);
     this.#reads.set(key, { waiting: { id, channel, timer }, failure: null });
     const outcome = await channel.request("refresh_engine_catalog", {

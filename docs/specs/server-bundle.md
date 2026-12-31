@@ -1,0 +1,237 @@
+---
+title: Server bundle and cookie login
+description: Co-hosted login, the build boundary and the server integration contract.
+status: draft
+last_updated: 2027-01-01
+related_adrs: [7, 9]
+---
+
+# Server bundle and cookie login
+
+A compatible kaoiro server can serve one prebuilt ng release on its own
+origin. The client uses the server's existing cookie login. The
+[separate-origin build](connection.md) keeps its device flow, existing
+bookmarks, saved logins, client ID, CSP, and worker at `/notifications.js`
+with scope `/`. See [ADR-0009](../adr/0009-server-bundle-and-device-build.md)
+and the [implementation plan](../plans/server-bundle.md).
+Cookie login and release packaging are pending in units 2 and 3 of
+that plan.
+
+## Build and connection target
+
+`pnpm build:bundle` selects the cookie entry at build time and takes no
+server address. It uses the document origin for HTTP and derives the
+matching `ws:` or `wss:` origin for the existing `/client/websocket` transport.
+The existing `KAOIRO_SERVER_ORIGIN=… pnpm build` selects the device entry
+with its validated, compiled origin and its existing hosting contract.
+The two builds exclude the other login path and its network clients.
+
+A navigation URL, fragment, saved value, referrer, or failed request
+cannot set a target or switch login paths. The bundle takes a relative
+asset base for its icon, module scripts, chunks, styles and hashed own-CSS
+head script. HTTP APIs stay at the server root. A server that lacks the
+required API produces a connection error. Only the device build emits
+its meta CSP and its notification worker.
+
+The existing Markdown sanitiser uses the resolved server hostname and
+the page hostname in its [host block](connection.md#links-in-agent-text).
+Both are the serving hostname in cookie mode. Preserve canonicalisation,
+including the final dot. Built-in links to dashboard-only functions
+use the explicit legacy entry `/index.html` on the server. This also
+applies to the device build while those functions are available there.
+
+## Opening and signing in
+
+Use same-origin credentials, no `Authorization` header, and reject
+redirects on API fetches. On opening the page, the normal connection
+attempt calls `GET /session/ticket`. A valid ticket goes straight to the
+socket. A 401 enters the signed-out state. A timeout, bad response or 5xx
+uses the [connection backoff](connection.md#connection), also during first
+entry, and offers an immediate retry. Treat a failed login-method request
+as unavailable. Back off and retry the methods request separately
+while signed out. Give each connection attempt its own ticket. The page never puts the ticket in storage.
+
+Fetch `GET /session/auth-methods` for the signed-out view. Offer the token
+form if the server advertises it and show the supported providers in the
+returned list (`google`, `github`, `nextcloud`). In standalone mode show the
+launcher instruction and no token form. When the server offers no method,
+show the no-methods message.
+
+- **Token.** A password input uses `autocomplete="off"`. Trim the value
+  before sending. Disable submit for an empty value or a pending request.
+  Clear the input on each actual submission, even when the request fails.
+  Keep the token in memory only for conversion to the JSON body of
+  `POST /session/new`. After 204, start a new ticket attempt. A 401 from
+  the form gets the invalid-token message. A 400, 415, 5xx, malformed
+  response or timeout gets the request-failed message.
+- **OAuth.** Navigate to `/auth/:provider?client=ng` with a known provider
+  from the advertised list. On the fixed return page, consume the
+  `auth_error` parameter and map only `provider_error`, `not_allowed`,
+  and `invalid_state` to named messages. Other values get the generic
+  OAuth error. The response returns to the default ng view, without the
+  previous desk fragment. Both clients share one pending OAuth state.
+  Another OAuth start, or opening another client page that probes the
+  cookie and gets a 401, can invalidate an in-progress flow.
+- **Root links and trial.** The server exchanges existing `/?token=…` and
+  single-use `/?launch_ticket=…` URLs and redirects before the SPA starts.
+  For an invalid or spent trial URL without a valid cookie show the launcher
+  instruction. If either credential parameter appears on the canonical ng
+  page, strip it with history replacement at startup. Never redeem,
+  forward or log it there. Scrub `auth_error` at the same time and retain
+  unrelated query and fragment values. This scrub cannot retract the
+  browser's first navigation request.
+
+Use the same channel contract for viewers and operators. With a signed-in
+cookie, refresh on entry and every twelve hours while open. The server
+enforces a three-day sliding cookie and an absolute thirty-day login.
+Validate again on a signed-in page's return from suspension or the
+back-forward cache, and use a fresh ticket when reconnecting. A current
+ticket or refresh 401 ends the login. A network failure alone does not
+end it. A page already signed out probes the cookie only on a new page
+load or explicit retry. Focusing or restoring that page alone starts no
+probe. A successful token exchange starts a fresh login directly.
+
+## Session changes and logout
+
+The ordinary [state retention rule](connection.md#state) applies to
+reconnects within one login. Keep the last view marked stale and
+keep drafts when the optional opaque `user` value matches the
+previous ticket.
+When it differs, including present to absent and absent to present,
+end the old workspace and clear its view, drafts, images and outstanding
+work before applying the new join. Never display the opaque value. Two
+shared-token sessions have no `user` value and the client cannot tell
+a switch between them while the login continues. A 401 that ends
+the login clears its state, drafts, cached images and remembered launch
+directories as on logout. A new login starts empty even if both tickets
+omit `user`. A fresh join applies the existing capability loss rules,
+and the server enforces every role check.
+
+Use the cookie for persona reads. For a manifest image, accept only
+a root-relative candidate. Resolve it against the server origin,
+then require that exact origin and a normalised
+pathname below `/personas/` before making the request. Pass only the
+validated local path to the reader. Release blob URLs with the login.
+
+On confirmed user intent, clear local state and remembered launch
+directories, cancel the current login's work, and stop refresh and
+reconnect. Follow the dashboard's `BroadcastChannel("kaoiro-logout")`
+convention before `DELETE /session` and again after 204. Each bundled tab
+listens before the first ticket attempt and tears down its own login on a
+message. A late ticket, join, image or 401 from an obsolete attempt cannot
+change the page. A tab that missed the signal will detect the ended session
+on its next eligible check. After an unconfirmed DELETE, keep the local
+logout and say that opening the page again may restore the browser's
+login. Offer a button to retry logout. Another browser's valid login can
+reconnect if the server's identity-scoped disconnect dropped its socket.
+
+The existing server response clears the cookie and ends its push lease.
+A delayed response with `Set-Cookie` can still reach the browser after
+the page has discarded its associated result. The
+[implementation checks](../plans/server-bundle.md#unit-2-cookie-login-and-ui)
+cover both a late refresh after logout and a late 401 after a new login.
+
+## Words on the page
+
+Show the dashboard link on the login page and in the account menu, using
+`/index.html` in both places. The login page stays usable even when the
+cookie check or login methods request fails. Cookie-mode pages use a
+generic signed-in label and omit the device code and stay-signed-in
+controls. Existing device-mode wording stays in use there.
+
+| When | English | 日本語 |
+|---|---|---|
+| Page title | Log in | ログイン |
+| Checking | Checking your login… | ログイン状態を確認しています… |
+| Server or methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
+| Immediate retry | Try now | 今すぐ再接続 |
+| Provider button | Log in with {provider} | {provider} でログイン |
+| Token field | Shared token | 共有トークン |
+| Token submit | Log in | ログイン |
+| Token pending | Logging in… | ログインしています… |
+| Token 401 | The server did not accept that token. | サーバーがトークンを受け付けませんでした。 |
+| Other token failure | Unable to log in. Enter the token and try again. | ログインできません。トークンを入力し直してください。 |
+| OAuth provider error | Unable to log in with the provider. Try again. | 認証サービスでログインできませんでした。もう一度お試しください。 |
+| OAuth not allowed | This account is not allowed to log in. | このアカウントにはログインの許可がありません。 |
+| OAuth invalid state | This login attempt ended. Please log in again. | ログイン手続きが終了しました。最初からやり直してください。 |
+| Other OAuth error | Unable to finish logging in. Try again. | ログインを完了できませんでした。もう一度お試しください。 |
+| Trial | Open kaoiro from the trial launcher to log in. | ログインするには、お試し版のランチャーから kaoiro を開いてください。 |
+| No method | This server offers no login method. | このサーバーではログイン方法が設定されていません。 |
+| Ended | Your login has ended. Please log in again. | ログインが終了しました。もう一度ログインしてください。 |
+| Account label | Logged in | ログイン中 |
+| Dashboard link | Open the dashboard | 従来のダッシュボードを開く |
+| Logout confirmation | Log out of both clients in this browser? This also stops notifications when tabs are closed. | このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。 |
+| Confirmation actions | Log out / Cancel | ログアウト / キャンセル |
+| Unconfirmed logout | Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page. | ログアウトを確認できませんでした。このブラウザのログインが残っている場合があります。画面を開き直すと、ログインした状態に戻ることがあります。 |
+| Retry logout | Try logging out again | もう一度ログアウトする |
+| Build information | Client version / Server version / Unknown | クライアントのバージョン / サーバーのバージョン / 不明 |
+
+## Coexistence
+
+Use existing `kaoiro-client-ng.*` preferences and per-tab navigation
+keys. Cookie-mode pages neither read nor write device login or push
+records. A shared origin gives both clients access to the same cookie
+and storage authority. Path separation keeps their files and worker
+scopes apart.
+
+In the first bundled release ng shows the waiting count and waiting
+items in the page. Its bar and menu omit the notification switch, push
+dialog and push status. It requests no permission, registers or adopts
+no worker, and makes no push subscription request. The dashboard owns
+browser notifications on that origin under `/notification-worker/`.
+People using only the bundled ng view have no ng browser notifications
+in this stage. Restore ng notifications before making it the standard
+client. Design the transfer of ownership and existing subscriptions in
+a separate unit. Separate-origin ng notifications stay as deployed.
+
+## What a server that ships this client provides
+
+This contract is shared with
+[kaoiro issue 2212](https://github.com/sakuraiyuta/kaoiro/issues/2212).
+
+1. Use one architecture-independent `kaoiro-client-ng-<version>.tar.gz`
+   from `v<version>`. The companion release asset
+   `kaoiro-client-ng-<version>.tar.gz.sha256` gives its SHA-256. The archive
+   contains `index.html`, `icon.svg`, `assets/`, `build-info.json`,
+   `LICENSE` and `THIRD-PARTY-NOTICES.txt` at its root.
+   `build-info.json` has `version` without `v` and a 40-character Git
+   `revision`. The same version is baked into ng and declared at channel
+   join. The main repository pins the versioned asset URL and archive
+   digest at image build time and incorporates the ng notices. The same
+   pin supplies the regular and trial images.
+2. The canonical entry is `/ng/index.html`. `/ng` and `/ng/` redirect
+   there with no query. Serve the bundle bytes as built, with immutable
+   caching for hashed `/ng/assets/` and revalidation for the entry and
+   icon. Only those files are served under the bundle path. Missing
+   assets return 404. The dashboard retains `/index.html`, `/assets/` and `/notification-worker/`. With
+   static delivery disabled, neither client is served and `/` is 404.
+   The API, channels and `/device` retain their own routes.
+3. Apply this CSP at the server before static delivery for the `/ng`
+   route and the exact `/ng/` prefix.
+
+   ```text
+   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+   ```
+
+   Substitute the existing configured-origin `connect_src/3` sources
+   joined by spaces, including the matching explicit WebSocket origin.
+   Keep the other browser headers and dashboard and device-page
+   policies. This stage does not add the external build's COOP and
+   Permissions-Policy headers. The bundle emits no meta CSP.
+4. `RootRedirect` preserves the root cookie exchange, existing session
+   protections, one-time launch behaviour and credential stripping,
+   and then redirects to the configured client. Dashboard is the
+   default in the first coexistence release, including the shipped
+   trial. Keep the root cookie and ticket API, WebSocket, and plain
+   HTTP settings, including the non-Secure cookie for that image.
+5. OAuth start accepts the fixed selector `client=ng`. An omitted or
+   unsupported value selects dashboard even when root opens ng.
+   `device=1` takes precedence. The server stores the target with its
+   provider-bound state and uses it on success or known failure. A
+   callback cannot supply the target. With no stored state, use the
+   configured default or the expired-device entry when static UI is
+   disabled. Preserve device resume behaviour.
+6. Both clients link to the other's entry. Bundled ng shows the ng
+   build version and `/api/health`'s `build_version` separately in its
+   menu. A failed lookup or invalid server version shows Unknown.
+   No new health CORS exposure is needed.

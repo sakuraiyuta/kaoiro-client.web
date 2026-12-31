@@ -1,0 +1,196 @@
+// @vitest-environment node
+import { createHash } from "node:crypto";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+import { build } from "vite";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+
+function outputOf(result: Awaited<ReturnType<typeof build>>) {
+  const built = Array.isArray(result) ? result[0] : result;
+  if (!built || !("output" in built)) throw Error("Expected a production build");
+  return built.output;
+}
+
+type Output = ReturnType<typeof outputOf>;
+
+function textOf(output: Output, path: string): string {
+  const entry = output.find(({ fileName }) => fileName === path);
+  if (!entry) throw Error(`Missing output: ${path}`);
+  return entry.type === "chunk" ? entry.code : String(entry.source);
+}
+
+function scripts(output: Output) {
+  return output
+    .filter(({ fileName }) => fileName.endsWith(".js"))
+    .map(({ fileName }) => textOf(output, fileName))
+    .join("\n");
+}
+
+function modules(output: Output) {
+  return output.flatMap((entry) => (entry.type === "chunk" ? entry.moduleIds : []));
+}
+
+function snapshot(dir: string) {
+  return Object.fromEntries(
+    readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map(({ parentPath, name }) => {
+        const path = join(parentPath, name);
+        return [path, createHash("sha256").update(readFileSync(path)).digest("hex")];
+      }),
+  );
+}
+
+const repo = fileURLToPath(new URL("../", import.meta.url));
+const configFile = join(repo, "vite.config.ts");
+const deviceOrigin = "https://build-target.test:8443";
+let root: string | undefined;
+let device: Output;
+let bundle: Output;
+let originalDist: ReturnType<typeof snapshot>;
+
+beforeAll(async () => {
+  root = mkdtempSync(join(tmpdir(), "kaoiro-build-targets-"));
+  for (const name of [
+    "index.html",
+    "src",
+    "public",
+    "package.json",
+    "svelte.config.js",
+    "tsconfig.json",
+  ]) {
+    cpSync(join(repo, name), join(root, name), { recursive: true });
+  }
+  symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
+  try {
+    vi.stubEnv("KAOIRO_SERVER_ORIGIN", deviceOrigin);
+    device = outputOf(await build({ root, configFile, mode: "production", logLevel: "silent" }));
+    originalDist = snapshot(join(root, "dist"));
+
+    vi.stubEnv("KAOIRO_SERVER_ORIGIN", undefined);
+    bundle = outputOf(await build({ root, configFile, mode: "bundle", logLevel: "silent" }));
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}, 30_000);
+
+afterAll(() => {
+  if (root) rmSync(root, { recursive: true });
+});
+
+it("keeps the device entry, policy and worker in the device build", () => {
+  const html = textOf(device, "index.html").replaceAll("&#39;", "'");
+  expect(html).toContain("Content-Security-Policy");
+  expect(html).toContain(`connect-src ${deviceOrigin} wss://build-target.test:8443`);
+  expect(html).toContain('href="/icon.svg"');
+  expect(modules(device)).toEqual(
+    expect.arrayContaining([expect.stringMatching(/\/src\/main\.ts$/)]),
+  );
+  expect(modules(device)).not.toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
+  expect(textOf(device, "notifications.js")).toContain(deviceOrigin);
+  expect(scripts(device)).toContain("/oauth/device");
+  expect(scripts(device)).toContain("Authorization");
+  expect(scripts(device)).not.toContain("/session/new");
+});
+
+it("excludes the device entry, its requests and its worker from the server bundle", () => {
+  expect(scripts(bundle)).not.toContain("/oauth/device");
+  expect(scripts(bundle)).not.toContain("Authorization");
+  expect(scripts(bundle)).not.toContain(deviceOrigin);
+  expect(bundle.map(({ fileName }) => fileName)).not.toContain("notifications.js");
+  expect(modules(bundle)).toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
+  expect(modules(bundle)).not.toContainEqual(expect.stringMatching(/\/src\/main\.ts$/));
+});
+
+it("resolves the bundled page assets under the canonical entry", () => {
+  const html = textOf(bundle, "index.html");
+  expect(html).not.toContain("Content-Security-Policy");
+  expect(html).toContain('href="./icon.svg"');
+  const head = /<script src="\.\/(assets\/own-css-[0-9a-f]{8}\.js)"><\/script>/.exec(html);
+  expect(head?.[1]).toBeDefined();
+  expect(textOf(bundle, head![1]!)).toContain("adoptedStyleSheets");
+  expect(html.indexOf(head![0])).toBeLessThan(html.indexOf('<script type="module"'));
+  expect(html).toMatch(/<script type="module"[^>]+src="\.\/assets\//);
+  expect(html).toMatch(/<link rel="stylesheet"[^>]+href="\.\/assets\//);
+  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    const url = new URL(match[1]!, "http://server.test:4000/ng/index.html");
+    expect(url.origin).toBe("http://server.test:4000");
+    expect(url.pathname).toMatch(/^\/ng\//);
+    expect(readFileSync(join(root!, "dist-bundle", url.pathname.slice(4))).length).toBeGreaterThan(
+      0,
+    );
+  }
+});
+
+it("does not alter dist when the server bundle is built after the device build", () => {
+  expect(snapshot(join(root!, "dist"))).toEqual(originalDist);
+  expect(readFileSync(join(root!, "dist-bundle", "index.html"), "utf8")).toBe(
+    textOf(bundle, "index.html"),
+  );
+});
+
+it("rejects the server bundle when it cannot replace the device entry", async () => {
+  const index = join(root!, "index.html");
+  const original = readFileSync(index, "utf8");
+  const changed = original.replace('src="/src/main.ts"', "src='/src/main.ts'");
+  expect(changed).not.toBe(original);
+  vi.stubEnv("KAOIRO_SERVER_ORIGIN", undefined);
+  try {
+    writeFileSync(index, changed);
+    await expect(
+      build({ root, configFile, mode: "bundle", logLevel: "silent", build: { write: false } }),
+    ).rejects.toThrow("Could not replace the device entry for the server bundle");
+  } finally {
+    writeFileSync(index, original);
+    vi.unstubAllEnvs();
+  }
+});
+
+it("rejects a server origin supplied to the server bundle", async () => {
+  vi.stubEnv("KAOIRO_SERVER_ORIGIN", deviceOrigin);
+  try {
+    await expect(
+      build({ mode: "bundle", logLevel: "silent", build: { write: false } }),
+    ).rejects.toThrow("The server bundle must not set KAOIRO_SERVER_ORIGIN");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("uses the serving origin and its port for bundled HTTP and WebSocket URLs", async () => {
+  vi.stubEnv("KAOIRO_SERVER_ORIGIN", undefined);
+  try {
+    const output = outputOf(
+      await build({
+        mode: "bundle",
+        logLevel: "silent",
+        build: {
+          write: false,
+          lib: { entry: "src/config.ts", formats: ["iife"], name: "config" },
+        },
+      }),
+    );
+    const code = output.find((entry) => entry.type === "chunk");
+    expect(code).toBeDefined();
+    for (const [origin, ws] of [
+      ["http://server.test:4000", "ws://server.test:4000/client"],
+      ["https://server.test:8443", "wss://server.test:8443/client"],
+    ]) {
+      const config: unknown = runInNewContext(`${code!.code}\nconfig`, { location: { origin } });
+      expect(config).toMatchObject({ SERVER: origin, SOCKET_URL: ws });
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

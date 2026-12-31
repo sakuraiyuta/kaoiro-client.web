@@ -3,6 +3,7 @@ import { isRecord } from "./parse";
 import { withoutQuestions } from "./questions";
 import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import type { Json, LobbyState } from "./types";
+import { randomUUID } from "./uuid";
 
 /** Delays before the next attempt, in milliseconds. The last one repeats. */
 const DELAYS = [1_000, 2_000, 5_000, 10_000, 30_000];
@@ -344,7 +345,7 @@ export class Connection {
       attempt.lobby = withoutQuestions(attempt.lobby);
     }
     const { lobby, reads } = hasSheets(attempt.capabilities)
-      ? askSheets(attempt.lobby, () => crypto.randomUUID())
+      ? askSheets(attempt.lobby, randomUUID)
       : // Without sheets nothing of them is kept, also what came before the join.
         { lobby: withoutSheets(attempt.lobby), reads: [] };
     attempt.lobby = lobby;

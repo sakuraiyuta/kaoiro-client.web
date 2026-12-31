@@ -70,6 +70,35 @@ async function live(): Promise<Connection> {
 }
 
 describe("becoming live", () => {
+  it("goes live and asks for a state sheet without native randomUUID", async () => {
+    vi.stubGlobal("crypto", {
+      getRandomValues: crypto.getRandomValues.bind(crypto),
+    });
+    const connection = create();
+    try {
+      connection.start();
+      await flush();
+      last().on.joined({ matters: "v1", state_sheet: "v1" });
+      last().on.event("snapshot", { agents: {} });
+      last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+      last().on.event("matters_snapshot", { matters: [] });
+      expect(connection.view.phase).toBe("live");
+      expect(last().pushes).toMatchObject([
+        {
+          event: "read_state_sheet",
+          payload: {
+            request_id: expect.stringMatching(
+              /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+            ),
+          },
+        },
+      ]);
+    } finally {
+      connection.stop();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("needs the join and a well-formed snapshot, in either order", async () => {
     const connection = create();
     connection.start();

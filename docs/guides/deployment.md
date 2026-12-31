@@ -7,7 +7,9 @@ last_updated: 2026-12-28
 
 # Deployment
 
-The reasons are in [ADR-0007](../adr/0007-own-origin-device-login.md).
+This guide covers the separate-origin device build in
+[ADR-0007](../adr/0007-own-origin-device-login.md). See the
+[development guide](development.md) for the server-bundle preview.
 
 ## The kaoiro server
 

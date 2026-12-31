@@ -1,7 +1,7 @@
-declare const __KAOIRO_SERVER__: string;
+declare const __KAOIRO_SERVER__: string | null;
 declare const __APP_VERSION__: string;
 
-/** The origin of the kaoiro server, fixed at build time (ADR-0007). */
-export const SERVER = __KAOIRO_SERVER__;
+/** The device build pins a server. The server bundle uses its own origin. */
+export const SERVER = __KAOIRO_SERVER__ ?? location.origin;
 export const VERSION = __APP_VERSION__;
 export const SOCKET_URL = `${SERVER.replace(/^http/, "ws")}/client`;

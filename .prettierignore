@@ -1,3 +1,4 @@
 dist/
+dist-bundle/
 pnpm-lock.yaml
 *.md

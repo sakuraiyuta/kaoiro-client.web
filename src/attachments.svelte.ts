@@ -14,6 +14,7 @@ import {
 } from "./protocol/attach";
 import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
 import type { Envelope } from "./protocol/types";
+import { randomUUID } from "./protocol/uuid";
 import type { SendState } from "./workspace.svelte";
 
 /** A file chosen for the next message, with the type it is sent as. */
@@ -186,7 +187,7 @@ export class Attachments {
       agentId,
       channel,
       files,
-      ids: files.map(() => crypto.randomUUID()),
+      ids: files.map(() => randomUUID()),
       draft,
       text: draft.trim(),
       sessionId: lobby?.sessions.get(agentId) ?? null,
