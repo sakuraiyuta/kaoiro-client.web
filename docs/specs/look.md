@@ -211,8 +211,11 @@ Above 640 pixels; up to 640 nothing changes:
   out even after the [wait](moving-around.md#pressing-a-button).
   Limit the row of two columns and each separate session row to half
   the inner width of the dashed group. Keep the 30 em cap on the
-  two columns together. Let labels wrap. The confirmations keep
-  their size, placement and timing.
+  two columns together. Divide the space after the 8 px gap in the
+  ratio 1.22 to 1. Even at 1440 px the left column is wider and the
+  right narrower (about 259 and 213 px at ordinary size). Balance
+  wrapped lines on End to keep 停止 together when possible. The
+  confirmations keep their size, placement and timing.
 - In [persona details](persona-details.md#width) the column of names is as wide as its longest name, at most a third.
 - In the list of what waits in a conversation, the button follows its title.
 
@@ -270,7 +273,7 @@ the input is in `PermissionCard`.
 | Chrome at 1440 × 900, 1440 × 500 and 641 × 700: each compact confirmation | A double press on what opens it, and a press that is held while it opens | Anything is sent |
 | Chrome 900 × 500, agent settings | Press the button for a new session that clears the screen, wait 500 ms, press the same place again | Something is sent. With the two buttons for a session side by side, it is |
 | Chrome 641 × 700, both languages, offline agent in Settings | Press Delete twice at the same point, 650 and 900 ms apart in separate runs. Then aim at the confirmation after the wait | A repeat sends `delete_agent`, or an intentional confirmation fails to send exactly once |
-| [Settings measurements](#separating-the-buttons-in-settings) | Compare each opener with the action in its confirmation, including after scrolling | Horizontal overlap, a clipped label or an unreachable button. Remove each width limit separately to expose overlap |
+| [Settings measurements](#separating-the-buttons-in-settings) | Compare each opener with the action in its confirmation, including after scrolling | Less than 8 px horizontally, a clipped label or an unreachable button. Remove the half-width limit on the two-column row, then separately the half-width limit on the session rows |
 | Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings; ending a process after a restore that answers that it already runs, and delete with the name after a failed start, both from the notes inside Settings; closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
 | Chrome, agent settings | The check of [End and a disconnection](agent-settings.md#stopping-restoring-and-deleting) with the new sizes, at a height where the first press then lies outside | Settings closes |
 | Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is cut, a sideways scroll |
@@ -287,10 +290,18 @@ agent, and new session with and without clearing the screen. This
 placement covers the dashed group only. Buttons in notes and the
 phone layout keep their own positions.
 
-The tight case is End in Japanese at twice the text size. In Chrome
-157 at 641 × 700 with a permanent scrollbar, half the width leaves
-19.875 px between the two buttons. Giving the row another 48 px
-would put 4.125 px of End under its confirmation action.
+In Chrome 157 at 641 × 700 with permanent scrollbars, Japanese End
+at twice the text size leaves 8.41 px. A ratio of 1.23 to 1 leaves
+only 7.94 px. At twice the size End can reach 240 px in height.
+
+At ordinary size End takes two lines in these ranges and one above
+them. A scrollbar inside Settings takes another 15 px when present.
+
+| Space taken by scrollbars | Japanese | English |
+| --- | --- | --- |
+| None | 641–817 px | 641–690 px |
+| Page only | 641–832 px | 641–705 px |
+| Page and Settings | 641–847 px | 641–720 px |
 
 Use Chrome in English and Japanese, with text at 100 and 200 percent,
 with and without a permanent scrollbar. Pair each width below with

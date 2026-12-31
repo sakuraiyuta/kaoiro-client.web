@@ -184,8 +184,10 @@ permissions throughout.
   press does not extend the gap. From 500 ms on, apply the usual
   [outside click rules](moving-around.md#closing-by-a-click-outside).
   A press on End **inside** the confirmation has a separate
-  [rule for Cancel and Close](moving-around.md#a-second-press-in-the-same-place)
-  when Settings comes back into view. Escape works as usual.
+  [rule for repeats](moving-around.md#a-second-press-in-the-same-place)
+  when Settings comes back into view. Its Cancel and Close also check
+  [where a press began](moving-around.md#pressing-a-button) if the
+  confirmation disappears before release. Escape works as usual.
 - Leave focus on a surviving control. If the focused button or the opener
   of a closing confirmation is gone or cannot take focus, focus the
   Settings heading while Settings is on top. A change of state never

@@ -149,7 +149,8 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
   With the usual 14 px padding the English pair took 198.56 px.
 - There is no second list or fold for these seats. Agents known only by
   name keep their count, state, links and individual controls below the
-  seats. A notice after Restore there can move a different seat under
+  seats. A notice after Restore there can move a seat, another name
+  or a different action under
   [a second press](moving-around.md#a-second-press-in-the-same-place).
   [Restoring several agents](restoring-agents.md), the conversation,
   failed starts, requests and confirmations keep their own rules. No
