@@ -1,10 +1,10 @@
 # kaoiro-client.web
 
-A web client for [kaoiro](https://github.com/sakuraiyuta/kaoiro), the server that runs, watches and connects several
-CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where you see who waits
-for you, where the work stands and who does what.
+A web client for <span style="white-space: nowrap">kaoiro://agents</span>, the server that runs, watches and connects
+several CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where you see
+who waits for you, where the work stands and who does what.
 
-It is a full dashboard of its own, next to the one that comes with kaoiro
+It is a full dashboard of its own, next to the one that comes with the server
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)). Both can be used at the same time with the same
 server.
 
@@ -33,14 +33,15 @@ where the work stands with its course, and what waits](docs/images/desk.png)
        alt="The same desk on a phone in dark colours">
 </p>
 
-The pictures show made-up work with the personas of kaoiro. "Where it stands" and the course need the reports of agents,
-which are available from kaoiro `v2026.12.29.1`.
+The pictures show made-up work with the personas in
+<span style="white-space: nowrap">kaoiro://agents</span>. "Where it stands" and the course need the reports of agents,
+which are available from server release `v2026.12.29.1`.
 
 [Features](docs/features.md) has the whole list, with what each one needs from the server.
 
 ## What you need
 
-- A kaoiro server from `v2026.12.27.1` on, reached over https, with its bundled dashboard: the login of this client is
+- A server from `v2026.12.27.1` on, reached over https, with its bundled dashboard: the login of this client is
   approved there. Some functions need a newer server.
 - An account on that server. An **operator** can do everything, a **viewer** only looks.
 - Node 22 or newer to build the client.
@@ -72,11 +73,11 @@ static files with an origin and headers of its own.
 
 The client is a static page in TypeScript and [Svelte 5](docs/adr/0006-svelte-5.md). It logs in with the device flow
 ([ADR-0007](docs/adr/0007-own-origin-device-login.md)) and speaks the
-[protocol of kaoiro](https://github.com/sakuraiyuta/kaoiro/tree/develop/docs/reference/protocol) over one WebSocket. It
-has no server of its own.
+[server protocol](https://github.com/sakuraiyuta/kaoiro/tree/develop/docs/reference/protocol) over one WebSocket. It has
+no server of its own.
 
 Agents can provide [read-only panels](docs/specs/panels.md) in the [A2UI](https://a2ui.org/) format, from a small
-catalog that kaoiro owns ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). They cannot send code. The
+catalog the server owns ([ADR-0001](docs/adr/0001-a2ui-wire-format-own-catalog.md)). They cannot send code. The
 order of what comes is in the [roadmap](docs/plans/roadmap.md).
 
 ## Documentation

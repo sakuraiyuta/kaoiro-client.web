@@ -1,10 +1,11 @@
 # Security Policy
 
-This policy covers kaoiro-client.web, the browser client for kaoiro.
+This policy covers kaoiro-client.web, the browser client for
+<span style="white-space: nowrap">kaoiro://agents</span>.
 
 ## Reporting a vulnerability
 
-Please use [GitHub's private vulnerability reporting for kaoiro](https://github.com/sakuraiyuta/kaoiro/security) rather than a public issue, so a fix can land before details become public. A report with steps to reproduce is more likely to be addressed. There is no guaranteed response time.
+Please use [GitHub's private vulnerability reporting for the server project](https://github.com/sakuraiyuta/kaoiro/security) rather than a public issue, so a fix can land before details become public. A report with steps to reproduce is more likely to be addressed. There is no guaranteed response time.
 
 ## Scope
 
