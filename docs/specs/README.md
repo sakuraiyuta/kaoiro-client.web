@@ -42,6 +42,7 @@ built, or that it is not built or not reviewed yet.
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-settings](agent-settings.md) | draft | Editing and applying the settings of one agent |
+| [agent-software-version](agent-software-version.md) | accepted | Which version of the kaoiro part runs an agent |
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
