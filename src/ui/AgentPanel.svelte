@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { flushSync, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
   import type { LobbyState } from "../protocol/types";
@@ -146,6 +146,16 @@
     if (!Object.hasOwn(value, event.key)) return;
     event.preventDefault();
     choose(value[event.key as keyof typeof value]);
+  }
+
+  let writing = $state<HTMLElement>();
+  const free = $derived(!app.workspace?.drafts.get(agentId));
+  /** Never over what is written there, blanks included. */
+  function putBack(text: string): void {
+    if (!free) return;
+    app.workspace?.write(agentId, text);
+    flushSync();
+    focusDraft(writing?.querySelector("textarea") ?? null);
   }
 
   async function stop(): Promise<void> {
@@ -307,7 +317,12 @@
       </div>
     {/if}
     {#if app.operator}
-      <Transcript {lobby} {agentId} {grip}>
+      <Transcript
+        {lobby}
+        {agentId}
+        {grip}
+        field={present ? { empty: free, put: putBack } : undefined}
+      >
         {#snippet beside()}
           {#if narrow.current}{@render settingsButton()}{/if}
         {/snippet}
@@ -318,7 +333,7 @@
       {#if naming !== null}
         <RenameAgent {lobby} {agentId} from={naming} onclose={() => (naming = null)} />
       {/if}
-      <div class="write">
+      <div class="write" bind:this={writing}>
         {#snippet stopButton()}
           <button
             data-check-press

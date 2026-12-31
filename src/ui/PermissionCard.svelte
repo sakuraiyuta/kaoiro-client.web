@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SERVER } from "../config";
+  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import type { Workspace } from "../workspace.svelte";
   import { useApp } from "./context";
@@ -40,7 +40,9 @@
   <p class="warn"><strong>{card.cut ? t.inputCut : t.noInput}</strong></p>
   <p>
     {t.cannotAllow}
-    <a href={SERVER} target="_blank" rel="noopener noreferrer">{i18n.t.waiting.dashboard}</a>
+    <a href={LEGACY_DASHBOARD} target="_blank" rel="noopener noreferrer">
+      {i18n.t.waiting.dashboard}
+    </a>
   </p>
 {/if}
 {#if takesRemark(card)}

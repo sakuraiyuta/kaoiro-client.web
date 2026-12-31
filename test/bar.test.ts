@@ -116,7 +116,7 @@ describe("the bar at the top", () => {
     for (const rule of [
       /header \{[^}]*justify-content: flex-end;/,
       /header::before \{[^}]*order: 1;[^}]*flex-basis: 100%;/,
-      /\.retry,\s+header > :is\(\[data-control="push"\], \[role="alert"\]\) \{\s+order: 1;/,
+      /\.retry,\s+header > :global\(:is\(\[data-control="push"\], \[role="alert"\]\)\) \{\s+order: 1;/,
     ]) {
       expect(block).toMatch(rule);
     }

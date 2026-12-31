@@ -7,6 +7,10 @@ last_updated: 2027-01-01
 
 # Features
 
+The [server bundle](specs/server-bundle.md) uses the kaoiro login cookie
+and displays waiting items without browser notifications. The device
+login and browser notifications below apply to the separate-origin build.
+
 This page lists the functions of the client by the place where a person meets them. It says what is built now. The
 linked spec is the source of truth and has the details: rules, limits, wording and what is not included. Some specs
 also describe targets; what is missing of those is under [Not built](#not-built).
@@ -97,6 +101,7 @@ page.
 | Show or hide the messages between agents, and the tools and system entries | Operator | - | [Conversation](specs/phone-layout.md#conversation) |
 | Write to the agent directly; an unsent text stays while the page is open | Operator | - | [Field for a message](specs/phone-layout.md#field-for-a-message) |
 | Complete the commands of a session with `/`; `/new`, `/clear` and `/reset` ask before they start a new session | Operator | `ext.slash_commands` of the agent | [Slash commands](specs/slash-commands.md) |
+| Put the last instruction back into the field after a turn that ended with an error | Operator | - | [Putting it back](specs/putting-an-instruction-back.md) |
 | Attach files by choosing, pasting or dropping, cancel the upload, and get files back that were not taken | Operator | - | [Attachments](specs/attachments.md) |
 | Stop the current work of the agent | Operator | - | [Requests](specs/connection.md#requests) |
 | See its model, permission, use of the context and usage limits | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |

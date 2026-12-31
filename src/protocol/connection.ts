@@ -15,7 +15,11 @@ const START_WAIT_MS = 1_000;
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 export type TicketResult =
-  { kind: "ticket"; ticket: string } | { kind: "unauthorized" } | { kind: "failed" };
+  { kind: "ticket"; ticket: string; user?: string } | { kind: "unauthorized" } | { kind: "failed" };
+
+export function retryDelay(failures: number, random = Math.random): number {
+  return DELAYS[Math.min(failures, DELAYS.length - 1)]! * (1 + 0.3 * random());
+}
 
 /** "full" if the frame would leave more than the limit waiting; nothing was sent. */
 export type Offered = "sent" | "full" | "gone";
@@ -114,6 +118,8 @@ const hasStart = ({ capabilities: offered, lobby }: Attempt): boolean =>
 export interface ConnectionOptions {
   open: OpenTransport;
   fetchTicket: (signal: AbortSignal) => Promise<TicketResult>;
+  /** Returns true when this ticket must discard the previous login's view. */
+  onTicket?: (result: Extract<TicketResult, { kind: "ticket" }>) => boolean;
   onChange: (view: ConnectionView) => void;
   onUnauthorized: () => void;
   onDemotion?: () => void;
@@ -259,8 +265,12 @@ export class Connection {
       .catch((): TicketResult => ({ kind: "failed" }))
       .then((result) => {
         if (this.#attempt !== attempt) return;
-        if (result.kind === "ticket") this.#open(attempt, result.ticket);
-        else if (result.kind === "failed") this.#fail(attempt);
+        if (result.kind === "ticket") {
+          if (this.#options.onTicket?.(result)) {
+            this.#publish({ lobby: null, staleSince: null, capabilities: {} });
+          }
+          if (this.#attempt === attempt) this.#open(attempt, result.ticket);
+        } else if (result.kind === "failed") this.#fail(attempt);
         else {
           this.stop();
           this.#options.onUnauthorized();
@@ -367,10 +377,8 @@ export class Connection {
     const { liveSince } = attempt;
     if (liveSince !== null && Date.now() - liveSince >= STABLE_MS) this.#failures = 0;
     this.#drop();
-    const delay = DELAYS[Math.min(this.#failures, DELAYS.length - 1)]!;
-    this.#failures += 1;
-    const random = this.#options.random ?? Math.random;
-    this.#retry = setTimeout(() => this.#connect(), delay * (1 + 0.3 * random()));
+    const delay = retryDelay(this.#failures++, this.#options.random);
+    this.#retry = setTimeout(() => this.#connect(), delay);
     this.#publish({ phase: "waiting" });
   }
 

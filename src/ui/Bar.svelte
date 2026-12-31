@@ -1,15 +1,32 @@
 <script lang="ts">
-  import type { App } from "../app.svelte";
-  import { EXPIRY_WARNING_MS } from "../auth/session";
-  import { i18n, type Locale } from "../i18n/index.svelte";
-  import { now } from "./clock.svelte";
+  import type { Snippet } from "svelte";
+  import type { WorkspaceApp } from "../workspace-app.svelte";
+  import { i18n } from "../i18n/index.svelte";
+  import brandMark from "./brand-mark.svg";
   import { isOpenList } from "./focus";
-  import PushDialog from "./PushDialog.svelte";
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import { isStopped, waitingOf } from "./waiting";
 
-  let { app }: { app: App } = $props();
+  let {
+    app,
+    account,
+    extraStatus,
+    alerts,
+    foldAccount = false,
+    alwaysFold = false,
+    showConnection = true,
+    initialOutage = false,
+  }: {
+    app: WorkspaceApp;
+    account: Snippet<[string]>;
+    extraStatus?: Snippet;
+    alerts?: Snippet;
+    foldAccount?: boolean;
+    alwaysFold?: boolean;
+    showConnection?: boolean;
+    initialOutage?: boolean;
+  } = $props();
 
   const t = $derived(i18n.t);
   const waiting = $derived(
@@ -18,15 +35,7 @@
       : [],
   );
   const stopped = $derived(waiting.filter(isStopped).length);
-  const notices = $derived(app.notifier.state);
-  const expiring = $derived(
-    app.session.kind === "logged_in" && app.session.expiresAt - now() < EXPIRY_WARNING_MS,
-  );
-
-  let settings = $state(false);
-  $effect(() => {
-    if (!app.operator || app.session.kind !== "logged_in") settings = false;
-  });
+  const folded = $derived(alwaysFold || (foldAccount && narrow.current));
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
   let header = $state<HTMLElement>();
@@ -77,65 +86,26 @@
   <title>{waiting.length > 0 ? `(${waiting.length}) ${t.appName}` : t.appName}</title>
 </svelte:head>
 
-{#snippet account()}
-  {#if app.session.kind === "logged_in" && app.operator}
-    <div class="notices">
-      <button
-        class="btn"
-        role="switch"
-        aria-checked={notices === "on"}
-        aria-describedby="{id}-notices"
-        disabled={notices === "unavailable"}
-        onclick={() => app.notifier.press()}
-      >
-        {t.notices.label}<span aria-hidden="true">
-          : {notices === "on" ? t.notices.on : t.notices.off}
-        </span>
-      </button>
-      <span id="{id}-notices" role="status">
-        {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
-      </span>
-      <button class="btn" data-control="push" onclick={() => (settings = true)}>
-        {t.push.title}
-      </button>
-    </div>
-  {/if}
-  <label>
-    <span class="hidden">{t.language}</span>
-    <select
-      value={i18n.locale}
-      onchange={(event) => {
-        i18n.locale = event.currentTarget.value as Locale;
-        void app.push.update();
-      }}
-    >
-      <option value="en">English</option>
-      <option value="ja">日本語</option>
-    </select>
-  </label>
-  {#if app.session.kind === "logged_in"}
-    <span class="user">{app.session.user}</span>
-    <button class="btn" onclick={() => app.logOut()}>
-      {app.session.kept ? t.account.logOutBrowser : t.account.logOut}
-    </button>
-  {/if}
-{/snippet}
-
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
 <header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
-  <h1>{t.appName}</h1>
+  <h1>
+    <span class="brand-name">{t.appName}</span>
+    <img class="brand-mark" src={brandMark} alt="" />
+  </h1>
   <div class="status" role="status">
-    {#if app.link.phase === "connecting"}
+    {#if showConnection && app.link.phase === "connecting"}
       <span class="mark" data-level="work">{t.connection.connecting}</span>
-    {:else if app.link.phase === "waiting"}
-      <span class="mark" data-level="fault">{t.connection.waiting}</span>
+    {:else if showConnection && app.link.phase === "waiting"}
+      <span class="mark" data-level="fault">
+        {initialOutage ? t.cookieLogin.initialUnavailable : t.connection.waiting}
+      </span>
     {/if}
     {#if app.link.staleSince !== null}
       <span>{t.connection.stale(i18n.time(app.link.staleSince))}</span>
     {/if}
-    {#if expiring}<span class="mark" data-level="attention">{t.connection.expiring}</span>{/if}
+    {@render extraStatus?.()}
   </div>
-  {#if app.link.phase === "waiting"}
+  {#if showConnection && app.link.phase === "waiting"}
     <button class="btn retry" onclick={() => app.retry()}>{t.connection.retry}</button>
   {/if}
   {#if waiting.length > 0}
@@ -150,7 +120,7 @@
       </strong>
     </a>
   {/if}
-  {#if narrow.current}
+  {#if folded}
     <button
       class="btn toggle"
       aria-expanded={open}
@@ -160,22 +130,12 @@
     >
       {t.menu}
     </button>
-    <div class="menu" data-fold {id} hidden={!open}>{@render account()}</div>
+    <div class="menu" data-fold {id} hidden={!open}>{@render account(id)}</div>
   {:else}
-    {@render account()}
+    {@render account(id)}
   {/if}
-  {#if app.push.warning}
-    <span class="mark" role="alert" data-level="fault">{t.push.warning}</span>
-  {:else if app.push.failure && app.push.state?.choices && app.operator}
-    <button class="btn" data-control="push" onclick={() => (settings = true)}>
-      {t.push.check}
-    </button>
-  {/if}
+  {@render alerts?.()}
 </header>
-
-{#if settings && app.operator && app.session.kind === "logged_in"}
-  <PushDialog onclose={() => (settings = false)} />
-{/if}
 
 <style>
   header {
@@ -188,6 +148,35 @@
   }
   h1 {
     font-size: var(--fs-text);
+    white-space: nowrap;
+  }
+  .brand-mark {
+    display: none;
+  }
+  @media (width < 640px) {
+    .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .brand-mark {
+      display: block;
+      width: 28px;
+      height: 28px;
+    }
+  }
+  .menu {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding-top: 8px;
+  }
+  .menu[hidden] {
+    display: none;
   }
   .status {
     display: flex;
@@ -205,30 +194,6 @@
     display: inline-flex;
     gap: 8px;
     align-items: center;
-  }
-  select {
-    min-height: 40px;
-    border: 1.5px solid var(--edge);
-    border-radius: 6px;
-    background: var(--paper);
-    color: var(--ink);
-  }
-  .notices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    align-items: center;
-  }
-  .user {
-    color: var(--mat-sub);
-    overflow-wrap: anywhere;
-  }
-  .hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   @media (max-width: 640px) {
     header {
@@ -260,22 +225,11 @@
       order: 1;
     }
     .retry,
-    header > :is([data-control="push"], [role="alert"]) {
+    header > :global(:is([data-control="push"], [role="alert"])) {
       order: 1;
     }
     .toggle {
       flex: none;
-    }
-    .menu {
-      display: flex;
-      flex: 1 0 100%;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      align-items: center;
-      padding-top: 8px;
-    }
-    .menu[hidden] {
-      display: none;
     }
   }
   /* The bar stays in a window that is high enough; docs/specs/places.md has the rules. */

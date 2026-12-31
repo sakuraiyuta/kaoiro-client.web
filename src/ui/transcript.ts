@@ -130,6 +130,24 @@ function logItem({ payload }: Envelope, base: Base): Item | null {
   }
 }
 
+/**
+ * The text of the nearest instruction before each turn that failed, by the key of its entry. None if
+ * that one has no text or was cut: an older one would be another instruction.
+ */
+export function instructionsBefore(entries: readonly Envelope[]): ReadonlyMap<string, string> {
+  const found = new Map<string, string>();
+  let last: string | null = null;
+  for (const entry of entries) {
+    const { type, payload } = entry;
+    if (type === "log" && payload.kind === "user") {
+      last = payload.truncated === true ? null : textOf(payload.text);
+    } else if (type === "result" && payload.is_error === true && last !== null) {
+      found.set(entryKey(entry), last);
+    }
+  }
+  return found;
+}
+
 export function visible(items: readonly Item[], filter: TranscriptFilter): Item[] {
   return items.filter(
     ({ kind }) =>

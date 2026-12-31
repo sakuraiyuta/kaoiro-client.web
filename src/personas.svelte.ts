@@ -4,8 +4,20 @@ import { isRecord } from "./protocol/parse";
 type Get = (path: string, init: RequestInit) => Promise<Response | null>;
 type Slot = { url: string } | "loading" | "failed";
 
+function localPath(path: string): string | null {
+  return /^\/[^/\\]/.test(path) ? path : null;
+}
+
+export function cookieSpritePath(path: string, origin: string): string | null {
+  if (localPath(path) === null) return null;
+  const url = new URL(path, origin);
+  return url.origin === origin && url.pathname.startsWith("/personas/")
+    ? url.pathname + url.search
+    : null;
+}
+
 /**
- * The images of the personas for one login. They need the token, so they are fetched
+ * The images of the personas for one login. They need a credential, so they are fetched
  * and shown as blobs; `release` frees them when the login ends.
  */
 export class PersonaImages {
@@ -16,8 +28,11 @@ export class PersonaImages {
   #abort = new AbortController();
   #newest = 0;
 
-  /** `get` reads a path of the kaoiro server with the current token. */
-  constructor(get: Get) {
+  /** `get` reads a path of the kaoiro server with the current credential. */
+  constructor(
+    get: Get,
+    private readonly imagePath = localPath,
+  ) {
     this.#get = get;
   }
 
@@ -34,9 +49,9 @@ export class PersonaImages {
       if (!isRecord(persona) || !isRecord(persona.states)) continue;
       const states = new Map<string, string>();
       for (const [state, image] of Object.entries(persona.states)) {
-        // Only a path of the server itself gets the token.
-        if (isRecord(image) && typeof image.url === "string" && /^\/[^/\\]/.test(image.url)) {
-          states.set(state, image.url);
+        if (isRecord(image) && typeof image.url === "string") {
+          const path = this.imagePath(image.url);
+          if (path !== null) states.set(state, path);
         }
       }
       addresses.set(set, states);

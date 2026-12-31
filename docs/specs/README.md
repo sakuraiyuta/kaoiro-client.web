@@ -10,7 +10,7 @@ built, or that it is not built or not reviewed yet.
 |------|--------|----------|
 | [first-release](first-release.md) | accepted | What is built now, what stands in for missing server features, and the units |
 | [connection](connection.md) | accepted | Login, connection, state and requests |
-| [server-bundle](server-bundle.md) | draft | Co-hosted login and integration. Implementation is staged |
+| [server-bundle](server-bundle.md) | accepted | Co-hosted login, integration, and bundle distribution |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
@@ -35,6 +35,7 @@ built, or that it is not built or not reviewed yet.
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
 | [slash-commands](slash-commands.md) | accepted | Completing the commands of a session in the message field, and starting a session from there |
+| [putting-an-instruction-back](putting-an-instruction-back.md) | accepted | Putting the last instruction back into the message field after a failed turn |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |

@@ -5,7 +5,7 @@
   import { nameOf } from "./desks";
   import Markdown from "./Markdown.svelte";
   import { narrow } from "./screen";
-  import { itemReader, visible, type Item } from "./transcript";
+  import { instructionsBefore, itemReader, visible, type Item } from "./transcript";
 
   type Props = {
     lobby: LobbyState;
@@ -13,9 +13,12 @@
     beside?: Snippet;
     notices?: Snippet;
     grip?: Snippet;
+    /** Puts a text into the message field, if there is one, and whether that is empty. */
+    field?: { empty: boolean; put: (text: string) => void };
   };
-  let { lobby, agentId, beside, notices, grip }: Props = $props();
+  let { lobby, agentId, beside, notices, grip, field }: Props = $props();
 
+  const id = $props.id();
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
   const t = $derived(i18n.t.talk);
@@ -26,6 +29,7 @@
   const read = $derived(itemReader(agentId));
   // The list stays the same object until this agent gets an entry.
   const entries = $derived(lobby.transcripts.get(agentId));
+  const instructions = $derived(instructionsBefore(entries ?? []));
   const items = $derived(visible(read(entries ?? []), { messages, tools }));
   const rows = $derived(items.slice(startOf(items, first)));
   const peer = (id: string) => (id === "server" ? t.server : nameOf(lobby, id));
@@ -235,11 +239,26 @@
             </details>
           </li>
         {:else if item.kind === "error"}
+          {const instruction = $derived(instructions.get(item.key))}
           <li data-row class="bubble failed">
             <b class="mark" data-level="fault">
               {t.error}{item.code === null ? "" : ` (${item.code})`}
             </b>
             {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
+            {#if field !== undefined && instruction !== undefined}
+              <button
+                class="btn"
+                disabled={!field.empty}
+                aria-describedby={field.empty
+                  ? `${id}-${index}`
+                  : `${id}-${index}-used ${id}-${index}`}
+                onclick={() => field.put(instruction)}
+              >
+                {t.putBack}
+              </button>
+              {#if !field.empty}<small id="{id}-{index}-used">{t.fieldInUse}</small>{/if}
+              <small id="{id}-{index}">{t.withoutFiles}</small>
+            {/if}
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else if item.kind === "rejected"}
@@ -322,6 +341,10 @@
   }
   .failed {
     border-left: 4px solid var(--stop-text);
+  }
+  .failed .btn {
+    display: block;
+    margin-block: 6px 2px;
   }
   .raw {
     white-space: pre-wrap;

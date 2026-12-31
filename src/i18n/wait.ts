@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "../product";
+
 type Wait = { name: string; kind: "waiting_input" | "waiting_permission" | "waiting_question" };
 
 export function waitNotice(language: string, wait?: Wait | null) {
@@ -5,7 +7,7 @@ export function waitNotice(language: string, wait?: Wait | null) {
   if (!wait) {
     const ended = ja ? "対応待ちはなくなったようです" : "The wait appears to have ended";
     const generic = ja ? "対応が必要かもしれません" : "An agent may need your attention";
-    return { title: "kaoiro", body: wait === null ? ended : generic };
+    return { title: PRODUCT_NAME, body: wait === null ? ended : generic };
   }
   const action = ja ? "対応依頼" : "Action requested";
   const ended = ja ? "ターン終了" : "Turn ended";
