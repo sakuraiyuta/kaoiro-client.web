@@ -29,7 +29,7 @@ the agent do everything on the host has a warning. The client cannot tell whethe
 
 ## Name
 
-**Rename** is next to the name, and in a narrow window at the start of **Settings**. Two agents can have the same name,
+**Rename** is next to the name, and in a narrow window under **Settings**. Two agents can have the same name,
 and their ids tell them apart.
 
 ## New session

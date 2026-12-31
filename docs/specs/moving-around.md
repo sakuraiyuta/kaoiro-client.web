@@ -128,8 +128,8 @@ clicked, ignore its click if it would activate any other control. This
 includes another instance of the same action, even with the same label.
 Check the original rectangle even when the button moves or disappears.
 
-Every press inside the rectangle starts the 500 ms anew, also on empty
-space or a disabled control, and so does its click. A repeat never
+Every main press inside the rectangle starts the 500 ms anew, also on
+empty space or a disabled control, and so does its click. A repeat never
 replaces the button or its rectangle; only a press on the original
 button does. A primary press outside the rectangle ends the record,
 even on empty space. After a gap of 500 ms ordinary rules apply. A long
