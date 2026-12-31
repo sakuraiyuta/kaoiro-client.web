@@ -1,5 +1,5 @@
 // Allowing a request without seeing what it would do; see docs/specs/conversation-cards.md.
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
@@ -8,7 +8,7 @@ import type { Outcome } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { canAllow, waitingOf } from "../src/ui/waiting";
-import { permission } from "./envelope";
+import { permission, question } from "./envelope";
 import { FakeApp, state } from "./fake-app.svelte";
 
 const t = en.cards;
@@ -17,10 +17,11 @@ const offer = {
   scope: "session",
   allows: [{ tool: "Bash", match: "prefix", value: "npm run" }],
 };
-/** `engine` is a field of the agent, the others are those of the request. */
-const ask = ({ engine, ...more }: Json, id = "p"): Json => {
+/** `engine` and `ext` belong to the agent, the others are those of the request. */
+const ask = ({ engine, ext, ...more }: Json, id = "p"): Json => {
   const agent = permission("a", id, { remember: offer, ...more });
-  return { ...agent, ext: { ...(agent.ext as Json), ...(engine ? { engine } : {}) } };
+  const own = { ...(engine ? { engine } : {}), ...(ext as Json) };
+  return { ...agent, ext: { ...(agent.ext as Json), ...own } };
 };
 const snapshot = (more: Json) => [["snapshot", { agents: { a: ask(more) } }]] as const;
 const ID = { tool_call_id: "x" };
@@ -334,5 +335,20 @@ describe("a second press where the card was opened", () => {
     press(input, 2460);
     await tick();
     expect(input.checked).toBe(true);
+  });
+
+  it("leaves the box empty when the card was chosen from the list of a conversation", async () => {
+    open({ input: ID, ext: question("a", "q").ext }, "#/agent/a");
+    await fireEvent.click(button(`${en.waiting.inConversation(2)}, ${en.waiting.stopped}`));
+    const chooser = within(screen.getByRole("dialog", { name: en.waiting.fromAgent("A") }));
+    press(place(chooser.getByRole("button", { name: en.waiting.look })), 1000);
+    await tick();
+    await tick();
+    press(box()!, 1100);
+    await tick();
+    expect(box()!.checked).toBe(false);
+    press(box()!, 1610);
+    await tick();
+    expect(box()!.checked).toBe(true);
   });
 });
