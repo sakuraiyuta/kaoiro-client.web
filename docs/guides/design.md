@@ -108,8 +108,8 @@ There are five kinds of text:
 - One way forward on a surface. If neither choice should be pushed, as at a permission, both buttons look the same.
 - What ends work or loses content asks first, names what is lost, and keeps its distance from the other buttons. The
   button that carries it out never has the first focus.
-- Text that a person typed is not lost by a click outside, a lost connection or a change of the page's width. One form
-  closes when the width crosses 640 pixels, the [rename of an agent](../specs/look.md#while-a-window-is-open).
+- Keep typed text through a click outside, a lost connection and
+  [changes of window size](../specs/look.md#while-a-window-is-open).
 - The client never repeats a change by itself. After an unknown outcome the person decides.
 
 ## Layout

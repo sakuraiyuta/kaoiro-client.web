@@ -59,7 +59,8 @@
     font-size: var(--fs-small);
   }
   time span {
-    white-space: nowrap;
+    display: inline-block;
+    max-width: 100%;
   }
   bdi,
   div {

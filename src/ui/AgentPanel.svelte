@@ -56,6 +56,7 @@
   let stopped = $state<Outcome["kind"] | null>(null);
   let stopping = $state(false);
   let settingsOpen = $state(false);
+  let naming = $state<string | null>(null);
 
   function openConversation(dialog: HTMLDialogElement) {
     const show = modal(() => !stopping);
@@ -189,6 +190,20 @@
 
 <svelte:window onblur={() => (drag = null)} />
 
+{#snippet renameButton()}
+  {#if app.operator && persona !== null}
+    <button
+      class="btn"
+      data-control={id + "-rename"}
+      disabled={app.link.phase !== "live"}
+      aria-label={t.change.renameNamed(name)}
+      onclick={() => (naming = name)}
+    >
+      {t.change.rename}
+    </button>
+  {/if}
+{/snippet}
+
 {#snippet settingsButton()}
   {#if app.operator && (narrow.current || persona !== null || settingsOpen)}
     <button class="btn" data-control={id + "-settings"} onclick={() => (settingsOpen = true)}>
@@ -249,7 +264,7 @@
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
           {#if !narrow.current}
-            <RenameAgent {lobby} {agentId} />
+            {@render renameButton()}
             {@render settingsButton()}
           {/if}
         </div>
@@ -297,9 +312,12 @@
           {#if narrow.current}{@render settingsButton()}{/if}
         {/snippet}
         {#snippet notices()}
-          <AgentSettings {lobby} {agentId} bind:open={settingsOpen} />
+          <AgentSettings {lobby} {agentId} {renameButton} bind:open={settingsOpen} />
         {/snippet}
       </Transcript>
+      {#if naming !== null}
+        <RenameAgent {lobby} {agentId} from={naming} onclose={() => (naming = null)} />
+      {/if}
       <div class="write">
         {#snippet stopButton()}
           <button

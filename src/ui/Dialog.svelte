@@ -10,6 +10,7 @@
     light = false,
     focusTitle = false,
     closeAtHeading = false,
+    checkClosePress = false,
     wide = false,
     compact = false,
     band = null,
@@ -24,6 +25,7 @@
     light?: boolean | (() => boolean);
     focusTitle?: boolean;
     closeAtHeading?: boolean;
+    checkClosePress?: boolean;
     /** For a long text to read: 720 pixels up to 640 pixels of window width. */
     wide?: boolean;
     /** Stays small, as a form for a name alone does. A dialog with a band always does. */
@@ -93,7 +95,13 @@
   {#if closeAtHeading}
     <div class="head">
       <h2 {id}>{title}</h2>
-      <button type="button" class="btn" disabled={busy} onclick={onclose}>
+      <button
+        type="button"
+        class="btn"
+        data-check-press={checkClosePress || undefined}
+        disabled={busy}
+        onclick={onclose}
+      >
         {i18n.t.agent.close}
       </button>
     </div>

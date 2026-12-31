@@ -2,18 +2,26 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
-  import { nameOf, personaOf } from "./desks";
+  import { nameOf } from "./desks";
   import { trimmed } from "./limits";
   import TitleForm from "./TitleForm.svelte";
 
   /** Gives an agent another name. The names on the page come from the server alone. */
-  let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
+  let {
+    lobby,
+    agentId,
+    from,
+    onclose,
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    from: string;
+    onclose: () => void;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.change);
-  const name = $derived(nameOf(lobby, agentId));
   const waits = $derived(app.changes?.isWaiting("name", agentId) === true);
-  let naming = $state.raw<{ name: string } | null>(null);
 
   function remark(typed: string): string | null {
     if (waits) return t.nameWaits;
@@ -24,27 +32,13 @@
   }
 </script>
 
-{#if app.operator && personaOf(lobby, agentId) !== null}
-  <button
-    class="btn"
-    disabled={app.link.phase !== "live"}
-    aria-label={t.renameNamed(name)}
-    onclick={() => (naming = { name })}
-  >
-    {t.rename}
-  </button>
-{/if}
-<!-- Not with the button: a new connection knows nobody at first and must not end a dialog. -->
-{#if app.operator && naming !== null}
-  {const from = $derived(naming.name)}
-  <TitleForm
-    heading={t.renameNamed(from)}
-    label={i18n.t.roomActions.nameLabel}
-    action={i18n.t.matters.save}
-    name={from}
-    blocked={waits}
-    {remark}
-    send={(tried) => app.changes?.rename(agentId, tried) ?? null}
-    onclose={() => (naming = null)}
-  />
-{/if}
+<TitleForm
+  heading={t.renameNamed(from)}
+  label={i18n.t.roomActions.nameLabel}
+  action={i18n.t.matters.save}
+  name={from}
+  blocked={waits}
+  {remark}
+  send={(tried) => app.changes?.rename(agentId, tried) ?? null}
+  {onclose}
+/>

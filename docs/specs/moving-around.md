@@ -2,7 +2,7 @@
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens and how it is resized, and how to go from one desk to the next.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -60,11 +60,12 @@ or cannot take the focus.
 
 ## Pressing a button
 
-These rules keep a button that appears under a finger from acting on an
-earlier press. They apply when using one input at a time (finger, mouse,
-pen or assistive technology) and only to these actions:
+Keep a press or a quick second tap from activating a control that has
+moved under the finger. With one input at a time (finger, mouse, pen or
+assistive technology), check where a click began on the following buttons.
 
 - the action that carries out a confirmation with a warning band,
+- Cancel, Close and Apply of [agent settings](agent-settings.md) itself,
 - Restore, interrupting the current work and sending a message,
 - allowing or denying a tool request and answering or declining a
   question on a [waiting card](conversation-cards.md),
@@ -102,7 +103,44 @@ no focus.
 The click need not report the same pointer type or id. Keyboard and
 scripted clicks with a count of zero leave the record alone. A click
 with no press on record works as usual. If a previous press elsewhere
-is still on record, an action without a new press may take a second try.
+is still on record, a control without a new press may take a second try.
+
+### A second press in the same place
+
+A repeat can start on the very control that gets the click and still
+be a mistake. Only the following buttons start an extra check.
+
+- the action that carries out a confirmation with a warning band,
+- Restore beside a name without a seat at a desk or in the lobby.
+
+Cancel, Close and Apply in Settings still check for a press that
+began elsewhere, such as on Cancel in a confirmation.
+The buttons of a notice itself belong to separate results, and Restore under a
+plate has its own [seat link rule](places.md#buttons-under-a-name-plate).
+
+When the primary pointer goes down with the main button on a listed
+button, remember that button, its viewport rectangle and the start time,
+even if the confirmation rejects the press as early. Ignore the click
+from that first press if it would activate a different control, even
+after a long hold. For **every** subsequent main press starting inside
+that rectangle less than 500 ms after the last press inside it began or
+clicked, ignore its click if it would activate any other control. This
+includes another instance of the same action, even with the same label.
+Check the original rectangle even when the button moves or disappears.
+
+Every press inside the rectangle starts the 500 ms anew, also on empty
+space or a disabled control, and so does its click. A repeat never
+replaces the button or its rectangle; only a press on the original
+button does. A primary press outside the rectangle ends the record,
+even on empty space. After a gap of 500 ms ordinary rules apply. A long
+hold of the next press does not lift the block.
+
+If the browser cancels a primary press, as when it becomes a scroll,
+forget only that press's own click. The button, its rectangle and the
+interval stay. Keep the earlier rules for a second finger,
+different pointer ids and clicks with a count of zero. Leave modified
+and middle clicks on links, launch notices and the separate
+[backdrop check](agent-settings.md#after-stopping-an-agent) unchanged.
 
 ### Checks for button presses
 
@@ -126,6 +164,24 @@ on either side of 500 ms so scheduling delays do not decide the result.
 | Double tap the overlap in Japanese for End (360 x 440), new session with and without clearing (360 x 620), and desk reset (800 x 800) | No stop or reset. A fresh press after the gap works | Guard only agent deletion |
 | Send a touch press and a mouse click with a different id, then try clicks without ids, a scroll and a second finger | The latest primary press still decides. A click with no record works, including the retry after a mismatch | Match by pointer type or retain a rejected press |
 | Follow a seat link, use the checkboxes for closing a matter and resetting a desk, choose a file, drag and double-click the width grip, and reorder agents | Each still works | Suppressing pointer events or clicks outside buttons |
+| At 360 × 900 in Japanese without model fields, hold a finger on End inside its confirmation, disconnect the agent and lift over Cancel of Settings. Try before and after the wait. Test Close with controlled coordinates | Settings stays open, no stop. A fresh tap after the gap closes it | Omit both the check on the first press's own click and the press comparison for the button under the finger |
+| With the same setup, tap End early, disconnect and tap twice more on the exposed Cancel at 100 ms intervals | Settings stays open through all three taps, no stop | Forget the early press or protect only the next tap |
+| Accept End, disconnect and repeat over Cancel at 390 × 844 in Japanese and 641 × 700 in English. Also repeat after starting a new session at 360 × 740 in both languages | One stop or session request. Settings stays open | Protect only early presses or only End |
+| Choose a different desk at 390 × 844 in Japanese. Tap End early in its confirmation, disconnect and repeat where Apply now stands. Separately, hold End through disconnection and lift over Apply | Settings keeps the draft. No `move_agent` or stop | For the repeat, protect only dismissal buttons. For the hold, omit both the check on the first press's own click and the press comparison for Apply |
+| At 641 × 700 in both languages, hold Delete inside its confirmation for a disconnected agent. Reconnect the agent to dismiss the confirmation. Lift over Cancel without a draft, then try over Apply with a different desk selected. With controlled coordinates, start on Cancel in the confirmation and lift over Cancel, Close or Apply in Settings | Settings stays open and keeps any draft. No `move_agent` or `delete_agent` | From Delete, omit both the check on the first press's own click and the press comparison for the button under the finger. From Cancel, omit just that button's press comparison |
+| At 641 × 700 in both languages, confirm deletion in Settings. Just after the server refuses, press the same spot again less than 500 ms from the first press. Aim where Cancel appears without a draft and where Apply appears with another desk selected | One `delete_agent`, no `move_agent`. Settings stays open and keeps any draft | Limit the extra check on confirmations to End and new sessions in Settings |
+| After closing an agent conversation, press Close conversation on the next one. Close a matter, wait for the reset confirmation to allow Reset, then reset the desk and close the result. Start an agent after deleting a desk. Dismiss the notice after ending a process or deleting an agent after a failed start | The next action works outside the old button or after a gap of at least 500 ms. Each new confirmation keeps its own wait | Block all quick presses or keep blocking after the gap |
+| Hold Restore beside a name without a seat while another restore notice moves the desk down. Lift over a seat or name link after more than 500 ms | No conversation opens | Check only subsequent presses and let the first press's own click through |
+| At 360 px press Restore beside a name without a seat. Check that the notice moves another seat under the point. Press 2 px away inside the old button after about 65 ms, including a click count of one | One restore for the original id. The desk stays open | Check only the same seat, the click count or the new position of Restore |
+| With six names without seats at 360 × 900, repeat Restore on the fifth and sixth in both languages. Verify a name link or another Restore now occupies the point | No conversation opens. Only the first id gets one `restore` | Protect seat links only or let a second Restore replace the first record |
+| Repeat where a notice moves the group restore or start button under the finger | Neither dialog opens | Limit the check to links and Restore |
+| For each source, press at 0, 160, 320, 480 and 640 ms in the same place. Try a gap of 499 ms and hold past 500 ms, then leave a gap of 500 ms. Separately press outside on empty space and return | Only the original action runs during the burst. A second finger or different click id does not defeat the check. After the gap or an outside press the new control works | Omit both restarts, at press and click, or keep the record after an outside press |
+| Repeat at the same five times with Apply disabled for presses two to four (no clicks). Enable it before the fifth | No `move_agent` | Do not restart the interval at the start of each press inside |
+| In Japanese at 390 × 844, delete an agent from Settings and press four more times at 160 ms intervals where another agent's Restore appears | One deletion and no restore | Count from the first press alone |
+| Hold for about 420 ms and press again about 110 ms after release. Try Delete over Apply with a draft and a refusal at 641 × 700, and the sixth Restore without a seat at 360 × 900 | No `move_agent` and no second restore | Do not restart the interval at the click |
+| Scroll from Restore without a seat, then give a name link a click of count one without a press | The first click opens the conversation | Ignore the cancellation |
+| Press End early in the confirmation, slide until the browser cancels the press, disconnect and tap again over Apply within 500 ms | Settings keeps the draft. No stop or `move_agent` | Discard the whole record on cancellation |
+| Quickly press different buttons outside the rectangle, open seats in succession, use a modified seat link and activate a control with Enter | Ordinary actions still work | Suppress all fast presses or consume a keyboard click |
 
 ## Where the focus goes
 
