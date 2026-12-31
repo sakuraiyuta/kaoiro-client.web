@@ -46,3 +46,4 @@ built, or that it is not built or not reviewed yet.
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
 | [closed-notifications](closed-notifications.md) | accepted | Receiving a wait with all tabs closed |
+| [bundled-notifications](bundled-notifications.md) | proposed | Dashboard-compatible notifications in the server bundle |
