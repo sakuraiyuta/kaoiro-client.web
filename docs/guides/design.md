@@ -2,7 +2,7 @@
 title: Design principles
 description: The rules behind the look and the behaviour of the pages - what the screen is, what colours, type and shapes mean, and what every new part has to keep.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 ---
 
 # Design principles
@@ -119,6 +119,8 @@ There are five kinds of text:
 - **Nothing is left out on a phone.** It moves or folds: the controls of a desk and the choices of an order fold,
   because they are used rarely; what waits, the people and the matter do not.
 - The page never scrolls sideways. Wide content, such as code, scrolls in itself.
+- A window over the page is wide where something is read, chosen or written, and small where it asks one thing
+  ([sizes](../specs/look.md#windows-over-the-page)).
 - What arrives while somebody reads or types moves neither the focus nor the place that is being read.
 
 Where things are: [places](../specs/places.md), [phone layout](../specs/phone-layout.md),
