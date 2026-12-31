@@ -69,7 +69,8 @@ Newest first, in the order of the server. Each row has its time, with the date i
 - The newest row shows its whole text, as [Markdown](connection.md#links-in-agent-text).
 - An older one shows its first line and "Show all"; "Show less" folds it again. A first line of at most 160 characters is
   read as Markdown for inside a line, or shown as plain text if the reader cannot do that. A longer one is cut there and
-  is plain text, because it can end inside a link. An empty first line says so.
+  is plain text, because it can end inside a link. An empty first line says so. A row whose whole text
+  is shown already has no "Show all".
 - A cleared line says "Cleared".
 - A row is known by its `(updated_at, seq)`. An older row that the person opened stays open after another read. The newest
   one is folded when a newer one comes.
