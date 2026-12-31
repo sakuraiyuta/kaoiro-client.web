@@ -211,7 +211,7 @@ function hasSubject(tool: unknown, input: Json): boolean {
     case "codex:subagent:command_execution":
       // Text for a running command is part of `command`, which then has this form.
       if (input.kind === "writeStdin") {
-        return filled(input.command) && /^write_stdin --session-id \S+ ./s.test(input.command);
+        return filled(input.command) && /^write_stdin --session-id \d+ ./s.test(input.command);
       }
       return filled(input.command) || (isRecord(input.network) && filled(input.network.host));
     default:

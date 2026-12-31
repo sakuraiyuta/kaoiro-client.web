@@ -69,6 +69,8 @@ const MISSING: Json[] = [
     { kind: "writeStdin" },
     { kind: "writeStdin", command: "sleep 12" },
     { kind: "writeStdin", command: "write_stdin --session-id 1" },
+    { kind: "writeStdin", command: "write_stdin --session-id unknown y" },
+    { kind: "writeStdin", command: "write_stdin --session-id 42x y" },
     { kind: "writeStdin", network: NETWORK },
     { command: null },
     { command: "" },
