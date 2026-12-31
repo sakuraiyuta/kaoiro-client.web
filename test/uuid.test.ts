@@ -12,14 +12,21 @@ it("returns the native UUID where the browser provides one", () => {
   expect(native).toHaveBeenCalledOnce();
 });
 
-it("uses random bytes and sets the UUID version and variant without the native method", () => {
+it.each([
+  [
+    "ascending",
+    Array.from({ length: 16 }, (_, index) => index),
+    "00010203-0405-4607-8809-0a0b0c0d0e0f",
+  ],
+  ["all bits set", Array<number>(16).fill(0xff), "ffffffff-ffff-4fff-bfff-ffffffffffff"],
+])("produces a version 4 UUID with %s bytes without the native method", (_, bytes, expected) => {
   const fill = vi.fn((buffer: Uint8Array) => {
-    buffer.set(Uint8Array.from({ length: 16 }, (_, index) => index));
+    buffer.set(bytes);
     return buffer;
   });
   vi.stubGlobal("crypto", { getRandomValues: fill });
   try {
-    expect(randomUUID()).toBe("00010203-0405-4607-8809-0a0b0c0d0e0f");
+    expect(randomUUID()).toBe(expected);
     expect(fill).toHaveBeenCalledWith(expect.any(Uint8Array));
   } finally {
     vi.unstubAllGlobals();
