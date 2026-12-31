@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Persona } from "../protocol/types";
+  import type { Envelope, Persona } from "../protocol/types";
   import { useApp } from "./context";
-  import { pictureState } from "./desks";
+  import { pictureOf, pictureState } from "./desks";
   import type { Level } from "./levels";
 
   /** Decorative: the name is always next to it. */
@@ -10,18 +10,22 @@
     state,
     height,
     level = null,
-    tired = false,
+    agent = undefined,
   }: {
     persona: Persona | null;
     state: string;
     height: number;
     level?: Level | null;
-    tired?: boolean;
+    /** For a face of an agent's state of now; without it the picture is that of `state`. */
+    agent?: Envelope | undefined;
   } = $props();
 
-  const images = $derived(useApp().workspace?.images);
+  const app = useApp();
+  const images = $derived(app.workspace?.images);
   const set = $derived(persona?.spriteSet ?? "");
-  const picture = $derived(pictureState(state, tired));
+  const picture = $derived(
+    agent === undefined ? pictureState(state, false) : pictureOf(app.link.lobby, agent),
+  );
   /** What this face showed last. Another persona does not keep it. */
   let last: { id?: string; url: string | null } = { url: null };
   const url = $derived.by(() => {

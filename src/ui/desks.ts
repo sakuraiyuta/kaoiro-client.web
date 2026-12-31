@@ -1,6 +1,8 @@
 import { isRecord } from "../protocol/parse";
 import type { Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
 import { LOBBY } from "../protocol/types";
+import { carriesRequest } from "../protocol/lobby";
+import { since } from "./clock.svelte";
 
 export { LOBBY };
 
@@ -158,6 +160,19 @@ export function isTired(agent: Envelope | undefined): boolean {
 export function pictureState(state: string, tired: boolean): string {
   if (state === "waiting_question") return "waiting_permission";
   return tired && (state === "idle" || state === "waiting_input") ? "fatigued" : state;
+}
+
+const KEPT_MS = 3 * 60_000;
+
+/**
+ * The picture of a face of an agent's state of now: a request first, then the end of a turn that
+ * is still kept, then tired, then the state (docs/specs/faces-after-a-turn.md).
+ */
+export function pictureOf(lobby: LobbyState | null, agent: Envelope): string {
+  if (lobby !== null && carriesRequest(lobby, agent)) return "waiting_permission";
+  const end = lobby?.ends.get(agent.agentId);
+  if (end !== undefined && since(end.at) < KEPT_MS) return end.state;
+  return pictureState(agent.state, isTired(agent));
 }
 
 export function modelOf(agent: Envelope): string | null {

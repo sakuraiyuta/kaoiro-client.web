@@ -249,8 +249,16 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+/** The end of a turn that a face may still show; `at` is the `performance.now()` of its arrival. */
+export interface KeptEnd {
+  state: "done" | "error";
+  at: number;
+}
+
 export interface LobbyState {
   agents: ReadonlyMap<string, Envelope>;
+  /** By agent; see docs/specs/faces-after-a-turn.md. A new connection starts with none. */
+  ends: ReadonlyMap<string, KeptEnd>;
   agentsIncomplete: boolean;
   /** Every agent the server has known, or null before it arrived. */
   directory: ReadonlyMap<string, DirectoryEntry> | null;
