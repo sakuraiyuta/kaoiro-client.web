@@ -51,8 +51,8 @@ Marks, questions left for later and errors do not arrive this way. Several waits
 - Notifications stop after about three days unless you reopen the client.
 - The name of the agent can appear on the lock screen. Use a private device.
 - If the dashboard of your server sends notifications too, you may get two.
-- Logging out asks for the notifications of that login to stop. If the page warns that it could not confirm that they
-  stopped, do what it says before you hand the device to someone else.
+- **End the login saved in this browser** also asks for its notifications to stop. If the page warns that it could not
+  confirm that they stopped, do what it says before you hand the device to someone else.
 
 ## Details
 

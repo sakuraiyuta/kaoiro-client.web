@@ -31,9 +31,9 @@ order**, or under **Start, lead and reset** in the waiting room.
 
 ## Restore an agent
 
-An agent that is not connected has **Restore** and **Delete** under its name plate, or next to its name where it is
-listed by name only. **Restore** asks the connected host to continue the last saved session, or to start a new one if
-none was saved. With two or more such agents,
+To bring back an agent that is not connected, select **Restore** under its name plate, or next to its name where it is
+listed by name only. The host has to be connected. It is asked to continue the last saved session, or to start a new
+one if none was saved. With two or more such agents,
 **Restore offline agents** asks for them together, after one confirmation in which you can leave some out. It is at a
 desk and on the list of desks. On the list, a narrow window shows it under **Actions and order**.
 
