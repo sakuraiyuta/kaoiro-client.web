@@ -76,8 +76,8 @@ try the normal open-registration PUT once for the matching binding, not in a loo
 For a shared-token login with saved registration, read status before any automatic
 PUT (open, sign-in, choice or language change). If expiry is null, clear consent
 and do not PUT until another press. Logout and 401 also clear consent; ordinary
-expiry can therefore require a new press. Null means only `expires_at: null` in a
-200 status response, not a network failure, 503 or disabled response.
+expiry can require another press. Null means `expires_at: null` in a 200 response.
+On network failure, 503 or disabled, retain consent and defer the automatic PUT.
 A known `user` who returns after logout retains consent and resumes without a press.
 
 | Event | Stop and cleanup |
