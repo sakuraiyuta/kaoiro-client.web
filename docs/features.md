@@ -7,6 +7,10 @@ last_updated: 2026-12-31
 
 # Features
 
+The [server bundle](specs/server-bundle.md) uses the kaoiro login cookie
+and displays waiting items without browser notifications. The device
+login and browser notifications below apply to the separate-origin build.
+
 This page lists the functions of the client by the place where a person meets them. It says what is built now. The
 linked spec is the source of truth and has the details: rules, limits, wording and what is not included. Some specs
 also describe targets; what is missing of those is under [Not built](#not-built).

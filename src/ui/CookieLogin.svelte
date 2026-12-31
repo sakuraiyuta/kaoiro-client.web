@@ -1,17 +1,11 @@
 <script module lang="ts">
-  export type CookieProvider = "google" | "github" | "nextcloud";
-  export type CookieLoginFailure =
-    | "tokenRejected"
-    | "tokenFailed"
-    | "providerError"
-    | "notAllowed"
-    | "invalidState"
-    | "oauthFailed"
-    | "ended";
+  import type { CookieProvider, OAuthFailure } from "../auth/cookie-session";
+  export type CookieLoginFailure = "tokenRejected" | "tokenFailed" | OAuthFailure | "ended";
 
   export type CookieLoginView =
     | { kind: "checking" }
-    | { kind: "unavailable" }
+    | { kind: "unavailable"; initial?: boolean }
+    | { kind: "loggingOut" }
     | { kind: "unconfirmedLogout" }
     | { kind: "trial" }
     | {
@@ -25,6 +19,10 @@
 
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import githubLogo from "./provider-logos/github.svg";
+  import googleDark from "./provider-logos/google-dark.png";
+  import googleLight from "./provider-logos/google-light.png";
+  import nextcloudLogo from "./provider-logos/nextcloud.svg";
 
   let {
     view,
@@ -62,8 +60,12 @@
   <h2 {id}>{t.login.title}</h2>
   {#if view.kind === "checking"}
     <p role="status">{t.cookieLogin.checking}</p>
+  {:else if view.kind === "loggingOut"}
+    <p role="status">{t.cookieLogin.loggingOut}</p>
   {:else if view.kind === "unavailable"}
-    <p class="message fault" role="status">{t.connection.waiting}</p>
+    <p class="message fault" role="status">
+      {view.initial ? t.cookieLogin.initialUnavailable : t.connection.waiting}
+    </p>
     <button class="btn main" type="button" onclick={onRetry}>{t.connection.retry}</button>
   {:else if view.kind === "unconfirmedLogout"}
     <p class="message attention" role="alert">{t.cookieLogin.unconfirmedLogout}</p>
@@ -101,12 +103,25 @@
       <div class={["providers", view.token && "separate"]}>
         {#each view.providers as provider (provider)}
           <button
-            class={["btn", !view.token && view.providers.length === 1 && "main"]}
+            class="provider-button"
+            data-provider={provider}
             type="button"
             disabled={view.pending}
             onclick={() => onProvider(provider)}
           >
-            {t.cookieLogin.provider(providers[provider])}
+            {#if provider === "google"}
+              <picture class="google-logo">
+                <source media="(prefers-color-scheme: dark)" srcset={googleDark} />
+                <img src={googleLight} alt="" />
+              </picture>
+            {:else}
+              <img
+                class="provider-logo"
+                src={provider === "github" ? githubLogo : nextcloudLogo}
+                alt=""
+              />
+            {/if}
+            <span>{t.cookieLogin.provider(providers[provider])}</span>
           </button>
         {/each}
       </div>
@@ -156,13 +171,38 @@
     flex: none;
   }
   .providers {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 8px;
     width: 100%;
   }
-  .providers button {
-    flex: 1 1 164px;
+  .provider-button {
+    display: grid;
+    grid-template-columns: 24px 1fr 24px;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .provider-logo {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  /* Show the mark at the original size inside the official icon-only button. */
+  .google-logo {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    overflow: hidden;
+  }
+  .google-logo img {
+    position: absolute;
+    inset: -8px;
+    width: 40px;
+    height: 40px;
   }
   .separate {
     padding-top: 16px;

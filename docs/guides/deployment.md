@@ -8,8 +8,8 @@ last_updated: 2026-12-28
 # Deployment
 
 This guide covers the separate-origin device build in
-[ADR-0007](../adr/0007-own-origin-device-login.md). See the
-[development guide](development.md) for the server-bundle preview.
+[ADR-0007](../adr/0007-own-origin-device-login.md). For same-origin hosting, see the
+[server-bundle contract](../specs/server-bundle.md).
 
 ## The kaoiro server
 

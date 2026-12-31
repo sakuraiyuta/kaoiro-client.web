@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Note } from "../changes.svelte";
-  import { SERVER } from "../config";
+  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import ClosedMatters from "./ClosedMatters.svelte";
   import { useApp } from "./context";
@@ -74,7 +74,7 @@
       <p><strong>{t.uncertainSplit}</strong></p>
       {const where = $derived(note.agentId === null ? null : whereNow(note.agentId))}
       {#if where !== null}<p>{where}</p>{/if}
-      <p><a href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a></p>
+      <p><a href={LEGACY_DASHBOARD} target="_blank" rel="noopener noreferrer">{t.dashboard}</a></p>
     {:else if note.kind === "setting"}
       {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
       <p>

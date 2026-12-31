@@ -146,6 +146,28 @@ table below.
 
 The thin lines inside a paper are no edges of this kind. What lies under the shade of a dialog is not measured.
 
+### Exception for login services
+
+OAuth buttons on the [server bundle login](server-bundle.md#opening-and-signing-in)
+use service colours declared together in `src/ui/base.css`. These colours
+are outside the Custom CSS palette.
+
+| Service | Light fill / text / edge | Dark fill / text / edge |
+|---|---|---|
+| Google | `#FFFFFF` / `#1F1F1F` / `#747775` | `#131314` / `#E3E3E3` / `#8E918F` |
+| GitHub | `#24292F` / `#FFFFFF` / `#24292F` | `#24292F` / `#FFFFFF` / `#8B949E` |
+| Nextcloud | `#0076B6` / `#FFFFFF` / transparent | `#0076B6` / `#FFFFFF` / transparent |
+
+All three rows have the same width, a minimum height of 44 px, a
+decorative official logo at the left, and a bold label at the centre.
+The label keeps at least 4.5:1 contrast, including while pending.
+A dashed edge marks a disabled row. Hover underlines the label,
+pressing moves it by one pixel, and keyboard focus uses the ordinary
+ring. The edge or fill has at least 3:1 contrast against the paper,
+except for the borderless Nextcloud row on dark paper. Its label and
+logo stay white. The colours and asset sources are recorded locally.
+See [third-party notices](../../THIRD-PARTY-NOTICES.txt).
+
 ## Windows over the page
 
 A window that holds much stays clear of the top and the bottom of the screen and wraps its text less

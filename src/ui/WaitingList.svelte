@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SERVER } from "../config";
+  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState, OperatorQuestion } from "../protocol/types";
   import { useApp } from "./context";
@@ -116,7 +116,12 @@
                   {i18n.t.permission.openSettings}
                 </a>
               {:else if item.kind === "unreadable"}
-                <a class="btn main" href={SERVER} target="_blank" rel="noopener noreferrer">
+                <a
+                  class="btn main"
+                  href={LEGACY_DASHBOARD}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {t.dashboard}
                 </a>
               {:else}

@@ -28,6 +28,8 @@ export const ja: Messages = {
     },
   },
   cookieLogin: {
+    initialUnavailable: "サーバーに接続できません。まもなく再試行します。",
+    loggingOut: "ログアウトしています…",
     checking: "ログイン状態を確認しています…",
     token: "共有トークン",
     pending: "ログインしています…",

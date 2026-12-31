@@ -14,14 +14,15 @@ Node 22 or newer. `corepack enable` provides pnpm.
 | `pnpm install` | Installs the dependencies |
 | `KAOIRO_SERVER_ORIGIN=https://kaoiro.example.org pnpm dev` | Serves the client on `http://localhost:5173` |
 | `KAOIRO_SERVER_ORIGIN=https://kaoiro.example.org pnpm build` | Builds the device client to `dist/` |
-| `pnpm build:bundle` | Builds the server-bundle preview to `dist-bundle/` |
+| `pnpm build:bundle` | Builds the server bundle to `dist-bundle/` |
 | `pnpm verify` | Format, types, tests and the device build. CI runs the same |
 | `pnpm format` | Formats the source |
 
-Build the server-bundle preview without setting `KAOIRO_SERVER_ORIGIN`.
+Build the server bundle without setting `KAOIRO_SERVER_ORIGIN`.
 Serve its output under `/web/` to check the assets at `/web/index.html`.
-The preview stops at the built page. Cookie login and release
-packaging are later [units](../plans/server-bundle.md).
+A compatible kaoiro server supplies the session endpoints and serves
+the files at that path. Release packaging follows in the
+[last unit](../plans/server-bundle.md#unit-3-tagged-bundle-release).
 
 The kaoiro server has to list `http://localhost:5173` in
 `KAOIRO_TRUSTED_WEB_ORIGINS` ([deployment](deployment.md)).

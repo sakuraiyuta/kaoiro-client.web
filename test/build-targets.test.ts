@@ -102,11 +102,15 @@ it("keeps the device entry, policy and worker in the device build", () => {
   expect(scripts(device)).toContain("/oauth/device");
   expect(scripts(device)).toContain("Authorization");
   expect(scripts(device)).not.toContain("/session/new");
+  expect(scripts(device)).not.toContain("/session/auth-methods");
 });
 
 it("excludes the device entry, its requests and its worker from the server bundle", () => {
+  expect(scripts(bundle)).toContain("/session/new");
   expect(scripts(bundle)).not.toContain("/oauth/device");
   expect(scripts(bundle)).not.toContain("Authorization");
+  expect(scripts(bundle)).not.toContain("kaoiro-client-ng.login.");
+  expect(scripts(bundle)).not.toContain("/api/push");
   expect(scripts(bundle)).not.toContain(deviceOrigin);
   expect(bundle.map(({ fileName }) => fileName)).not.toContain("notifications.js");
   expect(modules(bundle)).toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
@@ -130,6 +134,29 @@ it("resolves the bundled page assets under the canonical entry", () => {
     expect(
       readFileSync(join(root!, "dist-bundle", url.pathname.slice("/web/".length))).length,
     ).toBeGreaterThan(0);
+  }
+});
+
+it("emits the service logos as local assets only for the server bundle", () => {
+  const logos = [
+    ["github", "svg"],
+    ["google-light", "png"],
+    ["google-dark", "png"],
+    ["nextcloud", "svg"],
+  ];
+  for (const [name, extension] of logos) {
+    const pattern = new RegExp(`^assets/${name}-[\\w-]+\\.${extension}$`);
+    const emitted = bundle.find(({ fileName }) => pattern.test(fileName));
+    expect(emitted, name).toBeDefined();
+    expect(modules(device)).not.toContainEqual(expect.stringMatching(name + "\\." + extension));
+    expect(device.map(({ fileName }) => fileName)).not.toContainEqual(
+      expect.stringMatching(pattern),
+    );
+    const original = readFileSync(join(repo, "src/ui/provider-logos", `${name}.${extension}`));
+    const url = new URL(emitted!.fileName, "http://server.test/web/index.html");
+    expect(readFileSync(join(root!, "dist-bundle", url.pathname.slice("/web/".length)))).toEqual(
+      original,
+    );
   }
 });
 

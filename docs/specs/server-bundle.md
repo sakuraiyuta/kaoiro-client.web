@@ -14,8 +14,7 @@ release on its own origin. The client uses the server's existing cookie login. T
 bookmarks, saved logins, client ID, CSP, and worker at `/notifications.js`
 with scope `/`. See [ADR-0009](../adr/0009-server-bundle-and-device-build.md)
 and the [implementation plan](../plans/server-bundle.md).
-Cookie login and release packaging are pending in units 2 and 3 of
-that plan.
+Release packaging follows in unit 3 of that plan.
 
 ## Build and connection target
 
@@ -53,7 +52,9 @@ while signed out. Give each connection attempt its own ticket. The page never pu
 
 Fetch `GET /session/auth-methods` for the signed-out view. Offer the token
 form if the server advertises it and show the supported providers in the
-returned list (`google`, `github`, `nextcloud`). In standalone mode show the
+returned list (`google`, `github`, `nextcloud`). Give each service a full-width
+row with its official mark, using the [service colours](look.md#exception-for-login-services).
+In standalone mode show the
 launcher instruction and no token form. When the server offers no method,
 show the no-methods message.
 
@@ -118,7 +119,8 @@ directories, cancel the current login's work, and stop refresh and
 reconnect. Follow the dashboard's `BroadcastChannel("kaoiro-logout")`
 convention before `DELETE /session` and again after 204. Each bundled tab
 listens before the first ticket attempt and tears down its own login on a
-message. A late ticket, join, image or 401 from an obsolete attempt cannot
+message. A tab already waiting for its own DELETE keeps that request.
+A late ticket, join, image or 401 from an obsolete attempt cannot
 change the page. A tab that missed the signal will detect the ended session
 on its next eligible check. After an unconfirmed DELETE, keep the local
 logout and say that opening the page again may restore the browser's
@@ -130,6 +132,8 @@ A delayed response with `Set-Cookie` can still reach the browser after
 the page has discarded its associated result. The
 [implementation checks](../plans/server-bundle.md#unit-2-cookie-login-and-ui)
 cover both a late refresh after logout and a late 401 after a new login.
+The server-side correction is tracked in
+[kaoiro issue 2215](https://github.com/sakuraiyuta/kaoiro/issues/2215).
 
 ## Words on the page
 
@@ -143,7 +147,8 @@ controls. Existing device-mode wording stays in use there.
 |---|---|---|
 | Page title | Log in | ログイン |
 | Checking | Checking your login… | ログイン状態を確認しています… |
-| Server or methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
+| Initial connection fails | Unable to reach the server. Trying again shortly. | サーバーに接続できません。まもなく再試行します。 |
+| Reconnection or login methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
 | Immediate retry | Try now | 今すぐ再接続 |
 | Provider button | Log in with {provider} | {provider} でログイン |
 | Token field | Shared token | 共有トークン |
@@ -159,10 +164,11 @@ controls. Existing device-mode wording stays in use there.
 | No method | This server offers no login method. | このサーバーではログイン方法が設定されていません。 |
 | Ended | Your login has ended. Please log in again. | ログインが終了しました。もう一度ログインしてください。 |
 | Account label | Logged in | ログイン中 |
-| Dashboard link | Open the dashboard | 従来のダッシュボードを開く |
+| Dashboard link | Open the legacy dashboard | 従来のダッシュボードを開く |
 | Logout confirmation | Log out of both clients in this browser? This also stops notifications when tabs are closed. | このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。 |
 | Confirmation actions | Log out / Cancel | ログアウト / キャンセル |
 | Unconfirmed logout | Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page. | ログアウトを確認できませんでした。このブラウザのログインが残っている場合があります。画面を開き直すと、ログインした状態に戻ることがあります。 |
+| Logout pending | Logging out… | ログアウトしています… |
 | Retry logout | Try logging out again | もう一度ログアウトする |
 | Build information | Client version / Server version / Unknown | クライアントのバージョン / サーバーのバージョン / 不明 |
 

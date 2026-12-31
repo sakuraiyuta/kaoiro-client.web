@@ -27,6 +27,8 @@ export const en = {
     },
   },
   cookieLogin: {
+    initialUnavailable: "Unable to reach the server. Trying again shortly.",
+    loggingOut: "Logging out…",
     checking: "Checking your login…",
     token: "Shared token",
     pending: "Logging in…",
@@ -42,7 +44,7 @@ export const en = {
     trial: "Open kaoiro from the trial launcher to log in.",
     noMethod: "This server offers no login method.",
     loggedIn: "Logged in",
-    dashboard: "Open the dashboard",
+    dashboard: "Open the legacy dashboard",
     logoutConfirmation:
       "Log out of both clients in this browser? This also stops notifications when tabs are closed.",
     unconfirmedLogout:
@@ -929,7 +931,7 @@ export const en = {
     look: "Look at it",
     talk: "Conversation",
     clear: "Done",
-    dashboard: "Open the dashboard",
+    dashboard: "Open the legacy dashboard",
     notCleared: (reason: string) => `The mark was not cleared. ${reason}`,
     clearUnconfirmed: "No answer. The mark may be cleared or not.",
     stillListed: "The server lists it now.",

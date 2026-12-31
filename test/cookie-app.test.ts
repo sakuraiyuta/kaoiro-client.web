@@ -1,0 +1,452 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CookieApp } from "../src/cookie-app.svelte";
+import { i18n } from "../src/i18n/index.svelte";
+import type { OpenTransport, TransportHandlers } from "../src/protocol/connection";
+import CookieRoot from "../src/ui/CookieRoot.svelte";
+import { wire } from "./envelope";
+
+class LogoutChannel extends EventTarget {
+  static all = new Set<LogoutChannel>();
+
+  constructor(readonly name: string) {
+    super();
+    LogoutChannel.all.add(this);
+  }
+
+  postMessage(data: unknown) {
+    for (const other of LogoutChannel.all) {
+      if (other !== this && other.name === this.name) {
+        other.dispatchEvent(new MessageEvent("message", { data }));
+      }
+    }
+  }
+
+  close() {
+    LogoutChannel.all.delete(this);
+  }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => (resolve = done));
+  return { promise, resolve };
+}
+
+const empty = (status: number) => new Response(null, { status });
+const json = (body: unknown) => Response.json(body);
+const reply = (user?: string) => json({ ticket: "trial-ticket", user });
+const transports: TransportHandlers[] = [];
+const stop: Array<() => void> = [];
+const calls = vi.fn<(path: string, init: RequestInit) => Promise<Response>>();
+let ticket: () => Promise<Response>;
+let refresh: () => Promise<Response>;
+let logout: () => Promise<Response>;
+let methods: () => Promise<Response>;
+let posts: () => Promise<Response>;
+
+async function flush() {
+  await vi.advanceTimersByTimeAsync(0);
+  await tick();
+}
+
+function start() {
+  const open: OpenTransport = (_, handlers) => {
+    transports.push(handlers);
+    return {
+      push: async () => ({ kind: "ok", reply: {} }),
+      offer: () => "sent",
+      close: vi.fn(),
+    };
+  };
+  const app = new CookieApp(open);
+  stop.push(app.start());
+  return app;
+}
+
+function joined(transport: TransportHandlers, id: string, operator = false) {
+  transport.joined(operator ? { action_marker: "v1" } : {});
+  transport.event("snapshot", { agents: { [id]: wire(id) } });
+  transport.event("rooms_snapshot", { rooms: [], memberships: {} });
+  if (operator) transport.event("history", { agents: {} });
+}
+
+const taken = (path: string) => calls.mock.calls.filter(([url]) => url === path);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("BroadcastChannel", LogoutChannel);
+  i18n.locale = "en";
+  history.replaceState(null, "", "/web/index.html");
+  transports.length = 0;
+  ticket = async () => empty(401);
+  refresh = async () => empty(204);
+  logout = async () => empty(204);
+  methods = async () => json({ token: true, oauth: ["google", "unknown", "github"] });
+  posts = async () => empty(204);
+  calls.mockImplementation(async (path) => {
+    switch (path) {
+      case "/api/health":
+        return json({ build_version: "2027.01.01.1" });
+      case "/session/ticket":
+        return ticket();
+      case "/session/auth-methods":
+        return methods();
+      case "/session/new":
+        return posts();
+      case "/session/refresh":
+        return refresh();
+      case "/session":
+        return logout();
+      case "/api/personas":
+        return json({ personas: {} });
+      default:
+        throw Error(`Unexpected request: ${path}`);
+    }
+  });
+  vi.stubGlobal("fetch", (input: string, init: RequestInit) =>
+    calls(new URL(input).pathname, init),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  for (const end of stop.splice(0)) end();
+  LogoutChannel.all.clear();
+  calls.mockReset();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet", async () => {
+  ticket = async () => empty(503);
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  expect(app.login).toEqual({ kind: "unavailable", initial: true });
+  expect(screen.getByText("Unable to reach the server. Trying again shortly.")).toBeDefined();
+  expect(taken("/session/ticket")).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1_301);
+  expect(taken("/session/ticket")).toHaveLength(2);
+
+  ticket = async () => empty(401);
+  await fireEvent.click(screen.getByRole("button", { name: "Try now" }));
+  await flush();
+  expect(app.login).toMatchObject({ kind: "methods", providers: ["google", "github"] });
+  expect(taken("/session/ticket")).toHaveLength(3);
+
+  document.dispatchEvent(new Event("visibilitychange"));
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  window.dispatchEvent(new Event("focus"));
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(taken("/session/ticket")).toHaveLength(3);
+});
+
+it("scrubs navigation credentials and submits a typed token only as a same-origin JSON request", async () => {
+  history.replaceState(
+    { keep: true },
+    "",
+    "/web/index.html?token=x&launch_ticket=y&auth_error=not_allowed&note=1#/",
+  );
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  expect(location.pathname + location.search + location.hash).toBe("/web/index.html?note=1#/");
+  expect(history.state).toEqual({ keep: true });
+  expect(taken("/session/new")).toHaveLength(0);
+  expect(screen.getByText("This account is not allowed to log in.")).toBeDefined();
+  expect(screen.getByRole("link", { name: "Open the legacy dashboard" }).getAttribute("href")).toBe(
+    "/index.html",
+  );
+
+  ticket = async () => reply();
+  const field = screen.getByLabelText("Shared token") as HTMLInputElement;
+  await fireEvent.input(field, { target: { value: " example-only " } });
+  await fireEvent.submit(field.form!);
+  await flush();
+  expect(field.value).toBe("");
+  expect(app.signedIn).toBe(true);
+  joined(transports.at(-1)!, "viewer");
+  await flush();
+  expect(app.operator).toBe(false);
+  expect(taken("/session/new")).toHaveLength(1);
+  expect(taken("/session/new")[0]?.[1]).toMatchObject({
+    method: "POST",
+    body: '{"token":"example-only"}',
+    headers: { "Content-Type": "application/json" },
+  });
+  for (const [, init] of calls.mock.calls) {
+    expect(init).toMatchObject({ credentials: "same-origin", redirect: "error" });
+    expect(new Headers(init.headers).has("Authorization")).toBe(false);
+  }
+  expect(screen.queryByRole("switch", { name: "Notifications" })).toBeNull();
+  await fireEvent.click(screen.getByText("Menu"));
+  expect(screen.getByText("2027.01.01.1")).toBeDefined();
+  expect(screen.getByRole("link", { name: "Open the legacy dashboard" }).getAttribute("href")).toBe(
+    "/index.html",
+  );
+});
+
+it("uses advertised OAuth buttons and disables them during a token request", async () => {
+  methods = async () => json({ token: true, oauth: ["google", "nextcloud", "other"] });
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  const google = screen.getByRole<HTMLButtonElement>("button", { name: "Log in with Google" });
+  const nextcloud = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Log in with Nextcloud",
+  });
+  expect(screen.queryByRole("button", { name: "Log in with GitHub" })).toBeNull();
+  expect(google.querySelector("img")?.alt).toBe("");
+  expect(nextcloud.querySelector("img")?.alt).toBe("");
+
+  const assign = vi.fn();
+  vi.stubGlobal("location", { assign });
+  app.provider("github");
+  expect(assign).not.toHaveBeenCalled();
+  await fireEvent.click(google);
+  await fireEvent.click(nextcloud);
+  expect(assign.mock.calls).toEqual([["/auth/google?client=web"], ["/auth/nextcloud?client=web"]]);
+  assign.mockClear();
+
+  const pending = deferred<Response>();
+  posts = () => pending.promise;
+  const submit = app.logIn("example-only");
+  await tick();
+  expect(google.disabled).toBe(true);
+  expect(nextcloud.disabled).toBe(true);
+  app.provider("google");
+  expect(assign).not.toHaveBeenCalled();
+  pending.resolve(empty(401));
+  await submit;
+  await tick();
+  expect(google.disabled).toBe(false);
+});
+
+it("retries only the login methods when their response fails after a 401", async () => {
+  methods = async () => empty(503);
+  const app = start();
+  await flush();
+  expect(app.login).toEqual({ kind: "unavailable" });
+  expect(taken("/session/ticket")).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1_301);
+  expect(taken("/session/auth-methods")).toHaveLength(2);
+  expect(taken("/session/ticket")).toHaveLength(1);
+  methods = async () => json({ token: true, oauth: [] });
+  app.retry();
+  await flush();
+  expect(app.login.kind).toBe("methods");
+  expect(taken("/session/ticket")).toHaveLength(1);
+});
+
+it("never requests permission or touches service workers in the cookie entry", async () => {
+  const register = vi.fn();
+  const getRegistration = vi.fn();
+  const requestPermission = vi.fn();
+  const previous = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: { register, getRegistration },
+  });
+  vi.stubGlobal("Notification", { permission: "default", requestPermission });
+  try {
+    ticket = async () => reply("opaque-only");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports[0]!, "agent", true);
+    await flush();
+    await fireEvent.click(screen.getByText("Menu"));
+    expect(screen.queryByText("opaque-only")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Notifications" })).toBeNull();
+    expect(screen.queryByText("Notifications with tabs closed")).toBeNull();
+    expect(register).not.toHaveBeenCalled();
+    expect(getRegistration).not.toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+  } finally {
+    if (previous) Object.defineProperty(navigator, "serviceWorker", previous);
+    else Reflect.deleteProperty(navigator, "serviceWorker");
+  }
+});
+
+it("shows the trial launcher without offering token entry and distinguishes token failures", async () => {
+  methods = async () => json({ token: false, oauth: [], standalone: true });
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  expect(screen.getByText("Open kaoiro from the trial launcher to log in.")).toBeDefined();
+  expect(screen.queryByLabelText("Shared token")).toBeNull();
+
+  cleanup();
+  stop.pop()!();
+  methods = async () => json({ token: true, oauth: [] });
+  const tokenApp = start();
+  render(CookieRoot, { app: tokenApp });
+  await flush();
+  posts = async () => empty(401);
+  await tokenApp.logIn("example-only");
+  await flush();
+  expect(screen.getByText("The server did not accept that token.")).toBeDefined();
+  posts = async () => empty(415);
+  await tokenApp.logIn("example-only");
+  await flush();
+  expect(screen.getByText("Unable to log in. Enter the token and try again.")).toBeDefined();
+});
+
+it("replaces the visible workspace only when a reconnect identifies a different user", async () => {
+  ticket = async () => reply("first");
+  const app = start();
+  await flush();
+  joined(transports.at(-1)!, "first-agent", true);
+  await flush();
+  const first = app.workspace!;
+  first.drafts.set("first-agent", "draft");
+  app.reconnect();
+  await flush();
+  expect(app.workspace).toBe(first);
+  expect(app.workspace!.drafts.get("first-agent")).toBe("draft");
+  expect(app.link.lobby?.agents.has("first-agent")).toBe(true);
+  expect(app.link.staleSince).not.toBeNull();
+
+  ticket = async () => reply();
+  app.reconnect();
+  await flush();
+  expect(app.workspace).not.toBe(first);
+  expect(app.workspace!.drafts.size).toBe(0);
+  expect(app.link.lobby).toBeNull();
+  joined(transports.at(-1)!, "second-agent");
+  expect(app.operator).toBe(false);
+
+  const tokenWorkspace = app.workspace!;
+  ticket = async () => reply("next");
+  app.reconnect();
+  await flush();
+  expect(app.workspace).not.toBe(tokenWorkspace);
+  expect(app.link.lobby).toBeNull();
+});
+
+it("clears a token workspace on 401 even if the next ticket also has no user", async () => {
+  ticket = async () => reply();
+  const app = start();
+  await flush();
+  joined(transports.at(-1)!, "agent");
+  const old = app.workspace!;
+  old.drafts.set("agent", "draft");
+  ticket = async () => empty(401);
+  app.reconnect();
+  await flush();
+  expect(app.signedIn).toBe(false);
+  expect(app.workspace).toBeNull();
+  expect(app.link.lobby).toBeNull();
+  ticket = async () => reply();
+  await app.logIn("example-only");
+  await flush();
+  expect(app.workspace).not.toBe(old);
+  expect(app.workspace!.drafts.size).toBe(0);
+});
+
+it("ignores delayed cookie results after another tab signs out or a new login starts", async () => {
+  const lateRefresh = deferred<Response>();
+  refresh = () => lateRefresh.promise;
+  ticket = async () => reply("old");
+  const app = start();
+  await flush();
+  joined(transports.at(-1)!, "old");
+  const lateTicket = deferred<Response>();
+  ticket = () => lateTicket.promise;
+  app.reconnect();
+  await flush();
+  const other = new LogoutChannel("kaoiro-logout");
+  other.postMessage(null);
+  await flush();
+  expect(app.link.phase).toBe("stopped");
+  expect(app.workspace).toBeNull();
+  ticket = async () => reply("new");
+  refresh = async () => empty(204);
+  await app.logIn("example-only");
+  await flush();
+  joined(transports.at(-1)!, "new");
+  lateRefresh.resolve(empty(401));
+  lateTicket.resolve(reply("old"));
+  await flush();
+  expect(app.signedIn).toBe(true);
+  expect(app.link.lobby?.agents.has("new")).toBe(true);
+  other.close();
+});
+
+it("broadcasts before logout is confirmed and keeps other tabs from reconnecting", async () => {
+  ticket = async () => reply();
+  const first = start();
+  const other = start();
+  await flush();
+  joined(transports[0]!, "first");
+  joined(transports[1]!, "other");
+  render(CookieRoot, { app: first });
+  const pending = deferred<Response>();
+  logout = () => pending.promise;
+  const requests = taken("/session/ticket").length;
+  const signOut = first.logOut();
+  const peer = new LogoutChannel("kaoiro-logout");
+  peer.postMessage(null);
+  expect(first.login.kind).toBe("loggingOut");
+  expect(taken("/session")[0]?.[1].signal?.aborted).toBe(false);
+  expect(other.link.phase).toBe("stopped");
+  expect(other.workspace).toBeNull();
+  transports[1]!.ended();
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(taken("/session/ticket")).toHaveLength(requests);
+  pending.resolve(empty(503));
+  await signOut;
+  await flush();
+  expect(screen.getByText(/Your login may still be active/)).toBeDefined();
+  logout = async () => empty(204);
+  await fireEvent.click(screen.getByRole("button", { name: "Try logging out again" }));
+  await flush();
+  expect(taken("/session")).toHaveLength(2);
+  expect(first.login.kind).toBe("methods");
+});
+
+it("refreshes every twelve hours and revalidates a signed-in restored page", async () => {
+  ticket = async () => reply();
+  const app = start();
+  await flush();
+  joined(transports[0]!, "agent");
+  expect(taken("/session/refresh")).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1_000);
+  expect(taken("/session/refresh")).toHaveLength(2);
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  await flush();
+  expect(taken("/session/ticket")).toHaveLength(2);
+  expect(app.signedIn).toBe(true);
+});
+
+it("normalises cookie sprite paths before fetching them", async () => {
+  ticket = async () => reply();
+  const fallback = calls.getMockImplementation()!;
+  calls.mockImplementation(async (path, init) => {
+    if (path === "/api/personas") {
+      return json({
+        personas: {
+          outside: { states: { idle: { url: "/personas/%2e%2e/session/refresh" } } },
+          foreign: { states: { idle: { url: "//foreign.test/personas/x/idle.png" } } },
+          inside: { states: { idle: { url: "/personas/x/./idle.png" } } },
+        },
+      });
+    }
+    if (path === "/personas/x/idle.png") {
+      return new Response(new Blob(["fixture"], { type: "image/png" }));
+    }
+    return fallback(path, init);
+  });
+  const app = start();
+  await flush();
+  joined(transports[0]!, "agent");
+  await flush();
+  const images = app.workspace!.images;
+  for (const id of ["outside", "foreign", "inside"]) images.load(id, "idle");
+  await flush();
+  expect(taken("/personas/x/idle.png")).toHaveLength(1);
+  expect(taken("/session/refresh")).toHaveLength(1);
+  expect(calls.mock.calls.filter(([url]) => url.startsWith("/personas/"))).toHaveLength(1);
+});

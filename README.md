@@ -1,5 +1,9 @@
 # kaoiro-client.web
 
+kaoiro can host this client at `/web/index.html` with its own cookie login.
+For a client on its own origin, the device login remains available.
+See [server bundle](docs/specs/server-bundle.md).
+
 A web client for [kaoiro](https://github.com/sakuraiyuta/kaoiro), the server that runs, watches and connects several
 CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where you see who waits
 for you, where the work stands and who does what.

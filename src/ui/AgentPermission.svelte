@@ -1,6 +1,6 @@
 <script lang="ts">
   import Explanation from "./Explanation.svelte";
-  import { SERVER } from "../config";
+  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import { isResetting } from "../protocol/lobby";
   import type { Json, LobbyState } from "../protocol/types";
@@ -190,7 +190,9 @@
       <p>{t.valuesMissing}</p>
     {/if}
     {#if now === null || shown.length === 0}
-      <a href={SERVER} target="_blank" rel="noopener noreferrer">{i18n.t.waiting.dashboard}</a>
+      <a href={LEGACY_DASHBOARD} target="_blank" rel="noopener noreferrer">
+        {i18n.t.waiting.dashboard}
+      </a>
     {:else if candidate === null}
       <p>{gate?.overLimit ? t.chooseWithinLimits : t.choosePermission}</p>
     {/if}

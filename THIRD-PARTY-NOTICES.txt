@@ -1,0 +1,24 @@
+Third-party notices
+
+The OAuth sign-in logos are trademarks of their respective owners.
+Their use does not imply affiliation or endorsement.
+
+Source: https://developers.google.com/static/identity/images/signin-assets.zip
+Retrieved: 2027-01-01
+Android + Web, PNG @4x, Light, Square, no text
+src/ui/provider-logos/google-light.png
+SHA-256: 2bc2ae8e4c67de66d74bf1deed12cd8f22981270266a487576b671b0b4df361c
+Android + Web, PNG @4x, Dark, Square, no text
+src/ui/provider-logos/google-dark.png
+SHA-256: 0da0f2b6250ddbde07200b1d49555111c314fe32bde94c9f7a306227650e50d5
+
+Source: https://brand.github.com/GitHub_Logos.zip
+Retrieved: 2027-01-01
+GitHub_Invertocat_White.svg
+src/ui/provider-logos/github.svg
+SHA-256: ccd84c89b1056345608fc3489357f8acc7397e49a3cdc2d418b6c8016911d47b
+
+Source: https://nextcloud.com/c/uploads/2022/09/nextcloud-icon-white-noBG.svg
+Retrieved: 2027-01-01
+src/ui/provider-logos/nextcloud.svg
+SHA-256: 155271c751d51942d14a8610dad3d7f253b3a5d91f1901bf826d4a03f2c01e3c
