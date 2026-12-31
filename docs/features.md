@@ -2,7 +2,7 @@
 title: Features
 description: What a person can do with the client today, who can do it, what it needs from the server, and which spec has the details.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Features
@@ -77,6 +77,7 @@ page.
 | Open the permission settings of a blocked agent or reapply a reported Codex setting | Operator | `action_marker` | [Permission recovery](specs/permission-recovery.md) |
 | Remember an offered tool approval for the session | Operator | `ext.pending_permission.remember` | [Session tool approvals](specs/session-tool-approvals.md) |
 | Allow a tool once or deny it, after reading what the tool would do | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
+| Allow a tool once although its input was cut or did not arrive, after saying that you have not seen it | Operator | - | [Unseen requests](specs/conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do) |
 | Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
 | Read the matter at the time of asking, if recorded | Operator | `operator_questions` | [Matter at asking](specs/ordered-answers.md#matter-at-the-time-of-asking) |
@@ -161,12 +162,10 @@ They work while a page of the client is open.
 
 ## Not built
 
-**Left to the bundled dashboard.** The client links to it from what waits, from a permission it cannot allow, and
-from the note after an unconfirmed move.
+**Left to the bundled dashboard.** The client links to it from what waits and from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |

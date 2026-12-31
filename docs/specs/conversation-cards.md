@@ -2,7 +2,7 @@
 title: Waiting cards in a conversation
 description: Open an agent's existing waiting cards where its conversation is read.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 ---
 
 # Waiting cards in a conversation
@@ -30,6 +30,79 @@ It makes no request, adds no history entry and does not open a card on arrival.
 Only the card has answer controls. Drafts, eligibility, session approval and
 outcomes are shared with the waiting lists. In both kinds of card, omit the
 link to the conversation if it is already open and keep Close on the right.
+
+## Allowing a request without seeing what it would do
+
+This section belongs to the permission card wherever it is opened.
+
+The input of a request can be too long to be sent (`truncated: true`), or missing. The
+[contract](https://github.com/sakuraiyuta/kaoiro/blob/1027267cb08b417b7ebe5af274205a48263e8781/docs/reference/protocol/permission-requests.md#truncated-requests)
+says that such an input must never be taken for what the tool would get, that a client says so,
+keeps Deny, and offers Allow only after the operator states, for this request, that they accept to
+allow it unseen. The statement starts empty for each request and is not sent.
+
+**A request is _unseen_** if any of these is true, whatever the others say:
+
+| | Form | From where |
+|---|------|------------|
+| a | `truncated` is there and is not `false` | Every engine, when the input is too long |
+| b | `input` is absent or no object | A wrapper that dropped it |
+| c | `input` has `kaoiro_input_unavailable` or `kaoiro_input_omitted` at its top level | Antigravity. The first comes without `truncated`, also from the present wrapper; the second did in older ones |
+| d | `tool_call_id` is the only field of `input` | Muse, when it did not report the input. It comes without `truncated` |
+
+A call without arguments also has form d and cannot be told apart, so it asks for the statement too.
+An empty object is a complete input: it has no arguments. So is one with `kaoiro_input_mismatch` next
+to `kaoiro_input`: it shows what would run.
+
+**Limit.** The client knows only these forms. A part of an input that an older wrapper left there
+without any mark looks like a whole one and is shown as one.
+
+One function decides whether a request is unseen, from the request as it arrived. The card, the test
+whether it can be allowed, and the store all use its answer. None of them has a test of its own.
+
+The card of an unseen request has, in this order:
+
+1. What is wrong: the input is too long to be shown (a, or `kaoiro_input_omitted`), or it did not
+   arrive (every other form). In bold. It
+   is never behind a fold or a mark.
+2. If something arrived all the same, that input, under a heading that says it is not what the tool
+   would get. The usual heading "What it would do" is not used.
+3. The field for a message, where the engine takes one.
+4. The checkbox with the statement.
+5. Allow and Deny, as on every permission card: both Plain, neither pushed.
+
+- Deny can be used at any time under the ordinary rules, with and without the statement.
+- Allow is disabled until the box is checked. Checking changes its label, so that the press itself
+  says what is allowed. Checking sends nothing.
+- **Three places refuse it on their own:** the button, the function of the store that sends a
+  decision, and the test whether a card can be allowed. The store gets the statement as an argument
+  and sends no `allow: true` for an unseen request without it. No other control of the client
+  allows a request: neither a list nor a notification.
+- The statement is no draft, and it is kept apart from the choice to remember. The box is empty each
+  time the card is opened, each time it becomes answerable again after a refusal or a missing reply, after a reconnect, and when the content of
+  the request changes, also when it changes back to what was checked before. During sending and after
+  `ok` the box and the label show what went out, disabled.
+- The choice to [remember an approval](session-tool-approvals.md) is never there for an unseen
+  request, also not after the statement. An answer allows this one call.
+- The decision that is sent is the ordinary one: `allow: true` and no `remember`. Nothing in it tells
+  that it was unseen.
+- The card has no link to the bundled dashboard, which shows no more of it.
+- A request without a request id or a tool name stays one that cannot be shown here. It has no card
+  and no Allow.
+
+| Use | English | Japanese |
+| --- | --- | --- |
+| Too long | This request is too long to be shown. You cannot see here what the tool would do. | この依頼は長すぎるため、表示できません。ツールが何をするかは、ここでは確認できません。 |
+| Did not arrive | What the tool would do did not arrive. You cannot see it here. | 実行内容が届いていません。ツールが何をするかは、ここでは確認できません。 |
+| Heading of what arrived | What arrived. This is not what the tool would get | 届いた内容 (実際の実行内容とは異なります) |
+| Checkbox | Allow it, knowing that I have not seen it | 中身を見ていない事を承知で、許可する |
+| Allow, checked | Allow this once without seeing it | 内容を見ずに今回だけ許可 |
+| Allow, not checked; Deny | Allow this once; Deny | 今回だけ許可; 許可しない |
+
+The box is a native checkbox. Its `aria-describedby` points to the first line of the card, so a
+screen reader gets the reason with the statement. The whole label is a target at least 40 pixels
+high and wraps at 360 pixels. The order of Tab is the message, the box, Allow, Deny. The first focus
+stays on the title.
 
 ## Placement and words
 
@@ -111,7 +184,8 @@ Comparison with kaoiro's bundled dashboard at
 | | Bundled dashboard | This client |
 | --- | --- | --- |
 | Tool permission and tool question | Answer in an expanded panel between the log and composer. It can be collapsed | Open the shared card with a button |
-| Permission with truncated input | An explicit confirmation can enable Allow | The existing card still requires complete input for Allow |
+| Permission with truncated input | A checkbox enables Allow. The input that arrived stands under "input" | [The same](#allowing-a-request-without-seeing-what-it-would-do), and the label of Allow changes. What arrived has a heading that says what it is not |
+| Permission without its input that is not marked as truncated | Allow is available at once | Treated like a truncated one in the [forms that are known](#allowing-a-request-without-seeing-what-it-would-do) |
 | Operator question for later or that stops the agent | Answer in the shared drawer outside the conversation | The same existing question dialog can also be opened from the agent's conversation |
 | Viewer and recovery | Waiting state only for a viewer. Recovery has its own guidance | Waiting state only for a viewer. Recovery is in Settings |
 
@@ -121,9 +195,8 @@ Comparison with kaoiro's bundled dashboard at
 | --- | --- | --- |
 | Entries and role | Open each kind from both places. Include simultaneous kinds, another agent and each excluded kind. Open as a viewer, then lose and regain the operator role with a list or card open | Show a control to a viewer, mix in another agent or reopen a stale card |
 | Same path | Draft in one place and reopen from the other. Compare request body and count, including a session offer, a duplicate press, a refusal and an unconfirmed send | Send from the entry button or change the action sent by either entry point |
+| Unseen request | `truncated` true with no input, with an input and with a notice in it. Without `truncated`: no input; an input that is no object; `kaoiro_input_unavailable` with and without `tool_call_id`; `kaoiro_input_omitted`; `tool_call_id` alone. For each: the words, Deny at once, Allow before and after the box, body and number of requests, no `remember` also if an offer comes with it. Call the store without the statement. Close and open again, refuse, no reply, reconnect within one update, change only `truncated`, content A then B then A under one id, lose and regain the role: the box is empty each time. A complete request has no box: `tool_call_id` with another field, an empty object, `kaoiro_input` with `kaoiro_input_mismatch` | Enable Allow without the box; check only in the button and call the store; keep the box over a reopening; show what arrived as "What it would do"; treat a missing input as complete; leave out form c, and form d, each alone |
+| Focus | Open the card at 360 and 1440 pixels: the ring around the heading covers no line below it | Leave the lines where the ring reaches |
 | Layout | At 360 × 575 and 1440 × 900, including a conversation resized to 400 px, use both languages and a two-digit count. Check the log when reading earlier entries and when following its end, with a composer draft through working → permission-waiting → working. Check Stop and the waiting button alone and together. Read Answer in a 360 px English list | Place Stop and the waiting button at the same edge, split Answer, move the composer in the one-for-one switch, or lose the reading offset |
 | List and focus | Open with two or more entries. Check two → one → zero, a reconnect before questions arrive, and losing the role. Use Tab, Shift+Tab, outside clicks and Escape. Check focus on opening, when an answer disables or removes the focused action, and when closing with, without or after replacing the opener | Treat a pending list as empty, let Escape dismiss two dialogs, or leave focus on the page body after sending |
 | Live changes and navigation | Settle elsewhere, replace content, lose the link and rejoin with the same or a settled request. Compare against the waiting-list card. Leave by browser Back or delete the agent with the conversation card open | Send for a settled request or keep the conversation card open after leaving |
-
-Estimate for implementation: about 175 net added lines in `src/`, including
-closing conversation-owned cards when leaving.

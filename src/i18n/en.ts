@@ -931,10 +931,13 @@ export const en = {
     incomplete: (questions: number, _choosable: boolean): string =>
       questions === 1 ? "To send, answer the question." : "To send, answer every question.",
     input: "What it would do",
-    inputCut: "The server left out what the tool would do, because it is too long.",
-    noInput: "The agent did not say what the tool would do.",
-    cannotAllow:
-      "You can deny it here, but not allow it unseen. The bundled dashboard can allow it; it does not show more.",
+    unseen: {
+      long: "This request is too long to be shown. You cannot see here what the tool would do.",
+      missing: "What the tool would do did not arrive. You cannot see it here.",
+    },
+    arrived: "What arrived. This is not what the tool would get",
+    stated: "Allow it, knowing that I have not seen it",
+    allowUnseen: "Allow this once without seeing it",
     remark: "Message with your decision (optional)",
     remember: {
       label: "Do not ask again in this session",

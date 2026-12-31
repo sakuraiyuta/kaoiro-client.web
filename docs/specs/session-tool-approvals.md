@@ -2,7 +2,7 @@
 title: Remembering a tool approval for the session
 description: How an operator reads and accepts a session approval on a tool card.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2027-01-01
 related_specs: [first-release, connection, phone-layout]
 ---
 
@@ -46,6 +46,8 @@ Apply these checks to the entire offer, as the [dashboard parser][parser] does.
   and escaping.
 - Read the offer only when `truncated` is absent or `false` and the input
   is complete and displayable. Ordinary approval uses its existing check.
+  A request that is [allowed unseen](conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do)
+  never has the choice, also not after the statement.
 
 | Tool | Match | Additional value check |
 | --- | --- | --- |

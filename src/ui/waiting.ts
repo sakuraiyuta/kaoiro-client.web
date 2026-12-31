@@ -3,7 +3,7 @@ import { entryKey } from "../protocol/lobby";
 import { isRecord } from "../protocol/parse";
 import { askedBack, awaitsOperator } from "../protocol/questions";
 import { rememberOf, type RememberOffer } from "../protocol/remember";
-import type { Envelope, LobbyState, OperatorQuestion } from "../protocol/types";
+import type { Envelope, Json, LobbyState, OperatorQuestion } from "../protocol/types";
 
 export interface QuestionOption {
   label: string;
@@ -18,13 +18,17 @@ export interface Question {
   options: readonly QuestionOption[];
 }
 
+/** The input is too long to be shown, or it did not arrive. */
+export type Unseen = "long" | "missing";
+
 /** A request of an agent that the person can answer here. */
 export type Card = { agentId: string; requestId: string; since: string | null } & (
   | {
       kind: "permission";
       tool: string;
       input: string | null;
-      cut: boolean;
+      /** Why nobody can see here what the tool would do. */
+      unseen: Unseen | null;
       remember?: RememberOffer;
     }
   | { kind: "question"; questions: readonly Question[] }
@@ -167,9 +171,26 @@ export function cardStatus(lobby: LobbyState | null, card: Card): "waiting" | "u
   return same ? "waiting" : "unknown";
 }
 
-/** Nobody can allow what the card does not show. */
-export function canAllow(card: Card): boolean {
-  return card.kind === "permission" && card.input !== null && !card.cut;
+/**
+ * What the card does not show can be allowed only after the person said for this very request
+ * that they have not seen it (`stated`).
+ */
+export function canAllow(card: Card, stated: boolean): boolean {
+  return card.kind === "permission" && (card.unseen === null || stated);
+}
+
+/**
+ * The forms in which a wrapper tells that an input is not the whole one, or that there is none;
+ * see "Allowing a request without seeing what it would do" in docs/specs/conversation-cards.md.
+ * This is the only place that decides it.
+ */
+function unseenOf({ input, truncated }: Json): Unseen | null {
+  if (truncated !== undefined && truncated !== false) return "long";
+  if (!isRecord(input)) return "missing";
+  if (Object.hasOwn(input, "kaoiro_input_omitted")) return "long";
+  if (Object.hasOwn(input, "kaoiro_input_unavailable")) return "missing";
+  const names = Object.keys(input);
+  return names.length === 1 && names[0] === "tool_call_id" ? "missing" : null;
 }
 
 /** Codex takes only yes or no; words with the decision would be lost. */
@@ -201,6 +222,7 @@ function permissionOf(agent: Envelope): Card | "unreadable" | null {
   if (!isRecord(pending) || !filled(pending.request_id) || !filled(pending.tool_name)) {
     return "unreadable";
   }
+  const unseen = unseenOf(pending);
   return {
     kind: "permission",
     agentId: agent.agentId,
@@ -208,8 +230,8 @@ function permissionOf(agent: Envelope): Card | "unreadable" | null {
     since: sinceOf(pending.ts),
     tool: pending.tool_name,
     input: isRecord(pending.input) ? JSON.stringify(pending.input, null, 2) : null,
-    cut: pending.truncated === true,
-    remember: rememberOf(pending),
+    unseen,
+    remember: unseen === null ? rememberOf(pending) : undefined,
   };
 }
 
