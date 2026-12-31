@@ -2,7 +2,7 @@
 title: Connection
 description: Login, the connection to the kaoiro server, the state built from its events, and how requests report their outcome.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2027-01-01
 related_adrs: [2, 7]
 ---
 
@@ -151,7 +151,7 @@ stateDiagram-v2
   connection. The Phoenix client is not used, because its sockets reconnect by
   themselves with an old ticket when a page is restored.
 - Events of an attempt that was given up are ignored.
-- The join declares the client's name and version
+- The join declares the client's name, `kaoiro-client.web`, and version
   ([connected clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/channels.md#connected-clients)).
   Each join also declares [support for drawing panels](panels.md#connection)
   with `features: ["panels.v1", "panels.v2"]`, before the server replies with its capabilities.
@@ -253,7 +253,7 @@ there, which alone says what each of them means.
 ## Roles and capabilities
 
 Each control needs the capability of the current join reply that names it: `matters`,
-`action_marker_clear`, and `operator_questions` and `operator_question_exchanges` for
+`action_marker_clear`, `client_list` for the [connected clients](connected-clients.md), and `operator_questions` and `operator_question_exchanges` for
 [questions for later](later-questions.md#what-the-server-offers). The controls without a capability of their own are shown when
 the reply has `action_marker`, which only operators receive. A connection after
 a change of the role starts with the new reply and an empty state, so nothing of the
