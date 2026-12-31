@@ -10,7 +10,7 @@ built, or that it is not built or not reviewed yet.
 |------|--------|----------|
 | [first-release](first-release.md) | accepted | What is built now, what stands in for missing server features, and the units |
 | [connection](connection.md) | accepted | Login, connection, state and requests |
-| [server-bundle](server-bundle.md) | draft | Co-hosted login and integration. Implementation is staged |
+| [server-bundle](server-bundle.md) | accepted | Co-hosted login, integration, and bundle distribution |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
