@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { SERVER } from "../config";
+  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState, OperatorQuestion } from "../protocol/types";
   import { useApp } from "./context";
-  import { nameOf, personaOf } from "./desks";
+  import { isTired, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { matterLine } from "./later";
   import { waitingLevel } from "./levels";
@@ -71,6 +71,7 @@
   <Face
     persona={personaOf(lobby, agentId)}
     state={lobby.agents.get(agentId)?.state ?? "disconnected"}
+    tired={isTired(lobby.agents.get(agentId))}
     height={48}
   />
 {/snippet}
@@ -100,11 +101,19 @@
             {/if}
             <div class="buttons">
               {#if item.kind === "card"}
-                <button class="btn main" onclick={() => (app.workspace!.card = item.card)}>
+                <button
+                  data-check-repeat
+                  class="btn main"
+                  onclick={() => (app.workspace!.card = item.card)}
+                >
                   {item.card.kind === "permission" ? t.look : t.answer}
                 </button>
               {:else if item.kind === "question"}
-                <button class="btn main" onclick={() => app.questions?.show(item.question.id)}>
+                <button
+                  data-check-repeat
+                  class="btn main"
+                  onclick={() => app.questions?.show(item.question.id)}
+                >
                   {t.answer}
                 </button>
               {:else if item.kind === "recovery"}
@@ -116,7 +125,12 @@
                   {i18n.t.permission.openSettings}
                 </a>
               {:else if item.kind === "unreadable"}
-                <a class="btn main" href={SERVER} target="_blank" rel="noopener noreferrer">
+                <a
+                  class="btn main"
+                  href={LEGACY_DASHBOARD}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {t.dashboard}
                 </a>
               {:else}

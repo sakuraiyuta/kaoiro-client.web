@@ -13,8 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { appName } from "../src/i18n/app-name";
 import { build } from "vite";
+import { PRODUCT_NAME } from "../src/product";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 function outputOf(result: Awaited<ReturnType<typeof build>>) {
@@ -120,7 +120,7 @@ afterAll(() => {
 it("keeps the device entry, policy and worker in the device build", () => {
   const html = textOf(device, "index.html").replaceAll("&#39;", "'");
   expect(html).toContain("Content-Security-Policy");
-  expect(html).toContain(`<title>${appName}</title>`);
+  expect(html).toContain(`<title>${PRODUCT_NAME}</title>`);
   expect(html).toContain(`connect-src ${deviceOrigin} wss://build-target.test:8443`);
   expect(html).toContain('href="/icon.svg"');
   expect(html).toContain('href="/manifest.webmanifest"');
@@ -133,6 +133,7 @@ it("keeps the device entry, policy and worker in the device build", () => {
   expect(scripts(device)).toContain("/oauth/device");
   expect(scripts(device)).toContain("Authorization");
   expect(scripts(device)).not.toContain("/session/new");
+  expect(scripts(device)).not.toContain("/session/auth-methods");
 });
 
 it("writes the manifest and icons for both builds", () => {
@@ -167,8 +168,8 @@ it("writes the manifest and icons for both builds", () => {
     const built = manifest(output);
     expect(built).toMatchObject({
       id: "web-client",
-      name: appName,
-      short_name: appName,
+      name: PRODUCT_NAME,
+      short_name: PRODUCT_NAME,
       start_url: "index.html",
       scope: "./",
       display: "standalone",
@@ -194,8 +195,12 @@ it("writes the manifest and icons for both builds", () => {
 });
 
 it("excludes the device entry, its requests and its worker from the server bundle", () => {
+  expect(scripts(bundle)).toContain("/session/new");
   expect(scripts(bundle)).not.toContain("/oauth/device");
   expect(scripts(bundle)).not.toContain("Authorization");
+  expect(scripts(bundle)).not.toContain("kaoiro-client-ng.login.");
+  expect(scripts(bundle)).not.toContain("/api/push");
+  expect(scripts(bundle)).not.toContain("serviceWorker");
   expect(scripts(bundle)).not.toContain(deviceOrigin);
   expect(bundle.map(({ fileName }) => fileName)).not.toContain("notifications.js");
   expect(modules(bundle)).toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
@@ -205,7 +210,7 @@ it("excludes the device entry, its requests and its worker from the server bundl
 it("resolves the bundled page assets under the canonical entry", () => {
   const html = textOf(bundle, "index.html");
   expect(html).not.toContain("Content-Security-Policy");
-  expect(html).toContain(`<title>${appName}</title>`);
+  expect(html).toContain(`<title>${PRODUCT_NAME}</title>`);
   expect(html).toContain('href="./icon.svg"');
   const head = /<script src="\.\/(assets\/own-css-[0-9a-f]{8}\.js)"><\/script>/.exec(html);
   expect(head?.[1]).toBeDefined();
@@ -214,11 +219,34 @@ it("resolves the bundled page assets under the canonical entry", () => {
   expect(html).toMatch(/<script type="module"[^>]+src="\.\/assets\//);
   expect(html).toMatch(/<link rel="stylesheet"[^>]+href="\.\/assets\//);
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    const url = new URL(match[1]!, "http://server.test:4000/ng/index.html");
+    const url = new URL(match[1]!, "http://server.test:4000/web/index.html");
     expect(url.origin).toBe("http://server.test:4000");
-    expect(url.pathname).toMatch(/^\/ng\//);
-    expect(readFileSync(join(root!, "dist-bundle", url.pathname.slice(4))).length).toBeGreaterThan(
-      0,
+    expect(url.pathname).toMatch(/^\/web\//);
+    expect(
+      readFileSync(join(root!, "dist-bundle", url.pathname.slice("/web/".length))).length,
+    ).toBeGreaterThan(0);
+  }
+});
+
+it("emits the service logos as local assets only for the server bundle", () => {
+  const logos = [
+    ["github", "svg"],
+    ["google-light", "png"],
+    ["google-dark", "png"],
+    ["nextcloud", "svg"],
+  ];
+  for (const [name, extension] of logos) {
+    const pattern = new RegExp(`^assets/${name}-[\\w-]+\\.${extension}$`);
+    const emitted = bundle.find(({ fileName }) => pattern.test(fileName));
+    expect(emitted, name).toBeDefined();
+    expect(modules(device)).not.toContainEqual(expect.stringMatching(name + "\\." + extension));
+    expect(device.map(({ fileName }) => fileName)).not.toContainEqual(
+      expect.stringMatching(pattern),
+    );
+    const original = readFileSync(join(repo, "src/ui/provider-logos", `${name}.${extension}`));
+    const url = new URL(emitted!.fileName, "http://server.test/web/index.html");
+    expect(readFileSync(join(root!, "dist-bundle", url.pathname.slice("/web/".length)))).toEqual(
+      original,
     );
   }
 });

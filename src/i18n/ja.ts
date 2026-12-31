@@ -1,8 +1,8 @@
+import { PRODUCT_NAME } from "../product";
 import type { Messages } from "./en";
-import { appName } from "./app-name";
 
 export const ja: Messages = {
-  appName,
+  appName: PRODUCT_NAME,
   login: {
     title: "ログイン",
     intro: "kaoiro のダッシュボードで、このクライアントを承認します。",
@@ -27,6 +27,36 @@ export const ja: Messages = {
       network:
         "サーバーから応答がありません。サーバーに到達できないか、このページの origin が許可されていません。",
     },
+  },
+  cookieLogin: {
+    initialUnavailable: "サーバーに接続できません。まもなく再試行します。",
+    loggingOut: "ログアウトしています…",
+    checking: "ログイン状態を確認しています…",
+    token: "共有トークン",
+    pending: "ログインしています…",
+    provider: (provider: string) => `${provider} でログイン`,
+    failures: {
+      tokenRejected: "サーバーがトークンを受け付けませんでした。",
+      tokenFailed: "ログインできません。トークンを入力し直してください。",
+      tokenNotSaved:
+        "ログインを保存できませんでした。ブラウザーの Cookie の設定か、サーバーの設定を確認してください。",
+      providerError: "認証サービスでログインできませんでした。もう一度お試しください。",
+      notAllowed: "このアカウントにはログインの許可がありません。",
+      invalidState: "ログイン手続きが終了しました。最初からやり直してください。",
+      oauthFailed: "ログインを完了できませんでした。もう一度お試しください。",
+    },
+    trial: `ログインするには、お試し版のランチャーから ${PRODUCT_NAME} を開いてください。`,
+    noMethod: "このサーバーではログイン方法が設定されていません。",
+    loggedIn: "ログイン中",
+    dashboard: "従来のダッシュボードを開く",
+    logoutConfirmation:
+      "このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。",
+    unconfirmedLogout:
+      "ログアウトを確認できませんでした。このブラウザのログインが残っている場合があります。画面を開き直すと、ログインした状態に戻ることがあります。",
+    retryLogout: "もう一度ログアウトする",
+    clientVersion: "クライアントのバージョン",
+    serverVersion: "サーバーのバージョン",
+    unknownVersion: "不明",
   },
   connection: {
     connecting: "接続しています…",
@@ -275,11 +305,14 @@ export const ja: Messages = {
     tool: (name) => `ツール: ${name}`,
     cut: "長いため、サーバー側で途中から省略されています。",
     error: "エラーで終了しました",
+    putBack: "直前の指示を入力欄に戻す",
+    withoutFiles: "ファイルは戻りません。",
+    fieldInUse: "入力欄に書きかけがあります。",
     rejected: (reason) => `メッセージが受け付けられませんでした。${reason}`,
     filesOnly: "添付ファイルのみ",
     newSession: "新しいセッション",
     clearedSession: "新しいセッション (表示を消去)",
-    server: "kaoiro",
+    server: PRODUCT_NAME,
   },
   composer: {
     label: (name) => `${name} へのメッセージ`,
@@ -292,6 +325,13 @@ export const ja: Messages = {
     unconfirmed:
       "応答がありません。届いている可能性があるため、再送する前に会話を確認してください。",
     refused: (reason) => `送信できませんでした。${reason}`,
+  },
+  commands: {
+    name: "コマンドの候補",
+    count: (count) => `コマンドの候補 ${count} 件。矢印キーで選び、Tab か Enter で入力します。`,
+    more: (count) => `ほか ${count} 件。続けて入力すると絞り込めます。`,
+    none: (command) => `未送信です。今、このエージェントでは ${command} を使えません。`,
+    withFiles: "未送信です。セッションのコマンドは、ファイルと一緒に送れません。",
   },
   attach: {
     button: "ファイルを添付",
@@ -931,10 +971,13 @@ export const ja: Messages = {
       return choosable ? "選択するか入力すると、回答できます。" : "入力すると、回答できます。";
     },
     input: "実行予定の内容",
-    inputCut: "長すぎるため、サーバー側で内容が省略されています。",
-    noInput: "実行内容がエージェントから届いていません。",
-    cannotAllow:
-      "内容を確認できないため、ここでは「許可しない」だけを選べます。ダッシュボードからは許可できますが、表示される内容は同じです。",
+    unseen: {
+      long: "この依頼は長すぎるため、表示できません。ツールが何をするかは、ここでは確認できません。",
+      missing: "実行内容が届いていません。ツールが何をするかは、ここでは確認できません。",
+    },
+    arrived: "届いた内容 (実際の実行内容とは異なります)",
+    stated: "中身を見ていない事を承知で、許可する",
+    allowUnseen: "内容を見ずに今回だけ許可",
     remark: "補足メッセージ (任意)",
     remember: {
       label: "このセッションでは次から聞かない",

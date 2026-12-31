@@ -70,7 +70,8 @@ assistive technology), check where a click began on the following buttons.
 - Restore, interrupting the current work and sending a message,
 - allowing or denying a tool request and answering or declining a
   question on a [waiting card](conversation-cards.md),
-- marking an item Done in the waiting list.
+- marking an item Done in the waiting list,
+- a row of the [commands](slash-commands.md#the-list) in the message field.
 
 Remember the button where the latest primary pointer went down. A press
 outside a button or with a secondary mouse button allows no button.
@@ -112,7 +113,11 @@ A repeat can start on the very control that gets the click and still
 be a mistake. Only the following buttons start an extra check.
 
 - the action that carries out a confirmation with a warning band,
-- Restore beside a name without a seat at a desk or in the lobby.
+- Restore beside a name without a seat at a desk or in the lobby,
+- the buttons that open a waiting card, or the list of them, from a conversation
+  or from a waiting list. The second press could check a box of the card, such as
+  the [statement](conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do)
+  that a request is allowed unseen.
 
 Cancel, Close and Apply in Settings still check for a press that
 began elsewhere, such as on Cancel in a confirmation.
@@ -159,6 +164,7 @@ on either side of 500 ms so scheduling delays do not decide the result.
 | Keep a draft, disconnect and hold the right edge of Delete below the conversation for a long name at 360 px. Reconnect and lift over Send | Draft stays unsent. A fresh press sends it once | Drop the press check on Send |
 | Press one decision on a permission or question card and release on the other. Also report a new request during a press | No reply. The original card stays open with both decisions disabled when the request changes | Drop the press check on either decision |
 | Hold Done in the waiting list and remove its row so another Done moves under the finger | No mark is cleared on release. A fresh tap clears just the second mark | Drop the press check on Done |
+| Press the button that opens a permission card two, three and five times where a checkbox of the card comes to lie, on the box and on its label. From a conversation, from its list and from a waiting list | The box stays empty. A press after a gap of 500 ms checks it | Do not start the check on the button that opens the card |
 | Open Delete, then send the confirmation a click without a fresh press. Also try a click after a right press | No deletion | Forget an accepted press or treat a right press as a left press |
 | Press Delete two, three and five times in the same spot at 40 to 400 ms intervals. Also press at 300 ms and release at 600 ms | No request. A fresh press after a 500 ms gap or Enter or Space on the focused confirmation sends once | Drop the wait or omit restarting it after an early press |
 | Hold Delete, open with Enter and lift after 500 ms | No request even though the opener remains | Let the key consume the touch record |

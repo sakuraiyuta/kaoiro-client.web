@@ -1,0 +1,56 @@
+Third-party notices
+
+The OAuth sign-in logos are trademarks of their respective owners.
+Their use does not imply affiliation or endorsement.
+
+DOMPurify (c) Cure53 and other contributors.
+This distribution uses DOMPurify under Apache-2.0.
+
+DOMPurify's distribution includes Babel helpers (regenerator-runtime).
+Upstream notice: https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE
+Source: https://github.com/babel/babel/blob/7b85a57a3649f39b98bb024b200e3f42c6dc4de1/packages/babel-helpers/LICENSE
+Retrieved: 2027-01-01
+
+MIT License
+
+Copyright (c) 2014-present Sebastian McKenzie and other contributors
+Copyright (c) 2014-present, Facebook, Inc. (ONLY ./src/helpers/regenerator* files)
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Source: https://developers.google.com/static/identity/images/signin-assets.zip
+Retrieved: 2027-01-01
+Android + Web, PNG @4x, Light, Square, no text
+src/ui/provider-logos/google-light.png
+SHA-256: 2bc2ae8e4c67de66d74bf1deed12cd8f22981270266a487576b671b0b4df361c
+Android + Web, PNG @4x, Dark, Square, no text
+src/ui/provider-logos/google-dark.png
+SHA-256: 0da0f2b6250ddbde07200b1d49555111c314fe32bde94c9f7a306227650e50d5
+
+Source: https://brand.github.com/GitHub_Logos.zip
+Retrieved: 2027-01-01
+GitHub_Invertocat_White.svg
+src/ui/provider-logos/github.svg
+SHA-256: ccd84c89b1056345608fc3489357f8acc7397e49a3cdc2d418b6c8016911d47b
+
+Source: https://nextcloud.com/c/uploads/2022/09/nextcloud-icon-white-noBG.svg
+Retrieved: 2027-01-01
+src/ui/provider-logos/nextcloud.svg
+SHA-256: 155271c751d51942d14a8610dad3d7f253b3a5d91f1901bf826d4a03f2c01e3c

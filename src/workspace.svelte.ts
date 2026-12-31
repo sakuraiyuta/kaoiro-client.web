@@ -23,7 +23,9 @@ export type SendState =
   | { kind: "passed_on"; files?: number }
   | { kind: "refused"; reason: string }
   | { kind: "uploading"; file: number; of: number; sent: number; total: number }
-  | { kind: "not_sent" | "not_taken"; why: Why };
+  | { kind: "not_sent" | "not_taken"; why: Why }
+  /** A command that starts a session; `files` if it is because of them. */
+  | { kind: "no_reset"; command: string; files: boolean };
 
 /** How an answer went, and the content (`cardKey`) that was answered. */
 export interface Reply {
@@ -146,11 +148,21 @@ export class Workspace {
     const outcome = await this.#request("instruction", { agent_id: agentId, text });
     if (this.#ended || this.gone.has(agentId)) return;
     this.sends.set(agentId, stateOf(outcome));
-    // What the person typed meanwhile is a new message, blanks included.
-    if (outcome.kind === "done" && this.drafts.get(agentId) === draft) {
-      this.drafts.delete(agentId);
-      this.#reportReplies.delete(agentId);
-    }
+    if (outcome.kind === "done") this.#sent(agentId, draft);
+  }
+
+  /** What the person typed meanwhile is a new message, blanks included. */
+  #sent(agentId: string, draft: string): void {
+    if (this.drafts.get(agentId) !== draft) return;
+    this.drafts.delete(agentId);
+    this.#reportReplies.delete(agentId);
+  }
+
+  /** A draft that was a command for a new session. An unknown outcome has a note of its own. */
+  didReset(agentId: string, draft: string, outcome: Outcome): void {
+    if (this.#ended || this.gone.has(agentId)) return;
+    if (outcome.kind === "done") this.#sent(agentId, draft);
+    else if (outcome.kind === "refused") this.sends.set(agentId, stateOf(outcome));
   }
 
   replyToReport(id: string, room: string, target: string, revision: number, line: string): void {
@@ -200,8 +212,9 @@ export class Workspace {
     });
   }
 
-  async decide(card: Card, allow: boolean, remember = false): Promise<void> {
-    if (card.kind !== "permission" || (allow && !canAllow(card))) return;
+  /** `stated`: the person said that they allow this request without having seen it. */
+  async decide(card: Card, allow: boolean, remember = false, stated = false): Promise<void> {
+    if (card.kind !== "permission" || (allow && !canAllow(card, stated))) return;
     const offer = allow && remember ? card.remember : undefined;
     if (allow && remember && !offer) return;
     const message = this.remarks.get(cardKey(card))?.trim() ?? "";

@@ -2,7 +2,7 @@
 title: Talk to an agent
 description: Read what an agent did, write to it with files and ask it to stop.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 ---
 
 # Talk to an agent
@@ -36,6 +36,12 @@ window the boxes read **Messages** and **Tools**, and model, context and limits 
 
 If it says that there was no answer, the message may have arrived: look at the conversation before you send it again.
 An unsent draft stays while the page is open. At a desk with a lead, you can also write to the lead right there.
+
+## Use a command
+
+Type `/` at the start of an empty field to see the commands of the agent's session. Select one with the arrow keys and
+Tab or Enter, or press it. That only fills in the field; **Send** sends it. Which commands there are depends on the
+agent. `/new`, `/clear` and `/reset` start a new session. They ask first and say what is lost.
 
 ## Send files
 

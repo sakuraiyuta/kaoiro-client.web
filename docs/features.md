@@ -7,6 +7,10 @@ last_updated: 2027-01-01
 
 # Features
 
+The [server bundle](specs/server-bundle.md) uses the kaoiro login cookie
+and displays waiting items without browser notifications. The device
+login and browser notifications below apply to the separate-origin build.
+
 This page lists the functions of the client by the place where a person meets them. It says what is built now. The
 linked spec is the source of truth and has the details: rules, limits, wording and what is not included. Some specs
 also describe targets; what is missing of those is under [Not built](#not-built).
@@ -53,6 +57,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
+| See in a face that an agent waits for an answer; an operator also that its context is filling up | Both | - | [Faces](specs/faces.md) |
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
@@ -77,6 +82,7 @@ page.
 | Open the permission settings of a blocked agent or reapply a reported Codex setting | Operator | `action_marker` | [Permission recovery](specs/permission-recovery.md) |
 | Remember an offered tool approval for the session | Operator | `ext.pending_permission.remember` | [Session tool approvals](specs/session-tool-approvals.md) |
 | Allow a tool once or deny it, after reading what the tool would do | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
+| Allow a tool once although its input was cut or did not arrive, after saying that you have not seen it | Operator | - | [Unseen requests](specs/conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do) |
 | Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
 | Read the matter at the time of asking, if recorded | Operator | `operator_questions` | [Matter at asking](specs/ordered-answers.md#matter-at-the-time-of-asking) |
@@ -96,6 +102,8 @@ page.
 | Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |
 | Show or hide the messages between agents, and the tools and system entries | Operator | - | [Conversation](specs/phone-layout.md#conversation) |
 | Write to the agent directly; an unsent text stays while the page is open | Operator | - | [Field for a message](specs/phone-layout.md#field-for-a-message) |
+| Complete the commands of a session with `/`; `/new`, `/clear` and `/reset` ask before they start a new session | Operator | `ext.slash_commands` of the agent | [Slash commands](specs/slash-commands.md) |
+| Put the last instruction back into the field after a turn that ended with an error | Operator | - | [Putting it back](specs/putting-an-instruction-back.md) |
 | Attach files by choosing, pasting or dropping, cancel the upload, and get files back that were not taken | Operator | - | [Attachments](specs/attachments.md) |
 | Stop the current work of the agent | Operator | - | [Requests](specs/connection.md#requests) |
 | See its model, permission, use of the context and usage limits | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |
@@ -163,12 +171,10 @@ They work while a page of the client is open.
 
 ## Not built
 
-**Left to the bundled dashboard.** The client links to it from what waits, from a permission it cannot allow, and
-from the note after an unconfirmed move.
+**Left to the bundled dashboard.** The client links to it from what waits and from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |

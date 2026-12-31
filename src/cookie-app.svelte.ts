@@ -1,0 +1,240 @@
+import { CookieSession, takeLoginError, type CookieProvider } from "./auth/cookie-session";
+import { SERVER } from "./config";
+import { cookieSpritePath } from "./personas.svelte";
+import type { OpenTransport, TicketResult } from "./protocol/connection";
+import { retryDelay } from "./protocol/connection";
+import type { CookieLoginFailure, CookieLoginView } from "./ui/CookieLogin.svelte";
+import { directories } from "./ui/launch";
+import { WorkspaceApp } from "./workspace-app.svelte";
+
+const REFRESH_MS = 12 * 60 * 60 * 1_000;
+const LOGOUT_CHANNEL = "kaoiro-logout";
+
+export class CookieApp extends WorkspaceApp {
+  login = $state.raw<CookieLoginView>({ kind: "checking" });
+  signedIn = $state(false);
+  serverVersion = $state<string>();
+  #everLive = $state(false);
+  #session = new CookieSession(SERVER);
+  #scope = new AbortController();
+  #versionCheck?: AbortController;
+  #broadcast?: BroadcastChannel;
+  #user?: string;
+  #firstCheck = true;
+  #checkingTicket = false;
+  #failure: CookieLoginFailure | undefined;
+  #methodsPending = false;
+  #methodsFailures = 0;
+  #methodsTimer?: ReturnType<typeof setTimeout>;
+  #refreshTimer?: ReturnType<typeof setTimeout>;
+
+  constructor(open?: OpenTransport) {
+    super(open);
+  }
+
+  start(): () => void {
+    const lifetime = new AbortController();
+    this.#failure = takeLoginError();
+    try {
+      this.#broadcast = new BroadcastChannel(LOGOUT_CHANNEL);
+      this.#broadcast.addEventListener(
+        "message",
+        () => {
+          if (this.login.kind !== "loggingOut" && this.login.kind !== "unconfirmedLogout") {
+            this.#signedOut();
+          }
+        },
+        { signal: lifetime.signal },
+      );
+    } catch {
+      // The next eligible request still checks the server session.
+    }
+    this.startWorkspaceListeners(lifetime.signal);
+    window.addEventListener(
+      "pageshow",
+      (event) => {
+        if (event.persisted && this.signedIn) this.connection.replace();
+      },
+      { signal: lifetime.signal },
+    );
+    this.#readVersion();
+    this.#checkTicket();
+    return () => {
+      lifetime.abort();
+      this.#versionCheck?.abort();
+      this.#broadcast?.close();
+      this.#broadcast = undefined;
+      this.#resetRequests();
+      this.connection.stop();
+      this.clearWorkspace();
+    };
+  }
+
+  protected ticket(signal: AbortSignal) {
+    return this.#session.ticket(AbortSignal.any([signal, this.#scope.signal]));
+  }
+
+  protected override ticketAccepted({ user }: Extract<TicketResult, { kind: "ticket" }>): boolean {
+    this.#checkingTicket = false;
+    this.#firstCheck = false;
+    const changed = this.signedIn && this.#user !== user;
+    if (this.signedIn && !changed) return false;
+    if (changed) {
+      this.#resetRequests();
+      this.clearWorkspace();
+      directories.forget();
+    }
+    this.#user = user;
+    this.signedIn = true;
+    this.#failure = undefined;
+    this.openWorkspace((path) => cookieSpritePath(path, SERVER));
+    void this.#slide(this.#scope.signal);
+    return changed;
+  }
+
+  protected async read(path: string, init: RequestInit) {
+    if (!this.signedIn) return null;
+    const session = this.#scope.signal;
+    const signal = init.signal ? AbortSignal.any([session, init.signal]) : session;
+    const response = await this.#session.read(path, { ...init, signal });
+    return signal.aborted ? null : response;
+  }
+
+  protected unauthorized(): void {
+    this.#firstCheck = false;
+    this.#signedOut(this.signedIn ? "ended" : this.#failure);
+  }
+
+  get initialOutage(): boolean {
+    return !this.#everLive;
+  }
+
+  protected override linkChanged(becameLive: boolean): void {
+    if (becameLive) {
+      this.#everLive = true;
+      this.#readVersion();
+    }
+    if (!this.#checkingTicket) return;
+    if (this.link.phase === "waiting") {
+      this.login = { kind: "unavailable", initial: this.#firstCheck };
+    } else if (this.link.phase === "connecting" && this.login.kind === "unavailable") {
+      this.login = { ...this.login, retrying: true };
+    }
+  }
+
+  override retry(): void {
+    if (this.#checkingTicket || this.signedIn) super.retry();
+    else if (this.login.kind === "unavailable") void this.#loadMethods();
+  }
+
+  async logIn(token: string): Promise<void> {
+    const view = this.login;
+    if (view.kind !== "methods" || !view.token || view.pending || !token.trim()) return;
+    this.login = { ...view, pending: true, failure: undefined };
+    const signal = this.#scope.signal;
+    const response = await this.#session.logIn(token.trim(), signal);
+    if (signal.aborted) return;
+    if (response?.status === 204) {
+      this.#failure = "tokenNotSaved";
+      this.#resetRequests();
+      this.#checkTicket();
+    } else {
+      const failure = response?.status === 401 ? "tokenRejected" : "tokenFailed";
+      this.login = { ...view, failure };
+    }
+  }
+
+  provider(provider: CookieProvider): void {
+    const view = this.login;
+    if (view.kind !== "methods" || view.pending || !view.providers.includes(provider)) return;
+    location.assign(`/auth/${provider}?client=web`);
+  }
+
+  async logOut(): Promise<void> {
+    if (!this.signedIn && this.login.kind !== "unconfirmedLogout") return;
+    this.#clearLogin();
+    this.login = { kind: "loggingOut" };
+    const signal = this.#scope.signal;
+    this.#broadcast?.postMessage(null);
+    const response = await this.#session.logOut(signal);
+    if (signal.aborted) return;
+    if (response?.status === 204) {
+      this.#broadcast?.postMessage(null);
+      this.#signedOut();
+    } else {
+      this.login = { kind: "unconfirmedLogout" };
+    }
+  }
+
+  #readVersion(): void {
+    this.#versionCheck?.abort();
+    this.#versionCheck = new AbortController();
+    const { signal } = this.#versionCheck;
+    void this.#session.serverVersion(signal).then((version) => {
+      if (!signal.aborted) this.serverVersion = version;
+    });
+  }
+
+  #checkTicket(): void {
+    this.#checkingTicket = true;
+    this.login = { kind: "checking" };
+    this.connection.start();
+  }
+
+  #resetRequests(): void {
+    this.#scope.abort();
+    this.#scope = new AbortController();
+    clearTimeout(this.#methodsTimer);
+    clearTimeout(this.#refreshTimer);
+    this.#methodsPending = false;
+    this.#methodsFailures = 0;
+  }
+
+  #clearLogin(): void {
+    const ended = this.signedIn;
+    this.#resetRequests();
+    this.#checkingTicket = false;
+    this.signedIn = false;
+    this.#user = undefined;
+    this.connection.stop();
+    this.clearWorkspace();
+    if (ended) directories.forget();
+  }
+
+  #signedOut(failure?: CookieLoginFailure): void {
+    this.#clearLogin();
+    this.#failure = failure;
+    this.login = { kind: "checking" };
+    void this.#loadMethods();
+  }
+
+  async #loadMethods(): Promise<void> {
+    if (this.#methodsPending) return;
+    clearTimeout(this.#methodsTimer);
+    this.#methodsPending = true;
+    if (this.login.kind === "unavailable") this.login = { ...this.login, retrying: true };
+    const signal = this.#scope.signal;
+    const methods = await this.#session.methods(signal);
+    if (signal.aborted) return;
+    this.#methodsPending = false;
+    if (methods === null) {
+      this.login = { kind: "unavailable" };
+      this.#methodsTimer = setTimeout(
+        () => void this.#loadMethods(),
+        retryDelay(this.#methodsFailures++),
+      );
+    } else if (methods.standalone) {
+      this.login = { kind: "trial" };
+    } else {
+      this.login = { kind: "methods", ...methods, failure: this.#failure };
+    }
+  }
+
+  async #slide(signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return;
+    const response = await this.#session.refresh(signal);
+    if (signal.aborted) return;
+    if (response?.status === 401) this.unauthorized();
+    else this.#refreshTimer = setTimeout(() => void this.#slide(signal), REFRESH_MS);
+  }
+}

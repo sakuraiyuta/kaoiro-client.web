@@ -1,7 +1,7 @@
-import { appName } from "./app-name";
+import { PRODUCT_NAME } from "../product";
 
 export const en = {
-  appName,
+  appName: PRODUCT_NAME,
   login: {
     title: "Log in",
     intro: "You approve this client in the kaoiro dashboard.",
@@ -27,6 +27,36 @@ export const en = {
       network:
         "No answer from the server. It is not reachable, or it does not list this page as a trusted origin.",
     },
+  },
+  cookieLogin: {
+    initialUnavailable: "Unable to reach the server. Trying again shortly.",
+    loggingOut: "Logging out…",
+    checking: "Checking your login…",
+    token: "Shared token",
+    pending: "Logging in…",
+    provider: (provider: string) => `Log in with ${provider}`,
+    failures: {
+      tokenRejected: "The server did not accept that token.",
+      tokenFailed: "Unable to log in. Enter the token and try again.",
+      tokenNotSaved:
+        "Unable to save your login. Check your browser's cookie settings or the server settings.",
+      providerError: "Unable to log in with the provider. Try again.",
+      notAllowed: "This account is not allowed to log in.",
+      invalidState: "This login attempt ended. Please log in again.",
+      oauthFailed: "Unable to finish logging in. Try again.",
+    },
+    trial: `Open ${PRODUCT_NAME} from the trial launcher to log in.`,
+    noMethod: "This server offers no login method.",
+    loggedIn: "Logged in",
+    dashboard: "Open the legacy dashboard",
+    logoutConfirmation:
+      "Log out of both clients in this browser? This also stops notifications when tabs are closed.",
+    unconfirmedLogout:
+      "Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page.",
+    retryLogout: "Try logging out again",
+    clientVersion: "Client version",
+    serverVersion: "Server version",
+    unknownVersion: "Unknown",
   },
   connection: {
     connecting: "Connecting…",
@@ -278,11 +308,14 @@ export const en = {
     tool: (name: string) => `Tool: ${name}`,
     cut: "The server shortened this.",
     error: "The turn ended with an error",
+    putBack: "Put the last instruction back in the field",
+    withoutFiles: "Files do not come back.",
+    fieldInUse: "The field is not empty.",
     rejected: (reason: string) => `A message was not accepted. ${reason}`,
     filesOnly: "Files without text",
     newSession: "New session",
     clearedSession: "New session, the display was cleared",
-    server: "kaoiro",
+    server: PRODUCT_NAME,
   },
   composer: {
     label: (name: string) => `Message to ${name}`,
@@ -295,6 +328,14 @@ export const en = {
     unconfirmed:
       "No answer. The message may have arrived. Look at the conversation before you send it again.",
     refused: (reason: string) => `Not sent. ${reason}`,
+  },
+  commands: {
+    name: "Commands",
+    count: (count: number) =>
+      `${count === 1 ? "1 command" : `${count} commands`}. Arrow keys move, Tab or Enter fills in.`,
+    more: (count: number) => `${count} more. Type on to narrow the list.`,
+    none: (command: string) => `Not sent. ${command} is not available for this agent now.`,
+    withFiles: "Not sent. A session command cannot be sent with files.",
   },
   attach: {
     button: "Attach files",
@@ -947,10 +988,13 @@ export const en = {
     incomplete: (questions: number, _choosable: boolean): string =>
       questions === 1 ? "To send, answer the question." : "To send, answer every question.",
     input: "What it would do",
-    inputCut: "The server left out what the tool would do, because it is too long.",
-    noInput: "The agent did not say what the tool would do.",
-    cannotAllow:
-      "You can deny it here, but not allow it unseen. The bundled dashboard can allow it; it does not show more.",
+    unseen: {
+      long: "This request is too long to be shown. You cannot see here what the tool would do.",
+      missing: "What the tool would do did not arrive. You cannot see it here.",
+    },
+    arrived: "What arrived. This is not what the tool would get",
+    stated: "Allow it, knowing that I have not seen it",
+    allowUnseen: "Allow this once without seeing it",
     remark: "Message with your decision (optional)",
     remember: {
       label: "Do not ask again in this session",

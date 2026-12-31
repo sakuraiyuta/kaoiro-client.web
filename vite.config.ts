@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { appName } from "./src/i18n/app-name.ts";
 import { build, type CSSOptions, type ViteDevServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vitest/config";
+import { PRODUCT_NAME } from "./src/product.ts";
 
 const { version } = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8"));
 
@@ -93,7 +93,7 @@ function appManifest(): Plugin {
     const template = readFileSync(new URL("public/manifest.webmanifest", import.meta.url), "utf8");
     if (template.split(appNamePlaceholder).length !== 3)
       throw Error("Expected two app-name placeholders in the manifest");
-    return template.replaceAll(appNamePlaceholder, JSON.stringify(appName));
+    return template.replaceAll(appNamePlaceholder, JSON.stringify(PRODUCT_NAME));
   };
   return {
     name: "app-manifest",
@@ -142,7 +142,7 @@ function head(server: string | null): Plugin {
       handler(html, { server: dev }) {
         const injectTo = "head-prepend" as const;
         const own = { tag: "script", attrs: { src }, injectTo };
-        const namedHtml = html.replaceAll("%APP_NAME%", appName);
+        const namedHtml = html.replaceAll("%APP_NAME%", PRODUCT_NAME);
         if (dev || server === null) return { html: namedHtml, tags: [own] };
         const policy = {
           "http-equiv": "Content-Security-Policy",

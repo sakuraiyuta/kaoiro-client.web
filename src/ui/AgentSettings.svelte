@@ -17,6 +17,7 @@
   import Notes from "./Notes.svelte";
   import OfflineActions from "./OfflineActions.svelte";
   import { NOTHING } from "./permission";
+  import ResetSession from "./ResetSession.svelte";
   import { previewWords, roomPreview } from "./room-preview.svelte";
   import { narrow } from "./screen";
   import {
@@ -344,44 +345,13 @@
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
   const own = $derived(app.changes?.resets.get(agentId));
-  const lastRun = $derived(lobby.resetRuns.get(agentId)?.at(-1));
   const lastEnd = $derived(app.changes?.lastEnds.get(agentId));
 
-  /** What the person is asked about: this session on this connection. */
-  interface Confirming {
-    mode: ResetMode;
-    sessionId: string | null;
-    generation: number;
-    lastRun: string | null;
-    /** Once something changed, it stays invalid, also if that is taken back. */
-    over: boolean;
-  }
-  let confirming = $state.raw<Confirming | null>(null);
-  const asksFor = (mode: ResetMode): Confirming => ({
-    mode,
-    sessionId: lobby.sessions.get(agentId) ?? null,
-    generation: app.generation,
-    lastRun: lastRun?.id ?? null,
-    over: false,
-  });
-  const stillTrue = $derived.by(() => {
-    if (confirming === null || !live || resetting || !modes.includes(confirming.mode)) return false;
-    return JSON.stringify(asksFor(confirming.mode)) === JSON.stringify(confirming);
-  });
-  $effect(() => {
-    if (confirming !== null && !stillTrue && !confirming.over) {
-      confirming = { ...confirming, over: true };
-    }
-  });
-
-  async function reset(): Promise<void> {
-    if (sending || !stillTrue || confirming === null) return;
-    sending = true;
-    await app.changes?.reset(agentId, confirming.mode);
-    if (destroyed) return;
-    sending = false;
+  let confirming = $state<ResetMode | null>(null);
+  function closeReset(sent: boolean): void {
     confirming = null;
-    if (own?.state === "accepted" || own?.state === "ended") void tick().then(focusResults);
+    const accepted = own?.state === "accepted" || own?.state === "ended";
+    if (sent && accepted) void tick().then(focusResults);
   }
 
   onDestroy(() => {
@@ -586,7 +556,7 @@
               <button
                 class="btn gone"
                 disabled={!live || resetting}
-                onclick={() => (confirming = asksFor(mode))}
+                onclick={() => (confirming = mode)}
               >
                 {mode === "new" ? t.newSession : t.clearSession}
               </button>
@@ -610,25 +580,7 @@
 {/if}
 
 {#if confirming !== null}
-  {const mode = $derived(confirming.mode)}
-  <Dialog
-    title={mode === "new" ? t.newHeading(name) : t.clearHeading(name)}
-    busy={sending}
-    band="gone"
-    onclose={() => (confirming = null)}
-  >
-    <p>{mode === "new" ? t.newLoses : t.clearLoses}</p>
-    <p>{t.resetKeeps}</p>
-    {#if !stillTrue && !sending}<p role="alert"><strong>{t.askAgain}</strong></p>{/if}
-    <div class="pick end actions">
-      <button class="btn" disabled={sending} onclick={() => (confirming = null)}>
-        {i18n.t.matters.cancel}
-      </button>
-      <button class="btn main gone" disabled={sending || !stillTrue} onclick={reset}>
-        {t.start}
-      </button>
-    </div>
-  </Dialog>
+  <ResetSession {lobby} {agentId} mode={confirming} bind:sending onclose={closeReset} />
 {/if}
 
 <style>

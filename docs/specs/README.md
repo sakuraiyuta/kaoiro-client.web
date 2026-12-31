@@ -10,7 +10,7 @@ built, or that it is not built or not reviewed yet.
 |------|--------|----------|
 | [first-release](first-release.md) | accepted | What is built now, what stands in for missing server features, and the units |
 | [connection](connection.md) | accepted | Login, connection, state and requests |
-| [server-bundle](server-bundle.md) | draft | Co-hosted login and integration. Implementation is staged |
+| [server-bundle](server-bundle.md) | accepted | Co-hosted login, integration, and bundle distribution |
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
@@ -19,7 +19,7 @@ built, or that it is not built or not reviewed yet.
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
 | [assignments](assignments.md) | accepted | The part of a panel that says which agent has which work and how far it is |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
-| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation |
+| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation, and allowing a request that cannot be shown |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [review-card](review-card.md) | draft | Reviewing a version of a document with paragraph comments |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
@@ -34,6 +34,8 @@ built, or that it is not built or not reviewed yet.
 | [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
+| [slash-commands](slash-commands.md) | accepted | Completing the commands of a session in the message field, and starting a session from there |
+| [putting-an-instruction-back](putting-an-instruction-back.md) | accepted | Putting the last instruction back into the message field after a failed turn |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
@@ -46,3 +48,4 @@ built, or that it is not built or not reviewed yet.
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
 | [home-screen](home-screen.md) | draft | Install on a home screen or computer |
 | [closed-notifications](closed-notifications.md) | accepted | Receiving a wait with all tabs closed |
+| [faces](faces.md) | draft | Which picture of a persona an agent has, and the tired one |

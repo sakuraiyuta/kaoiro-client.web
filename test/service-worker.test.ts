@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
+import { PRODUCT_NAME } from "../src/product";
 import type { PushReply } from "../src/auth/enrollment";
 import { notificationScript } from "../vite.config";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -459,7 +460,7 @@ it("replays failed cleanup before replying and releases the queue only after rem
 const tag = "kaoiro:wait";
 const named = { kind: "waiting_question", name: "A" };
 const notice = { tag, title: "Action requested - A", body: "Waiting for an answer" };
-const generic = { tag, title: "kaoiro", body: "An agent may need your attention" };
+const generic = { tag, title: PRODUCT_NAME, body: "An agent may need your attention" };
 const reply = (wait: unknown = named, language = "en") => Response.json({ language, wait });
 async function push() {
   const count = waits.length;
@@ -487,7 +488,7 @@ it("uses only the built destination, even in focus, and falls back without clear
   for (const status of [401, 403]) {
     fetchWait.mockResolvedValueOnce(new Response(null, { status }));
     await push();
-    expect(shown).toMatchObject([{ tag, title: "kaoiro", body: "対応が必要かもしれません" }]);
+    expect(shown).toMatchObject([{ tag, title: PRODUCT_NAME, body: "対応が必要かもしれません" }]);
   }
   fetchWait.mockResolvedValueOnce(reply({ kind: "other" }));
   await push();
@@ -495,7 +496,7 @@ it("uses only the built destination, even in focus, and falls back without clear
   fetchWait.mockResolvedValueOnce(reply(null, "ja"));
   await push();
   expect(shown).toMatchObject([
-    { title: "kaoiro", body: "対応待ちはなくなったようです", silent: true },
+    { title: PRODUCT_NAME, body: "対応待ちはなくなったようです", silent: true },
   ]);
   fetchWait.mockResolvedValueOnce(reply({ kind: "waiting_input", name: "😀".repeat(81) }, "ja"));
   await push();
@@ -540,7 +541,7 @@ it("never looks up an expired, missing or mismatched pair or failed pending clea
   expect(sub).toBeNull();
   expect(done).toEqual([...Array(5).fill("show " + tag), "close " + tag, "show " + tag]);
   expect(fetchWait).not.toHaveBeenCalled();
-  expect(shown).toMatchObject([{ title: "kaoiro" }]);
+  expect(shown).toMatchObject([{ title: PRODUCT_NAME }]);
 });
 
 it.each([
@@ -701,7 +702,7 @@ it.each(["open", "getSubscription", "unsubscribe"])(
     expect(done).toEqual(["show first", "close first", "focus p1", "show second", "close second"]);
     await vi.advanceTimersByTimeAsync(1);
     await pending;
-    expect(shown).toMatchObject([{ tag, title: "kaoiro", body: "対応が必要かもしれません" }]);
+    expect(shown).toMatchObject([{ tag, title: PRODUCT_NAME, body: "対応が必要かもしれません" }]);
     gate.release();
     await request;
     await call(state);
@@ -802,5 +803,5 @@ it("skips further subscription reads when the lookup finishes after timeout", as
   await new Promise((resolve) => setImmediate(resolve));
   expect(read).not.toHaveBeenCalled();
   expect(done).toEqual(["show " + tag]);
-  expect(shown[0]?.title).toBe("kaoiro");
+  expect(shown[0]?.title).toBe(PRODUCT_NAME);
 });

@@ -68,8 +68,8 @@ The server does not change.
 
 - Put `?own-css=off` before the `#`. The separate-origin address is
   `https://desk.example.org/?own-css=off`. For the server bundle, use
-  `/ng/index.html?own-css=off` on the server origin. The redirect from
-  `/ng/?own-css=off` drops the query, so opening it leaves any saved
+  `/web/index.html?own-css=off` on the server origin. The redirect from
+  `/web/?own-css=off` drops the query, so opening it leaves any saved
   CSS applied. The dialog shows the address for the current build.
   Use that address if a style makes the page unusable.
 - The mark is read when the page loads and holds as long as that document, also at a desk and in a conversation. A
