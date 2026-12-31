@@ -19,7 +19,7 @@ built, or that it is not built or not reviewed yet.
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
 | [assignments](assignments.md) | accepted | The part of a panel that says which agent has which work and how far it is |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
-| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation |
+| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation, and allowing a request that cannot be shown |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [review-card](review-card.md) | draft | Reviewing a version of a document with paragraph comments |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
