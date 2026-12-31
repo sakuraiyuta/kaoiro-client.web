@@ -2,7 +2,7 @@
 title: Restoring agents together
 description: One confirmation for the offline agents of one desk or all desks.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_specs: [starting-agents, places, connection]
 ---
 
@@ -59,6 +59,8 @@ does nothing.
   [the choice to start again](starting-agents.md#after-a-start).
 - Follow `canAsk` while a reply is pending or its outcome is unconfirmed.
   For the latter say that the note must be closed before choosing again.
+- An agent whose [restart](starting-agents.md#the-wait-after-a-restart) was accepted waits in
+  the same way, with the words for a restart.
 - For a restore accepted before this run, follow the
   [same wait and words](starting-agents.md#waiting-for-a-restore)
   as for one agent. Keep the row and its choice, exclude it from the

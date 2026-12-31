@@ -43,7 +43,7 @@ export function watchPress(signal: AbortSignal): void {
       }
     }
     // A blocked repeat renews the interval but keeps the original bounds.
-    if (!only && last?.matches(`${action}, .absent .restore`)) {
+    if (!only && last?.matches(`${action}, .absent .restore, [data-check-repeat]`)) {
       first = { button: last, rect: last.getBoundingClientRect(), at: event.timeStamp };
       only = last;
     }

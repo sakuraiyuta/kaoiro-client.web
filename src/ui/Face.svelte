@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Persona } from "../protocol/types";
   import { useApp } from "./context";
+  import { pictureState } from "./desks";
   import type { Level } from "./levels";
 
   /** Decorative: the name is always next to it. */
@@ -9,18 +10,26 @@
     state,
     height,
     level = null,
-  }: { persona: Persona | null; state: string; height: number; level?: Level | null } = $props();
+    tired = false,
+  }: {
+    persona: Persona | null;
+    state: string;
+    height: number;
+    level?: Level | null;
+    tired?: boolean;
+  } = $props();
 
   const images = $derived(useApp().workspace?.images);
   const set = $derived(persona?.spriteSet ?? "");
+  const picture = $derived(pictureState(state, tired));
   /** What this face showed last. Another persona does not keep it. */
   let last: { id?: string; url: string | null } = { url: null };
   const url = $derived.by(() => {
-    const next = images?.url(set, state, last.id === persona?.id ? last.url : null) ?? null;
+    const next = images?.url(set, picture, last.id === persona?.id ? last.url : null) ?? null;
     last = { id: persona?.id, url: next };
     return next;
   });
-  $effect(() => images?.load(set, state));
+  $effect(() => images?.load(set, picture));
 </script>
 
 <span class={["face", state === "disconnected" && "away"]} style:height="{height}px">
