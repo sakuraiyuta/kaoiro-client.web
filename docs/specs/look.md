@@ -185,14 +185,15 @@ A confirmation with a warning band and a form for a name alone are compact; ever
 ### Allow once and Deny
 
 They are what a person presses in a hurry. A permission card that waits for its first answer, without the offer to
-[remember it](session-tool-approvals.md), with its whole input and a title of one line, shows both buttons whole when it
-opens, on a browser window of 641 pixels or wider and 560 pixels or higher.
+[remember it](session-tool-approvals.md), with its whole input, and whose title and line above it (who asks) are one
+line each, shows both buttons whole when it opens, on a browser window of 641 pixels or wider and 560 pixels or higher.
 
 - From 641 pixels the box with the input of a permission card is at most 90 percent of the height less 380 pixels, but at
-  least 120 pixels and at most 45 percent of the height. The rest of a card with a title of one line takes about 370
-  pixels. The box scrolls by itself. Up to 640 pixels it is at most 45 percent.
-- Elsewhere the buttons are reached by scrolling: with a title of two lines or more, as a long tool name makes it; on a
-  lower window; with larger text; with an input that is cut, which has a warning below it.
+  least 120 pixels and at most 45 percent of the height. The rest of a card whose title and line above it are one
+  line each takes about 370 pixels. The box scrolls by itself. Up to 640 pixels it is at most 45 percent.
+- Elsewhere the buttons are reached by scrolling: with a title or a line above it of two lines or more, as a long tool
+  name or a long name of an agent makes them; on a lower window; with larger text; with an input that is cut, which has
+  a warning below it.
 - A card with the offer has the same height and box. Its explanation stands before the two buttons, so that it is
   read first ([session approvals](session-tool-approvals.md#reading-and-confirming-the-choice)); where the window is low
   for it, the buttons are reached by scrolling.
@@ -214,8 +215,10 @@ From 641 pixels on; up to 640 nothing changes:
   the form that renames an agent: it is opened from Settings up to 640 pixels and from the head of the conversation
   above, and these are two places, so a change across 640 closes it and what was typed is lost.
 - Where the width of a window changes, its lines are wrapped anew and the place is left to the browser's scroll
-  anchoring. The view stays near the paragraph that was read, without a promise of the same line: from 700 to 1440
-  pixels it can begin with the next paragraph. A browser without scroll anchoring keeps the distance from the top.
+  anchoring. Where enough follows the paragraph that was read to set it at the top after the change too, the view stays
+  near it, without a promise of the same line: from 700 to 1440 pixels it can begin with the next paragraph. Nearer the
+  end, the view goes to where the end of the text is seen. A browser without scroll anchoring keeps the distance from
+  the top.
 - The width never follows the content, so a change of the state of an agent cannot move a window sideways. Its height
   follows the content, as before.
 - The rule for [pressing a button](moving-around.md#pressing-a-button) and the
@@ -229,7 +232,7 @@ From 641 pixels on; up to 640 nothing changes:
 |----------|----------|-----|
 | Low windows | Only the box of a permission card gives way | Elsewhere a button that is cut at a low window is reached by scrolling; giving way there would give up the room in a common laptop window |
 | The offer to remember | No exception | Without the room, the long window of such a card would reach the edges of the screen. Its explanation is read before the buttons, so a scroll to them agrees with that order |
-| Rest of a permission card | 380 pixels | With a title of one line it takes 367. Room for a title of two or three lines, 450, would leave a box of 198 pixels at 720 pixels of height instead of 268 |
+| Rest of a permission card | 380 pixels | With a title and a line above it of one line each it takes 367. Room for a title of two or three lines, 450, would leave a box of 198 pixels at 720 pixels of height instead of 268 |
 | Banded confirmations | Compact | Their button keeps its place across the window, so a wider window adds no overlap with what opened it. That holds for the reset of a desk too, which scrolls its list |
 | Buttons for a session | One to a row | Side by side, the second gets under Start of its confirmation: at 900 × 500 a second press after the wait of 500 ms sent the new session |
 | Compact width | 520 pixels | Two or three lines and two buttons; wider, the buttons are far apart |
@@ -248,15 +251,16 @@ the input is in `PermissionCard`.
 |------|------|--------------|
 | Chrome, stand-in server | Each window of both kinds at 1440 × 900, 1280 × 720, 901 × 600, 844 × 390, 720 × 450 (zoom of 200 percent at 1440 × 900) and 641 × 700: width, room above and below | A wide one is narrower than the build before or than the table says, a compact one is not 520 pixels, less than 5 percent above or below, a sideways scroll |
 | Chrome at 640 × 700, 390 × 800 and 360 × 575 | Each window beside the build before: the same box and the same places inside | Any difference |
-| Chrome, permission cards without the offer, with a title of one line: a short input, `echo step 0` to `echo step 21` joined by line feeds, eight long lines and a very long input; both languages; at 901 × 600, 901 × 575, 1280 × 720, 1440 × 900 and 641 × 560 | Allow once and Deny when the card opens | A button is not seen whole. With a floor of 35 percent plus 16 pixels for the box, the 22 lines are cut at 901 × 600 and 901 × 575 |
+| Chrome, permission cards without the offer, whose title and line above it are one line each: a short input, `echo step 0` to `echo step 21` joined by line feeds, eight long lines and a very long input; both languages; at 901 × 600, 901 × 575, 1280 × 720, 1440 × 900 and 641 × 560 | Allow once and Deny when the card opens | A button is not seen whole. With a floor of 35 percent plus 16 pixels for the box, the buttons of the card with the 22 lines are cut at 901 × 600 and 901 × 575 |
 | Chrome, permission cards with the offer to remember, at 1440 × 900 and 1280 × 720 | Room above and below; scroll to the end of the card | Less than 5 percent above or below, a button comes before the explanation, or the two buttons are not reached |
 | Chrome, a conversation open, also with a window over it | The box of the conversation | It gets the room above and below, or another width |
-| Chrome, persona details with 35 paragraphs of a few sentences, scrolled to many places | Width 700 to 1440 and 1440 to 1100, also together with the height | The view begins more than one paragraph from where it began. With `vw` and `dvh` in the rules it has to fail |
+| Chrome, persona details with 35 paragraphs of a few sentences, scrolled to many places from where the paragraph at the top can still be there after the change | Width 700 to 1440 and 1440 to 1100, also together with the height | The view begins more than one paragraph from where it began. With `vw` and `dvh` in the rules it has to fail |
+| The same text, scrolled near its end | 700 × 390 to 1440 × 900 | The end of the text is not seen |
 | Chrome, a question and the form of a matter with focus, typed text and a selection | The same changes of size, also across 640 and 641 | One of them is lost |
 | Chrome, agents that change their state every 0.5 seconds | The box of an open window and of its main button, beside the build before | The width changes, or the window moves where the build before does not |
 | Chrome at 1440 × 900, 1440 × 500 and 641 × 700: each compact confirmation | A double press on what opens it, and a press that is held while it opens | Anything is sent |
 | Chrome 900 × 500, agent settings | Press the button for a new session that clears the screen, wait 500 ms, press the same place again | Something is sent. With the two buttons for a session side by side, it is |
-| Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings, and closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
+| Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings; ending a process after a restore that answers that it already runs, and delete with the name after a failed start, both from the notes inside Settings; closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
 | Chrome, agent settings | The check of [End and a disconnection](agent-settings.md#stopping-restoring-and-deleting) with the new sizes, at a height where the first press then lies outside | Settings closes |
 | Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is cut, a sideways scroll |
 | Chrome at 1440 × 900 | Settings, start, copy, form of a matter, Custom CSS, notifications | A list, a field of one line or a lone button spans the window |
