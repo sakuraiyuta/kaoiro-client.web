@@ -144,7 +144,7 @@ phone, Settings also contains Rename. Reapply remains beside permission
 recovery. These actions and those below send none of the draft.
 
 [Restart](starting-agents.md#restart) has a row of its own in this group, between the
-session and the last row. It keeps its place while the agent is offline. With it comes a second
+session and the last row. It keeps its place in this order while the agent is offline. With it comes a second
 heading like "Session", "Agent" (「エージェント」), above Restart and the last row: neither of them is
 an action on the session.
 

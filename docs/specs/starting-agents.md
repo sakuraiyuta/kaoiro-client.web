@@ -249,11 +249,12 @@ operators. It is not on a seat, not in a list and not for several agents at once
 
 **When it can be pressed.** The connection is live, the agent is connected and listed, its host is in
 the list of hosts, no session reset of it runs, [no request about it](#what-is-known-after-a-request)
-waits or is without a reply, and no [wait](#the-wait-after-a-restart) runs. Otherwise the button keeps
-its place, disabled, with the reason in a line below it. It keeps its place also when the agent
-disconnects while Settings is open, so that Restore does not come to stand under a finger that was
-about to press Restart. The host is asked for because the server says `ok` also if no host is there to
-do it, and then refuses messages to the running agent for up to a minute.
+waits or is without a reply, and no [wait](#the-wait-after-a-restart) runs. Otherwise the button stays,
+disabled, with the reason in a line below it. It stays also when the agent disconnects while Settings
+is open, so that the order of the buttons is the same. Their place on the screen is not kept: the window
+gets lower, and Restore can come to stand where Restart was. The host is asked for because the server
+says `ok` also if no host is there to do it, and then refuses messages to the running agent for up to a
+minute.
 
 **The confirmation** is compact, Careful with ■ and the band "Interrupts the work". It says, always
 and in sight:
