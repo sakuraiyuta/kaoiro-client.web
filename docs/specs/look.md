@@ -171,12 +171,13 @@ agent of the desk.
 | Browser window | Height, at most | Wide | Compact |
 |----------------|-----------------|------|---------|
 | Up to 640 pixels wide | The height of the screen less 24 pixels; a card of a question or a permission and a question for later less 16 | 520 pixels; persona details 720; a card and a question for later 820 | 520 pixels |
-| From 641 pixels | 90 percent of the height: 5 percent stay free above and below. A permission card with the offer to [remember it](session-tool-approvals.md): the height of the screen less 16 pixels | 80 percent of the width, at least 820 and at most 1056 pixels, which is 80 percent of the [widest content](../guides/design.md#layout) | 520 pixels |
+| From 641 pixels | 90 percent of the height: 5 percent stay free above and below | 80 percent of the width, at least 820 and at most 1056 pixels, which is 80 percent of the [widest content](../guides/design.md#layout) | 520 pixels |
 
 - No window is wider than the browser window less what the browser itself keeps at its sides, 19 pixels each at
   normal text size.
 - Longer content scrolls inside the window. The lower the window of the browser, the less of it is seen: the buttons at
-  the end of a long content then need a scroll. A permission card is the exception ([below](#allow-once-and-deny)).
+  the end of a long content then need a scroll. A permission card without the offer to remember keeps its two buttons
+  in view ([below](#allow-once-and-deny)).
 - Larger text leaves these sizes as they are; only what the browser keeps at the sides grows with it. A zoom of the
   browser makes its window narrower and lower in pixels, and the rows above apply to what is left.
 - From 641 pixels the sizes of a window are percentages, not `vw` or `dvh`: with those, Chrome 157 stops holding the
@@ -184,14 +185,16 @@ agent of the desk.
 
 ### Allow once and Deny
 
-They are what a person presses in a hurry, so the room above and below does not take away what is seen of them when a
-permission card opens, with a title of up to two lines.
+They are what a person presses in a hurry. On a permission card without the offer to
+[remember it](session-tool-approvals.md), the room above and below does not take away what is seen of them when the
+card opens, with a title of up to two lines.
 
-- From 641 pixels the box with the input is at most 90 percent of the height less 450 pixels, which the rest of the card
-  takes with a title of two lines, but never more than 45 percent of the height and never less than 35 percent plus
-  16 pixels. The box scrolls by itself. Up to 640 pixels it is at most 45 percent.
-- A card with the offer to remember the permission keeps the height of the screen less 16 pixels and a box of 45
-  percent, since its explanation is long and the box cannot make room for it.
+- From 641 pixels the box with the input of a permission card is at most 90 percent of the height less 450 pixels, which
+  the rest of such a card takes with a title of two lines, but never more than 45 percent of the height and never less
+  than 35 percent plus 16 pixels. The box scrolls by itself. Up to 640 pixels it is at most 45 percent.
+- A card with the offer has the same height and box. Its explanation stands before the two buttons, so that it is
+  read first ([session approvals](session-tool-approvals.md#reading-and-confirming-the-choice)); where the window is low
+  for it, the buttons are reached by scrolling.
 
 ### Inside a wide window
 
@@ -220,8 +223,8 @@ From 641 pixels on; up to 640 nothing changes:
 
 | Question | Decision | Why |
 |----------|----------|-----|
-| Low windows | Only a permission card gives way | Elsewhere a button that is cut at a low window is reached by scrolling; giving way there would give up the room in a common laptop window |
-| The offer to remember | The card keeps its height | With the room above and below, the card of a short command with the offer loses both buttons at 1280 × 720 |
+| Low windows | Only the box of a permission card gives way | Elsewhere a button that is cut at a low window is reached by scrolling; giving way there would give up the room in a common laptop window |
+| The offer to remember | No exception | Without the room, the long window of such a card would reach the edges of the screen. Its explanation is read before the buttons, so a scroll to them agrees with that order |
 | Rest of a permission card | 450 pixels | A long tool name wraps the title, and the rest of the card then takes 445; with 400, its buttons are lost at 800 pixels of height |
 | Compact width | 520 pixels | Two or three lines and two buttons; wider, the buttons are far apart |
 | Phone | Unchanged | Room above and below would push "Allow once" and "Deny" of a longer request out of view |
@@ -238,7 +241,8 @@ that switch leaves the rules. The height of the box with the input is in `Permis
 |------|------|--------------|
 | Chrome, stand-in server | Each window of both kinds at 1440 × 900, 1280 × 720, 901 × 600, 844 × 390, 720 × 450 (zoom of 200 percent at 1440 × 900) and 641 × 700: width, room above and below | A wide one is narrower than the build before or than the table says, a compact one is not 520 pixels, less than 5 percent above or below, a sideways scroll |
 | Chrome at 640 × 700, 390 × 800 and 360 × 575 | Each window beside the build before: the same box and the same places inside | Any difference |
-| Chrome, permission cards with a short and a very long input, with and without the offer to remember, and with a long tool name, at 1440 × 900, 1280 × 720, 641 × 700, 901 × 600 and 901 × 800 | The height of Allow once and Deny that is seen when the card opens, beside the build before | It is smaller. With the box at 45 percent again, the buttons of a long input are cut at 1280 × 720; with 400 pixels for the rest, those of the long tool name at 901 × 800 |
+| Chrome, permission cards without the offer to remember, with a short and a very long input and with a long tool name, at 1440 × 900, 1280 × 720, 641 × 700, 901 × 600 and 901 × 800 | The height of Allow once and Deny that is seen when the card opens, beside the build before | It is smaller. With the box at 45 percent again, the buttons of a long input are cut at 1280 × 720; with 400 pixels for the rest, those of the long tool name at 901 × 800 |
+| Chrome, permission cards with the offer to remember, at 1440 × 900 and 1280 × 720 | Room above and below; scroll to the end of the card | Less than 5 percent above or below, a button comes before the explanation, or the two buttons are not reached |
 | Chrome, a conversation open, also with a window over it | The box of the conversation | It gets the room above and below, or another width |
 | Chrome, persona details with long paragraphs, scrolled to the middle | Width 1440 to 1100 and back, also together with the height | The line at the top changes. The same with `vw` and `dvh` in the rules has to fail |
 | Chrome, a question and a form with focus, typed text and a selection | The same changes of size, also across 640 and 641 | One of them is lost |
