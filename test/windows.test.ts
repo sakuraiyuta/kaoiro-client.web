@@ -52,6 +52,7 @@ it("lists every window with its kind, and no other", () => {
     "AgentSettings.svelte: wide",
     'AgentSettings.svelte: band="gone"',
     "CardDialog.svelte: <dialog> window",
+    "ClientsDialog.svelte: wide",
     'CloseMatter.svelte: band="careful"',
     "ConversationRequests.svelte: wide",
     "CopyDialog.svelte: wide",
