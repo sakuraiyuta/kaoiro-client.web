@@ -1,13 +1,15 @@
 ---
 title: Starting agents
-description: Starting, stopping and restoring one agent from its desk.
+description: Starting, stopping, restarting and restoring one agent.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [connection, desk, first-release]
 ---
 
 # Starting agents
+
+Built, except for [Restart](#restart).
 
 Work on a desk needs its agents. They are started, stopped and restored at the desk, one agent
 at a time, with the requests the server has.
@@ -230,6 +232,151 @@ The button starts a new one.
 - `ok` means passed on. That the agent is no longer connected ends the note. If it stays
   connected, the note says after a minute that the process may not have ended.
 
+## Restart
+
+It ends the process of a connected agent and starts it again with the same id, in one
+request. The bundled dashboard is the model (kaoiro `1027267c`, `restartAgent` in `App.svelte`), and
+the contract is
+[operator restart of one agent](https://github.com/sakuraiyuta/kaoiro/blob/1027267cb08b417b7ebe5af274205a48263e8781/docs/reference/protocol/runner-control.md#operator-restart-of-one-agent).
+It is for an agent whose process has to begin anew while its conversation goes on. A [new
+session](first-release.md#rules-for-the-parts) forgets the conversation, and ending and restoring
+takes two requests.
+
+**Where.** In the [separate actions of Settings](agent-settings.md#cancelling-and-separate-actions), in
+a row of its own directly above the row with End, below the heading that both share. Only for
+operators. It is not on a seat, not in a list and not for several agents at once.
+
+**When it can be pressed.** The connection is live, the agent is connected and listed, its host is in
+the list of hosts, no session reset of it runs, [no request about it](#what-is-known-after-a-request)
+waits or is without a reply, and no [wait](#the-wait-after-a-restart) runs. Otherwise the button keeps
+its place, disabled, with the reason in a line below it. It keeps its place also when the agent
+disconnects while Settings is open, so that Restore does not come to stand under a finger that was
+about to press Restart. The host is asked for because the server says `ok` also if no host is there to
+do it, and then refuses messages to the running agent for up to a minute.
+
+**The confirmation** is compact, Careful with ■ and the band "Interrupts the work". It says, always
+and in sight:
+
+- the state of the agent now,
+- that work under way and instructions that wait in its queue are lost,
+- that the session goes on if the host can continue it,
+- that model and effort can go back to the values it was started with,
+- that approvals [remembered for the session](session-tool-approvals.md) end,
+- that Restore is the way if it does not come back.
+
+It closes by the rules [in every case](#in-every-case): when the agent disconnects or is deleted, the
+host goes, or a session reset begins. A change between two connected states only changes the word for
+the state. Clicking outside never closes it.
+
+**The request** is `restart` with `host_id` and `agent_id`, once, as a
+[change](connection.md#requests). Nothing is sent while the connection is not live, and nothing later.
+
+### After a restart was asked for
+
+`ok` means only that the host was told. That the agent goes away and comes back is what shows a
+restart, so the note follows the state of the agent from the moment of sending on:
+
+| Known | The note says |
+|-------|---------------|
+| No reply yet | It is asked for |
+| `ok`, and the agent was not seen to go | The host was told. It is waited for the agent to go and come back |
+| It was seen not connected after the sending | It went offline and is waited for |
+| Then it was seen connected | **The note ends**, whoever caused it |
+| The host reported a new failure for this agent (`spawn_result` with `ok: false`), at any of these times | The line of that time stays, and below it "The host reported about this agent:" with the reason. Nothing else changes |
+| 60 seconds after `ok`, never seen to go | No restart was seen; it may run on as before. For up to a minute the server may have refused messages to it |
+| 60 seconds after `ok`, and it is away | It has not come back. Restore can be tried |
+| Refused | The reason; nothing happened. `agent_busy` means here that a restart or a change of its session was already accepted |
+| No reply, or the connection ended before the reply | It may have been asked for. The page connects again. Nothing is sent again |
+| The connection ended after `ok` and before the end was seen | How it ended is not known; the seat says whether the agent is connected. That nothing was seen for a minute is not said then |
+
+The rules for [notes](#what-is-known-after-a-request) hold for the rest: a refusal and an unknown
+outcome stay until the person closes them, and a deletion is the last word. Only a state that arrived
+after the sending counts. Connected alone never ends the note, because a restart that did not happen
+looks the same.
+
+**A failure is not tied to this restart.** This page cannot tell which request a report answers. If another
+window restores the agent while its new process starts, the host reports `already_running`, and that
+says nothing against the restart. So the note does not say that the restart failed, does not advise
+Restore because of it, and **never offers to stop the process**. That offer belongs only to the note
+of a [restore](#restore) that was asked for in this page.
+
+### The wait after a restart
+
+Between the going and the coming back the agent is not connected, and every place would offer Restore.
+Pressed then, it meets the process that is just starting, the host reports `already_running`, and the
+note would offer to stop that very process. So a restart that was accepted uses the
+[wait of a restore](#waiting-for-a-restore), the same one for each agent, with its rules for closing a
+note, a reconnect, the login and a reload, and with other ends. From the sending, Restore and Restart
+of this agent cannot be pressed anywhere in this page, also not in a group.
+
+- After `ok` it ends with the first of these: the agent was seen to go and come back, it was deleted,
+  or 60 seconds have passed since `ok`. **A failure that the host reports does not end it.** Closing
+  the note and a new connection of the page change neither the wait nor its minute.
+- What was seen between the sending and `ok` counts: after a going and coming, or a deletion, `ok` adds
+  no wait.
+- "Seen to go" needs a state that says so. While a cut list leaves the agent out, or the page has no
+  connection, it is not known whether it is connected. That is no going, and an agent that is there
+  again afterwards did not come back.
+- Without a reply, both stay blocked until the person closes the note about it, as for every request.
+- A refusal adds no wait. End, Delete and sending a message keep their own rules.
+
+What is typed or drafted in Settings stays. Files that are being uploaded follow
+[attachments](attachments.md) as with any loss of the agent.
+
+### Words of a restart
+
+| Use | English | Japanese |
+|-----|---------|----------|
+| Button, also in the dialog | Restart the agent | エージェントを再起動 |
+| Heading | Restart {name}? | {name} を再起動しますか? |
+| State | It is now: {state}. | 現在の状態: {state} |
+| Lost | Work under way is broken off, and instructions that are waiting are lost. | 進行中の作業は中断され、待機中の指示は失われます。 |
+| Kept | The session goes on if the host can continue it. Model and effort can go back to the values it was started with. | セッションは、ホスト側で続けられる場合は続きます。モデルと推論レベルは、起動時の値に戻ることがあります。 |
+| Approvals | Approvals remembered for this session end. | このセッションで「次から聞かない」にした許可は、なくなります。 |
+| Fallback | If it does not come back, use Restore. | 再接続されない場合は、「復元」を使ってください。 |
+| Title of the note | Restart of {name} | {name} の再起動 |
+| Told | The host was asked. Waiting for the agent to disconnect and connect again. | ホストに依頼しました。エージェントがいったん切れて、再び接続するのを待っています。 |
+| Away | It is disconnected. Waiting for it to connect again. | 接続が切れました。再び接続するのを待っています。 |
+| A failure that the host reported | The host reported about this agent: {reason} | このエージェントについて、ホストから報告がありました: {reason} |
+| Not seen | No restart was seen within a minute. The agent may be running as before. The server may have refused messages to it in the meantime. | 1 分経っても再起動を確認できません。エージェントは元のまま動いているかもしれません。その間のメッセージは、サーバーに断られた可能性があります。 |
+| Not back | It has not connected again within a minute. You can try Restore. | 1 分経っても再び接続していません。「復元」を試せます。 |
+| `agent_busy` | A restart or a session change of this agent was already accepted. | このエージェントの再起動か、セッションの変更を、すでに受け付けています。 |
+| Reason while the wait runs | Restart requested. You can ask again when the agent is back, or 60 seconds after the request was accepted. | 再起動を依頼しました。エージェントが再び接続するか、受付から 60 秒経つと、もう一度依頼できます。 |
+| Reason, not connected | Not connected. | 未接続です。 |
+
+For the host the words are those that exist (`launch.noHost`, `launch.hostUnknown`). Of a running reset
+and a lost connection the window speaks already, so the button says nothing more. The reason is tied to the button with `aria-describedby`. The notes are told by the status they have today.
+
+### Differences of a restart from the bundled dashboard
+
+| | Bundled dashboard | This client | Why |
+|---|---|---|---|
+| Host that is away | Can be pressed; `ok`, and nothing happens | Disabled, with the reason | The server cannot tell the person, this page can |
+| After `ok` | Nothing is said | The note follows the agent until it is back | `ok` is no proof |
+| Restore during a restart | Offered | Waits | It could end in stopping the new process |
+| No reply | A line, and a warning in the next confirmation | The note has to be closed first | The one rule for all requests about an agent |
+| Remembered approvals | Not mentioned | Said in the confirmation | They end |
+
+### Checks for a restart
+
+| Case | Expect | Negative control |
+|------|--------|------------------|
+| Every condition of the button alone turned off, as an operator and a viewer; a cut and a missing list of hosts | No request, and the reason. A viewer sees nothing | Leave out the condition of the host, or of the reset |
+| Confirm, double press, press within 500 ms; cancel; each change that closes the confirmation, and a change from thinking to idle | One request with both ids, or none. The word for the state follows | Close on every new state, or send from a confirmation whose agent is gone |
+| Going and coming in every order with the reply, also both before it. Connected all the time | The note ends only after away and back | End it as soon as the agent is connected after `ok` |
+| A failure that was there before; a new one before and after `ok`, with the agent connected and away | Only the new one is told, as a report about the agent. The wait and its minute go on | Take the old report; end the wait with it |
+| Restart accepted, the agent goes, another window restores, the host reports `already_running`; the same before `ok`. Then the agent comes, or does not for 60 seconds | No button to stop, in the note or beside it. Restore is blocked until the end of the wait | Offer to stop for every `already_running` |
+| The agent drops out of a cut list and is there again; the page loses its connection and gets it back with the agent connected | Neither ends the note or the wait | Count unknown as gone |
+| Close the note after `ok`; close the note of a request without a reply | The first keeps the wait to its minute. Only the second allows another request | End the wait with the note; keep the block after closing the unknown one |
+| 59,999 and 60,000 ms after a late `ok`, connected and away | The two sentences, and the end of the wait | Count from the sending |
+| Restore under a plate, beside a name, in the conversation, in Settings and in both group lists, while the agent is away after `ok`, also after a failure | None sends during the wait, each sends after it. A second agent is free | Leave out the restart in the shared wait |
+| Refusal `agent_busy`, another refusal, no reply, a connection lost before and after `ok` | The words; one new connection after no reply; no second request | Send again on the new connection |
+| Disconnect while a finger holds Restart; settings at 360 and 1440 pixels, both languages | Nothing is restored or restarted on release. Both rows keep their places | Remove the row when the agent disconnects |
+
+With a real runner, before it lands: an idle and a working agent of Claude Code and of Codex, a process
+that does not end when asked, a host that goes just before the confirmation, and a restart whose
+recovery is refused. Record what the note said.
+
 ## Restore
 
 For two or more offline agents, use [Restore offline agents](restoring-agents.md)
@@ -381,7 +528,7 @@ Count outgoing `restore` calls by id. Control the time of the reply.
 
 ## Words
 
-"Start", "stop", "restore"; in Japanese 起動, 停止, 復元. A session reset stays "new session".
+"Start", "stop", "restart", "restore"; in Japanese 起動, 停止, 再起動, 復元. A session reset stays "new session".
 To stop the work of an agent (an interrupt) keeps its longer name "stop what it is doing", and
 the confirmation of "stop" names the difference.
 

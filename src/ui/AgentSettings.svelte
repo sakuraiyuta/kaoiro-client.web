@@ -1,6 +1,6 @@
 <script lang="ts">
   import Explanation from "./Explanation.svelte";
-  import { onDestroy, tick, type Snippet } from "svelte";
+  import { onDestroy, tick, untrack, type Snippet } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { REQUEST_TIMEOUT_MS, type Outcome } from "../protocol/connection";
@@ -17,6 +17,7 @@
   import Notes from "./Notes.svelte";
   import OfflineActions from "./OfflineActions.svelte";
   import { NOTHING } from "./permission";
+  import RestartAgent from "./RestartAgent.svelte";
   import { previewWords, roomPreview } from "./room-preview.svelte";
   import { narrow } from "./screen";
   import {
@@ -341,6 +342,33 @@
     else void showResults();
   }
 
+  /**
+   * When the agent goes, Restore and Delete take the place of End, and what is above them can
+   * shrink. Delete then begins no higher on the screen than End ended: a next press that was meant
+   * for End must not meet it. See docs/specs/agent-settings.md.
+   */
+  let ends = $state<HTMLElement>();
+  $effect.pre(() => {
+    const isGone = present === null;
+    const group = untrack(() => ends);
+    if (!isGone) group?.style.removeProperty("margin-top");
+    const end = isGone && group?.querySelector("[data-end-agent]")?.getBoundingClientRect();
+    if (end) void tick().then(() => keepDeleteBelow(end));
+  });
+  function keepDeleteBelow(end: DOMRect): void {
+    const remove = ends?.querySelector(".agent-actions .gone");
+    const dialog = ends?.closest("dialog");
+    if (!ends || !remove || !dialog) return;
+    // The window is in the middle of the screen, so a margin moves the button by half of it only.
+    for (let i = 0, margin = 0; i < 20; i += 1) {
+      const { top, left } = remove.getBoundingClientRect();
+      const short = end.bottom - top;
+      if (short <= 0 || left >= end.right) return;
+      if (dialog.scrollTop >= 1) dialog.scrollTop -= Math.ceil(short);
+      else ends.style.marginTop = `${(margin += Math.ceil(short))}px`;
+    }
+  }
+
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
   const own = $derived(app.changes?.resets.get(agentId));
@@ -578,7 +606,7 @@
           {t.apply}
         </button>
       </div>
-      <div class="ends">
+      <div class="ends" bind:this={ends}>
         {#if modes.length > 0}
           <p class="label">{t.session}</p>
           <div class="pick">
@@ -596,6 +624,8 @@
             <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
+        <p class="label">{t.agent}</p>
+        <RestartAgent {lobby} {agentId} />
         <div class="agent-actions">
           <EndAgent {lobby} {agentId} action="stop" />
           {#if known && !present}
@@ -663,7 +693,7 @@
   .ends:not(:has(button, p)) {
     display: none;
   }
-  /* Reserve the second column for Delete even while End is the only button. */
+  /* In a wide window the second column is kept for Delete even while End is the only button. */
   .agent-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -711,6 +741,11 @@
     }
     .fields {
       --current-column: 1;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .agent-actions {
       grid-template-columns: minmax(0, 1fr);
     }
   }

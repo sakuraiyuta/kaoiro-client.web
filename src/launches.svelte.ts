@@ -5,7 +5,7 @@ import { isPresent, listedName, LOBBY } from "./ui/desks";
 import { directories, requestOf, type Draft } from "./ui/launch";
 
 /** `end` stops the process of an agent that is not connected. */
-export type LaunchAction = "start" | "restore" | "stop" | "end";
+export type LaunchAction = "start" | "restore" | "stop" | "end" | "restart";
 
 export type Skip =
   | "skipped"
@@ -18,7 +18,7 @@ export type Skip =
   | "hostUnknown"
   | "openStart";
 
-/** What is known about a request of this person to start, restore or stop an agent. */
+/** What is known about a request of this person to start, restore, restart or stop an agent. */
 export interface LaunchNote {
   group?: symbol;
   skip?: Skip;
@@ -38,8 +38,13 @@ export interface LaunchNote {
   report: HostReport | null;
   /** That report is from an earlier connection, so it says nothing about now. */
   old: boolean;
-  /** The new agent is connected, but not known to be where it was wanted. */
+  /**
+   * The new agent is connected, but not known to be where it was wanted. Of a restart: the agent
+   * went away and came back.
+   */
   arrived: boolean;
+  /** Of a restart: a state after the request said that the agent is not connected. */
+  away: boolean;
   /** The agent was deleted. That is the last word about it, whatever else arrives. */
   gone: boolean;
   /** The connection was lost before the end was seen. */
@@ -56,6 +61,17 @@ export function startedBy(outcome: Outcome): string | null {
   return typeof id === "string" && id !== "" ? id : null;
 }
 
+/**
+ * What keeps an agent from being restored or restarted once more: its process may just begin. It
+ * outlives the note. `before` is the report that was there when it was asked for.
+ */
+interface Wait {
+  key: number;
+  action: "restore" | "restart";
+  before?: HostReport;
+  away: boolean;
+}
+
 type Change = (event: string, payload: Json) => Promise<Outcome>;
 
 /** The starts and stops of one login. See docs/specs/starting-agents.md. */
@@ -67,8 +83,7 @@ export class Launches {
   /** The report that was there before each request; it says nothing about it. */
   #before = new Map<number, HostReport | undefined>();
   #timers = new Map<number, ReturnType<typeof setTimeout>>();
-  // Keep the request and its original report even if the note is closed.
-  #restores = new SvelteMap<string, { key: number; before?: HostReport }>();
+  #waits = new SvelteMap<string, Wait>();
   #keys = 0;
   #ended = false;
 
@@ -104,13 +119,15 @@ export class Launches {
     return this.#link().phase === "live" && !open;
   }
 
-  restoring(id: string): boolean {
-    const request = this.#restores.get(id);
-    return !!request && !this.notes.some((n) => n.key === request.key && n.reply === "waiting");
+  /** Which accepted request keeps this agent from being restored or restarted. */
+  waitOf(id: string): Wait["action"] | null {
+    const wait = this.#waits.get(id);
+    if (!wait || this.notes.some((n) => n.key === wait.key && n.reply === "waiting")) return null;
+    return wait.action;
   }
 
   skip(group: symbol, agentId: string, name: string, skip: Skip): void {
-    const request = this.#restores.get(agentId)?.key;
+    const request = this.#waits.get(agentId)?.key;
     const old = this.notes.find((n) => n.agentId === agentId && (n.group || n.key === request));
     // Carry an unresolved request and its timer into the new paper.
     if (
@@ -129,16 +146,21 @@ export class Launches {
   }
 
   async ask(action: Exclude<LaunchAction, "start">, agentId: string, host: string, group?: symbol) {
-    if (!this.canAsk(agentId) || (action === "restore" && this.restoring(agentId))) return;
+    const begins = action === "restore" || action === "restart";
+    if (!this.canAsk(agentId) || (begins && this.waitOf(agentId) !== null)) return;
     for (const note of this.notes) if (note.agentId === agentId) this.dismiss(note);
     const key = this.#add({ action, agentId, reply: "waiting", group });
-    if (action === "restore") this.#restores.set(agentId, { key, before: this.#before.get(key) });
+    if (begins)
+      this.#waits.set(agentId, { key, action, before: this.#before.get(key), away: false });
     const outcome =
       action === "restore"
         ? await this.#change("restore", { agent_id: agentId })
-        : await this.#change("stop", { host_id: host, agent_id: agentId });
+        : await this.#change(action === "restart" ? "restart" : "stop", {
+            host_id: host,
+            agent_id: agentId,
+          });
     if (this.#ended) return;
-    if (action === "restore" && outcome.kind !== "done") this.#restores.delete(agentId);
+    if (begins && outcome.kind !== "done") this.#waits.delete(agentId);
     this.#update(key, {
       reply: outcome.kind === "done" ? "passed_on" : outcome.kind,
       reason: outcome.kind === "refused" ? outcome.reason : null,
@@ -156,14 +178,13 @@ export class Launches {
   observe(): void {
     const { phase, lobby } = this.#link();
     if (phase === "live" && lobby) {
-      for (const [id, { before }] of this.#restores) {
-        const report = lobby.reports.get(id);
-        if (
-          lobby.deleted.has(id) ||
-          connected(lobby, id) ||
-          (report !== before && report?.ok === false)
-        ) {
-          this.#restores.delete(id);
+      for (const [id, wait] of this.#waits) {
+        if (lobby.deleted.has(id)) this.#waits.delete(id);
+        else if (wait.action === "restart") this.#follow(id, wait, connected(lobby, id));
+        else {
+          const report = lobby.reports.get(id);
+          const failed = report !== wait.before && report?.ok === false;
+          if (failed || connected(lobby, id)) this.#waits.delete(id);
         }
       }
     }
@@ -182,8 +203,28 @@ export class Launches {
         continue;
       }
       this.#record(note, lobby.reports.get(note.agentId));
-      this.#advance(note, connected(lobby, note.agentId), lobby);
+      const isConnected = connected(lobby, note.agentId);
+      const seen = note.action === "restart" ? this.#seen(note, isConnected) : note;
+      this.#advance(seen, isConnected, lobby);
     }
+  }
+
+  /**
+   * A restart is over when the agent was seen to go and to come back. A failure that the host
+   * reports is not known to be about it, and an unknown state is no going.
+   */
+  #follow(id: string, wait: Wait, isConnected: boolean | null): void {
+    if (isConnected === false && !wait.away) this.#waits.set(id, { ...wait, away: true });
+    else if (isConnected === true && wait.away) this.#waits.delete(id);
+  }
+
+  /** The same for the note, which can outlast the wait. Also before the reply. */
+  #seen(note: LaunchNote, isConnected: boolean | null): LaunchNote {
+    const away = note.away || isConnected === false;
+    const arrived = note.arrived || (note.away && isConnected === true);
+    if (away === note.away && arrived === note.arrived) return note;
+    this.#update(note.key, { away, arrived });
+    return { ...note, away, arrived };
   }
 
   #lose(note: LaunchNote): void {
@@ -215,7 +256,7 @@ export class Launches {
   }
 
   dismiss(note: LaunchNote): void {
-    if (note.agentId === null || this.#restores.get(note.agentId)?.key !== note.key) {
+    if (note.agentId === null || this.#waits.get(note.agentId)?.key !== note.key) {
       clearTimeout(this.#timers.get(note.key));
       this.#timers.delete(note.key);
     }
@@ -225,7 +266,7 @@ export class Launches {
 
   end(): void {
     this.#ended = true;
-    this.#restores.clear();
+    this.#waits.clear();
     for (const timer of this.#timers.values()) clearTimeout(timer);
     this.#timers.clear();
     for (const note of this.notes) this.dismiss(note);
@@ -241,7 +282,14 @@ export class Launches {
     const name = note.agentId === null || lobby === null ? null : listedName(lobby, note.agentId);
     // The id of a new agent is new, so a report about it that came before the reply counts.
     if (note.action !== "start") this.#before.set(key, before);
-    const none = { old: false, arrived: false, gone: false, lost: false, quiet: false };
+    const none = {
+      old: false,
+      arrived: false,
+      away: false,
+      gone: false,
+      lost: false,
+      quiet: false,
+    };
     const known = { name, reason: null, report: null, ...none };
     this.notes = [...this.notes, { key, draft: null, room: null, ...note, ...known }];
     if (note.reply === "passed_on") this.#wait(key);
@@ -255,7 +303,7 @@ export class Launches {
     this.#timers.set(
       key,
       setTimeout(() => {
-        if (id && this.#restores.get(id)?.key === key) this.#restores.delete(id);
+        if (id && this.#waits.get(id)?.key === key) this.#waits.delete(id);
         this.#update(key, { quiet: true });
         this.#timers.delete(key);
       }, QUIET_MS),
@@ -282,6 +330,7 @@ export const isListed = (lobby: LobbyState, agentId: string) =>
 function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): boolean {
   // That an agent is still not connected says nothing about its process.
   if (note.action === "stop") return isConnected === false;
+  if (note.action === "restart") return note.arrived;
   if (note.action !== "start") return isConnected === true;
   // It came once and is where it was wanted. It need not be connected at that moment.
   return (note.arrived || isConnected === true) && isPlaced(note, lobby);

@@ -2,7 +2,7 @@
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens and how it is resized, and how to go from one desk to the next.
 status: accepted
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -33,7 +33,7 @@ A click beside a dialog closes it if nothing is lost by that.
 | [List of waiting cards in a conversation](conversation-cards.md#placement-and-words) | Yes |
 | [List of agent conversations](agent-conversations.md#opening-and-reading) | Yes |
 | [Restore offline agents](restoring-agents.md#one-confirmation) | Never |
-| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
+| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending or restarting an agent, [resetting a desk](resetting-a-desk.md) | Never |
 
 - "Outside" is the darkened area around the dialog on top. Dialogs below and the page
   take no clicks at that time.
