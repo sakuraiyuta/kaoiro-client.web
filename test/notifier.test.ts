@@ -45,6 +45,7 @@ describe("the switch", () => {
     const notifier = new Notifier(localStorage, "/web/");
     notifier.start(abort.signal);
     await flush();
+    expect(await notifier.registration()).toBeUndefined();
     await notifier.press();
     expect(lookup).toHaveBeenCalledWith("/web/");
     expect(its.register).toHaveBeenCalledWith("/web/notifications.js");
