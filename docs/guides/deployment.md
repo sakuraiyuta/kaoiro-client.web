@@ -48,7 +48,7 @@ on every response:
 
 | Header | Value |
 |--------|-------|
-| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), serial=(), hid=(), midi=()` |
 | `X-Content-Type-Options` | `nosniff` |
@@ -61,10 +61,12 @@ each `'` is written `&#39;`. The browser applies both, so a header that allows l
 than the page needs breaks the client. With a new build, compare them again.
 
 Files under `assets/` have their hash in the name and can be cached for a year.
-`index.html` and `notifications.js`, the service worker for the
+`index.html`, `notifications.js`, the service worker for the
 [notifications](../specs/notifications.md), must be checked on every visit
 (`Cache-Control: no-cache`). The second one has to be at the root of the origin and
 served as JavaScript.
+The [manifest and icons](../specs/home-screen.md) must also be revalidated on every
+visit. Serve the manifest as `application/manifest+json`.
 
 ## Rules for the person
 

@@ -192,8 +192,9 @@ This contract is shared with
 1. Use one architecture-independent `kaoiro-client-ng-<version>.tar.gz`
    from `v<version>`. The companion release asset
    `kaoiro-client-ng-<version>.tar.gz.sha256` gives its SHA-256. The archive
-   contains `index.html`, `icon.svg`, `assets/`, `build-info.json`,
-   `LICENSE` and `THIRD-PARTY-NOTICES.txt` at its root.
+   contains `index.html`, `manifest.webmanifest`, `icon.svg`, `icons/`,
+   `assets/`, `build-info.json`, `LICENSE` and `THIRD-PARTY-NOTICES.txt` at its
+   root.
    `build-info.json` has `version` without `v` and a 40-character Git
    `revision`. The same version is baked into ng and declared at channel
    join. The main repository pins the versioned asset URL and archive
@@ -201,8 +202,9 @@ This contract is shared with
    pin supplies the regular and trial images.
 2. The canonical entry is `/ng/index.html`. `/ng` and `/ng/` redirect
    there with no query. Serve the bundle bytes as built, with immutable
-   caching for hashed `/ng/assets/` and revalidation for the entry and
-   icon. Only those files are served under the bundle path. Missing
+   caching for hashed `/ng/assets/` and revalidation for the entry, manifest,
+   icons and tab icon. Serve the manifest as `application/manifest+json`.
+   Only those files are served under the bundle path. Missing
    assets return 404. The dashboard retains `/index.html`, `/assets/` and `/notification-worker/`. With
    static delivery disabled, neither client is served and `/` is 404.
    The API, channels and `/device` retain their own routes.
@@ -210,7 +212,7 @@ This contract is shared with
    route and the exact `/ng/` prefix.
 
    ```text
-   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
    ```
 
    Substitute the existing configured-origin `connect_src/3` sources

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { appName } from "./src/i18n/app-name.ts";
 import { build, type CSSOptions, type ViteDevServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vitest/config";
@@ -27,6 +28,7 @@ export function contentPolicy(server: string): string {
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self' blob:",
+    "manifest-src 'self'",
     `connect-src ${server} ${server.replace(/^http/, "ws")}`,
     "base-uri 'none'",
     "form-action 'none'",
@@ -85,6 +87,37 @@ function notifications(server: string): Plugin {
   };
 }
 
+function appManifest(): Plugin {
+  const appNamePlaceholder = JSON.stringify("__APP_NAME__");
+  const source = () => {
+    const template = readFileSync(new URL("public/manifest.webmanifest", import.meta.url), "utf8");
+    if (template.split(appNamePlaceholder).length !== 3)
+      throw Error("Expected two app-name placeholders in the manifest");
+    return template.replaceAll(appNamePlaceholder, JSON.stringify(appName));
+  };
+  return {
+    name: "app-manifest",
+    configureServer(dev) {
+      dev.middlewares.use("/manifest.webmanifest", (req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        try {
+          const manifest = source();
+          res.writeHead(200, {
+            "Cache-Control": "no-cache",
+            "Content-Type": "application/manifest+json",
+          });
+          res.end(req.method === "HEAD" ? undefined : manifest);
+        } catch (error) {
+          next(error);
+        }
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: source() });
+    },
+  };
+}
+
 /**
  * The policy of the page in a build, and right after it the script that applies a person's own
  * CSS. That one is read before the client.
@@ -106,12 +139,16 @@ function head(server: string | null): Plugin {
     },
     transformIndexHtml: {
       order: "post",
-      handler(_, { server: dev }) {
+      handler(html, { server: dev }) {
         const injectTo = "head-prepend" as const;
         const own = { tag: "script", attrs: { src }, injectTo };
-        if (dev || server === null) return [own];
-        const policy = { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) };
-        return [{ tag: "meta", attrs: policy, injectTo }, own];
+        const namedHtml = html.replaceAll("%APP_NAME%", appName);
+        if (dev || server === null) return { html: namedHtml, tags: [own] };
+        const policy = {
+          "http-equiv": "Content-Security-Policy",
+          content: contentPolicy(server),
+        };
+        return { html: namedHtml, tags: [{ tag: "meta", attrs: policy, injectTo }, own] };
       },
     },
   };
@@ -152,7 +189,12 @@ export default defineConfig(({ command, mode }) => {
       : serverOrigin(process.env.KAOIRO_SERVER_ORIGIN, command === "build");
   return {
     base: bundled ? "./" : "/",
-    plugins: [svelte(), head(server), server === null ? bundleEntry : notifications(server)],
+    plugins: [
+      svelte(),
+      head(server),
+      appManifest(),
+      server === null ? bundleEntry : notifications(server),
+    ],
     css: { postcss: { plugins: [clientLayer] } },
     define: {
       __KAOIRO_SERVER__: JSON.stringify(server),

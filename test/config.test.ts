@@ -28,6 +28,7 @@ describe("the server address of a build", () => {
 it("allows connections to the server only", () => {
   const policy = contentPolicy("https://kaoiro.example");
   expect(policy).toContain("default-src 'none'");
+  expect(policy).toContain("manifest-src 'self'");
   expect(policy).toContain("connect-src https://kaoiro.example wss://kaoiro.example;");
   expect(policy).not.toMatch(/unsafe|\*/);
 });

@@ -44,4 +44,5 @@ built, or that it is not built or not reviewed yet.
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
+| [home-screen](home-screen.md) | draft | Install on a home screen or computer |
 | [closed-notifications](closed-notifications.md) | accepted | Receiving a wait with all tabs closed |

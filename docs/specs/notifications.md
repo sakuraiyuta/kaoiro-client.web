@@ -64,6 +64,10 @@ was chosen before.
 | Refused them for this site | Nothing. Next to the switch it says that the settings of the browser block them |
 | Has no notifications or no service worker | It cannot be pressed, with the words "not available in this browser" |
 
+On iPhone and iPad the words explain how to use notifications from the standalone client on the
+home screen. See [Add to the home screen](home-screen.md#on-iphone-and-ipad) for the exact
+text.
+
 - The browser is asked only by such a press.
 - While the service worker is being set up the switch says so and is not on yet. If that fails,
   or it is not active after 10 seconds, the switch is off and says that it could not be set up.
