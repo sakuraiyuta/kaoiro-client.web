@@ -77,7 +77,7 @@ the state at once, as today. Faces that stand for a persona, and the face of a c
 | Keeping | Each row of the table; `done` and `waiting_input` in one batch | End it on `waiting_input`; begin the time again on it |
 | Time | Just before and after three minutes; the time of the computer set forward and back; the page hidden and shown again | Measure with `Date.now()` |
 | Live | `done` in the first list, in the history, in a replay and as a `result`; a lost and a new connection | Keep it across connections; begin it from the first list |
-| Places | The six files with such a face, the desks before the agents have seats among them; grey, mark and word unchanged; the pictures of a persona | Give the kept state to the word or to the grey look |
+| Places | The six files with such a face, also the seats of agents whose room is not known; grey, mark and word unchanged; the pictures of a persona | Give the kept state to the word or to the grey look |
 
 Estimate: 60 lines in `src/` (keeping 25, order 15, faces 20) and 190 in tests. The row "When the picture changes" of
 [faces](faces.md) then points here.
