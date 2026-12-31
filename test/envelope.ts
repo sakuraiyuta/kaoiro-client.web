@@ -128,3 +128,21 @@ export const answeredRow = (id: string, more: Json = {}) =>
     delivery: "kept",
     ...more,
   });
+
+/** A child task as it arrives live or in the task snapshot. */
+export function child(agent: string, id: string, payload: Json = {}, ts = at(0)): Json {
+  return wire(agent, {
+    session_id: "a-different-session",
+    type: "task",
+    ts,
+    payload: {
+      agent_id: agent,
+      task_id: id,
+      task_type: "local_agent",
+      kind: "started",
+      status: "running",
+      description: id,
+      ...payload,
+    },
+  });
+}

@@ -249,7 +249,21 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+export interface RunningTask {
+  type: string;
+  description: string;
+  name: string;
+  lastTool: string;
+  start: number;
+  /** The earliest time the row is shown. Zero means immediately. */
+  showAt: number;
+}
+
+export type TaskGroups = ReadonlyMap<string, ReadonlyMap<string, RunningTask>>;
+
 export interface LobbyState {
+  /** The running work on this connection, or null before the snapshot. */
+  tasks: TaskGroups | null;
   agents: ReadonlyMap<string, Envelope>;
   agentsIncomplete: boolean;
   /** Every agent the server has known, or null before it arrived. */
