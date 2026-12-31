@@ -1,4 +1,5 @@
 import type { TicketResult } from "../protocol/connection";
+import { randomUUID } from "../protocol/uuid";
 import { refusesToken, type AuthApi, type Login } from "./api";
 import type { LoginStore, StoredLogin } from "./store";
 
@@ -209,7 +210,7 @@ export class Session {
   #begin(granted: Login, keep: boolean): void {
     const now = Date.now();
     const login: StoredLogin = {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       token: granted.token,
       role: granted.role,
       user: granted.user,

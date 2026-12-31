@@ -89,7 +89,7 @@ function notifications(server: string): Plugin {
  * The policy of the page in a build, and right after it the script that applies a person's own
  * CSS. That one is read before the client.
  */
-function head(server: string): Plugin {
+function head(server: string | null): Plugin {
   const script = () => classicScript("src/own-css-head.ts");
   let src = "/own-css.js";
   return {
@@ -99,20 +99,31 @@ function head(server: string): Plugin {
     },
     async generateBundle() {
       const source = await script();
-      src = `/assets/own-css-${createHash("sha256").update(source).digest("hex").slice(0, 8)}.js`;
-      this.emitFile({ type: "asset", fileName: src.slice(1), source });
+      const hash = createHash("sha256").update(source).digest("hex").slice(0, 8);
+      const fileName = `assets/own-css-${hash}.js`;
+      src = `${server === null ? "./" : "/"}${fileName}`;
+      this.emitFile({ type: "asset", fileName, source });
     },
     transformIndexHtml: {
       order: "post",
       handler(_, { server: dev }) {
         const injectTo = "head-prepend" as const;
-        const policy = { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) };
         const own = { tag: "script", attrs: { src }, injectTo };
-        return dev ? [own] : [{ tag: "meta", attrs: policy, injectTo }, own];
+        if (dev || server === null) return [own];
+        const policy = { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) };
+        return [{ tag: "meta", attrs: policy, injectTo }, own];
       },
     },
   };
 }
+
+const bundleEntry: Plugin = {
+  name: "bundle-entry",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) => html.replace('src="/src/main.ts"', 'src="/src/bundle.ts"'),
+  },
+};
 
 /** All the CSS of the client is in one cascade layer, so that a person's own CSS wins. */
 const clientLayer: NonNullable<Extract<CSSOptions["postcss"], object>["plugins"]>[number] = {
@@ -125,19 +136,30 @@ const clientLayer: NonNullable<Extract<CSSOptions["postcss"], object>["plugins"]
 };
 
 export default defineConfig(({ command, mode }) => {
-  const server =
-    mode === "test"
+  const bundled = mode === "bundle";
+  if (bundled && process.env.KAOIRO_SERVER_ORIGIN) {
+    throw new Error("The server bundle must not set KAOIRO_SERVER_ORIGIN");
+  }
+  const server = bundled
+    ? null
+    : mode === "test"
       ? "https://kaoiro.test"
       : serverOrigin(process.env.KAOIRO_SERVER_ORIGIN, command === "build");
   return {
-    plugins: [svelte(), head(server), notifications(server)],
+    base: bundled ? "./" : "/",
+    plugins: [svelte(), head(server), server === null ? bundleEntry : notifications(server)],
     css: { postcss: { plugins: [clientLayer] } },
     define: {
       __KAOIRO_SERVER__: JSON.stringify(server),
       __APP_VERSION__: JSON.stringify(version),
     },
     resolve: mode === "test" ? { conditions: ["browser"] } : {},
-    build: { target: "es2023", modulePreload: { polyfill: false }, assetsInlineLimit: 0 },
+    build: {
+      outDir: bundled ? "dist-bundle" : "dist",
+      target: "es2023",
+      modulePreload: { polyfill: false },
+      assetsInlineLimit: 0,
+    },
     test: {
       environment: "jsdom",
       include: ["test/**/*.test.ts"],

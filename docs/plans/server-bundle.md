@@ -39,8 +39,9 @@ unit 3 packages it.
 ### Files and behaviour
 
 - `package.json` adds `build:bundle` as `vite build --mode bundle`.
-  Keep the current command and `KAOIRO_SERVER_ORIGIN` for device builds
-  and development. Reject a nonempty `KAOIRO_SERVER_ORIGIN` for the bundle.
+  Write the bundle to `dist-bundle/` and ignore that directory in Git
+  and Prettier. Keep the current device command, origin and `dist/`
+  output. Reject a nonempty `KAOIRO_SERVER_ORIGIN` for the bundle.
   Preserve existing validation of the device target and the deterministic
   Vitest device default. Both targets use the current app version.
 - `vite.config.ts` selects a single HTML module entry in the build,
@@ -92,6 +93,8 @@ has no meta CSP, worker, baked server origin, `/oauth/device`, or
 no `/session/new` in emitted JavaScript. Retain positive assertions for
 device grant and bearer code in the device output. Unit 2 adds the
 positive assertion for the cookie endpoint in the bundle output.
+Build the bundle after the device build and verify the contents of
+`dist/` stay byte-identical.
 
 In one disposable build mutation, replace static entry selection with a
 browser decision that keeps both entries available. The bundle exclusion
@@ -105,7 +108,9 @@ the state-sheet capability and its startup envelopes, with native
 `randomUUID` absent and real `getRandomValues` available. Observe both
 `live` and a `read_state_sheet` request with a v4 UUID. Restore the native
 call at that use site once to ensure the test fails. A small helper
-test can pin native delegation and the fallback format.
+test pins native delegation and the fallback format. One source-tree
+test allows direct `crypto.randomUUID` calls only in the helper and
+device worker. Add a direct call elsewhere as its negative control.
 
 ## Unit 2: cookie login and UI
 
