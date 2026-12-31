@@ -86,8 +86,11 @@ The client can also be hosted alone, at another address than the server. That is
 Tell the person who runs the server how you logged in on it. They can stop that login:
 
 - **Google, GitHub or Nextcloud:** they remove your account from the list of allowed accounts. That stops your logins on
-  all devices. If they add it again, the login on the lost device can work again until it is 30 days old.
-- **Shared token:** they change the token and restart the server. Everybody who used the old token needs the new one.
+  all devices. Before they add it again, sign the lost device out at that service. If it is still signed in there, it can
+  log in anew at any time. Its old login can also work again until it is 30 days old.
+- **Shared token:** they change the token and start the server with the new settings. With Docker Compose that is
+  `docker compose up -d`; after `docker compose restart` the old token still works. Everybody who used the old token
+  needs the new one.
 - **A code, at another address:** they can also refuse all logins of that kind
   ([lost device](../guides/deployment.md#a-lost-device)).
 
