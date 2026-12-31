@@ -68,8 +68,9 @@ served as JavaScript.
 
 ## Distribute the server bundle
 
-From a clean checkout with the frozen dependencies installed, produce a
-local test archive by supplying the package version with a `v` prefix.
+From a clean checkout with the frozen dependencies installed and GNU tar
+available, produce a local test archive by supplying the package version
+with a `v` prefix.
 For example, with package version `0.1.0`:
 
 ```sh
@@ -81,12 +82,15 @@ command only creates the local archive and its checksum. See the
 [server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
 for the archive layout and the versioned URL to pin.
 
-For a release, the operator approves the commit and pushes an existing
-`v<version>` tag that matches its `package.json`. The release workflow
-verifies that checkout and builds the archive. The upload job attaches the
+On publication day, configure the version-tag ruleset and immutable
+releases with the operator's approval. The operator tags the reviewed
+commit with `v<version>` matching its `package.json` and pushes that tag.
+The release workflow verifies that checkout and builds the archive. The upload job attaches the
 two files to an unpublished release using
 [`gh release create --draft --verify-tag`](https://cli.github.com/manual/gh_release_create).
-The upload command requires the tag to exist on GitHub.
+The upload job checks that the tag on GitHub still points to the run's
+commit, then records that commit in the draft notes. If a rerun leaves
+duplicate drafts, the operator removes the extras before publication.
 
 Before publishing, download both assets from the draft. Compare the bytes
 to the successful workflow artifact and then verify the digest and build

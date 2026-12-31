@@ -104,6 +104,7 @@ async function packageBundle(tag, target) {
     const stage = join(temp, "site");
     const artifacts = join(temp, "artifacts");
     await mkdir(artifacts);
+    process.env.NODE_ENV = "production";
     const result = await build({
       mode: "bundle",
       build: { outDir: stage, emptyOutDir: true },
@@ -120,6 +121,10 @@ async function packageBundle(tag, target) {
     const name = `kaoiro-client.web-${version}.tar.gz`;
     const archive = join(artifacts, name);
     execFileSync("tar", [
+      "--owner=0",
+      "--group=0",
+      "--numeric-owner",
+      "--mode=go-w",
       "-czf",
       archive,
       "-C",

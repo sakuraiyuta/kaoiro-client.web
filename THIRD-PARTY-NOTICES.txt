@@ -3,6 +3,9 @@ Third-party notices
 The OAuth sign-in logos are trademarks of their respective owners.
 Their use does not imply affiliation or endorsement.
 
+DOMPurify (c) Cure53 and other contributors.
+This distribution uses DOMPurify under Apache-2.0.
+
 Source: https://developers.google.com/static/identity/images/signin-assets.zip
 Retrieved: 2027-01-01
 Android + Web, PNG @4x, Light, Square, no text

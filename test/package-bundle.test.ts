@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const script = join(root, "scripts/package-bundle.mjs");
@@ -92,6 +92,10 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   );
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
   expect(members).not.toContain("notifications.js");
+  const listing = execFileSync("tar", ["-tvzf", archive], { encoding: "utf8" }).trim();
+  for (const row of listing.split("\n")) {
+    expect(row).toMatch(/^[-d][r-][w-][x-][r-]-[x-][r-]-[x-]\s+0\/0\s+/);
+  }
 
   const member = (path: string) =>
     execFileSync("tar", ["-xOzf", archive, path], { encoding: "utf8" });
@@ -103,30 +107,41 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   expect(readFileSync(archive + ".sha256", "utf8")).toBe(`${digest}  ${archiveName}\n`);
 
   // Ask Vite separately which installed packages made it into the build.
-  const resultWithLicenses = await build({
-    root,
-    mode: "bundle",
-    logLevel: "silent",
-    build: { write: false, license: { fileName: "licenses.json" } },
-  });
+  let resultWithLicenses: Awaited<ReturnType<typeof build>>;
+  vi.stubEnv("NODE_ENV", "production");
+  try {
+    resultWithLicenses = await build({
+      root,
+      mode: "bundle",
+      logLevel: "silent",
+      build: { write: false, license: { fileName: "licenses.json" } },
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
   const built = Array.isArray(resultWithLicenses) ? resultWithLicenses[0] : resultWithLicenses;
   if (!built || !("output" in built)) throw new Error("Expected production bundle output");
+  for (const entry of built.output) {
+    if (entry.type === "chunk") expect(member(entry.fileName)).toBe(entry.code);
+  }
   const licenses = built.output.find((entry) => entry.fileName === "licenses.json");
   if (licenses?.type !== "asset") throw new Error("Missing Vite license record");
   const shipped = JSON.parse(String(licenses.source)) as { name: string; version: string }[];
   expect(shipped.map(({ name }) => name)).toContain("svelte");
   const notices = member(noticesName);
   expect(notices.startsWith(readFileSync(join(root, noticesName), "utf8").trimEnd())).toBe(true);
+  expect(notices).toContain("DOMPurify (c) Cure53 and other contributors.");
+  expect(notices).toContain("This distribution uses DOMPurify under Apache-2.0.");
   for (const dependency of shipped) {
     expect(notices).toContain(`=== ${dependency.name}@${dependency.version} ===`);
   }
   const require = createRequire(import.meta.url);
   const vite = require.resolve("vite/package.json");
-  for (const manifest of [
-    require.resolve("svelte/package.json"),
-    vite,
-    createRequire(vite).resolve("rolldown/package.json"),
-  ]) {
+  const rolldown = createRequire(vite).resolve("rolldown/package.json");
+  expect(notices).toContain(
+    readFileSync(join(dirname(rolldown), "THIRD-PARTY-LICENSE"), "utf8").trimEnd(),
+  );
+  for (const manifest of [require.resolve("svelte/package.json"), vite, rolldown]) {
     const { name, version } = JSON.parse(readFileSync(manifest, "utf8"));
     const license = readdirSync(dirname(manifest)).find((file) =>
       /^license(?:\.md)?$/i.test(file),

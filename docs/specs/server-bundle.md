@@ -14,7 +14,8 @@ release on its own origin. The client uses the server's existing cookie login. T
 bookmarks, saved logins, client ID, CSP, and worker at `/notifications.js`
 with scope `/`. See [ADR-0009](../adr/0009-server-bundle-and-device-build.md)
 and the [implementation plan](../plans/server-bundle.md).
-Release packaging follows in unit 3 of that plan.
+The [distribution procedure](../guides/deployment.md#distribute-the-server-bundle)
+describes how to package and publish the bundle.
 
 ## Build and connection target
 
