@@ -2,7 +2,7 @@
 
 ## Project
 
-kaoiro-client-ng — a web client for kaoiro, built around the desk of a team
+kaoiro-client.web — a web client for kaoiro, built around the desk of a team
 ([ADR-0005](docs/adr/0005-matter-desk-as-main-screen.md)). It is a separate
 dashboard next to the bundled reference dashboard
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)).

@@ -1,4 +1,4 @@
-# kaoiro-client-ng
+# kaoiro-client.web
 
 A web client for [kaoiro](https://github.com/sakuraiyuta/kaoiro), the server that runs, watches and connects several
 CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where you see who waits

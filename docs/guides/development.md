@@ -19,7 +19,7 @@ Node 22 or newer. `corepack enable` provides pnpm.
 | `pnpm format` | Formats the source |
 
 Build the server-bundle preview without setting `KAOIRO_SERVER_ORIGIN`.
-Serve its output under `/ng/` to check the assets at `/ng/index.html`.
+Serve its output under `/web/` to check the assets at `/web/index.html`.
 The preview stops at the built page. Cookie login and release
 packaging are later [units](../plans/server-bundle.md).
 

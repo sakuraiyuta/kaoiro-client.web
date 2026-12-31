@@ -124,12 +124,12 @@ it("resolves the bundled page assets under the canonical entry", () => {
   expect(html).toMatch(/<script type="module"[^>]+src="\.\/assets\//);
   expect(html).toMatch(/<link rel="stylesheet"[^>]+href="\.\/assets\//);
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    const url = new URL(match[1]!, "http://server.test:4000/ng/index.html");
+    const url = new URL(match[1]!, "http://server.test:4000/web/index.html");
     expect(url.origin).toBe("http://server.test:4000");
-    expect(url.pathname).toMatch(/^\/ng\//);
-    expect(readFileSync(join(root!, "dist-bundle", url.pathname.slice(4))).length).toBeGreaterThan(
-      0,
-    );
+    expect(url.pathname).toMatch(/^\/web\//);
+    expect(
+      readFileSync(join(root!, "dist-bundle", url.pathname.slice("/web/".length))).length,
+    ).toBeGreaterThan(0);
   }
 });
 

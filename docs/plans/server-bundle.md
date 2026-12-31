@@ -6,7 +6,7 @@ last_updated: 2027-01-01
 
 # Implement the server bundle in three units
 
-One ng release can serve the
+One kaoiro-client.web release can serve the
 [server-bundle contract](../specs/server-bundle.md) on every supported
 kaoiro origin. [Issue 34](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/34)
 is L because login, public distribution and visible behaviour change.
@@ -19,14 +19,14 @@ Estimates are added plus deleted lines, including tests and docs.
 | Schema | No stored-data schema or migration. The release adds build identity metadata. |
 | Permissions and authentication | Cookie login in the server's trust boundary. The server keeps its role and lifetime checks. |
 | Release and deployment | Two build targets, a versioned release archive and a pinned consumer in issue 2212. |
-| Shared fixture and harness | Expand ng's build verification. Issue 2212 owns real-image CI. |
+| Shared fixture and harness | Expand kaoiro-client.web's build verification. Issue 2212 owns real-image CI. |
 | Dependency lock | Use the pinned toolchain and dependencies. No new runtime dependency is planned. |
 
 Cookie updates may overlap across tabs. Browser CSP, non-loopback HTTP,
 the installed server and the release service are external prerequisites.
 Client parity, notification transfer, default switching, dashboard
 removal and deployment are separate work. The inspected baselines are
-ng `db0efec6cfaba61fd2b84cf685cfa253f97d5965` and server
+kaoiro-client.web `db0efec6cfaba61fd2b84cf685cfa253f97d5965` and server
 `1027267cb08b417b7ebe5af274205a48263e8781`.
 
 ## Unit 1: build targets and plain HTTP
@@ -62,7 +62,7 @@ unit 3 packages it.
   the transport's current socket path assembly. The preview entry
   `src/bundle.ts` loads the existing base CSS and this configuration.
   It has no login adapter, worker or network activity. Use it to check
-  asset loading at `/ng/index.html`. The config test checks HTTP
+  asset loading at `/web/index.html`. The config test checks HTTP
   and HTTPS origins with non-default ports. Unit 2 checks actual
   connection destinations with the full bundle entry.
 - Add a small `src/protocol/uuid.ts` helper with the dashboard's
@@ -86,7 +86,7 @@ through its existing Vitest step. Check the emitted chunk module
 records for the selected entry and the absence of the other entry.
 Check the expected icon and style references and the actual own-CSS
 script at the generated URL. Resolve relative references against
-`/ng/index.html`. Assert the device build still emits its policy for the
+`/web/index.html`. Assert the device build still emits its policy for the
 configured HTTP/WebSocket destination and its worker. Assert the bundle
 has no meta CSP, worker, baked server origin, `/oauth/device`, or
 `Authorization` in any emitted JavaScript. Assert the device build has
@@ -172,7 +172,7 @@ device-flow and notification work through the build tests in unit 1.
 | A ticket with absent `user`, then a 401, then a new login with absent `user` still starts a clean workspace. | Carry forward the old workspace across a 401. |
 | Old responses cannot repopulate state or end the new login. | Remove login/attempt comparison in the delayed result path. |
 | A signed-out tab returning to view cannot probe the cookie. | Let the visibility or restore handler probe that tab. |
-| After the logout notice and before the DELETE response, a ticket would still be valid. No reconnect request may be sent in that interval. | Stop listening to `kaoiro-logout` in bundled ng. |
+| After the logout notice and before the DELETE response, a ticket would still be valid. No reconnect request may be sent in that interval. | Stop listening to `kaoiro-logout` in bundled kaoiro-client.web. |
 | Agent text links to the server render as text, and out-of-scope image paths never receive a credential. | Remove the canonical host block for agent links or use the raw, pre-normalisation image path. |
 | Bundled UI and startup leave notification ownership with the dashboard. | Inject a worker registration into bundled startup; enable a hidden-by-mode notification control. |
 
@@ -186,7 +186,7 @@ an in-flight 401 completing after a new login. Record the outcome on a
 fresh request as well as in page state. Both risks concern the existing
 server cookie contract. If the cookie comes back after logout or a
 new login is displaced, record a separate server issue and resolve it
-before making ng the standard client. This result does not stop
+before making kaoiro-client.web the standard client. This result does not stop
 initial bundled integration by itself. Issue 2212 owns the real-image
 acceptance test and image pin controls.
 

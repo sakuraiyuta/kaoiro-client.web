@@ -73,8 +73,8 @@ by keyboard and touch at 360 CSS pixels wide. Checking the box changes the
 Allow label. Both buttons keep the same visual treatment. Pressing Allow
 is the separate confirmation.
 
-Use the dashboard's English copy for the offer and ng's existing copy for the
-ordinary buttons. The last row is ng's notice for a session approval whose
+Use the dashboard's English copy for the offer and kaoiro-client.web's existing copy for the
+ordinary buttons. The last row is kaoiro-client.web's notice for a session approval whose
 outcome is unknown. `<value>` marks the code text insertion.
 
 | Part | English | Japanese |
