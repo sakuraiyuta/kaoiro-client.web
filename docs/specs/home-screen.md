@@ -110,7 +110,8 @@ present ones.
 
 Files: `public/manifest.webmanifest`, five PNG files in `public/icons/`, `public/icon.svg`,
 `index.html`, `vite.config.ts`, `tsconfig.json`, `src/i18n/app-name.ts`, `src/i18n/en.ts`,
-`src/i18n/ja.ts`, `test/build-targets.test.ts` and `test/config.test.ts`.
+`src/i18n/ja.ts`, `test/build-targets.test.ts`, `test/config.test.ts` and
+`test/notices-ui.test.ts`.
 
 Documents that change with it: [deployment](../guides/deployment.md) (header, caching),
 [notifications](notifications.md#the-switch) (the words), [features](../features.md) (add to the

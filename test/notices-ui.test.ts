@@ -4,6 +4,7 @@ import { LOGGED_OUT } from "../src/auth/session";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { appName } from "../src/i18n/app-name";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import { parsePlace } from "../src/ui/router.svelte";
@@ -57,16 +58,16 @@ const words = () =>
 
 it("has the number of those waiting in the title", async () => {
   const fake = open();
-  expect(document.title).toBe("kaoiro");
+  expect(document.title).toBe(appName);
   fake.push(["envelope", question("a", "q1")], ["envelope", result("b", 1, true)]);
   await tick();
-  expect(document.title).toBe("(2) kaoiro");
+  expect(document.title).toBe(`(2) ${appName}`);
   fake.push(["envelope", wire("a")]);
   await tick();
-  expect(document.title).toBe("(1) kaoiro");
+  expect(document.title).toBe(`(1) ${appName}`);
   cleanup();
   open([["envelope", question("a", "q1")]], "#/", false);
-  expect(document.title).toBe("kaoiro");
+  expect(document.title).toBe(appName);
   expect(screen.queryByRole("switch")).toBeNull();
 });
 
@@ -110,19 +111,19 @@ it("counts an error as looked at only while the page has the focus", async () =>
   const fake = open([["envelope", result("a", 1, true)]], "#/agent/a");
   await tick();
   const seen = () => fake.workspace.seenErrors.size;
-  expect([seen(), document.title]).toEqual([0, "(1) kaoiro"]);
+  expect([seen(), document.title]).toEqual([0, `(1) ${appName}`]);
   its.focus(true);
   await tick();
-  expect([seen(), document.title]).toEqual([1, "kaoiro"]);
+  expect([seen(), document.title]).toEqual([1, appName]);
   its.focus(false);
   fake.push(["envelope", result("a", 2, true)]);
   await tick();
-  expect([seen(), document.title]).toEqual([1, "(1) kaoiro"]);
+  expect([seen(), document.title]).toEqual([1, `(1) ${appName}`]);
   // With the focus and without the conversation it is not looked at either.
   fake.router.place = parsePlace("#/");
   its.focus(true);
   await tick();
-  expect([seen(), document.title]).toEqual([1, "(1) kaoiro"]);
+  expect([seen(), document.title]).toEqual([1, `(1) ${appName}`]);
 });
 
 const entry = () => screen.getByRole("button", { name: en.push.title });
