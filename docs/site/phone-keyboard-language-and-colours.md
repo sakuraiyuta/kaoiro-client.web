@@ -19,26 +19,26 @@ scrolls, and below them what waits](../images/site-phone-en.png)
 
 ## On a phone
 
-Nothing is left out in a narrow window. It moves:
+In a narrow window, controls are folded away or moved:
 
-- The bar has **Menu**: the language, the notifications, your account and the logout.
+- **Menu** in the bar has the language. After the login it has your account and the logout, and for an operator the
+  notification settings.
 - At a desk, **Actions and order** holds the order and, for an operator, actions on the desk such as rename, start and
   reset. In the waiting room an operator has **Start, lead and reset**.
-- In a conversation, an operator finds the model, the limits and **Rename** under **Settings**, and the checkboxes read
-  **Messages** and **Tools**.
-- Swipe left or right on a desk to go to the next or the previous one. The seats scroll sideways.
+- In a conversation, an operator finds the model, the limits and **Rename** under **Settings**, and sees the checkboxes
+  as **Messages** and **Tools**.
+- Swipe left or right on an empty part of a desk to go to the next or previous desk. The seats scroll sideways.
 
 ## With the keyboard
 
 - Tab moves from control to control. Escape closes the window on top where it can be closed.
-- **Ctrl + Enter** (or Cmd + Enter) sends a message.
-- In a wide window, the width of a conversation can be changed from its left edge: Tab to the grip, then the arrow keys.
+- An operator sends a message with **Ctrl + Enter** (or Cmd + Enter).
+- Where a conversation has a grip on its left edge, its width can be changed: Tab to the grip, then the arrow keys.
   Enter restores the usual width.
 
 ## Language
 
-Select **English** or **日本語** at the top, or under **Menu**. The words of the client change. What agents wrote stays in
-their language.
+Select **English** or **日本語** at the top, or under **Menu**. What agents wrote stays in their language.
 
 ## Colours and your own CSS
 
@@ -49,9 +49,9 @@ that opens the page without your CSS](../images/site-css-en.png)
 
 - **Apply** keeps it. **Use the default look** removes it.
 - It stays when the login ends, so whoever uses this browser next gets it.
-- If the page becomes unusable, open it with `?own-css=off` before the `#`. The window shows that address.
-- Do not paste CSS from a source you do not trust: it can hide or relabel buttons. An update of the client can stop your
-  CSS from working.
+- If the page becomes unusable, open it without your CSS: `?own-css=off` before the `#`, as the window shows. Your CSS
+  stays kept, so correct it there or select **Use the default look**.
+- Do not paste CSS from a source you do not trust: it can hide or relabel buttons. An update can break your CSS.
 
 ## Details
 

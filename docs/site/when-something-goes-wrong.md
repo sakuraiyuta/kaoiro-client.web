@@ -11,8 +11,8 @@ last_updated: 2026-12-31
 
 This page is for an **operator**. In most of these cases the client says what to do.
 
-**In short:** read what the client says, and look at the state before you do something again. The client never sends a
-request a second time by itself.
+**In short:** read what the client says, and look at the state before you do something again. When a change to an agent
+or a desk gets no answer, the client does not send it again by itself, also after it reconnects.
 
 ## The connection is lost
 
@@ -28,8 +28,8 @@ conversation or at the state of the agent before you try again. A note stays unt
 
 ## A turn ended with an error
 
-Under **Waiting for you**, the entry says **Ended with an error** and gives the agent's words, such as a usage limit that
-was reached. It goes when you have opened the agent's conversation with the page in front of you, or when the agent
+Under **Waiting for you**, the entry says **Ended with an error**, with details if there are any, such as a usage limit
+that was reached. It goes when you select a tab or window that has the agent's conversation open, or when the agent
 finishes a later turn.
 
 ## Permission settings must be reapplied
@@ -38,8 +38,8 @@ An agent can stop because its permission setting could not be confirmed or appli
 that it cannot go on until the settings are applied again.
 
 1. Select **Open permission settings**.
-2. If **Reapply the same permission settings** is there, select it. If not, choose permitted values and select
-   **Apply**.
+2. If **Reapply the same permission settings** is there, select it. If not, choose from the values offered and select
+   **Apply**. If none are offered, follow what the window says.
 3. Send your instruction again if it was cancelled.
 
 ![The settings of an agent that is stopped: the values to reapply and the button to reapply the same permission

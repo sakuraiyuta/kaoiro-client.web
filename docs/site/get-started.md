@@ -37,7 +37,7 @@ the server", the server may be unreachable, or it may not allow this client yet:
 
 ## Find your way
 
-The bar at the top shows what waits for you and whether the client is connected. Your account, the logout and the choice
+The bar at the top shows whether the client is connected and, for an operator, what waits. Your account, the logout and the choice
 between English and 日本語 are there too. On a narrow window they are under **Menu**. Light or dark follows your system.
 User and server settings are not here: they are in the dashboard of your server.
 

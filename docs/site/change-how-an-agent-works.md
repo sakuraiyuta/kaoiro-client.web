@@ -19,11 +19,10 @@ a new session and the button to end the agent](../images/site-settings-en.png)
 ## Model, effort and permission
 
 1. Each choice starts at **No change**, with the value last reported next to it. Choose what should change.
-2. Select **Apply**. The requests are sent one at a time. When all are accepted the window closes, and else it says what
-   happened.
+2. Select **Apply**. The requests are sent one at a time. If the window stays open with results, read them.
 
-An accepted request is not yet in force. While a change waits, the conversation says so, for example **From the next
-turn: …**. Look at what the agent reports to see what it runs on.
+An accepted request does not show that the change is in force. While a model or effort waits, the conversation says so,
+for example **From the next turn: …**. Look at what the agent reports to see what it runs on.
 
 What you can change depends on the agent. Some have a **Mode**, others a **Sandbox** and **Asking**. A choice that lets
 the agent do everything on the host has a warning. The client cannot tell whether an agent took a new mode.

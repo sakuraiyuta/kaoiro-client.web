@@ -23,13 +23,13 @@ what a reset does, Cancel and Reset](../images/site-reset-en.png)
 too. When you close a matter, you can choose **Then reset this desk**, and the reset opens after the close.
 
 1. The window says how many conversations will be closed: those between agents of this desk alone. It lists the connected
-   agents, all ticked. Untick one to keep its session.
+   agents, all ticked. Untick one to keep its session. The conversations to be closed stay the same.
 2. Select **Reset**. An agent whose reset succeeds forgets what was said to it, and its log is removed from the screen.
    An agent that is at work when its turn comes is refused and keeps its session.
 3. The window then says what became of each. An accepted reset can finish later.
 
-The matter, the lead and your unsent text stay. Agents that are not connected are left as they are. The bundled
-dashboard can reset all desks at once.
+The matter, the lead and your unsent text stay. The sessions of agents that are not connected are left as they are. The
+bundled dashboard can reset all desks at once.
 
 ## Delete a desk
 
