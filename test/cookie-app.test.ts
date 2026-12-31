@@ -323,6 +323,27 @@ it("tells a new wait and closes it on logout", async () => {
   }
 });
 
+it("closes it on logout even before a lobby is joined", async () => {
+  const its = browser();
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    expect(app.link.lobby).toBeNull();
+    its.asked.length = 0;
+    app.notifier.tell({ tag: "q", title: "notice", body: "waiting" });
+    await app.logOut();
+    expect(its.asked).toEqual([
+      expect.objectContaining({ type: "show" }),
+      expect.objectContaining({ type: "close", all: false }),
+    ]);
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
 it("treats waits after role loss as the first look again", async () => {
   const its = browser();
   its.focus(false);
