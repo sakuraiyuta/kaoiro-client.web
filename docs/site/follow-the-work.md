@@ -1,0 +1,67 @@
+---
+title: Follow the work
+description: Give a team a matter with a goal, see where it stands, read its panels, close it and look back.
+status: draft
+last_updated: 2026-12-31
+---
+
+# Follow the work
+
+[日本語](ja/follow-the-work.md)
+
+A **matter** is what a team works on, with a goal. This page is for an **operator**. A viewer sees no matter, report or
+panel.
+
+**In short:** open a desk, select **Open a matter** if it has none, and follow the work under **Where it stands**.
+
+![The desk of the made-up team Booking site: the matter with its goal beside what waits, and below them where the lead
+stands, with the course of the work](../images/site-matter-en.png)
+
+## Open a matter
+
+On a desk without a matter, select **Open a matter**. Give it a title and, if you like, a goal, which can be Markdown.
+A desk has one open matter at a time. **Edit the matter** changes both later.
+
+## Where it stands
+
+When the lead of the team has sent a report, the desk shows **Where it stands**: what was reached, what comes next and
+the **Course**. The agent wrote it, and nobody checked it. While there is no report, the lead's status line is there
+instead. A desk without a lead has neither: [choose one](set-up-a-team.md#choose-a-lead).
+
+**What the others say they do** opens the status lines and reports of the other agents. Reports need kaoiro
+`v2026.12.29.1`.
+
+## Panels
+
+An agent can also write a **panel**, marked **Read only**: a text, a comparison table, a list of steps, or a table of
+who does which work. You cannot press anything in it, and nobody checked it either. A panel of the lead comes after the
+lead's report. The others are in **What the others say they do**. Panels need kaoiro `v2026.12.29.1`, a table of work
+`v2026.12.31.1`.
+
+![A panel with a table of work: each piece of work with its agent and the stages design, build and review, marked done,
+in progress or not started, with date and time](../images/site-panel-en.png)
+
+In that table, each row is a piece of work and each column after the agent is a stage. A mark tells **Done**, **In
+progress**, **Stopped**, **Left out** or **Not started** (a dash), and the key below names them all. **(author)** after a
+time means that the agent who wrote the panel gave it. The server did not record it.
+
+## Close a matter
+
+**Close the matter** asks first. A closed matter cannot be edited or opened again. The team, its conversations and
+sessions stay as they are. If you tick **Then reset this desk**, a second window opens for the reset, which asks on its
+own ([what a reset does](../specs/resetting-a-desk.md)).
+
+## Look back
+
+- **Closed matters of this team**, on the matter, lists them, and **All closed matters** on the list of desks lists those
+  of every desk.
+- **Last reports** of a closed matter shows what the agents reported in the end, and their panels.
+- A matter that stays open after its desk was deleted is on the list of desks, under **Open matters without a desk**.
+
+A list of the reports of all desks at once is in the bundled dashboard only.
+
+## Details
+
+- [Reports on the desk](../specs/desk-sheet.md)
+- [Panels](../specs/panels.md) and [the table of work](../specs/assignments.md)
+- [What a matter is](../specs/desk.md#what-a-matter-is) and [team work](../specs/team-work.md)
