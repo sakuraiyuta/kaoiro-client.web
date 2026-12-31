@@ -48,7 +48,9 @@ socket. A 401 enters the signed-out state. A timeout, bad response or 5xx
 uses the [connection backoff](connection.md#connection), also during first
 entry, and offers an immediate retry. Treat a failed login-method request
 as unavailable. Back off and retry the methods request separately
-while signed out. Give each connection attempt its own ticket. The page never puts the ticket in storage.
+while signed out. Keep the initial error and retry control visible
+while an attempt is in progress. Give each connection attempt its own
+ticket. The page never puts the ticket in storage.
 
 Fetch `GET /session/auth-methods` for the signed-out view. Offer the token
 form if the server advertises it and show the supported providers in the
@@ -64,7 +66,9 @@ show the no-methods message.
   Keep the token in memory only for conversion to the JSON body of
   `POST /session/new`. After 204, start a new ticket attempt. A 401 from
   the form gets the invalid-token message. A 400, 415, 5xx, malformed
-  response or timeout gets the request-failed message.
+  response or timeout gets the request-failed message. If the ticket
+  request after a successful exchange gets 401, explain that the login
+  could not be saved. Return focus to the token field after a token error.
 - **OAuth.** Navigate to `/auth/:provider?client=web` with a known provider
   from the advertised list. On the fixed return page, consume the
   `auth_error` parameter and map only `provider_error`, `not_allowed`,
@@ -119,7 +123,8 @@ directories, cancel the current login's work, and stop refresh and
 reconnect. Follow the dashboard's `BroadcastChannel("kaoiro-logout")`
 convention before `DELETE /session` and again after 204. Each bundled tab
 listens before the first ticket attempt and tears down its own login on a
-message. A tab already waiting for its own DELETE keeps that request.
+message. A tab waiting for its own DELETE keeps that request, and a
+tab that could not confirm its own logout keeps the warning.
 A late ticket, join, image or 401 from an obsolete attempt cannot
 change the page. A tab that missed the signal will detect the ended session
 on its next eligible check. After an unconfirmed DELETE, keep the local
@@ -141,11 +146,13 @@ Show the dashboard link on the login page and in the account menu, using
 `/index.html` in both places. The login page stays usable even when the
 cookie check or login methods request fails. Cookie-mode pages use a
 generic signed-in label and omit the device code and stay-signed-in
-controls. Existing device-mode wording stays in use there.
+controls. Their menu contains the language selector on narrow pages
+and once signed in. Read the server version on opening and after
+each live connection. Existing device-mode wording stays in use there.
 
 | When | English | 日本語 |
 |---|---|---|
-| Page title | Log in | ログイン |
+| Login heading and browser title | kaoiro://agents | kaoiro://agents |
 | Checking | Checking your login… | ログイン状態を確認しています… |
 | Initial connection fails | Unable to reach the server. Trying again shortly. | サーバーに接続できません。まもなく再試行します。 |
 | Reconnection or login methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
@@ -156,11 +163,12 @@ controls. Existing device-mode wording stays in use there.
 | Token pending | Logging in… | ログインしています… |
 | Token 401 | The server did not accept that token. | サーバーがトークンを受け付けませんでした。 |
 | Other token failure | Unable to log in. Enter the token and try again. | ログインできません。トークンを入力し直してください。 |
+| Token exchange succeeded, ticket 401 | Unable to save your login. Check your browser's cookie settings or the server settings. | ログインを保存できませんでした。ブラウザーの Cookie の設定か、サーバーの設定を確認してください。 |
 | OAuth provider error | Unable to log in with the provider. Try again. | 認証サービスでログインできませんでした。もう一度お試しください。 |
 | OAuth not allowed | This account is not allowed to log in. | このアカウントにはログインの許可がありません。 |
 | OAuth invalid state | This login attempt ended. Please log in again. | ログイン手続きが終了しました。最初からやり直してください。 |
 | Other OAuth error | Unable to finish logging in. Try again. | ログインを完了できませんでした。もう一度お試しください。 |
-| Trial | Open kaoiro from the trial launcher to log in. | ログインするには、お試し版のランチャーから kaoiro を開いてください。 |
+| Trial | Open kaoiro://agents from the trial launcher to log in. | ログインするには、お試し版のランチャーから kaoiro://agents を開いてください。 |
 | No method | This server offers no login method. | このサーバーではログイン方法が設定されていません。 |
 | Ended | Your login has ended. Please log in again. | ログインが終了しました。もう一度ログインしてください。 |
 | Account label | Logged in | ログイン中 |

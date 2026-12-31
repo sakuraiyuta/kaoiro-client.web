@@ -1,6 +1,7 @@
 <script module lang="ts">
   import type { CookieProvider, OAuthFailure } from "../auth/cookie-session";
-  export type CookieLoginFailure = "tokenRejected" | "tokenFailed" | OAuthFailure | "ended";
+  type TokenFailure = "tokenRejected" | "tokenFailed" | "tokenNotSaved";
+  export type CookieLoginFailure = TokenFailure | OAuthFailure | "ended";
 
   export type CookieLoginView =
     | { kind: "checking" }
@@ -19,6 +20,7 @@
 
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { focusOn } from "./focus";
   import githubLogo from "./provider-logos/github.svg";
   import googleDark from "./provider-logos/google-dark.png";
   import googleLight from "./provider-logos/google-light.png";
@@ -46,6 +48,30 @@
     nextcloud: "Nextcloud",
   };
   let token = $state("");
+  let field = $state<HTMLInputElement>();
+  let panel = $state<HTMLElement>();
+  let heading = $state<HTMLHeadingElement>();
+  let previous: CookieLoginView["kind"] | undefined;
+
+  $effect.pre(() => {
+    const kind = view.kind;
+    const active = document.activeElement;
+    // A browser can discard focus while replacing a retry button or the form.
+    if (previous !== kind && heading && panel?.contains(active) && !active?.closest("footer")) {
+      focusOn(heading);
+    }
+    previous = kind;
+  });
+  $effect(() => {
+    if (view.kind !== "methods") return;
+    if (
+      view.failure === "tokenRejected" ||
+      view.failure === "tokenFailed" ||
+      view.failure === "tokenNotSaved"
+    ) {
+      field?.focus();
+    }
+  });
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
@@ -56,8 +82,8 @@
   }
 </script>
 
-<section class="paper" aria-labelledby={id}>
-  <h2 {id}>{t.login.title}</h2>
+<section class="paper" aria-labelledby="login-title" bind:this={panel}>
+  <h2 id="login-title" bind:this={heading}>{t.appName}</h2>
   {#if view.kind === "checking"}
     <p role="status">{t.cookieLogin.checking}</p>
   {:else if view.kind === "loggingOut"}
@@ -89,7 +115,8 @@
             type="password"
             autocomplete="off"
             bind:value={token}
-            disabled={view.pending}
+            bind:this={field}
+            readonly={view.pending}
             aria-invalid={view.failure === "tokenRejected" || undefined}
             aria-describedby={view.failure === "tokenRejected" ? `${id}-failure` : undefined}
           />
@@ -145,6 +172,7 @@
   }
   h2 {
     font-size: var(--fs-subject);
+    white-space: nowrap;
   }
   form {
     display: grid;

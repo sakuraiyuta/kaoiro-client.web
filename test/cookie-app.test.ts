@@ -4,7 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CookieApp } from "../src/cookie-app.svelte";
 import { i18n } from "../src/i18n/index.svelte";
 import type { OpenTransport, TransportHandlers } from "../src/protocol/connection";
+import { PRODUCT_NAME } from "../src/product";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
+import { directories } from "../src/ui/launch";
+import { changeMedia } from "./setup";
 import { wire } from "./envelope";
 
 class LogoutChannel extends EventTarget {
@@ -40,6 +43,7 @@ const reply = (user?: string) => json({ ticket: "trial-ticket", user });
 const transports: TransportHandlers[] = [];
 const stop: Array<() => void> = [];
 const calls = vi.fn<(path: string, init: RequestInit) => Promise<Response>>();
+let health: () => Promise<Response>;
 let ticket: () => Promise<Response>;
 let refresh: () => Promise<Response>;
 let logout: () => Promise<Response>;
@@ -76,10 +80,13 @@ const taken = (path: string) => calls.mock.calls.filter(([url]) => url === path)
 
 beforeEach(() => {
   vi.useFakeTimers();
+  changeMedia();
+  directories.forget();
   vi.stubGlobal("BroadcastChannel", LogoutChannel);
   i18n.locale = "en";
   history.replaceState(null, "", "/web/index.html");
   transports.length = 0;
+  health = async () => json({ build_version: "2027.01.01.1" });
   ticket = async () => empty(401);
   refresh = async () => empty(204);
   logout = async () => empty(204);
@@ -88,7 +95,7 @@ beforeEach(() => {
   calls.mockImplementation(async (path) => {
     switch (path) {
       case "/api/health":
-        return json({ build_version: "2027.01.01.1" });
+        return health();
       case "/session/ticket":
         return ticket();
       case "/session/auth-methods":
@@ -127,14 +134,26 @@ it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet"
   expect(app.login).toEqual({ kind: "unavailable", initial: true });
   expect(screen.getByText("Unable to reach the server. Trying again shortly.")).toBeDefined();
   expect(taken("/session/ticket")).toHaveLength(1);
+  const automatic = deferred<Response>();
+  ticket = () => automatic.promise;
+  const retry = screen.getByRole("button", { name: "Try now" });
+  retry.focus();
   await vi.advanceTimersByTimeAsync(1_301);
   expect(taken("/session/ticket")).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Try now" })).toBe(retry);
+  expect(document.activeElement).toBe(retry);
+  automatic.resolve(empty(503));
+  await flush();
 
   ticket = async () => empty(401);
-  await fireEvent.click(screen.getByRole("button", { name: "Try now" }));
+  await fireEvent.click(retry);
   await flush();
   expect(app.login).toMatchObject({ kind: "methods", providers: ["google", "github"] });
   expect(taken("/session/ticket")).toHaveLength(3);
+  const heading = document.getElementById("login-title");
+  expect(heading?.textContent).toBe(PRODUCT_NAME);
+  expect(document.title).toBe(PRODUCT_NAME);
+  expect(document.activeElement).toBe(heading);
 
   document.dispatchEvent(new Event("visibilitychange"));
   window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
@@ -210,10 +229,14 @@ it("uses advertised OAuth buttons and disables them during a token request", asy
   expect(assign.mock.calls).toEqual([["/auth/google?client=web"], ["/auth/nextcloud?client=web"]]);
   assign.mockClear();
 
+  const field = screen.getByLabelText<HTMLInputElement>("Shared token");
+  field.focus();
   const pending = deferred<Response>();
   posts = () => pending.promise;
   const submit = app.logIn("example-only");
   await tick();
+  expect(field.readOnly).toBe(true);
+  expect(document.activeElement).toBe(field);
   expect(google.disabled).toBe(true);
   expect(nextcloud.disabled).toBe(true);
   app.provider("google");
@@ -222,6 +245,8 @@ it("uses advertised OAuth buttons and disables them during a token request", asy
   await submit;
   await tick();
   expect(google.disabled).toBe(false);
+  expect(field.readOnly).toBe(false);
+  expect(document.activeElement).toBe(field);
 });
 
 it("retries only the login methods when their response fails after a 401", async () => {
@@ -275,7 +300,7 @@ it("shows the trial launcher without offering token entry and distinguishes toke
   const app = start();
   render(CookieRoot, { app });
   await flush();
-  expect(screen.getByText("Open kaoiro from the trial launcher to log in.")).toBeDefined();
+  expect(screen.getByText(`Open ${PRODUCT_NAME} from the trial launcher to log in.`)).toBeDefined();
   expect(screen.queryByLabelText("Shared token")).toBeNull();
 
   cleanup();
@@ -302,10 +327,12 @@ it("replaces the visible workspace only when a reconnect identifies a different 
   await flush();
   const first = app.workspace!;
   first.drafts.set("first-agent", "draft");
+  directories.keep("host", "/work");
   app.reconnect();
   await flush();
   expect(app.workspace).toBe(first);
   expect(app.workspace!.drafts.get("first-agent")).toBe("draft");
+  expect(directories.read("host")).toBe("/work");
   expect(app.link.lobby?.agents.has("first-agent")).toBe(true);
   expect(app.link.staleSince).not.toBeNull();
 
@@ -314,6 +341,7 @@ it("replaces the visible workspace only when a reconnect identifies a different 
   await flush();
   expect(app.workspace).not.toBe(first);
   expect(app.workspace!.drafts.size).toBe(0);
+  expect(directories.read("host")).toBeNull();
   expect(app.link.lobby).toBeNull();
   joined(transports.at(-1)!, "second-agent");
   expect(app.operator).toBe(false);
@@ -400,10 +428,16 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
   await signOut;
   await flush();
   expect(screen.getByText(/Your login may still be active/)).toBeDefined();
+  peer.postMessage(null);
+  await flush();
+  expect(screen.getByText(/Your login may still be active/)).toBeDefined();
+  const notices = vi.fn();
+  peer.addEventListener("message", notices);
   logout = async () => empty(204);
   await fireEvent.click(screen.getByRole("button", { name: "Try logging out again" }));
   await flush();
   expect(taken("/session")).toHaveLength(2);
+  expect(notices).toHaveBeenCalledTimes(2);
   expect(first.login.kind).toBe("methods");
 });
 
@@ -419,6 +453,94 @@ it("refreshes every twelve hours and revalidates a signed-in restored page", asy
   await flush();
   expect(taken("/session/ticket")).toHaveLength(2);
   expect(app.signedIn).toBe(true);
+});
+
+it("ends a live login on refresh 401, forgets directories and explains the expiry", async () => {
+  ticket = async () => reply("old");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  joined(transports[0]!, "agent");
+  await flush();
+  directories.keep("host", "/work");
+
+  refresh = async () => empty(401);
+  await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1_000);
+  await flush();
+  expect(app.signedIn).toBe(false);
+  expect(app.workspace).toBeNull();
+  expect(directories.read("host")).toBeNull();
+  expect(screen.getByText("Your login has ended. Please log in again.")).toBeDefined();
+});
+
+it("does not start a ticket from a token POST overtaken by logout", async () => {
+  const post = deferred<Response>();
+  posts = () => post.promise;
+  const app = start();
+  await flush();
+  const signIn = app.logIn("example-only");
+  await flush();
+  const peer = new LogoutChannel("kaoiro-logout");
+  peer.postMessage(null);
+  await flush();
+  const ticketCount = taken("/session/ticket").length;
+  post.resolve(empty(204));
+  await signIn;
+  await flush();
+  expect(taken("/session/ticket")).toHaveLength(ticketCount);
+  expect(app.login.kind).toBe("methods");
+});
+
+it("explains a token exchange whose cookie cannot be read", async () => {
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  await app.logIn("example-only");
+  await flush();
+  expect(screen.getByText(/Unable to save your login/)).toBeDefined();
+  expect(document.activeElement).toBe(screen.getByLabelText("Shared token"));
+});
+
+it("re-reads the build version on each live connection", async () => {
+  ticket = async () => reply("user");
+  const app = start();
+  await flush();
+  expect(app.serverVersion).toBe("2027.01.01.1");
+  health = async () => json({ build_version: "2027.01.01.2" });
+  joined(transports[0]!, "agent");
+  await flush();
+  expect(app.serverVersion).toBe("2027.01.01.2");
+  health = async () => json({ build_version: "2027.01.01.3" });
+  app.reconnect();
+  await flush();
+  joined(transports.at(-1)!, "agent");
+  await flush();
+  expect(app.serverVersion).toBe("2027.01.01.3");
+});
+
+it("uses the shared menu for language on a phone before and after login", async () => {
+  changeMedia("max-width: 640px");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  const menu = screen.getByRole("button", { name: "Menu" });
+  expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
+  await fireEvent.click(menu);
+  const language = screen.getByRole("combobox", { name: "Language" });
+  expect(menu.getAttribute("aria-expanded")).toBe("true");
+  await fireEvent.keyDown(language, { key: "Escape" });
+  expect(document.activeElement).toBe(menu);
+  await fireEvent.click(menu);
+  const field = screen.getByLabelText<HTMLInputElement>("Shared token");
+  field.focus();
+  await tick();
+  expect(menu.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(field);
+  ticket = async () => reply();
+  await app.logIn("example-only");
+  await flush();
+  await fireEvent.click(menu);
+  expect(screen.getByRole("combobox", { name: "Language" })).toBeDefined();
 });
 
 it("normalises cookie sprite paths before fetching them", async () => {

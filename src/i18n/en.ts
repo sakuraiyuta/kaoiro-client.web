@@ -1,5 +1,7 @@
+import { PRODUCT_NAME } from "../product";
+
 export const en = {
-  appName: "kaoiro",
+  appName: PRODUCT_NAME,
   login: {
     title: "Log in",
     intro: "You approve this client in the kaoiro dashboard.",
@@ -36,12 +38,14 @@ export const en = {
     failures: {
       tokenRejected: "The server did not accept that token.",
       tokenFailed: "Unable to log in. Enter the token and try again.",
+      tokenNotSaved:
+        "Unable to save your login. Check your browser's cookie settings or the server settings.",
       providerError: "Unable to log in with the provider. Try again.",
       notAllowed: "This account is not allowed to log in.",
       invalidState: "This login attempt ended. Please log in again.",
       oauthFailed: "Unable to finish logging in. Try again.",
     },
-    trial: "Open kaoiro from the trial launcher to log in.",
+    trial: `Open ${PRODUCT_NAME} from the trial launcher to log in.`,
     noMethod: "This server offers no login method.",
     loggedIn: "Logged in",
     dashboard: "Open the legacy dashboard",
@@ -931,7 +935,7 @@ export const en = {
     look: "Look at it",
     talk: "Conversation",
     clear: "Done",
-    dashboard: "Open the legacy dashboard",
+    dashboard: "Open the dashboard",
     notCleared: (reason: string) => `The mark was not cleared. ${reason}`,
     clearUnconfirmed: "No answer. The mark may be cleared or not.",
     stillListed: "The server lists it now.",

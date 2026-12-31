@@ -34,7 +34,10 @@ The kaoiro server has to list `http://localhost:5173` in
 | `src/protocol/` | Types, checks at the entry, the state, the connection | Nothing of the others |
 | `src/auth/` | Login, its storage, the HTTP calls | `protocol/` |
 | `src/i18n/` | Texts in English and Japanese | — |
-| `src/app.svelte.ts` | Joins login, connection and view | All |
+| `src/workspace-app.svelte.ts` | Shared connection, workspace and page lifecycle | All |
+| `src/app.svelte.ts` | Device login and notifications, with the shared workspace | All |
+| `src/cookie-app.svelte.ts` | Same-origin login and its lifecycle, with the shared workspace | All |
+| `src/main.ts`, `src/bundle.ts` | Mount the device and cookie pages, respectively | All |
 | `src/ui/` | Components | All |
 
 `protocol/` and `auth/` know neither Svelte nor the page, so their tests need no

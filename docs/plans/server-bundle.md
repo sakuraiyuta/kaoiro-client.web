@@ -122,17 +122,13 @@ check needs compatible server routing from issue 2212.
 
 ### Files and behaviour
 
-- `src/bundle.ts` mounts the shared app with a cookie session. Add
-  `src/auth/cookie-session.ts` for cookie HTTP, checking and retry,
-  expiry, logout signalling and login-generation checks. Put existing
-  device composition in `src/main.ts`; keep bearer API, storage and
-  push modules reachable only from the device entry. Move the minimum
-  needed composition out of `src/app.svelte.ts` so that both entries use
-  its existing connection and workspace. An initial ticket attempt
-  can run while the cookie UI shows checking. A current 401 moves it
-  to signed out. The app can start an attempt after a successful token
-  exchange or an explicit retry from signed out.
-- In `src/app.svelte.ts` and `src/protocol/connection.ts`, apply the
+- `src/main.ts` mounts the device composition and `src/bundle.ts` mounts the
+  same-origin composition. `src/auth/cookie-session.ts` makes cookie HTTP
+  requests. `src/cookie-app.svelte.ts` handles checking, retry, expiry,
+  signalling and login-generation checks. Both apps use the connection
+  and workspace in `src/workspace-app.svelte.ts`. Bearer API, device login
+  storage and push modules are reachable from the device entry.
+- In `src/cookie-app.svelte.ts` and `src/protocol/connection.ts`, apply the
   cookie session's identity comparison at the current ticket boundary
   before opening the socket. On change, clear the saved projection and
   end the previous workspace before any new join can publish. Keep the
@@ -141,12 +137,12 @@ check needs compatible server routing from issue 2212.
   identity keeps stale state and drafts. In `src/personas.svelte.ts`
   resolve manifest paths before authorising them for the existing image
   reader. Keep Markdown host blocking in `src/ui/markdown.ts`.
-- Add `src/ui/CookieLogin.svelte`; use it from the bundle entry through
-  `src/ui/Root.svelte`. Keep the device login component in the device
-  entry. In `src/ui/Bar.svelte` and `src/i18n/{en,ja}.ts`, expose the
-  menu link, confirmation, build versions and copy in the
-  [spec](../specs/server-bundle.md#words-on-the-page). Select device
-  notification controls and callbacks only in the device composition.
+- `src/ui/CookieRoot.svelte` supplies `CookieLogin.svelte` to the shared
+  `WorkspaceRoot.svelte`. Its `Bar.svelte` menu offers versions, the
+  dashboard link and logout. The device page supplies its own login and
+  notification controls. The English and Japanese copy is defined in
+  `src/i18n/{en,ja}.ts` and listed in the
+  [spec](../specs/server-bundle.md#words-on-the-page).
   Share the existing dashboard-link URL construction across
   `WaitingList.svelte`, `PermissionCard.svelte`,
   `AgentPermission.svelte` and `Notes.svelte` under `src/ui/`.

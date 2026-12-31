@@ -1,7 +1,8 @@
+import { PRODUCT_NAME } from "../product";
 import type { Messages } from "./en";
 
 export const ja: Messages = {
-  appName: "kaoiro",
+  appName: PRODUCT_NAME,
   login: {
     title: "ログイン",
     intro: "kaoiro のダッシュボードで、このクライアントを承認します。",
@@ -37,12 +38,14 @@ export const ja: Messages = {
     failures: {
       tokenRejected: "サーバーがトークンを受け付けませんでした。",
       tokenFailed: "ログインできません。トークンを入力し直してください。",
+      tokenNotSaved:
+        "ログインを保存できませんでした。ブラウザーの Cookie の設定か、サーバーの設定を確認してください。",
       providerError: "認証サービスでログインできませんでした。もう一度お試しください。",
       notAllowed: "このアカウントにはログインの許可がありません。",
       invalidState: "ログイン手続きが終了しました。最初からやり直してください。",
       oauthFailed: "ログインを完了できませんでした。もう一度お試しください。",
     },
-    trial: "ログインするには、お試し版のランチャーから kaoiro を開いてください。",
+    trial: `ログインするには、お試し版のランチャーから ${PRODUCT_NAME} を開いてください。`,
     noMethod: "このサーバーではログイン方法が設定されていません。",
     loggedIn: "ログイン中",
     dashboard: "従来のダッシュボードを開く",

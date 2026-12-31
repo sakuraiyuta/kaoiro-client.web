@@ -5,14 +5,27 @@
   import Bar from "./Bar.svelte";
   import CookieAccount from "./CookieAccount.svelte";
   import CookieLogin from "./CookieLogin.svelte";
+  import Dialog from "./Dialog.svelte";
   import WorkspaceRoot from "./WorkspaceRoot.svelte";
 
   let { app }: { app: CookieApp } = $props();
+  let confirmLogout = $state(false);
+  const t = $derived(i18n.t);
+
+  $effect(() => {
+    if (!app.signedIn) confirmLogout = false;
+  });
 </script>
 
 <WorkspaceRoot {app} signedIn={app.signedIn}>
   {#snippet header()}
-    <Bar {app} showConnection={app.signedIn} initialOutage={app.initialOutage}>
+    <Bar
+      {app}
+      foldAccount
+      alwaysFold={app.signedIn}
+      showConnection={app.signedIn}
+      initialOutage={app.initialOutage}
+    >
       {#snippet account()}
         <label>
           <span class="unseen">{i18n.t.language}</span>
@@ -28,7 +41,7 @@
           <CookieAccount
             clientVersion={VERSION}
             serverVersion={app.serverVersion}
-            onLogout={() => void app.logOut()}
+            onLogout={() => (confirmLogout = true)}
           />
         {/if}
       {/snippet}
@@ -45,7 +58,27 @@
   {/snippet}
 </WorkspaceRoot>
 
+{#if confirmLogout && app.signedIn}
+  <Dialog title={t.account.logOut} compact onclose={() => (confirmLogout = false)}>
+    <p>{t.cookieLogin.logoutConfirmation}</p>
+    <div class="actions">
+      <button class="btn" type="button" onclick={() => (confirmLogout = false)}>
+        {t.login.cancel}
+      </button>
+      <button class="btn" type="button" onclick={() => void app.logOut()}>
+        {t.account.logOut}
+      </button>
+    </div>
+  </Dialog>
+{/if}
+
 <style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
   select {
     min-height: 40px;
     border: 1.5px solid var(--edge);

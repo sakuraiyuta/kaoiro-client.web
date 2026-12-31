@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { build } from "vite";
+import { PRODUCT_NAME } from "../src/product";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 function outputOf(result: Awaited<ReturnType<typeof build>>) {
@@ -92,6 +93,7 @@ afterAll(() => {
 it("keeps the device entry, policy and worker in the device build", () => {
   const html = textOf(device, "index.html").replaceAll("&#39;", "'");
   expect(html).toContain("Content-Security-Policy");
+  expect(html).toContain(`<title>${PRODUCT_NAME}</title>`);
   expect(html).toContain(`connect-src ${deviceOrigin} wss://build-target.test:8443`);
   expect(html).toContain('href="/icon.svg"');
   expect(modules(device)).toEqual(
@@ -121,6 +123,7 @@ it("excludes the device entry, its requests and its worker from the server bundl
 it("resolves the bundled page assets under the canonical entry", () => {
   const html = textOf(bundle, "index.html");
   expect(html).not.toContain("Content-Security-Policy");
+  expect(html).toContain(`<title>${PRODUCT_NAME}</title>`);
   expect(html).toContain('href="./icon.svg"');
   const head = /<script src="\.\/(assets\/own-css-[0-9a-f]{8}\.js)"><\/script>/.exec(html);
   expect(head?.[1]).toBeDefined();
