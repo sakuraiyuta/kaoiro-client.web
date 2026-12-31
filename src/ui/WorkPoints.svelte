@@ -20,7 +20,7 @@
     justify-content: center;
     align-items: center;
     gap: 5px;
-    height: 20px;
+    height: var(--seat-points-height, 20px);
     color: var(--wall-ink);
   }
   .point {

@@ -83,6 +83,10 @@
     flex-direction: column;
     width: 190px;
     min-width: min-content;
+    --seat-points-height: 20px;
+  }
+  :global(:has(> .place > .points)) > .place:not(:has(> :global(.points))) {
+    padding-top: var(--seat-points-height);
   }
   .pair {
     display: flex;
