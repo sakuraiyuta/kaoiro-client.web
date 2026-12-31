@@ -82,10 +82,11 @@ For operators, below the rows: a number field with the present number, its range
 all agents. It is there once `status_line_settings` has arrived. The range is the `min` and `max` of the server (1 to
 100; 20 unless something else was set).
 
-"Save" is available while live, for a whole number in the range that is not the present one. **It always asks first**, for
-a higher number too: the server takes the number alone, not the one that the person saw. If somebody else has raised it
-in the meantime, a number that looks higher here erases entries. The question names the number. It says that the limit
-holds for all agents, and that what is over it when the server applies it is erased.
+"Save" is available while live, for a whole number in the range that is not the present one. It sends
+`set_status_line_retention` with that number as `retention`. **It always asks first**, for a higher number too: the
+server takes the number alone, not the one that the person saw. If somebody else has raised it in the meantime, a number
+that looks higher here erases entries. The question names the number. It says that the limit holds for all agents, and
+that what is over it when the server applies it is erased.
 
 The number shown as present changes only by `status_line_settings`. A number that the person has typed stays in the field.
 
@@ -93,6 +94,11 @@ The number shown as present changes only by `status_line_settings`. A number tha
 
 For operators, below the number: "Erase the history", with a red edge. It is available while live, while the rows are
 there, and while there is something to erase: not for no row, nor for a single one that is "Cleared".
+
+**Rows that are older than what the page knows are for reading only.** From a newer status line of this agent, from
+`status_line_settings` and from a new connection on, until the newest read has answered, the question to erase cannot be
+opened, and an open one cannot send. The same holds for sending again after a refusal. So the person never agrees to
+erase rows while the page knows of a line that they do not show.
 
 `clear_status_line` erases the present line and all rows **as they are when the server handles it**, and leaves one row
 "Cleared". The request has only `agent_id`, so a line that was written a moment before goes too, and the question says so.
@@ -114,8 +120,10 @@ and its newest row, or the number.
 
 The person then looks at what is there now and asks again.
 
-**Once it was sent**, it stays until the person closes it, whatever arrives, also when the event about the own change
-comes before the reply. It cannot be sent twice. It shows the result:
+**Once it was sent**, it stays until the person closes it, as long as the login and the role of an operator last: also when
+the connection is lost, and when the event about the own change comes before the reply. It cannot be sent twice. If the
+role is lost or the login ends, the question and its result go, sent or not, and a late reply does not bring them back.
+A change that has reached the server cannot be taken back. It shows the result:
 
 | Outcome | Said | Then |
 |---------|------|------|
@@ -179,6 +187,8 @@ Cancel and Close are the words of the other windows.
 | Rows | One and 100 rows, 160 and 161 characters, a link across the cut, an empty first line, cleared, a broken row, a script and an image in the text; an older row that was opened, and the newest, when a newer line comes | Read the cut line as Markdown; render every row in full; know a row by its place |
 | Number | 0, 1, 100, 101, 1.5, empty, the same; higher and lower both ask. Shown 20, set to 50 by somebody else, 30 wanted: the change seen before the question, with it open, and only after sending | Send a higher number without the question; keep the question open after the change |
 | Erasing | Nothing to erase; the question open while somebody else erases and the agent then writes; a failed read with the question open; the own event before the reply; a line written after the erase | Compare the agent alone; close on the own event |
+| Rows that are out of date | The question to erase closed by a newer line, the read held back: opening it again and sending, also after a refusal, sends nothing until the read has answered | Allow it as soon as the connection is live |
+| After sending | The role lost, or the login ended, before and after the reply: no question and no result, also when the reply comes later. The connection lost with the role kept: the result, or that it is not known | Keep what was sent whatever happens; drop it on every lost connection |
 | Results | Done, refused and sent again, refused and then a change, `status_line_unavailable`, no reply, a second press | Treat `status_line_unavailable` as refused; send again by itself |
 | Page, in Chrome | 360 and 1440 pixels, both languages, a word of 300 characters, keyboard only, the focus after closing, a double press on each button that opens a question, the row of seats with and without the button | Leave out the wrap |
 
