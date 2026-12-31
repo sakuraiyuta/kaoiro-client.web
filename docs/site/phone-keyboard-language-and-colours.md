@@ -48,7 +48,7 @@ Light or dark follows your system. **Custom CSS**, at the bottom of every page, 
 that opens the page without your CSS](../images/site-css-en.png)
 
 - **Apply** keeps it. **Use the default look** removes it.
-- It stays after you log out, so whoever uses this browser next gets it.
+- It stays when the login ends, so whoever uses this browser next gets it.
 - If the page becomes unusable, open it with `?own-css=off` before the `#`. The window shows that address.
 - Do not paste CSS from a source you do not trust: it can hide or relabel buttons. An update of the client can stop your
   CSS from working.
