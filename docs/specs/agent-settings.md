@@ -183,7 +183,7 @@ permissions throughout.
   Measure both starts, even for a long second press. An ignored backdrop
   press does not extend the gap. From 500 ms on, apply the usual
   [outside click rules](moving-around.md#closing-by-a-click-outside).
-  A press on End **inside** the confirmation has a separate
+  A press that carries out a confirmation has a separate
   [rule for repeats](moving-around.md#a-second-press-in-the-same-place)
   when Settings comes back into view. If a confirmation disappears
   before release, Cancel, Close and Apply in Settings also check

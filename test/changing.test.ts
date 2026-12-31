@@ -11,6 +11,7 @@ import Dialog from "../src/ui/Dialog.svelte";
 import Root from "../src/ui/Root.svelte";
 import { permission, question, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
+import { changeMedia } from "./setup";
 
 const t = en.change;
 beforeEach(() => {
@@ -325,6 +326,97 @@ describe("presses across changes of controls", () => {
     down(dialog(), 20);
     expect(click(confirm, -1, 0)).toBe(true);
     expect(sent(fake, "delete_agent")).toEqual([{ agent_id: "pc.off" }]);
+  });
+
+  const inside = { clientX: 10, clientY: 20 };
+  function place(element: Element) {
+    vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 20, 40, 30));
+  }
+
+  it("counts even early presses on End, then blocks every repeat until 500 ms", async () => {
+    const fake = open("#/agent/pc.a");
+    await fireEvent.click(button(en.settings.title));
+    const settings = dialog();
+    await fireEvent.click(button(en.launch.stop, settings));
+    const end = button(en.launch.stop, dialog());
+    place(end);
+    for (const time of [1, 201]) {
+      down(end, time, inside);
+      expect(click(end)).toBe(false);
+    }
+    fake.push(["envelope", wire("pc.a", { state: "disconnected" })]);
+    await tick();
+    const cancel = button(en.matters.cancel, settings);
+    for (const time of [401, 700]) {
+      down(cancel, time, inside);
+      down(cancel, time, { isPrimary: false, pointerId: 2 });
+      expect(click(cancel, 9, 1, "mouse")).toBe(false);
+    }
+    down(cancel, 701, inside);
+    expect(click(cancel)).toBe(true);
+    await tick();
+    expect(settings.isConnected).toBe(false);
+    expect(sent(fake, "stop")).toEqual([]);
+  });
+
+  it.each(
+    [en.matters.cancel, t.remove].flatMap((from) =>
+      [en.matters.cancel, en.agent.close, en.settings.apply].map((label) => ({ from, label })),
+    ),
+  )(
+    "does not pass $from from a disappearing confirmation to $label in Settings",
+    async ({ from, label }) => {
+      const fake = open("#/agent/pc.off");
+      fake.request.mockResolvedValue({
+        kind: "done",
+        reply: { member_count: 1, closing_count: 0 },
+      });
+      await fireEvent.click(button(en.settings.title));
+      const settings = dialog();
+      const move = within(settings).getByLabelText<HTMLSelectElement>(en.settings.moveTo);
+      await fireEvent.change(move, { target: { value: "r2" } });
+      await fireEvent.click(button(t.removeNamed("Off"), settings));
+      down(button(from, dialog()), 1000);
+      fake.push(["envelope", wire("pc.off")]);
+      await tick();
+      expect(dialog()).toBe(settings);
+      const target = button(label, settings);
+      expect(target.disabled).toBe(false);
+      expect(click(target)).toBe(false);
+      await tick();
+      expect(dialog()).toBe(settings);
+      expect(move.value).toBe("r2");
+      expect(sent(fake, "move_agent")).toEqual([]);
+      expect(sent(fake, "delete_agent")).toEqual([]);
+    },
+  );
+
+  it("limits only the first click from Restore without a seat, including a held press", () => {
+    const fake = open();
+    const restore = button(en.launch.restoreNamed("Far"));
+    const remove = button(t.removeNamed("Far"));
+    down(restore, 1000);
+    expect(click(screen.getByRole("link", { name: "Far" }))).toBe(false);
+    down(restore, 2000);
+    expect(click(restore)).toBe(true);
+    expect(sent(fake, "restore")).toEqual([{ agent_id: "pc.far" }]);
+    expect(click(remove)).toBe(true);
+  });
+
+  it("keeps the old Restore bounds until a primary press outside, even on empty space", () => {
+    open();
+    const restore = button(en.launch.restoreNamed("Far"));
+    const remove = button(t.removeNamed("Far"));
+    place(restore);
+    down(restore, 1000, inside);
+    expect(click(restore)).toBe(true);
+    down(restore, 1100, inside);
+    expect(click(restore)).toBe(true);
+    down(remove, 1200, inside);
+    expect(click(remove)).toBe(false);
+    down(document.body, 1300, { ...inside, clientX: 50 });
+    down(remove, 1400, inside);
+    expect(click(remove)).toBe(true);
   });
 
   it("keeps Settings open for a second press starting just after End", async () => {
@@ -833,6 +925,29 @@ describe("renaming an agent", () => {
     await fireEvent.click(button(t.renameNamed(name)));
     return fake;
   }
+
+  it.each([true, false])("keeps a name draft across a resize from narrow=%s", async (narrow) => {
+    try {
+      if (narrow) changeMedia("max-width: 640px");
+      const fake = open("#/agent/pc.a");
+      if (narrow) await fireEvent.click(button(en.settings.title));
+      await fireEvent.click(button(t.renameNamed("Ann")));
+      await type("Eve");
+      const input = field();
+      input.focus();
+      input.setSelectionRange(1, 2);
+      changeMedia(...(narrow ? [] : ["max-width: 640px"]));
+      await tick();
+      expect(field()).toBe(input);
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([1, 2]);
+      await fireEvent.click(save());
+      await settle();
+      expect(sent(fake, "rename_agent")).toEqual([{ agent_id: "pc.a", display_name: "Eve" }]);
+    } finally {
+      changeMedia();
+    }
+  });
 
   it("sends the name without the blanks around it, and changes none on the page", async () => {
     for (const [id, name] of [

@@ -102,6 +102,24 @@ it("keeps the focus ring of an unavailable restore checkbox at full opacity", ()
   expect(dimmed).toEqual(['input[aria-disabled="true"]:not(:focus-visible)']);
 });
 
+it("keeps Settings actions on the left half above phone width", () => {
+  const css = styleOf(read("AgentSettings.svelte"));
+  const wide = rulesOf(css.split("@media (width > 640px)")[1]!);
+  const widths = (selector: string) =>
+    wide.filter((r) => r.selector === selector).flatMap((r) => r.declarations);
+  expect(widths(".agent-actions")).toContainEqual({
+    property: "max-width",
+    value: "min(30em, 50%)",
+  });
+  expect(widths(".ends > .pick")).toContainEqual({ property: "max-width", value: "50%" });
+});
+
+it("lets long timestamps wrap within a panel", () => {
+  const spans = rulesOf(styleOf(read("Panel.svelte"))).find((r) => r.selector === "time span");
+  expect(spans?.declarations).toContainEqual({ property: "display", value: "inline-block" });
+  expect(spans?.declarations).toContainEqual({ property: "max-width", value: "100%" });
+});
+
 it("keeps two lines for the names on a tile of the list of desks", () => {
   const source = read("Home.svelte");
   expect(rulesOf(styleOf(source)).filter(({ selector }) => selector === ".who")).toEqual([

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Explanation from "./Explanation.svelte";
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, type Snippet } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { REQUEST_TIMEOUT_MS, type Outcome } from "../protocol/connection";
@@ -18,7 +18,6 @@
   import OfflineActions from "./OfflineActions.svelte";
   import { NOTHING } from "./permission";
   import { previewWords, roomPreview } from "./room-preview.svelte";
-  import RenameAgent from "./RenameAgent.svelte";
   import { narrow } from "./screen";
   import {
     currentEffort,
@@ -38,10 +37,12 @@
     lobby,
     agentId,
     open = $bindable(),
+    renameButton,
   }: {
     lobby: LobbyState;
     agentId: string;
     open: boolean;
+    renameButton: Snippet;
   } = $props();
 
   const app = useApp();
@@ -472,6 +473,7 @@
     {busy}
     focusTitle
     closeAtHeading
+    checkClosePress
     onclose={close}
     light={() =>
       !modelWanted && !effortWanted && !permissionWanted && !moveWanted && results.length === 0}
@@ -480,7 +482,7 @@
       {@render notices()}
       {#if narrow.current}
         <div class="sub"><AgentFacts {lobby} {agentId} /></div>
-        <RenameAgent {lobby} {agentId} />
+        {@render renameButton()}
       {/if}
       <div class="fields">
         {#if (rooms !== null && known) || target !== null}
@@ -566,8 +568,13 @@
         {/each}
       </div>
       <div class="pick end" bind:this={buttons}>
-        <button class="btn" onclick={close}>{i18n.t.matters.cancel}</button>
-        <button class={["btn", "main", warns && "careful"]} disabled={!ready} onclick={apply}>
+        <button class="btn" data-check-press onclick={close}>{i18n.t.matters.cancel}</button>
+        <button
+          class={["btn", "main", warns && "careful"]}
+          data-check-press
+          disabled={!ready}
+          onclick={apply}
+        >
           {t.apply}
         </button>
       </div>
@@ -709,10 +716,15 @@
   }
   @media (width > 640px) {
     .agent-actions {
-      max-width: 30em;
+      max-width: min(30em, 50%);
+      grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    }
+    .agent-actions > :global([data-end-agent]) {
+      text-wrap: balance;
     }
     /* Side by side, the second button would get under Start of its confirmation. */
     .ends > .pick {
+      max-width: 50%;
       flex-direction: column;
       align-items: flex-start;
     }

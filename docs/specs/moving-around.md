@@ -115,7 +115,7 @@ be a mistake. Only the following buttons start an extra check.
 
 Cancel, Close and Apply in Settings still check for a press that
 began elsewhere, such as on Cancel in a confirmation.
-Buttons in notices belong to separate results, and Restore under a
+The buttons of a notice itself belong to separate results, and Restore under a
 plate has its own [seat link rule](places.md#buttons-under-a-name-plate).
 
 When the primary pointer goes down with the main button on a listed

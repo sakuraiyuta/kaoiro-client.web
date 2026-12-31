@@ -410,7 +410,7 @@ export const ja: Messages = {
     readAgain: "モデルの一覧を再取得",
     reading: "モデルの一覧を取得中…",
     readFailed: (reason) =>
-      `モデルの一覧を取得できませんでした。${reason}表示中の一覧は古い可能性があります。`,
+      `モデルの一覧を取得できませんでした。${reason.endsWith("。") ? reason : reason + "。"}表示中の一覧は古い可能性があります。`,
     unlisted: (value) => `「${value}」は、このホストの今の一覧にありません。`,
     readFailures: {
       auth_failed: "ホスト側のエンジンのログインが有効ではありません。",
