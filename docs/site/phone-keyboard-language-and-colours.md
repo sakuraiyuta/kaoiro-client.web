@@ -32,7 +32,7 @@ In a narrow window, controls are folded away or moved:
 ## With the keyboard
 
 - Tab moves from control to control. Escape closes the window on top where it can be closed.
-- An operator sends a message with **Ctrl + Enter** (or Cmd + Enter).
+- In the message field, an operator sends with **Ctrl + Enter** (or Cmd + Enter).
 - Where a conversation has a grip on its left edge, its width can be changed: Tab to the grip, then the arrow keys.
   Enter restores the usual width.
 
