@@ -2,7 +2,7 @@
 title: Ship one server bundle with cookie login and retain the device build
 status: proposed
 date: 2027-01-01
-supersedes: [7]
+supersedes: []
 superseded_by: null
 related_specs: [connection]
 related_adrs: [2, 7]
@@ -12,8 +12,9 @@ related_adrs: [2, 7]
 
 ## Status
 
-Proposed. [ADR-0007](0007-own-origin-device-login.md) remains accepted
-until this decision is approved.
+Proposed. This partially supersedes [ADR-0007](0007-own-origin-device-login.md)
+by adding the server bundle. ADR-0007 remains authoritative for the
+separate-origin build and its device login.
 
 ## Context
 
@@ -37,7 +38,7 @@ notification subscriptions tied to the deployed client origin.
    the serving origin and existing cookie-to-ticket flow. The server
    supplies the CSP, the isolated static path, and the local OAuth
    return selection defined in the
-   [integration contract](../specs/connection.md#what-a-server-that-ships-this-client-provides).
+   [integration contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides).
 2. Keep the separate-origin build and device flow from ADR-0007.
    The build target selects the credential strategy. Only the separate
    build takes a deployment-specific origin at build time. Neither
@@ -45,8 +46,9 @@ notification subscriptions tied to the deployed client origin.
    input or browser storage.
 3. On coexistence, share the server cookie and logout signalling.
    Keep the dashboard as the notification owner at that origin for
-   the initial integration. Changing notification ownership, making
-   ng the default and removing the dashboard are later decisions.
+   the initial integration. Restore ng notification support before it
+   becomes the standard client. The migration of subscriptions and
+   removal of the dashboard have their own design.
 
 ## Alternatives
 
@@ -80,3 +82,6 @@ notification subscriptions tied to the deployed client origin.
 - Device deployments preserve their fixed target, existing tokens,
   storage and workers. The server bundle and the external hosting guides
   describe the two supported release and deployment paths.
+
+The [implementation plan](../plans/server-bundle.md) describes the three
+reviews and the order of delivery.

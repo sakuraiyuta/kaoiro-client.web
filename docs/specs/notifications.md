@@ -21,6 +21,9 @@ look at that list, not a record: one can be missing, late, outdated or come twic
 them run, when it passes on what one of them told the other, and what it then shows, closes or
 opens is up to the browser, and nothing here promises it.
 
+For the first [server bundle](server-bundle.md#coexistence), the page
+keeps its waiting count and has no browser notification controls or worker.
+
 ## What is built
 
 1. The title of the page shows how many things wait.

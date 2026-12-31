@@ -1,109 +1,21 @@
 ---
 title: Connection
 description: Login, the connection to the kaoiro server, the state built from its events, and how requests report their outcome.
-status: draft
-last_updated: 2027-01-01
-related_adrs: [2, 7, 9]
+status: accepted
+last_updated: 2026-12-29
+related_adrs: [2, 7]
 ---
 
 # Connection
-
-Proposed for the first co-hosted release.
 
 The contracts are those of the kaoiro repository, at the revision named in
 [protocol revision](#protocol-revision). This document says what the client does
 with them. "Operator" includes the role `admin`.
 
+The [server bundle](server-bundle.md) is a separate hosting and cookie
+login proposal. The device deployment described here is accepted.
+
 ## Login
-
-The [build and hosting mode](#build-and-target-selection) fixes which of the
-following flows the page uses. The server is the authority for login, role
-and expiry in both modes.
-
-### On the kaoiro server's origin
-
-| State | Page behaviour |
-|-------|----------------|
-| Opening | Probe the cookie with `GET /session/ticket` and read `GET /session/auth-methods` from the same origin. Display a checking state until the ticket outcome is known. |
-| Signed out | Show only the OAuth providers and shared-token form the server reports. In standalone mode tell the person to open the trial from its launcher. With no methods configured, say that the server offers no login. |
-| Refused | Show an invalid-token message for a rejected typed token, or localised copy for the server's known OAuth error code. Let the person try again. |
-| No usable answer | Show an unavailable state and retry action. A timeout, 5xx, malformed response or missing endpoint is a connection or deployment error. |
-| Signed in | Show the desks after the join. The join controls what viewers can see and do. |
-| Ended | Clear the login's workspace and show the sign-in methods with a message that the session ended. |
-
-- The token form sends `POST /session/new` as JSON with the token in the
-  body, clears the field, and fetches a ticket after 204. Cookie requests
-  use same-origin credentials and reject redirects, and carry no
-  `Authorization` header. Existing `/?token=…` links still go through the
-  server's root exchange. The SPA neither reads nor forwards a token query.
-- OAuth is a top-level navigation to the server's `/auth/:provider?client=ng`
-  for a supported provider listed by the server. Show only
-  `provider_error`, `not_allowed` and `invalid_state` from the returned
-  `auth_error` value, using a generic failure for other values. Scrub the
-  parameter with history replacement. No callback URL or provider URL
-  comes from a link into the client. The two clients share one pending
-  OAuth state in the cookie. When another tab starts a newer OAuth
-  request first, a stale callback can fail and the person can retry.
-- The trial opens the existing single-use `/?launch_ticket=…` URL. The
-  server redeems it and removes the credential in the redirect before the
-  SPA starts. The page uses that cookie like any other cookie session. With
-  an invalid or spent URL and no usable cookie, show the launcher
-  instruction. An already valid session is kept. See
-  [kaoiro ADR-0085](https://github.com/sakuraiyuta/kaoiro/blob/1027267cb08b417b7ebe5af274205a48263e8781/docs/adr/0085-standalone-trial.md).
-- The browser holds the HttpOnly session cookie. The page holds a ticket
-  only for its current socket attempt and never saves it. Every reconnect
-  obtains a new ticket from the cookie. The optional opaque `user` in the
-  response can detect an OAuth account change. It is never a display name
-  or proof of role, and is absent for a shared-token login. The page shows
-  a generic signed-in label without a user name. It offers no device code
-  or stay-signed-in checkbox in this mode.
-- The session slides with `GET /session/refresh` on entry and every twelve
-  hours while open, as on the dashboard. A current ticket or refresh 401
-  ends the local login. The server enforces the three-day sliding cookie
-  and the absolute thirty-day end of the login. A failed network call does
-  not end it. Revalidate when a suspended or cached page returns and
-  reconnect with a fresh ticket. When the client revalidates a returning
-  page or rejoins with the shared cookie, withhold the prior workspace
-  until the current join and snapshot establish the new view. Cookie and
-  ticket requests work on configured HTTPS and plain HTTP deployments.
-- Persona lists, sprite files and operator-only details also use the
-  same-origin cookie. Accept only the existing relative manifest file
-  paths under `/personas/`, bound to the server origin. Blob URLs and
-  other results belong to the current login. Recheck roles on a fresh
-  join. The server still checks each HTTP or channel operation.
-
-#### Cookie logout and other tabs
-
-The confirmation says that signing out affects the dashboard and this
-client in this browser. Discard workspace, drafts and cached images, abort
-in-flight page work, stop refresh/reconnect and clear remembered launch
-directories on the initiating ng page. Send the dashboard's
-`BroadcastChannel("kaoiro-logout")` notification before `DELETE /session`
-and again after a 204. Every cookie-mode ng tab listens before it probes the
-cookie, tears down its login on receipt, and stops automatic reconnect until
-a new login or explicit page entry. Device-mode tabs use their existing
-logout handling. Every async continuation checks its login and attempt
-before applying a result. This includes a late ticket, image, join or 401.
-
-The server clears the cookie, ends its push lease and disconnects sockets
-for the credential. This can briefly disconnect another browser or a
-device using the same identity. A different browser with a valid login can
-reconnect. An expired login does not disconnect another valid login of the
-same identity. When the logout request cannot be confirmed, clear local
-state and say that the shared logout could not be confirmed. Reconnect and
-return-to-page probes cover tabs which missed the broadcast or have no
-BroadcastChannel support.
-
-The current server stores the session in the cookie. Ignoring a late
-response in JavaScript protects page state, while a response that carries
-`Set-Cookie` can still update the browser cookie. Check a refresh in one
-client overlapping logout in the other with the real server, including a
-fresh reload. The design inherits this server boundary. If a delayed
-refresh restores the cookie, close that gap as a separate server decision
-before switching the default client. A tab check alone does not prove the
-cookie was cleared.
-
-### On a separate origin
 
 The [device flow for web clients](https://github.com/sakuraiyuta/kaoiro/blob/2515afa66d732bf8b0a5ae73b9e764fe995fdf14/docs/reference/protocol/device-authorization.md#web-clients)
 with `client_id` `kaoiro-client-ng`.
@@ -200,10 +112,6 @@ the notification switch, the [custom CSS](own-css.md)), and so does the `ended` 
 
 ## Connection
 
-Both modes use the same ticket-to-channel lifecycle. In the diagram,
-a refusal of the current credential is a cookie 401 or a device-mode
-`invalid_token` response, as specified above.
-
 One object owns the whole life of a connection. **A socket is never reused**: each
 attempt fetches a new ticket and builds a new socket, channel and state.
 
@@ -214,7 +122,7 @@ stateDiagram-v2
   Connecting --> Waiting: any failure
   Live --> Waiting: closed, error or heartbeat lost
   Waiting --> Connecting: delay over, online, or visible again
-  Connecting --> LoggedOut: current credential is refused
+  Connecting --> LoggedOut: current token is invalid
   Connecting --> LoggedOut: log out
   Waiting --> LoggedOut: log out
   Live --> LoggedOut: log out
@@ -353,7 +261,7 @@ old role stays. The server decides in any case.
 
 ## Persona images
 
-Loaded with the login's credential, shown as `blob:` URLs, held once per URL for the life of the
+Loaded with the token, shown as `blob:` URLs, held once per URL for the life of the
 login and released with it, with the parameters the contract asks for. If an image is missing, the
 `idle` image is used, then the initial of the name.
 
@@ -364,13 +272,10 @@ released, keeps nothing. The first image of a face can still come after the init
 
 ## Security
 
-- For the server bundle the server sends the
-  [content security policy](#what-a-server-that-ships-this-client-provides),
-  including its own WebSocket origin. The separate-origin build writes
-  the policy into the page with the exact baked HTTP and WebSocket
-  destinations. Its host sends the same policy as a header with
-  `frame-ancestors 'none'` added, as in the
-  [deployment guide](../guides/deployment.md#host).
+- The build writes a content security policy into the page: nothing by default,
+  own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
+  `wss:` origin of the kaoiro server. The host sends the same policy as a header, with
+  `frame-ancestors 'none'` added.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised. No image,
   frame, form, style or script comes from such a text, and its links follow the rules
   below. The links that the client makes itself are not concerned.
@@ -432,182 +337,17 @@ The server is `kaoiro.example.org` here and the client `desk.example.org`:
 | `[x](mailto:a@b.example?subject=hi)`, `[x](mailto:a@b.example,c@b.example)` | text | nothing |
 | `[x](mailto:?to=a@b.example)`, `[x](mailto:a%40b.example)` | text | nothing |
 
-## Build and target selection
+## Deployment
 
-The server-bundle target (`pnpm build:bundle`) is built once per ng version
-with no server origin and can be served by any compatible kaoiro server. The
-[separate-origin deployment](../guides/deployment.md) retains its
-`KAOIRO_SERVER_ORIGIN` build and configuration. Select the target at build
-time. The target determines the login flow throughout the page and worker.
-Reject a supplied server origin for the server bundle and reject a
-missing or invalid one for the device build.
-The server bundle uses the actual document origin for cookie HTTP and its
-corresponding `ws:` or `wss:` origin for the socket. The separate-origin
-build uses its exact compiled origin and omits cookies. A bundle served without the required same-origin API reports a
-deployment error. Query, fragment, local storage,
-message, referrer, server availability and redirects never select the mode
-or set the connection address. No probe falls back to the other mode.
-
-| Surface in the checked-in source | Server-bundle change |
-|-----------------------------------|----------------------|
-| `vite.config.ts`, `src/config.ts`, `index.html` | Emit a fixed cookie mode and a relative asset base for the bundle. Resolve the icon, Vite entries, chunk imports and the injected hashed own-CSS head script inside the client directory. The server supplies the bundle's CSP header. Preserve the separate build's baked origin and page CSP. |
-| `src/app.svelte.ts`, `src/auth/api.ts`, `src/auth/session.ts`, `src/personas.svelte.ts`, `src/protocol/channel.ts` | Select the cookie session adapter at composition, keep HTTP APIs at the server root, and select the socket at `/client/websocket` with the existing Phoenix transport. Persona requests share that adapter and validate their paths. |
-| `src/ui/markdown.ts` | Use the resolved server hostname and the page hostname in the existing host block. Apply the same canonicalisation, including case, final dots, scheme and port handling, and keep the sanitiser and destination labels. In cookie mode both names denote the serving host. |
-| `src/ui/WaitingList.svelte`, `PermissionCard.svelte`, `AgentPermission.svelte`, `Notes.svelte` | Use the legacy dashboard's explicit entry `/index.html` at the server, while it is offered, so delegating a missing action there still works when `/` selects ng. Keep the device verification URL check bound to the compiled origin. |
-| `vite.config.ts`, `src/notifier.svelte.ts`, `src/notifications.ts`, `src/push.svelte.ts`, `src/auth/enrollment.ts`, `src/auth/push.ts` | The device build and its worker use the same compiled origin, including wait lookup, record ownership and page messages. The first server bundle does not emit or register that worker and does not use the bearer push controller. |
-
-### Coexistence and existing deployments
-
-- Keep the `kaoiro-client-ng.*` namespace for ng preferences and per-tab
-  navigation. Keep bearer login records in their existing keys and read
-  them only in device mode. Cookie mode uses neither a saved token nor the
-  device enrolment database (`kaoiro-push`). Dashboard state stays in its
-  existing storage. A path on the same origin does not isolate storage or
-  the cookie.
-- During initial coexistence the dashboard owns system notifications and
-  Web Push for that server origin, including established subscriptions.
-  ng shows waiting items in the page. It does not request OS notification
-  permission, register, adopt or remove a worker, or make push
-  subscriptions. Keep the dashboard worker at
-  `/notification-worker/sw.js` with scope `/notification-worker/`.
-  A future ng worker would need its own `/ng/` scope and a reviewed change
-  of notification ownership, including existing subscriptions and a path
-  back to the dashboard. Decide and verify that handoff before making ng
-  the default.
-- Separate device deployments keep the same host, build input, storage
-  keys, client ID, worker URL `/notifications.js` and scope `/`. Rehost
-  an update at the same origin with its matching CSP as before. A saved
-  login and its subscription remain usable within their existing lives.
-  Moving to the bundled page uses the server cookie. The two origins do
-  not copy tokens, settings, or subscriptions. A person can receive
-  separate notifications when they keep both origins subscribed.
-
-## What a server that ships this client provides
-
-This is the boundary with
-[kaoiro issue 2212](https://github.com/sakuraiyuta/kaoiro/issues/2212).
-The companion server change supplies these pieces. The ng release supplies
-the files and identity in the first item.
-
-1. Consume `kaoiro-client-ng-<version>.tar.gz` from the fixed GitHub release
-   tag `v<version>`, with `kaoiro-client-ng-<version>.tar.gz.sha256` as the
-   published checksum (one SHA-256 digest and the archive basename). The
-   archive root contains `index.html`, `icon.svg`,
-   `assets/` (content-hashed JavaScript and CSS, including the CSS head
-   script), `build-info.json`, `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
-   There is no enclosing `dist/` directory. The build-info fields are
-   `version` (the package version, without `v`) and `revision` (full
-   lowercase Git commit SHA). The tag, archive version, manifest, UI and
-   channel declaration must agree. The ng release collects the licences and
-   notices of code shipped in the built assets, including the bundled
-   runtime, from its pinned build. The server pins both the version and
-   archive SHA-256 in source and aborts before using bytes that fail the
-   pin or expected archive layout. Allow only the named root files and
-   regular assets under `assets/`, with no links or paths outside that
-   layout. Use the same verified input for regular and trial images and include the ng notices in the distributed notices.
-2. Serve the embedded files under `/ng/`. Redirect `/ng` to the fixed
-   `/ng/` path and serve that entry from the archived `index.html`. Keep
-   `/index.html`, `/assets/`, and `/notification-worker/` assigned to
-   the current dashboard. The ng entry is revalidated on each use and
-   content-hashed assets can be immutable. An unknown asset returns 404.
-   Serve the built files byte for byte, including via a checkout-based
-   dev setup using the same mount.
-3. Set the ng entry's CSP before static delivery, including through the
-   proxy: `default-src 'none'`, own scripts and styles, `img-src 'self' blob:`,
-   `connect-src 'self'` plus the corresponding explicitly allowed same-host
-   WebSocket origin from the server's configured origin logic,
-   `base-uri 'none'`, `form-action 'none'`, and
-   `frame-ancestors 'none'`. Retain the server's other browser headers,
-   and the dashboard's and device page's separate policies. Use the
-   [configured-origin logic](https://github.com/sakuraiyuta/kaoiro/blob/1027267cb08b417b7ebe5af274205a48263e8781/server/lib/kaoiro_server_web/security_headers.ex)
-   so request headers do not become CSP sources. Proxies must not add a
-   second policy that blocks ng's images or socket. Serve no ng worker
-   header that widens a service-worker scope.
-4. Keep the existing root cookie API and WebSocket, including JSON-only
-   token exchange, established OAuth protection during root token
-   exchange, absolute lifetime and server role checks. The plain-HTTP
-   image must retain its non-Secure cookie and matching HTTP/WS settings.
-   Keep the trial ticket's one-time exchange, failure behaviour and
-   no-store response. After exchange, `RootRedirect` selects the
-   deployment's configured entry with no credential in the destination.
-   The first coexistence release keeps the dashboard as the default.
-5. For OAuth, accept a fixed `client=ng` selector on the start request
-   when ng is served. An ordinary dashboard start keeps its dashboard
-   destination while that client is served. `device=1` takes precedence
-   and preserves the existing resume parameters and approval routes.
-   Persist the selected enum with the existing OAuth state and provider
-   binding. Success and known failures redirect to that target's fixed
-   local entry. Ignore a callback-supplied target. With no usable stored
-   target, or if the selected client has been disabled, use the
-   configured default entry or the existing expired-device path on
-   approval-only servers. Give each co-hosted client a link to the other.
-   Server selection changes entry routing and does not reinterpret a
-   cookie or change persistent server data.
-6. The client displays the ng version baked into its assets separately
-   from the server's `build_version` from same-origin `/api/health`.
-   Show both in the client's connection details. If health cannot be
-   read, show the server version as unavailable.
-   The pair is diagnostic information. A version is never a substitute
-   for a join capability. This change does not require broadening CORS
-   for health or changing existing device-mode requests.
-
-## Review and verification
-
-[Issue 34](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/34) is
-class L. The changes affect what the operator sees and touch the
-authentication, release and public-output safety boundaries.
-
-| Classification surface | Scope |
-|------------------------|-------|
-| Protocol | New agreement with the server for root selection, OAuth return and hosted files. No change to Phoenix channel messages or cookie API shapes. |
-| Schema | New release metadata file. No saved-data schema or migration. |
-| Permissions and authentication | New cookie-capable UI in the existing server trust boundary. The server continues to enforce credential, role, origin and lifetime. |
-| Release and deployment | Public static asset, version and digest pin, serving path, headers, and inclusion in regular and trial images. |
-| Shared fixtures and harness | Real-server compatibility test in the companion repo. Use the existing client and server verification paths. |
-| Dependency lock | The planned design requires no new runtime dependency or dependency pin change. |
-
-Concurrent tabs share browser cookies. Browser policy, configured proxy
-origins, release publication and asset identity are external assumptions.
-The expected implementation exceeds 200 changed lines across auth,
-build, tests and docs. The design itself only changes this spec and its
-ADR. Keep the channel contract, provider configurations, identity stores
-and roles in scope only as existing interfaces. Client parity, push
-ownership transfer, switching the default, removing the legacy dashboard,
-public publication and deployment are separate steps.
-
-The fixed source baseline for this design is client
-`db0efec6cfaba61fd2b84cf685cfa253f97d5965` and server
-`1027267cb08b417b7ebe5af274205a48263e8781`. The routes and build settings
-above were read at those revisions. A local Chrome 157 fixture served
-a relative script at `/ng/assets/`, read an HttpOnly root cookie on a
-same-origin HTTP request, and applied the CSSOM stylesheet under the
-proposed script and style restrictions. The blob image loaded with
-`blob:` in `img-src` and was blocked without it. This fixture did
-not exercise either application. Verify the proposed behaviour on a
-disposable server and browser before publishing a release or selecting ng by
-default. Release CI should exercise the packaged candidate before upload,
-with test credentials and a disposable OAuth provider or the server's
-existing callback test seam. Leave production settings and user data
-untouched.
-
-| Check through the real entry point | Failure or negative control |
-|------------------------------------|-----------------------------|
-| Use the same archive bytes on two different configured origins. Open `/ng`, load icon, code, styles and a persona image, and join a real server from HTTPS through its proxy and direct HTTP. Cover both the trial loopback address and a non-loopback HTTP endpoint. | Vary URL query and fragment, referrer and saved data toward another origin and observe every network target. Block the image or socket source in a test policy and verify the corresponding load fails. Check the dashboard's unchanged policy and that missing ng assets return 404. |
-| Exercise OAuth success and known errors from ng and the dashboard, then the device approval OAuth redirect and resume. Exercise token form, legacy token URL and an issued trial launch URL. | Reject bad OAuth state, nonlocal target values, cross-origin token submission and an invalid token. Redeem a trial URL twice in fresh contexts, check the first cookie role, the second refusal and no secret in the redirect. Verify a valid current cookie survives the trial visit and that failed redemption cannot fall through to a shared token. |
-| Reopen and refresh a session, join as viewer and operator, logout in each client with both open, and reconnect a separate browser that still has a valid cookie. Observe quiet and suspended tabs as well as a fresh reload. | Delay a ticket, image and join past logout. Delay a server refresh response that carries `Set-Cookie` past logout and inspect a new request in the browser. Test an expired or revoked session and a direct operator request from a viewer. Test a timed-out logout and a delivered logout without tab messaging. |
-| Install the preserved device build over an existing device deployment on the same client origin, with a valid kept login and worker subscription. Exercise code approval, refresh and notifications. Also open both server clients with an existing dashboard subscription. | A foreign verification link is refused. No cookie is sent by the external client. An attempt to change target by link does not change traffic. Verify ng has no second registration, permission prompt or push PUT when co-hosted. |
-| Build regular and trial images from the candidate archive, validate the manifest, UI and channel identities and inspect the notices and release bytes. | Corrupt the archive against the independent pin, mismatch the version, remove a required notice or supply an out-of-root entry. Each must fail before packaging. Check that only the expected manifest version and pin enter the image. |
-
-Update the deployment and development guides, README, features, specs
-index and notification guidance when this behaviour is implemented.
-Use the existing device-approval and lost-device guidance for the
-separate build, and document the dashboard notification ownership for
-coexistence. Publish instructions only after the relevant gates pass.
+The kaoiro server has to run as a single backend behind https, with an OAuth provider,
+with its own dashboard enabled (the approval happens there), and with the origin of
+this client in `KAOIRO_TRUSTED_WEB_ORIGINS`. The client's origin hosts nothing else and
+sends the [headers of the guide](../guides/deployment.md#host): the page's policy with
+`frame-ancestors 'none'`, which a page cannot set for itself, and those that keep
+other pages and unused features of the browser away.
 
 ## Protocol revision
 
-The existing channel and device contract described here is based on kaoiro
-`2515afa66d732bf8b0a5ae73b9e764fe995fdf14` (2026-12-27). The server-bundle
-contract proposes the hosting and OAuth changes above against the design
-baseline. A spec of a later function names the revision it follows. The
-client's types cover what it reads.
+kaoiro `2515afa66d732bf8b0a5ae73b9e764fe995fdf14` (2026-12-27) for what this spec says. A spec of a
+later function names the revision that it follows. The types the client uses are its own and cover
+only what it reads.
