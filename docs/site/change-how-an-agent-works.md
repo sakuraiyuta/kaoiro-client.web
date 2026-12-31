@@ -35,8 +35,8 @@ and their ids tell them apart.
 
 ## New session
 
-Under **Session** in **Settings**, **Start a new session** makes the agent forget the conversation, and the log stays on
-the screen. **Start a new session and clear the screen** removes the log too. Both ask first, and neither can be undone.
+Under **Session** in **Settings**, **Start a new session** asks for a session in which the agent does not remember this
+conversation. The log stays on the screen. **Start a new session and clear the screen** asks to remove the log too. Both ask first, and neither can be undone.
 The team, its matter and your unsent text stay. An agent that offers no new session has no such buttons.
 
 ## Context and limits
@@ -45,8 +45,8 @@ The conversation shows the model, how full the context is and the limits of the 
 **Settings**. The lines under **Limits at the last report** can be behind, because an agent that does nothing reports
 nothing.
 
-![The head of a conversation: the name and state, the model and what it may do, then the context and two limits, one nearly
-used up](../images/site-limits-en.png)
+![The head of a conversation: the name and state, the model and what it may do, then the context and the usage limits,
+some nearly used up](../images/site-limits-en.png)
 
 At a desk, a seat has a mark when the context is 80 percent full or more, or a limit is used up or nearly so.
 

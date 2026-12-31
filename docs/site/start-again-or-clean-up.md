@@ -11,7 +11,7 @@ last_updated: 2026-12-31
 
 This page is for an **operator**. None of what it describes can be taken back.
 
-**In short:** **Reset this desk** gives a team new sessions, **Delete the desk** removes a desk, and **Agent
+**In short:** **Reset this desk** asks for new sessions for a team, **Delete the desk** removes a desk, and **Agent
 conversations** closes one conversation between agents.
 
 ![The window Reset Booking site: the number of conversations to be closed, a row for each connected agent with a tick,
@@ -41,7 +41,7 @@ of the desk stays open, on the list of desks.
 
 1. On the list of desks, select **Agent conversations**. In a narrow window it is under **Actions and order**.
 2. The list shows the newest first. **Show closed conversations too** adds those that are over.
-3. Select **Close conversation** on an open one, and confirm. The participants are notified.
+3. Select **Close conversation** on an open one, and confirm. The window says that the participants will be notified.
 
 ![The list of conversations between agents: who talks to whom, the number of turns and the start, with a button to close
 each one](../images/site-conversations-en.png)
