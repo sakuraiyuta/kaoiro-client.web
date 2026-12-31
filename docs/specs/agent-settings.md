@@ -168,8 +168,8 @@ permissions throughout.
   the disabled fieldset blocks End, Restore and Delete, including a
   Restore that would otherwise stay in the Tab order.
 - Switch in place when the agent disconnects or reconnects. Keep Settings
-  and its draft open. Use two columns that share the available width, up to
-  [30 em in a wide window](look.md#inside-a-wide-window),
+  and its draft open. Use two columns that share the
+  [width of the row](look.md#inside-a-wide-window),
   reserving the right column for Delete even while connected. Wrap each
   label within its column, even at twice the text size. Delete stays
   outside the old bounds of End. Follow the [button press
@@ -183,9 +183,9 @@ permissions throughout.
   Measure both starts, even for a long second press. An ignored backdrop
   press does not extend the gap. From 500 ms on, apply the usual
   [outside click rules](moving-around.md#closing-by-a-click-outside).
-  Pressing End twice in the confirmation itself is outside this rule.
-  The gap after End leaves confirmation checks, Escape, Cancel, Close
-  and all other dialogs unchanged.
+  A press on End **inside** the confirmation has a separate
+  [rule for Cancel and Close](moving-around.md#a-second-press-in-the-same-place)
+  when Settings comes back into view. Escape works as usual.
 - Leave focus on a surviving control. If the focused button or the opener
   of a closing confirmation is gone or cannot take focus, focus the
   Settings heading while Settings is on top. A change of state never

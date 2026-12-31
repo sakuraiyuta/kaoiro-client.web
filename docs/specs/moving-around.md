@@ -2,7 +2,7 @@
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens and how it is resized, and how to go from one desk to the next.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -60,9 +60,9 @@ or cannot take the focus.
 
 ## Pressing a button
 
-These rules keep a button that appears under a finger from acting on an
-earlier press. They apply when using one input at a time (finger, mouse,
-pen or assistive technology) and only to these actions:
+Keep a press or a quick second tap from activating a control that has
+moved under the finger. With one input at a time (finger, mouse, pen or
+assistive technology), check where a click began on the following buttons.
 
 - the action that carries out a confirmation with a warning band,
 - Restore, interrupting the current work and sending a message,
@@ -104,6 +104,30 @@ scripted clicks with a count of zero leave the record alone. A click
 with no press on record works as usual. If a previous press elsewhere
 is still on record, an action without a new press may take a second try.
 
+### A second press in the same place
+
+A second press can start on the very control that gets the click and
+still be a mistake. Only two pairs need this extra check.
+
+| First press | What can appear under it |
+| --- | --- |
+| End the agent **inside** its confirmation in Settings | Cancel or Close of that same opening of Settings |
+| Restore beside a name without a seat, at a desk or in the lobby | The face or plate link of any seat |
+
+At the first primary press with the main button, take the button's
+rectangle in the viewport, even for an early press on End. If the next
+primary press uses the main button, starts **less than 500 ms** later
+inside that rectangle and hits the corresponding control in the table,
+ignore its click on that control. Measure both starts, even if the press
+is held. A small move can make the click count one again.
+
+Only the next primary press counts. Another finger does not replace it.
+Keep the click rules above for zero counts and different pointer ids.
+Leave modified and middle clicks on links alone. Keep the separate
+[gap on the backdrop](agent-settings.md#after-stopping-an-agent) and
+[checks on a seat's own link](places.md#buttons-under-a-name-plate).
+This adds no delay to other controls and leaves launch notices alone.
+
 ### Checks for button presses
 
 Test exact gaps with controlled timestamps. In Chrome, leave a margin
@@ -126,6 +150,10 @@ on either side of 500 ms so scheduling delays do not decide the result.
 | Double tap the overlap in Japanese for End (360 x 440), new session with and without clearing (360 x 620), and desk reset (800 x 800) | No stop or reset. A fresh press after the gap works | Guard only agent deletion |
 | Send a touch press and a mouse click with a different id, then try clicks without ids, a scroll and a second finger | The latest primary press still decides. A click with no record works, including the retry after a mismatch | Match by pointer type or retain a rejected press |
 | Follow a seat link, use the checkboxes for closing a matter and resetting a desk, choose a file, drag and double-click the width grip, and reorder agents | Each still works | Suppressing pointer events or clicks outside buttons |
+| At 360 × 900 in Japanese with no model fields, press End early inside its confirmation. Disconnect the agent and check that Cancel of Settings now occupies the point. Press there again. Also test Close, an unsaved draft and an accepted End separately | Settings stays open with any draft. Only an accepted End sends one stop | Forget the rectangle on an early press, check only the backdrop or miss either dismissal button |
+| At 360 px press Restore beside a name without a seat. Check that the notice moves another seat under the point. Press 2 px away inside the old button after about 65 ms, including a click count of one | One restore for the original id. The desk stays open | Check only the same seat, the click count or the new position of Restore |
+| For each pair start again at 499 ms and release after 500 ms. Separately try 500 ms, a point outside the old button, an intervening primary press and a key | Only the first repeat is held back. A second finger and a change of pointer id do not defeat it | Use release time, swallow keyboard clicks or impose a general delay |
+| Quickly press different buttons, open seats in succession, use a modified seat link and close a reopened Settings | Ordinary actions still work | Suppress all fast presses or retain the old Settings target |
 
 ## Where the focus goes
 

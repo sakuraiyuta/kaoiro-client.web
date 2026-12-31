@@ -205,16 +205,21 @@ Above 640 pixels; up to 640 nothing changes:
 - A drop-down list and a field of one line are at most 30 em wide. A field of several lines takes the width. The
   choices of a question and of a change of the lead take it too.
 - A button that stands alone on its row is as wide as its words, as Close of Custom CSS.
-- The two columns for End, Restore and Delete in [agent settings](agent-settings.md#after-stopping-an-agent) are
-  together at most 30 em. Its two buttons for a session stand one to a row, as on a window of 520 pixels.
+- In [agent settings](agent-settings.md#after-stopping-an-agent), keep
+  End, Delete and both session buttons to the left of the action in
+  their confirmation. A repeat in the same spot can otherwise carry it
+  out even after the [wait](moving-around.md#pressing-a-button).
+  Limit the row of two columns and each separate session row to half
+  the inner width of the dashed group. Keep the 30 em cap on the
+  two columns together. Let labels wrap. The confirmations keep
+  their size, placement and timing.
 - In [persona details](persona-details.md#width) the column of names is as wide as its longest name, at most a third.
 - In the list of what waits in a conversation, the button follows its title.
 
 ### While a window is open
 
-- A change of the size of the browser window keeps the focus, what was typed and the selection. The one exception is
-  the form that renames an agent: it is opened from Settings up to 640 pixels and from the head of the conversation
-  above, and these are two places, so a change across 640 closes it and what was typed is lost.
+- Resizing the browser keeps the focus, typed text and selection,
+  including in the [agent name form](changing-agents.md#name).
 - Where the width of a window changes, its lines are wrapped anew and the place is left to the browser's scroll
   anchoring. After a change that does not cross 640 pixels, where enough follows the paragraph that was read to set it
   at the top after the change too, the view stays near it, without a promise of the same line: from 700 to 1440 pixels
@@ -264,12 +269,37 @@ the input is in `PermissionCard`.
 | Chrome, agents that change their state every 0.5 seconds | The box of an open window and of its main button, beside the build before | The width changes, or the window moves where the build before does not |
 | Chrome at 1440 × 900, 1440 × 500 and 641 × 700: each compact confirmation | A double press on what opens it, and a press that is held while it opens | Anything is sent |
 | Chrome 900 × 500, agent settings | Press the button for a new session that clears the screen, wait 500 ms, press the same place again | Something is sent. With the two buttons for a session side by side, it is |
+| Chrome 641 × 700, both languages, offline agent in Settings | Press Delete twice at the same point, 650 and 900 ms apart in separate runs. Then aim at the confirmation after the wait | A repeat sends `delete_agent`, or an intentional confirmation fails to send exactly once |
+| [Settings measurements](#separating-the-buttons-in-settings) | Compare each opener with the action in its confirmation, including after scrolling | Horizontal overlap, a clipped label or an unreachable button. Remove each width limit separately to expose overlap |
 | Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings; ending a process after a restore that answers that it already runs, and delete with the name after a failed start, both from the notes inside Settings; closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
 | Chrome, agent settings | The check of [End and a disconnection](agent-settings.md#stopping-restoring-and-deleting) with the new sizes, at a height where the first press then lies outside | Settings closes |
 | Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is cut, a sideways scroll |
 | Chrome at 1440 × 900 | Settings, start, copy, form of a matter, Custom CSS, notifications | A drop-down list, a field of one line or a lone button spans the window |
 | Chrome, Custom CSS with `dialog { width: 600px }` | A wide and a compact window | The declaration of the person loses |
 | Tests | Which windows are wide and which compact; the conversation | A window changes its kind without this table, or the conversation carries the class |
+
+### Separating the buttons in Settings
+
+Compare the right edge of each opening button with the left edge of
+the action it opens. Vertical separation alone depends on scrolling.
+Check End with and without model fields, Delete for a disconnected
+agent, and new session with and without clearing the screen. This
+placement covers the dashed group only. Buttons in notes and the
+phone layout keep their own positions.
+
+The tight case is End in Japanese at twice the text size. In Chrome
+157 at 641 × 700 with a permanent scrollbar, half the width leaves
+19.875 px between the two buttons. Giving the row another 48 px
+would put 4.125 px of End under its confirmation action.
+
+Use Chrome in English and Japanese, with text at 100 and 200 percent,
+with and without a permanent scrollbar. Pair each width below with
+each height, in CSS pixels.
+
+- Widths 641, 650, 700, 720, 760, 768, 800, 820, 844, 900, 901, 960,
+  1024, 1025, 1100, 1200, 1280, 1320 and 1440.
+- Heights 390, 440, 500, 560, 600, 620, 640, 660, 680, 700, 720, 760,
+  768, 800, 844 and 900.
 
 ## New words
 

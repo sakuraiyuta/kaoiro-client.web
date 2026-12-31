@@ -2,7 +2,7 @@
 title: Changing agents
 description: Name and deletion of one agent from its desk.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [5]
 related_specs: [starting-agents, connection, desk, agent-permissions]
 ---
@@ -29,6 +29,12 @@ Only operators see any of this.
   settings. It can be sent whatever the lists say. The server sends its directory after a
   rename and at the beginning of a connection, but not after a start, so an agent that has no
   row there may well have an entry. If it has none, the reply says so (`unknown_agent`).
+- The conversation owns one name form for both places. Crossing 640 px
+  moves the entry point only. Keep the same form, starting name, input,
+  selection and focus over the same underlying dialog. On dismissal use
+  the [usual focus rule](moving-around.md#where-the-focus-goes). Closing
+  the conversation or deleting the agent closes the form with it. A
+  temporarily empty list during reconnection does not.
 - A name has at least one visible character, at most 64 characters as a person counts them and
   256 bytes, and no control characters. The field says what is wrong before anything is sent.
   Blanks around it are cut off.
@@ -41,6 +47,13 @@ Only operators see any of this.
   says that the server may have taken the name, and which one it was.
 - Two agents may have one name; the page says so and does not forbid it, since the id tells them
   apart.
+
+### Checks for the name form
+
+| Case | Expect | Negative control |
+| --- | --- | --- |
+| Open from each place at 640 and 641 px, height 700. Type, select part of the name and cross the boundary in both directions | Same focused field and selection. Save once for that id, or cancel back to the dialog below | Recreate the form, copy just the text or open Settings on resize |
+| Reconnect with the form open, then close the conversation or report deletion. Open another agent | Reconnection keeps the draft. Closing or deletion discards it | Lose the form with the opener or carry a draft to another agent |
 
 ## Delete
 

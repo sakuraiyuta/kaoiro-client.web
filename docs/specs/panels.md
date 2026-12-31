@@ -2,7 +2,7 @@
 title: Read-only panels
 description: Where to read an agent's comparison or procedure and how the client checks and draws it.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [1, 2, 5, 6, 8]
 related_specs: [assignments, state-sheets, desk-sheet, team-work, connection, look, places, phone-layout]
 ---
@@ -121,8 +121,10 @@ Every frame, including a fallback, starts with "Read only", the name if
 known and different from the ID, the server's author ID and
 the panel time. Use the same local time as for reports, followed by
 `(YYYY-MM-DD HH:mm UTC)` so everyone can compare the same instant.
-Allow wrapping between the two times but not inside either. For an
-invalid date show just one em dash. For seated authors use the seat name.
+Wrap between the two times first. Keep each on one line if it fits
+on a line of its own. Otherwise let it wrap inside the frame so even
+the closing parenthesis stays visible. For an invalid date show just
+one em dash. For seated authors use the seat name.
 Without one and in closed matters use the author's report name, then
 the agent list, then the directory, then ID alone. Sort panel-only rows
 by this name or ID among the report rows.
@@ -200,7 +202,10 @@ step states and the unchecked note. Leave server text in its original language.
 
 ## Checked
 
-Acceptance checks for implementation:
+| Frame in Chrome, both languages | Expect | Negative control |
+| --- | --- | --- |
+| Give the source line 259 px, then the entire frame 259 px. Double the text alone | Both times fit, including `UTC)`, with no sideways scroll | Force each time onto one line. The UTC time takes about 299 px at 28 px |
+| Repeat with ordinary text and room for only one time per line | Both times stay whole | Let the UTC date fill the space left after the local time |
 
 - Stand-in server through the actual connection and page. Omit each
   capability in turn, change roles, reorder join and snapshot, interleave
