@@ -38,7 +38,7 @@ An agent can stop because its permission setting could not be confirmed or appli
 that it cannot go on until the settings are applied again.
 
 1. Select **Open permission settings**.
-2. For Codex, select **Reapply the same permission settings**. For Grok, choose a permitted combination and select
+2. If **Reapply the same permission settings** is there, select it. If not, choose permitted values and select
    **Apply**.
 3. Send your instruction again if it was cancelled.
 

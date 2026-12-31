@@ -22,8 +22,8 @@ scrolls, and below them what waits](../images/site-phone-en.png)
 Nothing is left out in a narrow window. It moves:
 
 - The bar has **Menu**: the language, the notifications, your account and the logout.
-- At a desk, **Actions and order** holds the order and, for an operator, rename, start, copy, reset and delete. The
-  waiting room has **Start, lead and reset**.
+- At a desk, **Actions and order** holds the order and, for an operator, actions on the desk such as rename, start and
+  reset. In the waiting room an operator has **Start, lead and reset**.
 - In a conversation, an operator finds the model, the limits and **Rename** under **Settings**, and the checkboxes read
   **Messages** and **Tools**.
 - Swipe left or right on a desk to go to the next or the previous one. The seats scroll sideways.
