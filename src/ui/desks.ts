@@ -31,13 +31,14 @@ export interface Teams {
  * The desk of an agent, or null if it is not known. The whole list of an operator names every
  * agent of its time, and each change of a desk brings a new one. So an agent that it leaves out
  * was started since, in the waiting room. Only operators get the directory. See "Unknown is not
- * empty" in docs/specs/connection.md.
+ * empty" in docs/specs/connection.md. Where the waiting room cannot be the answer, as at a desk,
+ * the membership itself is enough.
  */
 export function deskOf(lobby: LobbyState, agentId: string): string | null {
-  const { rooms, agents, directory, deleted } = lobby;
+  const { rooms, agents, directory } = lobby;
   const named = rooms?.memberships.get(agentId);
   if (named !== undefined) return named;
-  if (rooms === null || rooms.incomplete || directory === null || deleted.has(agentId)) return null;
+  if (rooms === null || rooms.incomplete || directory === null) return null;
   return agents.has(agentId) || directory.has(agentId) ? LOBBY : null;
 }
 

@@ -1,7 +1,7 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { ConnectionView, Outcome } from "./protocol/connection";
 import type { HostReport, Json, LobbyState } from "./protocol/types";
-import { deskOf, isPresent, listedName, LOBBY } from "./ui/desks";
+import { isPresent, listedName, LOBBY } from "./ui/desks";
 import { directories, requestOf, type Draft } from "./ui/launch";
 
 /** `end` stops the process of an agent that is not connected. */
@@ -347,5 +347,5 @@ function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbySt
 /** Whether a new agent is where the person wanted it, by the reply or by the list. */
 export function isPlaced({ agentId, draft, room }: LaunchNote, lobby: LobbyState | null): boolean {
   const wanted = draft?.room ?? LOBBY;
-  return room === wanted || (lobby !== null && deskOf(lobby, agentId ?? "") === wanted);
+  return room === wanted || lobby?.rooms?.memberships.get(agentId ?? "") === wanted;
 }

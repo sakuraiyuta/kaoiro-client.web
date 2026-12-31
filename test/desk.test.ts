@@ -58,6 +58,9 @@ describe("teams", () => {
     expect(at(["rooms_snapshot", { ...rooms, memberships: { new: 7 } }])).toBeNull();
     expect(at(["agent_deleted", { agent_id: "new" }])).toBeNull();
     expect(deskOf(state, "nobody")).toBeNull();
+    // It is named before it connects.
+    const entries = { early: { persona: { id: "mio", name: "Mio" }, display_name: "E" } };
+    expect(teamsOf(run([["directory", { entries }]], state)).lobby!.absent).toEqual(["early"]);
     // Without the directory, as for a viewer, whose list leaves out more.
     const viewer = run([
       ["snapshot", { agents: { new: wire("new"), w: wire("w") } }],

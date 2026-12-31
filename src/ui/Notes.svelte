@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import ClosedMatters from "./ClosedMatters.svelte";
   import { useApp } from "./context";
-  import { deskOf, modelOf, nameOf, roomLabel } from "./desks";
+  import { modelOf, nameOf, roomLabel } from "./desks";
   import { currentEffort } from "./settings";
 
   /** What happened to changes, for one agent or for all. A note stays until closed. */
@@ -28,10 +28,9 @@
   }
 
   function whereNow(id: string): string | null {
-    if (lobby === null) return null;
-    const { rooms } = lobby;
-    const found = rooms?.rooms.find((room) => room.id === deskOf(lobby, id));
-    if (found === undefined) return null;
+    const rooms = lobby?.rooms;
+    const found = rooms?.rooms.find((room) => room.id === rooms.memberships.get(id));
+    if (lobby === null || found === undefined) return null;
     return t.nowIn(nameOf(lobby, id), roomLabel(found, i18n.t.desks.waitingRoom, rooms?.rooms));
   }
 

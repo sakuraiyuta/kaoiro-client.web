@@ -1646,6 +1646,21 @@ describe("an agent started while the page is open", () => {
     expect(offered).toHaveLength(3);
   });
 
+  it("waits with the name of the waiting room, if that has one", async () => {
+    const [name, body] = rooms();
+    const [, ...others] = (body as { rooms: Json[] }).rooms;
+    const hall = { ...(body as Json), rooms: [{ id: "lobby", name: "Hall" }, ...others] };
+    const fake = open("#/", [agents(), [name, hall], hosts(), directory(...known, "pc.new")]);
+    const pending_permission = { request_id: "p", tool_name: "Bash", input: {}, ts: "2027-01-01" };
+    fake.push([
+      "envelope",
+      wire("pc.new", { state: "waiting_permission", ext: { pending_permission } }),
+    ]);
+    await tick();
+    const waits = document.querySelector<HTMLElement>("div.waits")!;
+    expect(within(waits).getByText(/Hall/)).toBeTruthy();
+  });
+
   it("stays at an unknown desk for a viewer, who gets no directory", async () => {
     const fake = open("#/", EVENTS, false);
     expect(screen.queryByText(en.rooms.unknownRoom)).toBeNull();
