@@ -13,10 +13,13 @@ it("returns the native UUID where the browser provides one", () => {
 });
 
 it("uses random bytes and sets the UUID version and variant without the native method", () => {
-  const fill = vi.fn((buffer: Uint8Array) => buffer.fill(0xff));
+  const fill = vi.fn((buffer: Uint8Array) => {
+    buffer.set(Uint8Array.from({ length: 16 }, (_, index) => index));
+    return buffer;
+  });
   vi.stubGlobal("crypto", { getRandomValues: fill });
   try {
-    expect(randomUUID()).toBe("ffffffff-ffff-4fff-bfff-ffffffffffff");
+    expect(randomUUID()).toBe("00010203-0405-4607-8809-0a0b0c0d0e0f");
     expect(fill).toHaveBeenCalledWith(expect.any(Uint8Array));
   } finally {
     vi.unstubAllGlobals();
@@ -28,7 +31,7 @@ it("keeps direct crypto.randomUUID use in the UUID helper and the device worker"
   const direct = readdirSync(src, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.(ts|js|svelte)$/.test(entry.name))
     .map(({ parentPath, name }) => join(parentPath, name))
-    .filter((path) => /\bcrypto\s*\.\s*randomUUID\b/.test(readFileSync(path, "utf8")))
+    .filter((path) => /\bcrypto\s*\??\.\s*randomUUID\b/.test(readFileSync(path, "utf8")))
     .map((path) => relative(src, path).replaceAll("\\", "/"))
     .sort();
   expect(direct).toEqual(["auth/enrollment.ts", "protocol/uuid.ts"]);

@@ -80,7 +80,7 @@ unit 3 packages it.
 
 ### Tests and negative controls
 
-Extend `test/own-css-build.test.ts` with production builds for both
+Use `test/build-targets.test.ts` for production builds of both
 targets through the real Vite configuration. `pnpm verify` runs the tests
 through its existing Vitest step. Check the emitted chunk module
 records for the selected entry and the absence of the other entry.
@@ -194,6 +194,7 @@ acceptance test and image pin controls.
 
 Estimate: 150–250 lines. Package the reviewed bundle from units 1 and 2.
 Publication is an operator decision.
+Mark the server-bundle spec and its index entry accepted when unit 3 lands.
 
 - `.github/workflows/release.yml` runs on the existing `v<version>` tag.
   Check out its commit, require the tag version to equal `package.json`,

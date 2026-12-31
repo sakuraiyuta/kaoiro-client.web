@@ -121,7 +121,12 @@ const bundleEntry: Plugin = {
   name: "bundle-entry",
   transformIndexHtml: {
     order: "pre",
-    handler: (html) => html.replace('src="/src/main.ts"', 'src="/src/bundle.ts"'),
+    handler(html) {
+      const bundled = html.replace('src="/src/main.ts"', 'src="/src/bundle.ts"');
+      if (bundled === html)
+        throw new Error("Could not replace the device entry for the server bundle");
+      return bundled;
+    },
   },
 };
 

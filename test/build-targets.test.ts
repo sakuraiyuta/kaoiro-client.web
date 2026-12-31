@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -130,6 +138,23 @@ it("does not alter dist when the server bundle is built after the device build",
   expect(readFileSync(join(root!, "dist-bundle", "index.html"), "utf8")).toBe(
     textOf(bundle, "index.html"),
   );
+});
+
+it("rejects the server bundle when it cannot replace the device entry", async () => {
+  const index = join(root!, "index.html");
+  const original = readFileSync(index, "utf8");
+  const changed = original.replace('src="/src/main.ts"', "src='/src/main.ts'");
+  expect(changed).not.toBe(original);
+  vi.stubEnv("KAOIRO_SERVER_ORIGIN", undefined);
+  try {
+    writeFileSync(index, changed);
+    await expect(
+      build({ root, configFile, mode: "bundle", logLevel: "silent", build: { write: false } }),
+    ).rejects.toThrow("Could not replace the device entry for the server bundle");
+  } finally {
+    writeFileSync(index, original);
+    vi.unstubAllEnvs();
+  }
 });
 
 it("rejects a server origin supplied to the server bundle", async () => {

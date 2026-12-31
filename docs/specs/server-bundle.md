@@ -1,7 +1,7 @@
 ---
 title: Server bundle and cookie login
 description: Co-hosted login, the build boundary and the server integration contract.
-status: accepted
+status: draft
 last_updated: 2027-01-01
 related_adrs: [7, 9]
 ---
