@@ -322,6 +322,39 @@ it("tells a new wait and closes it on logout", async () => {
   }
 });
 
+it("treats waits after role loss as the first look again", async () => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    joined(transports.at(-1)!, "agent", true);
+    transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    transports.at(-1)!.event("envelope", question("agent", "first"));
+    expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
+    app.reconnect();
+    await flush();
+    joined(transports.at(-1)!, "agent", false);
+    app.reconnect();
+    await flush();
+    its.asked.length = 0;
+    const transport = transports.at(-1)!;
+    transport.joined({ action_marker: "v1" });
+    transport.event("snapshot", { agents: { agent: question("agent", "second") } });
+    transport.event("rooms_snapshot", { rooms: [], memberships: {} });
+    transport.event("action_marker_snapshot", { agents: {}, requests: {} });
+    transport.event("history", { agents: {} });
+    await flush();
+    expect(its.asked).not.toContainEqual(expect.objectContaining({ type: "show" }));
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
 it("shows the trial launcher without offering token entry and distinguishes token failures", async () => {
   methods = async () => json({ token: false, oauth: [], standalone: true });
   const app = start();
