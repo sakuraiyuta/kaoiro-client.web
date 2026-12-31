@@ -1,11 +1,14 @@
 import { CookieSession, takeLoginError, type CookieProvider } from "./auth/cookie-session";
 import { SERVER } from "./config";
+import { Notifier } from "./notifier.svelte";
 import { cookieSpritePath } from "./personas.svelte";
 import type { OpenTransport, TicketResult } from "./protocol/connection";
 import { retryDelay } from "./protocol/connection";
 import type { CookieLoginFailure, CookieLoginView } from "./ui/CookieLogin.svelte";
 import { directories } from "./ui/launch";
-import { WorkspaceApp } from "./workspace-app.svelte";
+import { News, noticeOf } from "./ui/news";
+import { waitingOf } from "./ui/waiting";
+import { WorkspaceApp, storage } from "./workspace-app.svelte";
 
 const REFRESH_MS = 12 * 60 * 60 * 1_000;
 const LOGOUT_CHANNEL = "kaoiro-logout";
@@ -14,6 +17,8 @@ export class CookieApp extends WorkspaceApp {
   login = $state.raw<CookieLoginView>({ kind: "checking" });
   signedIn = $state(false);
   serverVersion = $state<string>();
+  readonly notifier = new Notifier(storage("localStorage"), "/web/");
+  #news = new News();
   #everLive = $state(false);
   #session = new CookieSession(SERVER);
   #scope = new AbortController();
@@ -50,6 +55,10 @@ export class CookieApp extends WorkspaceApp {
       // The next eligible request still checks the server session.
     }
     this.startWorkspaceListeners(lifetime.signal);
+    this.notifier.start(lifetime.signal);
+    window.addEventListener("storage", (event) => this.notifier.onStorage(event), {
+      signal: lifetime.signal,
+    });
     window.addEventListener(
       "pageshow",
       (event) => {
@@ -80,6 +89,7 @@ export class CookieApp extends WorkspaceApp {
     const changed = this.signedIn && this.#user !== user;
     if (this.signedIn && !changed) return false;
     if (changed) {
+      this.#clearNotices();
       this.#resetRequests();
       this.clearWorkspace();
       directories.forget();
@@ -109,7 +119,13 @@ export class CookieApp extends WorkspaceApp {
     return !this.#everLive;
   }
 
-  protected override linkChanged(becameLive: boolean): void {
+  protected override demoted(): void {
+    this.#clearNotices();
+  }
+
+  protected override linkChanged(becameLive: boolean, revoked: boolean): void {
+    if (revoked) this.notifier.closeOwn();
+    this.#tell();
     if (becameLive) {
       this.#everLive = true;
       this.#readVersion();
@@ -192,6 +208,7 @@ export class CookieApp extends WorkspaceApp {
 
   #clearLogin(): void {
     const ended = this.signedIn;
+    this.#clearNotices();
     this.#resetRequests();
     this.#checkingTicket = false;
     this.signedIn = false;
@@ -236,5 +253,21 @@ export class CookieApp extends WorkspaceApp {
     if (signal.aborted) return;
     if (response?.status === 401) this.unauthorized();
     else this.#refreshTimer = setTimeout(() => void this.#slide(signal), REFRESH_MS);
+  }
+
+  #clearNotices(): void {
+    this.notifier.closeOwn();
+    this.#news = new News();
+  }
+
+  #tell(): void {
+    const { lobby } = this.link;
+    if (lobby === null || !this.operator || this.workspace === null) return;
+    if (lobby.markersIncomplete || !lobby.historyReceived) return;
+    const waiting = waitingOf(lobby, this.workspace.seenErrors);
+    const [first] = this.#news.look(lobby, waiting);
+    if (waiting.length === 0) this.notifier.closeOwn();
+    if (first === undefined || document.hasFocus()) return;
+    this.notifier.tell(noticeOf(lobby, first, waiting.length, false));
   }
 }

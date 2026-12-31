@@ -7,11 +7,17 @@ import { accepts, answer, liveKey, sharedTag } from "./auth/enrollment";
 type Words = ReturnType<typeof waitNotice>;
 
 declare const self: ServiceWorkerGlobalScope;
+declare const __BUNDLED__: boolean;
 const registration = self.registration;
 
 async function show({ tag, title, body }: Words & { tag: string }, page: string) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  if (pages.some(({ focused }) => focused)) return;
+  if (
+    pages.some(
+      (page) => page.focused && (!__BUNDLED__ || new URL(page.url).pathname.startsWith("/web/")),
+    )
+  )
+    return;
   const visible = await registration.getNotifications();
   for (const one of visible) {
     if (one.tag !== tag) one.close();
@@ -74,7 +80,7 @@ function push() {
   return Promise.race([prepare(), fallback]).finally(() => clearTimeout(timer));
 }
 
-self.addEventListener("push", (event) => event.waitUntil(push()));
+if (!__BUNDLED__) self.addEventListener("push", (event) => event.waitUntil(push()));
 
 async function close(all: boolean, page: string) {
   for (const one of await registration.getNotifications()) {
@@ -86,7 +92,9 @@ async function click(notification: Notification) {
   notification.close();
   const page = notification.data?.page;
   const found = page === undefined ? undefined : await self.clients.get(page);
-  await (found === undefined ? self.clients.openWindow("/") : (found as WindowClient).focus());
+  await (found === undefined
+    ? self.clients.openWindow(__BUNDLED__ ? "/web/" : "/")
+    : (found as WindowClient).focus());
 }
 
 self.addEventListener("install", (event) => event.waitUntil(self.skipWaiting()));
@@ -94,7 +102,7 @@ self.addEventListener("message", (event) => {
   const { data, source } = event;
   if (!source || !("id" in source)) return;
   const port = event.ports?.[0];
-  if (port && accepts(data))
+  if (!__BUNDLED__ && port && accepts(data))
     event.waitUntil(
       records(() => answer(data)).then(
         (r) => port.postMessage(r),

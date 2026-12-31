@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { build } from "vite";
 
 const PUBLIC_ENTRIES = ["icon.svg"];
-const BUILT_ENTRIES = ["index.html", "assets", ...PUBLIC_ENTRIES];
+const BUILT_ENTRIES = ["index.html", "notifications.js", "assets", ...PUBLIC_ENTRIES];
 const NOTICES = "THIRD-PARTY-NOTICES.txt";
 const require = createRequire(import.meta.url);
 

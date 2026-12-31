@@ -88,10 +88,18 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   const members = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).trim().split("\n");
   const publicEntries = readdirSync(join(root, "public"));
   expect([...new Set(members.map((path) => path.split("/")[0]))].sort()).toEqual(
-    ["index.html", "assets", ...publicEntries, "build-info.json", "LICENSE", noticesName].sort(),
+    [
+      "index.html",
+      "notifications.js",
+      "assets",
+      ...publicEntries,
+      "build-info.json",
+      "LICENSE",
+      noticesName,
+    ].sort(),
   );
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
-  expect(members).not.toContain("notifications.js");
+  expect(members).toContain("notifications.js");
   const listing = execFileSync("tar", ["-tvzf", archive], { encoding: "utf8" }).trim();
   for (const row of listing.split("\n")) {
     expect(row).toMatch(/^[-d][r-][w-][x-][r-]-[x-][r-]-[x-]\s+0\/0\s+/);

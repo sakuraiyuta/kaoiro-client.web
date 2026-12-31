@@ -14,6 +14,7 @@ conditions and wording as the separate-origin client, and stop them at logout.
 [Page notifications](notifications.md) and [closed notifications](closed-notifications.md)
 are normative except for the differences below. Sound and previews are out of scope.
 The cookie-login baseline is commit `16a85c7974a7743be7d1b5891dfdc98ea2b92d16`.
+Unit A delivers page notifications; unit B delivers closed-tab push.
 
 ## Worker and dashboard
 
@@ -42,8 +43,8 @@ existing bearer and PushWait transport. A cookie 401 needs no authentication
 challenge. A stale DELETE's 401 must not end a newer login. For `GET /api/push/wait`
 the worker sends `X-Push-Device`, the SHA-256 endpoint digest; it keeps no cookie.
 PUT returns 204; read `GET /api/push` with that digest for `expires_at` and `public_key`.
-The privileged cookie session has a three-day sliding and thirty-day absolute
-limit. Keep existing push expiry and failure wording.
+The privileged cookie session is the kept login; it has a three-day sliding
+and thirty-day absolute limit. Keep existing push expiry and failure wording.
 
 The owner is the ticket's opaque `user`, or a nonempty marker outside its
 base64url alphabet when `user` is absent. Shared-token people cannot be
@@ -77,7 +78,7 @@ For a shared-token login with saved registration, read status before any automat
 PUT (open, sign-in, choice or language change). If expiry is null, clear consent
 and do not PUT until another press. Logout and 401 also clear consent; ordinary
 expiry can require another press. Null means `expires_at: null` in a 200 response.
-On network failure, 503 or disabled, retain consent and defer the automatic PUT.
+For shared tokens, on network failure, 503 or disabled, retain consent and defer PUT.
 A known `user` who returns after logout retains consent and resumes without a press.
 
 | Event | Stop and cleanup |
@@ -128,8 +129,6 @@ Retain separate-origin tests; use negative controls for cookie vs bearer, wrong
 scope, skipped unsubscribe and late save. Confirm real Chrome subscription and
 delivery and dashboard-to-bundle switching. Phone tests require operator devices.
 
-One L unit includes client notifications and the server allowlist/CSP in unit 3.
-Estimated implementation and tests: client/auth 160-200, worker/build 80-110, tests 220-260, server 10-20;
-470-590 added/deleted lines total. If 600 looks likely to be exceeded, report
-before writing. Independent design and implementation reviews precede landing.
-These checks are planned, not measurements claimed here.
+The L design has unit A (page notifications) and unit B (closed-tab push).
+Targets are 350 and 650 lines; report before writing if either is likely to
+exceed its target by at least 20%. Independent reviews precede landing.

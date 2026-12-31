@@ -8,7 +8,8 @@ import { PRODUCT_NAME } from "../src/product";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
 import { directories } from "../src/ui/launch";
 import { changeMedia } from "./setup";
-import { wire } from "./envelope";
+import { question, wire } from "./envelope";
+import { browser, noBrowser } from "./browser";
 
 class LogoutChannel extends EventTarget {
   static all = new Set<LogoutChannel>();
@@ -269,16 +270,8 @@ it("retries only the login methods when their response fails after a 401", async
   expect(taken("/session/ticket")).toHaveLength(1);
 });
 
-it("never requests permission or touches service workers in the cookie entry", async () => {
-  const register = vi.fn();
-  const getRegistration = vi.fn();
-  const requestPermission = vi.fn();
-  const previous = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
-  Object.defineProperty(navigator, "serviceWorker", {
-    configurable: true,
-    value: { register, getRegistration },
-  });
-  vi.stubGlobal("Notification", { permission: "default", requestPermission });
+it("offers page notifications after login, but no closed-tab push", async () => {
+  const its = browser("default");
   try {
     ticket = async () => reply("opaque-only");
     const app = start();
@@ -288,14 +281,44 @@ it("never requests permission or touches service workers in the cookie entry", a
     await flush();
     await fireEvent.click(screen.getByText("Menu"));
     expect(screen.queryByText("opaque-only")).toBeNull();
-    expect(screen.queryByRole("switch", { name: "Notifications" })).toBeNull();
+    const toggle = screen.getByRole("switch", { name: /Notifications/ });
     expect(screen.queryByText("Notifications with tabs closed")).toBeNull();
-    expect(register).not.toHaveBeenCalled();
-    expect(getRegistration).not.toHaveBeenCalled();
-    expect(requestPermission).not.toHaveBeenCalled();
+    expect(its.register).not.toHaveBeenCalled();
+    expect(its.Notification.requestPermission).not.toHaveBeenCalled();
+    its.Notification.requestPermission.mockImplementation(async () => {
+      its.Notification.permission = "granted";
+      return "granted";
+    });
+    await fireEvent.click(toggle);
+    await flush();
+    expect(its.register).toHaveBeenCalledWith("/web/notifications.js");
   } finally {
-    if (previous) Object.defineProperty(navigator, "serviceWorker", previous);
-    else Reflect.deleteProperty(navigator, "serviceWorker");
+    noBrowser();
+  }
+});
+
+it("tells a new wait and closes it on logout", async () => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    joined(transports.at(-1)!, "agent", true);
+    transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    its.asked.length = 0;
+    transports.at(-1)!.event("envelope", question("agent", "new"));
+    expect(its.asked).toEqual([expect.objectContaining({ type: "show" })]);
+    await app.logOut();
+    expect(its.asked).toEqual([
+      expect.objectContaining({ type: "show" }),
+      expect.objectContaining({ type: "close", all: false }),
+    ]);
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
   }
 });
 
@@ -326,6 +349,7 @@ it("shows the trial launcher without offering token entry and distinguishes toke
 it("replaces the visible workspace only when a reconnect identifies a different user", async () => {
   ticket = async () => reply("first");
   const app = start();
+  const close = vi.spyOn(app.notifier, "closeOwn");
   await flush();
   joined(transports.at(-1)!, "first-agent", true);
   await flush();
@@ -341,8 +365,10 @@ it("replaces the visible workspace only when a reconnect identifies a different 
   expect(app.link.staleSince).not.toBeNull();
 
   ticket = async () => reply();
+  close.mockClear();
   app.reconnect();
   await flush();
+  expect(close).toHaveBeenCalled();
   expect(app.workspace).not.toBe(first);
   expect(app.workspace!.drafts.size).toBe(0);
   expect(directories.read("host")).toBeNull();
@@ -361,13 +387,16 @@ it("replaces the visible workspace only when a reconnect identifies a different 
 it("clears a token workspace on 401 even if the next ticket also has no user", async () => {
   ticket = async () => reply();
   const app = start();
+  const close = vi.spyOn(app.notifier, "closeOwn");
   await flush();
   joined(transports.at(-1)!, "agent");
   const old = app.workspace!;
   old.drafts.set("agent", "draft");
   ticket = async () => empty(401);
+  close.mockClear();
   app.reconnect();
   await flush();
+  expect(close).toHaveBeenCalled();
   expect(app.signedIn).toBe(false);
   expect(app.workspace).toBeNull();
   expect(app.link.lobby).toBeNull();
@@ -376,6 +405,19 @@ it("clears a token workspace on 401 even if the next ticket also has no user", a
   await flush();
   expect(app.workspace).not.toBe(old);
   expect(app.workspace!.drafts.size).toBe(0);
+});
+
+it("closes page notices on role loss", async () => {
+  ticket = async () => reply("first");
+  const app = start();
+  const close = vi.spyOn(app.notifier, "closeOwn");
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  app.reconnect();
+  await flush();
+  close.mockClear();
+  joined(transports.at(-1)!, "agent", false);
+  expect(close).toHaveBeenCalled();
 });
 
 it("ignores delayed cookie results after another tab signs out or a new login starts", async () => {
@@ -411,6 +453,7 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
   ticket = async () => reply();
   const first = start();
   const other = start();
+  const close = vi.spyOn(other.notifier, "closeOwn");
   await flush();
   joined(transports[0]!, "first");
   joined(transports[1]!, "other");
@@ -419,6 +462,7 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
   logout = () => pending.promise;
   const requests = taken("/session/ticket").length;
   const signOut = first.logOut();
+  expect(close).toHaveBeenCalled();
   const peer = new LogoutChannel("kaoiro-logout");
   peer.postMessage(null);
   expect(first.login.kind).toBe("loggingOut");

@@ -39,6 +39,17 @@ async function on(): Promise<Notifier> {
 }
 
 describe("the switch", () => {
+  it("uses the bundle registration without adopting the dashboard worker", async () => {
+    const lookup = vi.fn(async () => ({ ...its.registration, scope: location.origin + "/" }));
+    Object.defineProperty(navigator.serviceWorker, "getRegistration", { value: lookup });
+    const notifier = new Notifier(localStorage, "/web/");
+    notifier.start(abort.signal);
+    await flush();
+    await notifier.press();
+    expect(lookup).toHaveBeenCalledWith("/web/");
+    expect(its.register).toHaveBeenCalledWith("/web/notifications.js");
+    expect(notifier.state).toBe("on");
+  });
   it("is off at first, and on when the service worker is active", async () => {
     const notifier = await start();
     expect(notifier.state).toBe("off");

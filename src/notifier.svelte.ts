@@ -2,7 +2,6 @@ import type { PushReply, PushRequest } from "./auth/enrollment";
 import type { Notice } from "./ui/news";
 
 const KEY = "kaoiro-client-ng.notifications";
-const WORKER = "/notifications.js";
 const READY_MS = 10_000;
 
 export type SwitchState = "unavailable" | "blocked" | "off" | "preparing" | "failed" | "on";
@@ -25,7 +24,10 @@ export class Notifier {
   /** Whether this page asked for a notification that it did not ask to close yet. */
   #hasTold = false;
 
-  constructor(storage: Storage | null) {
+  constructor(
+    storage: Storage | null,
+    private readonly scope = "/",
+  ) {
     this.#storage = storage;
   }
 
@@ -153,14 +155,15 @@ export class Notifier {
   }
 
   async prepare() {
-    const worker = await within(activeWorker(), READY_MS);
+    const worker = await within(activeWorker(this.scope), READY_MS);
     if (worker) this.#use(worker);
     return worker;
   }
 
   async registration() {
     try {
-      return await navigator.serviceWorker?.getRegistration("/");
+      const found = await navigator.serviceWorker?.getRegistration(this.scope);
+      return matchesScope(found, this.scope) ? found : undefined;
     } catch {
       return undefined;
     }
@@ -203,7 +206,7 @@ export class Notifier {
   async #setUp(): Promise<boolean> {
     const attempt = (this.#attempt += 1);
     this.#setup = "running";
-    const worker = await within(activeWorker(), READY_MS);
+    const worker = await within(activeWorker(this.scope), READY_MS);
     if (attempt !== this.#attempt) return false;
     this.#look();
     this.#setup = worker === null ? "failed" : "idle";
@@ -212,13 +215,18 @@ export class Notifier {
   }
 }
 
-async function activeWorker(): Promise<ServiceWorkerRegistration | null> {
-  const found = await navigator.serviceWorker.getRegistration("/");
+async function activeWorker(scope: string): Promise<ServiceWorkerRegistration | null> {
+  const candidate = await navigator.serviceWorker.getRegistration(scope);
+  const found = matchesScope(candidate, scope) ? candidate : undefined;
   if (found?.active) return found;
   if (found?.installing || found?.waiting) return activated(found);
-  const registration = await navigator.serviceWorker.register(WORKER);
+  const registration = await navigator.serviceWorker.register(`${scope}notifications.js`);
   if (registration.active) return registration;
   return activated(registration);
+}
+
+function matchesScope(found: ServiceWorkerRegistration | undefined, scope: string) {
+  return scope === "/" || found?.scope === new URL(scope, location.origin).href;
 }
 
 async function update(registration: ServiceWorkerRegistration) {

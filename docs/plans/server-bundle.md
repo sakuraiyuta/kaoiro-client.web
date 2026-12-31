@@ -51,7 +51,7 @@ unit 3 packages it.
   in `index.html` is shared. There is no browser branch that imports both
   entries. Bundle mode sets `base: "./"`, emits the own-CSS head
   reference as `./assets/own-css-<hash>.js`, skips CSP meta injection and
-  does not install the notifications build plugin. The device build keeps
+  emits the bundle notification worker. The device build keeps
   its present asset base, CSP, own-CSS head reference and worker script.
   Use [Vite's public base handling](https://vite.dev/guide/build.html#public-base-path)
   for the icon and generated asset references. The manually injected
@@ -88,7 +88,7 @@ Check the expected icon and style references and the actual own-CSS
 script at the generated URL. Resolve relative references against
 `/web/index.html`. Assert the device build still emits its policy for the
 configured HTTP/WebSocket destination and its worker. Assert the bundle
-has no meta CSP, worker, baked server origin, `/oauth/device`, or
+has no meta CSP, baked server origin, `/oauth/device`, or
 `Authorization` in any emitted JavaScript. Assert the device build has
 no `/session/new` in emitted JavaScript. Retain positive assertions for
 device grant and bearer code in the device output. Unit 2 adds the
@@ -149,7 +149,8 @@ check needs compatible server routing from issue 2212.
   Reuse the direct legacy path for the bundle's reciprocal link.
 - Update `README.md`, `docs/features.md`, `docs/guides/deployment.md`
   and the notification specs for the new hosting option and the first
-  bundle's in-page-only notification behaviour.
+  bundle's notification behavior; page notifications are available, while
+  closed-tab push remains a separate unit.
 
 ### Tests and negative controls
 
@@ -160,7 +161,7 @@ providers and OAuth errors, removal of credential query parameters,
 viewer demotion, and the reciprocal link from both UI locations.
 Exercise initial backoff and manual retry through the connection entry.
 Check the bundle's emitted cookie endpoint and the absence of
-device-flow and notification work through the build tests in unit 1.
+device-flow and closed-tab push through the build tests.
 
 | Guarantee under test | Removing this protection must fail the test |
 |---|---|
@@ -170,7 +171,7 @@ device-flow and notification work through the build tests in unit 1.
 | A signed-out tab returning to view cannot probe the cookie. | Let the visibility or restore handler probe that tab. |
 | After the logout notice and before the DELETE response, a ticket would still be valid. No reconnect request may be sent in that interval. | Stop listening to `kaoiro-logout` in bundled kaoiro-client.web. |
 | Agent text links to the server render as text, and out-of-scope image paths never receive a credential. | Remove the canonical host block for agent links or use the raw, pre-normalisation image path. |
-| Bundled UI and startup leave notification ownership with the dashboard. | Inject a worker registration into bundled startup; enable a hidden-by-mode notification control. |
+| Bundled page notifications use the bundle scope. | Register or focus a worker outside `/web/`. |
 
 With the real server in a disposable browser environment, join as
 viewer and operator over HTTPS and plain HTTP on a non-loopback host.
