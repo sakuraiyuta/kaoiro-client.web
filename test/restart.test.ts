@@ -176,6 +176,7 @@ describe("the note and the wait", () => {
     ["both after the reply", [], [gone(), back()]],
     ["the going before it", [gone()], [back()]],
     ["both before it", [gone(), back()], []],
+    ["both before it, and gone again when it comes", [gone(), back(), gone()], []],
   ])("end when the agent went and came: %s", async (_what, before, after) => {
     const { fake, ask, reply, wait, note } = timed();
     void ask();
