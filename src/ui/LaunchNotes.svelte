@@ -36,13 +36,26 @@
     return roomLabel(found, i18n.t.desks.waitingRoom, lobby?.rooms?.rooms);
   }
 
-  function words({ action, reply, reason, draft, arrived, gone }: LaunchNote): string {
-    if (reply === "refused") return t.notSent(i18n.reason(reason ?? ""));
+  function words(note: LaunchNote): string {
+    const { action, reply, reason, draft, arrived, gone } = note;
+    if (reply === "refused") {
+      const isBusy = action === "restart" && reason === "agent_busy";
+      return t.notSent(isBusy ? t.restart.busy : i18n.reason(reason ?? ""));
+    }
     if (gone) return t.deleted;
-    if (arrived) return t.arrived;
+    if (action === "restart") {
+      if (reply === "passed_on") return restartWords(note);
+    } else if (arrived) return t.arrived;
     if (reply === "waiting") return t.sending;
     if (reply === "passed_on") return action === "end" ? t.endPassedOn : t.passedOn;
     return action === "start" ? t.unconfirmedStart(roomName(draft?.room ?? LOBBY)) : t.unconfirmed;
+  }
+
+  /** While the page had no connection, the agent can have come, and gone again. */
+  function restartWords({ away, quiet, lost }: LaunchNote): string {
+    if (lost) return t.lost;
+    if (away) return quiet ? t.restart.notBack : t.restart.away;
+    return quiet ? t.restart.notSeen : t.restart.told;
   }
 
   /** Where the server put a new agent, if that is not where it was wanted. */
@@ -63,20 +76,25 @@
     return !lost || (lobby !== null && agentId !== null && isListed(lobby, agentId));
   }
 
-  function told({ report }: LaunchNote): string | null {
-    if (report === null) return null;
+  function told({ report, action }: LaunchNote): string | null {
+    if (report === null || (action === "restart" && report.ok)) return null;
     const { reason } = report;
     const text = report.ok
       ? t.reportedOk
       : reason !== null && Object.hasOwn(t.reports, reason)
         ? t.reports[reason]!
         : (reason ?? t.reports.error!);
+    if (action === "restart") return t.restart.reported(text);
     return t.reported(i18n.time(report.at), text);
   }
 
   function problem(note: LaunchNote) {
     if (note.reply === "waiting") return null;
     if (note.gone || note.reply === "refused" || note.reply === "unconfirmed") return words(note);
+    if (note.action === "restart") {
+      if (note.quiet || note.lost) return words(note);
+      return note.skip ? t[note.skip] : null;
+    }
     if (note.report?.ok === false) return told(note);
     if (note.lost) return t.lost;
     if (note.quiet) return note.report ? t.quietStarted : t.quiet;
@@ -134,8 +152,8 @@
       {:else}
         {#if where !== null}<p>{where}</p>{/if}
         {#if report !== null}<p>{report}</p>{/if}
-        {#if note.lost}<p>{t.lost}</p>{/if}
-        {#if note.quiet && note.action !== "end" && !failed}
+        {#if note.lost && note.action !== "restart"}<p>{t.lost}</p>{/if}
+        {#if note.quiet && note.action !== "end" && note.action !== "restart" && !failed}
           <p>
             {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
           </p>
@@ -150,7 +168,8 @@
           <DeleteAgent {lobby} agentId={note.agentId} named told={nameFor(note)} />
         {/if}
       {/if}
-      {#if note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
+      <!-- Not of a restart, nor of a stop while one is waited for: that process can be the new one. -->
+      {#if note.action !== "restart" && app.launches?.waitOf(note.agentId ?? "") !== "restart" && note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
       {/if}
       {#if !grouped}<button
