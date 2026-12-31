@@ -324,7 +324,7 @@ describe("persona details", () => {
     expect(text.textContent!.trim()).toBe(personality);
   });
 
-  it("is the one wide dialog", async () => {
+  it("is the one dialog that is wider also on a small window", async () => {
     const fake = enter();
     fake.readPersona.mockResolvedValue(response());
     await open();
