@@ -242,16 +242,19 @@ export class Changes {
     return isAbout && note.kind !== "deleted";
   }
 
-  /** Asks for a new session. The reply says only that it was accepted. */
-  async reset(agentId: string, mode: string): Promise<void> {
-    if (this.#isPending(agentId)) return;
+  /**
+   * Asks for a new session. The reply says only that it was accepted. Null if nothing was
+   * sent, because an earlier one is not over.
+   */
+  async reset(agentId: string, mode: string): Promise<Outcome | null> {
+    if (this.#isPending(agentId)) return null;
     const before = this.#runs(agentId).map(({ id }) => id);
     const own = { mode, reason: null };
     this.resets.set(agentId, { ...own, state: "sending" });
     const body = { agent_id: agentId, mode };
     const note = { kind: "setting", agentId, setting: "session" } as const;
     const outcome = await this.send("session_reset", body, note);
-    if (this.#ended) return;
+    if (this.#ended) return outcome;
     if (outcome.kind === "unconfirmed") this.resets.delete(agentId);
     else if (outcome.kind === "refused") {
       this.resets.set(agentId, { ...own, state: "refused", reason: outcome.reason });
@@ -261,6 +264,7 @@ export class Changes {
       this.resets.set(agentId, { ...own, state: "accepted" });
       this.observe();
     }
+    return outcome;
   }
 
   /**

@@ -278,6 +278,13 @@ export const ja: Messages = {
       "応答がありません。届いている可能性があるため、再送する前に会話を確認してください。",
     refused: (reason) => `送信できませんでした。${reason}`,
   },
+  commands: {
+    name: "コマンドの候補",
+    count: (count) => `コマンドの候補 ${count} 件。矢印キーで選び、Tab か Enter で入力します。`,
+    more: (count) => `ほか ${count} 件。続けて入力すると絞り込めます。`,
+    none: (command) => `未送信です。今、このエージェントでは ${command} を使えません。`,
+    withFiles: "未送信です。セッションのコマンドは、ファイルと一緒に送れません。",
+  },
   attach: {
     button: "ファイルを添付",
     notTaken: "このエージェントはファイルを受け付けません。",

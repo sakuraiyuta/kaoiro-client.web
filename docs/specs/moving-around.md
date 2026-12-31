@@ -2,7 +2,7 @@
 title: Moving around
 description: How dialogs close, how desks and agents are ordered, where a conversation opens and how it is resized, and how to go from one desk to the next.
 status: accepted
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -69,7 +69,8 @@ assistive technology), check where a click began on the following buttons.
 - Restore, interrupting the current work and sending a message,
 - allowing or denying a tool request and answering or declining a
   question on a [waiting card](conversation-cards.md),
-- marking an item Done in the waiting list.
+- marking an item Done in the waiting list,
+- a row of the [commands](slash-commands.md#the-list) in the message field.
 
 Remember the button where the latest primary pointer went down. A press
 outside a button or with a secondary mouse button allows no button.

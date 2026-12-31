@@ -17,6 +17,8 @@
   <strong>{files.refused(whyWords(sent.why))}</strong>
 {:else if sent.kind === "refused"}
   <strong>{t.refused(i18n.reason(sent.reason))}</strong>
+{:else if sent.kind === "no_reset"}
+  <strong>{sent.files ? i18n.t.commands.withFiles : i18n.t.commands.none(sent.command)}</strong>
 {:else if sent.kind === "unconfirmed"}
   <strong>{t.unconfirmed}</strong>
 {:else if sent.kind === "passed_on" && sent.files !== undefined}

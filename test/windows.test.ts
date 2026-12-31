@@ -50,7 +50,6 @@ it("lists every window with its kind, and no other", () => {
     // The conversation is no window.
     "AgentPanel.svelte: <dialog>",
     "AgentSettings.svelte: wide",
-    'AgentSettings.svelte: band="gone"',
     "CardDialog.svelte: <dialog> window",
     'CloseMatter.svelte: band="careful"',
     "ConversationRequests.svelte: wide",
@@ -65,6 +64,7 @@ it("lists every window with its kind, and no other", () => {
     "PushDialog.svelte: wide",
     "QuestionDialog.svelte: <dialog> window",
     'ResetDialog.svelte: band="gone"',
+    'ResetSession.svelte: band="gone"',
     "RestoreDialog.svelte: wide",
     "StartDialog.svelte: wide",
     "TitleForm.svelte: compact={goal === null}",
