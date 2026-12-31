@@ -1,7 +1,7 @@
 ---
 title: Server bundle and cookie login
 description: Co-hosted login, the build boundary and the server integration contract.
-status: draft
+status: accepted
 last_updated: 2027-01-01
 related_adrs: [7, 9]
 ---
@@ -14,7 +14,8 @@ release on its own origin. The client uses the server's existing cookie login. T
 bookmarks, saved logins, client ID, CSP, and worker at `/notifications.js`
 with scope `/`. See [ADR-0009](../adr/0009-server-bundle-and-device-build.md)
 and the [implementation plan](../plans/server-bundle.md).
-Release packaging follows in unit 3 of that plan.
+The [distribution procedure](../guides/deployment.md#distribute-the-server-bundle)
+describes how to package and publish the bundle.
 
 ## Build and connection target
 
@@ -214,7 +215,9 @@ This contract is shared with
    `revision`. kaoiro-client.web declares its baked version at channel
    join. The main repository pins the versioned asset URL and archive
    digest at image build time and incorporates its notices. The same
-   pin supplies the regular and trial images.
+   pin supplies the regular and trial images. See the
+   [distribution procedure](../guides/deployment.md#distribute-the-server-bundle)
+   for preparing and approving the draft release.
 2. The canonical entry is `/web/index.html`. `/web` and `/web/` redirect
    there with no query. Serve the bundle bytes as built, with immutable
    caching for hashed `/web/assets/` and revalidation for the entry and

@@ -21,8 +21,9 @@ Node 22 or newer. `corepack enable` provides pnpm.
 Build the server bundle without setting `KAOIRO_SERVER_ORIGIN`.
 Serve its output under `/web/` to check the assets at `/web/index.html`.
 A compatible kaoiro server supplies the session endpoints and serves
-the files at that path. Release packaging follows in the
-[last unit](../plans/server-bundle.md#unit-3-tagged-bundle-release).
+the files at that path. See the
+[bundle distribution procedure](deployment.md#distribute-the-server-bundle)
+for the release archive.
 
 The kaoiro server has to list `http://localhost:5173` in
 `KAOIRO_TRUSTED_WEB_ORIGINS` ([deployment](deployment.md)).
