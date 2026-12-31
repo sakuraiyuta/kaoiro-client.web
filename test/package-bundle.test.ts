@@ -174,9 +174,9 @@ it.each([
     const dir = fixture();
     if (kind === "missing") rmSync(join(dir, "public/icon.svg"));
     else {
-    mkdirSync(join(dir, "public/assets"));
-    writeFileSync(join(dir, "public/assets/extra.txt"), "fixture");
-  }
+      mkdirSync(join(dir, "public/assets"));
+      writeFileSync(join(dir, "public/assets/extra.txt"), "fixture");
+    }
     const result = run(tag, dir);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(message);
