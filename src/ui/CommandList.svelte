@@ -22,7 +22,7 @@
   } = $props();
   const t = $derived(i18n.t.commands);
 
-  /** Fits it between the field and the edge of the conversation or of the window. */
+  /** Fits it above the field, or below if two rows do not fit above and there is more room. */
   function fit(element: HTMLElement) {
     const measure = () => {
       const field = element.parentElement!.querySelector("textarea")!.getBoundingClientRect();
@@ -32,7 +32,7 @@
       const below = Math.min(dialog?.bottom ?? innerHeight, innerHeight) - field.bottom - 8;
       const under = above < LEAST && below > above;
       element.classList.toggle("under", under);
-      element.style.maxHeight = `${Math.max(under ? below : above, 40)}px`;
+      element.style.maxHeight = `${Math.max(under ? below : above, 0)}px`;
     };
     measure();
     const abort = new AbortController();

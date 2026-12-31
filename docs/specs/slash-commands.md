@@ -44,10 +44,13 @@ in upper or lower case, and it was not dismissed for this text.
 - It lies directly above the field, over what is there, and takes no room: the field, the log
   and the place that is read do not move. Its height is at most what is free above the field
   within the window or the conversation, and it scrolls in itself. The highlighted row is kept in
-  view. If less than two rows fit above, it opens below the field.
+  view. If less than two rows (90 pixels) fit above and there is
+  more room below, it opens below the field. So where both are narrow it takes the wider side. It is
+  never higher than the room on its side and never reaches out of the window or the conversation,
+  even if less than one row can be seen then.
 - Rows are at least 40 pixels high and as wide as the field. A long name wraps.
-- The first match is highlighted. A change of the matches highlights the first one again; a new
-  report with the same matches changes nothing.
+- The first match is highlighted. A change of the matches highlights the first one again, also when
+  they change back; a new report with the same matches changes nothing.
 - Choosing puts `/name` and a space into the field, with the caret at the end. **It sends
   nothing.** The list closes, because the text now has a space.
 - The list says nothing about the connection. While it is lost, the last known commands can
@@ -131,7 +134,7 @@ matches, not only the rows shown. It is "1 command" for one.
 | When it opens | `/`, `/CO`, `/co mpact`, ` /co`, `a/co`, a second line, no match, 8, 9 and 145 matches | Match anywhere in the text, or show 9 rows |
 | Keys | Each key of the table with the list open and closed. Enter and Escape with `isComposing`. Choosing sends no request | Handle Enter while composing; let Ctrl + Enter choose |
 | Escape, in Chrome | In a conversation and on a desk: once, held, and twice | Do not prevent the default of the key: the conversation closes |
-| A report meanwhile | The same matches keep the highlight; others start at the first. A row that moves under a finger is not chosen | Reset on every report; drop the press check |
+| A report meanwhile | The same matches keep the highlight; others start at the first, and so do the first ones when they come back. A row that moves under a finger is not chosen | Reset on every report; keep the place for matches that come back; drop the press check |
 | Session commands | `/new`, `/clear`, `/reset`, `/reset now`, ` /clear`, `/NEW`, `/resetx`, `/compact`; U+FEFF before `/new`, U+FEFF and U+0085 after it. For each: requests, text and files afterwards. Offered, not offered, with files; cancel, refusal, `ok`, no reply, a session that changes while the confirmation is open. With the reply late: another text typed, another lead on the desk. From both fields | Send `/reset now` as a message, or send the reset without the confirmation; ignore case; delete the draft on `ok` without comparing |
-| Layout, in Chrome | 360 × 575 with and without a keyboard on the screen, 1440 × 900, a conversation 400 pixels wide, a desk with the field near the top. Long names, both languages, light and dark. The log and the field keep their places | Put the list into the flow of the form |
+| Layout, in Chrome | 360 × 575 with and without a keyboard on the screen, 1440 × 900, a conversation 400 pixels wide, a desk with the field near the top, a window 160 pixels high where neither side has two rows. Long names, both languages, light and dark. The log and the field keep their places | Put the list into the flow of the form |
 | Screen reader | Role and name of the field with the list open and closed; the active row; one announcement on opening | Leave `aria-activedescendant` on a row that is gone |

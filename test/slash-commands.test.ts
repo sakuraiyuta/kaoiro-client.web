@@ -173,6 +173,13 @@ it("keeps the highlight over a report with the same matches, and no longer", asy
   fake.push(["envelope", agent([...MANY, "copy"])]);
   await tick();
   expect(active()).toBe("/compact");
+  fake.push(["envelope", agent(MANY)]);
+  await tick();
+  expect(active()).toBe("/compact");
+  await press("ArrowDown");
+  await type("/com");
+  await type("/co");
+  expect(active()).toBe("/compact");
 });
 
 it("takes no other key, and none during a composition or without a list", async () => {
@@ -264,6 +271,20 @@ describe("a command for a new session", () => {
     fake.workspace.write("b", "/new");
     await answer({ kind: "done", reply: {} });
     expect([...fake.workspace.drafts]).toEqual([["b", "/new"]]);
+  });
+
+  it("goes once to the agent it was asked for, whoever is the lead when it starts", async () => {
+    const fake = open("#/desk/r1");
+    hold(fake);
+    await type("/clear");
+    await send();
+    fake.lead("b");
+    await tick();
+    const go = within(confirmation()!).getByRole("button", { name: en.settings.start });
+    go.click();
+    go.click();
+    await settle();
+    expect(fake.request.mock.calls).toEqual([["session_reset", { agent_id: "a", mode: "clear" }]]);
   });
 
   it("keeps what was typed meanwhile, and says that an earlier one is not over", async () => {

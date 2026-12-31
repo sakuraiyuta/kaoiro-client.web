@@ -56,9 +56,13 @@
     focused && !paused && dismissed !== `${agentId} ${draft}` ? matching(draft, names) : [],
   );
   const listed = $derived(found.length > 0);
-  /** Counts only for the matches it was chosen among. */
-  let highlight = $state.raw({ among: "", at: 0 });
-  const active = $derived(highlight.among === found.join("\n") ? highlight.at : 0);
+  const matches = $derived(found.join("\n"));
+  /** Of the matches. Others begin at the first again, also those that were there before. */
+  let active = $state(0);
+  $effect.pre(() => {
+    void matches;
+    active = 0;
+  });
   /** Escape closed the list and is still held down. */
   let escaping = false;
   /** The reset that a command asks for, with the text it came from. */
@@ -120,7 +124,7 @@
     if (!listed || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
     const rows = Math.min(found.length, SHOWN);
     const step = { ArrowDown: 1, ArrowUp: rows - 1 }[key];
-    if (step !== undefined) highlight = { among: found.join("\n"), at: (active + step) % rows };
+    if (step !== undefined) active = (active + step) % rows;
     else if (key === "Tab" || key === "Enter") complete(found[active]!);
     else return false;
     return true;
