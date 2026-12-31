@@ -59,12 +59,13 @@ The policy is the one the build wrote into the page, followed by
 `frame-ancestors 'none'`: copy it from the `meta` element of `dist/index.html`, where
 each `'` is written `&#39;`. The browser applies both, so a header that allows less
 than the page needs breaks the client. With a new build, compare them again.
+An existing host must add `manifest-src 'self'` to its CSP header; until it does,
+only home-screen installation is blocked.
 
 Files under `assets/` have their hash in the name and can be cached for a year.
-`index.html`, `notifications.js`, the service worker for the
-[notifications](../specs/notifications.md), must be checked on every visit
-(`Cache-Control: no-cache`). The second one has to be at the root of the origin and
-served as JavaScript.
+Revalidate `index.html` on every visit. `notifications.js` is the service worker for
+the [notifications](../specs/notifications.md); serve it from the origin root as
+JavaScript with `Cache-Control: no-cache`.
 The [manifest and icons](../specs/home-screen.md) must also be revalidated on every
 visit. Serve the manifest as `application/manifest+json`.
 

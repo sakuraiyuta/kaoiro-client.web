@@ -25,6 +25,8 @@ function outputOf(result: Awaited<ReturnType<typeof build>>) {
 
 type Output = ReturnType<typeof outputOf>;
 type Manifest = {
+  name: string;
+  short_name: string;
   start_url: string;
   scope: string;
   icons: Array<{ src: string }>;
@@ -166,6 +168,13 @@ it("writes the manifest and icons for both builds", () => {
 
   for (const [directory, output] of files) {
     const built = manifest(output);
+    const diskManifest = JSON.parse(
+      readFileSync(join(root!, directory, "manifest.webmanifest"), "utf8"),
+    ) as Manifest;
+    expect(diskManifest).toMatchObject({
+      name: PRODUCT_NAME,
+      short_name: PRODUCT_NAME,
+    });
     expect(built).toMatchObject({
       id: "web-client",
       name: PRODUCT_NAME,

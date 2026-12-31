@@ -2,7 +2,7 @@
 title: Notifications with tabs closed
 description: Opting in on one browser, receiving a wait and stopping it.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2027-01-01
 related_adrs: [7]
 related_specs: [notifications, connection, phone-layout, moving-around]
 ---
@@ -28,7 +28,7 @@ at most about once in 30 seconds per subscription. Waits can merge or be lost.
 | First sight already waiting, repeat, replay, disconnect, mark, later question or error alone | No |
 
 Work means sending, thinking or using a tool, possibly followed by done or error.
-No history, preview, extra sound, actions, device list, remote removal or manifest.
+No history, preview, extra sound, actions, device list or remote removal.
 The OS, quitting the browser, power saving and network loss can prevent delivery.
 Neither dashboard sign-in nor a page opened before rollout can stop push here.
 

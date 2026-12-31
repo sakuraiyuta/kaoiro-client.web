@@ -38,9 +38,8 @@ the bundle), which decides the path and scope of the worker and the address that
 - Below a path the client is the build for a server (`pnpm build:bundle`), which makes every
   reference of the page relative; the build for a device serves the root of its own origin. The
   links of `index.html` are written from the root, and the bundle build rewrites them.
-- A server that ships the client sends the address without the closing slash on to the one with
-  it (`/web` to `/web/`), or the relative links of the page would resolve one level up
-  (kaoiro issue 2212).
+- A server that ships the client sends `/web` to its canonical entry `/web/index.html`, or the
+  relative links of the page would resolve one level up (kaoiro issue 2212).
 - `id` is resolved against the origin and holds no name of the product, so the installed app
   stays the same one if the path or the name changes later. The shared `PRODUCT_NAME` value is
   the one place of the product's name; `name` and `short_name` both use it.
@@ -72,8 +71,8 @@ client by `id`. They share the login and the storage of the origin, as two tabs 
 the dashboard is the whole origin, so an installed dashboard may open a link to this client in its
 own window.
 
-Both use kaoiro://agents under their icon. The icons tell them apart while the dashboard keeps its
-present ones.
+The dashboard is named `kaoiro`; this client is named `kaoiro://agents`. Their icons distinguish
+them while the dashboard keeps its present one.
 
 ## On iPhone and iPad
 
@@ -110,14 +109,13 @@ present ones.
 ## Change
 
 Files: `public/manifest.webmanifest`, five PNG files in `public/icons/`, `public/icon.svg`,
-`index.html`, `vite.config.ts`, `tsconfig.json`, `src/product.ts`, `src/i18n/en.ts`,
-`src/i18n/ja.ts`, `scripts/package-bundle.mjs`, `test/build-targets.test.ts`,
-`test/config.test.ts`, `test/notices-ui.test.ts` and `test/package-bundle.test.ts`.
-
-Removed: `src/i18n/app-name.ts`; `src/product.ts` holds the shared product name.
+`index.html`, `vite.config.ts`, `tsconfig.json`, `src/i18n/en.ts`, `src/i18n/ja.ts`,
+`scripts/package-bundle.mjs`, `test/build-targets.test.ts`, `test/config.test.ts`,
+`test/notices-ui.test.ts` and `test/package-bundle.test.ts`.
 
 Documents that change with it: [deployment](../guides/deployment.md) (header, caching),
-[notifications](notifications.md#the-switch) (the words), [features](../features.md) (add to the
-home screen; the tired face of [faces](faces.md)),
+[notifications](notifications.md#the-switch) (the words),
+[closed notifications](closed-notifications.md) (the manifest), [features](../features.md)
+(add to the home screen; the tired face of [faces](faces.md)),
 [the security notes of connection](connection.md#security) (the manifest in the policy) and
 [server bundle](server-bundle.md) (the files and the directive that a server has to give).

@@ -24,6 +24,13 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const tag = `v${version}`;
 const archiveName = `kaoiro-client.web-${version}.tar.gz`;
 const noticesName = "THIRD-PARTY-NOTICES.txt";
+const expectedIcons = [
+  "apple-touch-icon.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+];
 let temp: string;
 let target: string;
 
@@ -87,13 +94,12 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   const archive = join(target, archiveName);
   const members = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).trim().split("\n");
   const publicEntries = readdirSync(join(root, "public"));
-  const publicIcons = readdirSync(join(root, "public/icons")).sort();
   expect([...new Set(members.map((path) => path.split("/")[0]))].sort()).toEqual(
     ["index.html", "assets", ...publicEntries, "build-info.json", "LICENSE", noticesName].sort(),
   );
   const expectedPublicFiles = [
     "manifest.webmanifest",
-    ...publicIcons.map((name) => `icons/${name}`),
+    ...expectedIcons.map((name) => `icons/${name}`),
   ];
   expect(members).toEqual(expect.arrayContaining(expectedPublicFiles));
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
@@ -215,5 +221,14 @@ it("refuses a missing public manifest before building", () => {
   const result = run(tag, dir);
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("Missing public input: manifest.webmanifest");
+  expect(readdirSync(temp)).toEqual(["repo"]);
+});
+
+it("refuses a missing public icon before building", () => {
+  const dir = fixture();
+  rmSync(join(dir, "public/icons/icon-maskable-512.png"));
+  const result = run(tag, dir);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Missing public input: icons/icon-maskable-512.png");
   expect(readdirSync(temp)).toEqual(["repo"]);
 });
