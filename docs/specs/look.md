@@ -1,10 +1,10 @@
 ---
 title: Look
-description: Colours for what is dangerous and what is urgent, five kinds of text, and the contrast they have to keep.
+description: Colours for danger and urgency, five kinds of text, their contrast, and the size of windows over the page.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [5]
-related_specs: [places, phone-layout, usage-limits, agent-permissions, assignments]
+related_specs: [places, phone-layout, usage-limits, agent-permissions, assignments, persona-details, agent-settings]
 ---
 
 # Look
@@ -13,7 +13,8 @@ The operator asked on 2026-12-28 for a colour that tells a dangerous action, for
 importance of a state, and for sizes of text that separate the overview from the details, on the green of a
 blackboard. Of two drafts the operator chose one, and took small text that is not that small from the other.
 
-This spec covers appearance and the words in the table at the end.
+This spec covers appearance, the [size of windows over the page](#windows-over-the-page) and the words in the table at
+the end.
 See [places](places.md) for positions and each action's spec for when it
 appears and can be used, including [Restore](starting-agents.md#restore).
 
@@ -144,6 +145,131 @@ table below.
 | The ring of the focus | What is around it | 3 to 1 |
 
 The thin lines inside a paper are no edges of this kind. What lies under the shade of a dialog is not measured.
+
+## Windows over the page
+
+A window that holds much stays clear of the top and the bottom of the screen and wraps its text less
+([issue 32](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/32)). A window here is a dialog that lies over the
+page and shades it. The conversation with an agent, the explanation beside a mark and the menu of the bar are none.
+
+**Included:** the height and width of every window, and what its fields and buttons do with the width.
+**Not included:** a size that the person changes, headings or buttons that stay while the rest scrolls, columns that
+appear with the width, and the conversation.
+
+### Wide and compact
+
+| Kind | Windows |
+|------|---------|
+| Wide | [Persona details](persona-details.md); the card of a question or a permission; a [question for later](later-questions.md); [agent settings](agent-settings.md); start of an agent; [restore of several agents](restoring-agents.md); [a team like this one](copying-a-team.md); [conversations between agents](agent-conversations.md); [what waits](conversation-cards.md), listed in a conversation; [Custom CSS](own-css.md); [notifications with tabs closed](closed-notifications.md); [change of the lead](desk-lead.md); title and goal of a matter |
+| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end or stop of an agent, closing of a matter or of a conversation between agents, [reset of a desk](resetting-a-desk.md). A form for a name alone: create or rename a desk, rename an agent |
+
+A confirmation with a warning band and a form for a name alone are compact; every other window is wide, also a new one.
+
+### Sizes
+
+| Browser window | Height, at most | Wide | Compact |
+|----------------|-----------------|------|---------|
+| Up to 640 pixels wide | The height of the screen less 24 pixels; a card of a question or a permission and a question for later less 16 | 520 pixels; persona details 720; a card and a question for later 820 | 520 pixels |
+| Above 640 pixels | 90 percent of the height: 5 percent stay free above and below | 80 percent of the width, at least 820 and at most 1056 pixels, which is 80 percent of the [widest content](../guides/design.md#layout) | 520 pixels |
+
+- No window is wider than the browser window less what the browser itself keeps at its sides, 19 pixels each at
+  normal text size.
+- Longer content scrolls inside the window. The lower the window of the browser, the less of it is seen: the buttons at
+  the end of a long content then need a scroll. A permission card keeps its two buttons in view
+  where [Allow once and Deny](#allow-once-and-deny) say so.
+- Larger text leaves these sizes as they are; only what the browser keeps at the sides grows with it. A zoom of the
+  browser makes its window narrower and lower in pixels, and the rows above apply to what is left.
+- Above 640 pixels the sizes of a window are percentages, not `vw` or `dvh`: with those, Chrome 157 stops holding the
+  line that is read when the window of the browser changes its size.
+
+### Allow once and Deny
+
+They are what a person presses in a hurry. A permission card that waits for its first answer, without the offer to
+[remember it](session-tool-approvals.md), with its whole input, and whose title and line above it (who asks) are one
+line each, shows both buttons whole when it opens, on a browser window wider than 640 pixels and 560 pixels or higher.
+
+- Above 640 pixels the box with the input of a permission card is at most 90 percent of the height less 380 pixels, but at
+  least 120 pixels and at most 45 percent of the height. The rest of a card whose title and line above it are one
+  line each takes about 370 pixels. The box scrolls by itself. Up to 640 pixels it is at most 45 percent.
+- Elsewhere the buttons are reached by scrolling: with a title or a line above it of two lines or more, as a long tool
+  name or a long name of an agent makes them; on a lower window; with larger text; with an input that is cut, which has
+  a warning below it.
+- A card with the offer has the same height and box. Its explanation stands before the two buttons, so that it is
+  read first ([session approvals](session-tool-approvals.md#reading-and-confirming-the-choice)); where the window is low
+  for it, the buttons are reached by scrolling.
+
+### Inside a wide window
+
+Above 640 pixels; up to 640 nothing changes:
+
+- A drop-down list and a field of one line are at most 30 em wide. A field of several lines takes the width. The
+  choices of a question and of a change of the lead take it too.
+- A button that stands alone on its row is as wide as its words, as Close of Custom CSS.
+- The two columns for End, Restore and Delete in [agent settings](agent-settings.md#after-stopping-an-agent) are
+  together at most 30 em. Its two buttons for a session stand one to a row, as on a window of 520 pixels.
+- In [persona details](persona-details.md#width) the column of names is as wide as its longest name, at most a third.
+- In the list of what waits in a conversation, the button follows its title.
+
+### While a window is open
+
+- A change of the size of the browser window keeps the focus, what was typed and the selection. The one exception is
+  the form that renames an agent: it is opened from Settings up to 640 pixels and from the head of the conversation
+  above, and these are two places, so a change across 640 closes it and what was typed is lost.
+- Where the width of a window changes, its lines are wrapped anew and the place is left to the browser's scroll
+  anchoring. After a change that does not cross 640 pixels, where enough follows the paragraph that was read to set it
+  at the top after the change too, the view stays near it, without a promise of the same line: from 700 to 1440 pixels
+  it can begin with the next paragraph. Nearer the end, the view goes to where the end of the text is seen. A browser
+  without scroll anchoring keeps the distance from the top.
+- A change across 640 pixels keeps the distance from the top too, since the two sides size a window differently. The
+  view can then begin with another paragraph, an earlier one after narrowing: read at the 12th of 35 paragraphs and
+  narrowed from 1440 to 640 pixels, it began with the 7th.
+- The width never follows the content, so a change of the state of an agent cannot move a window sideways. Its height
+  follows the content, as before.
+- The rule for [pressing a button](moving-around.md#pressing-a-button) and the
+  [click outside](moving-around.md#closing-by-a-click-outside) stay as they are.
+- A declaration of the person for `dialog` wins, since these sizes are in the layer of the client without
+  `!important` ([Custom CSS](own-css.md#applying)).
+
+### Why
+
+| Question | Decision | Why |
+|----------|----------|-----|
+| Low windows | Only the box of a permission card gives way | Elsewhere a button that is cut at a low window is reached by scrolling; giving way there would give up the room in a common laptop window |
+| The offer to remember | No exception | Without the room, the long window of such a card would reach the edges of the screen. Its explanation is read before the buttons, so a scroll to them agrees with that order |
+| Rest of a permission card | 380 pixels | With a title and a line above it of one line each it takes 367. Room for a title of two or three lines, 450, would leave a box of 198 pixels at 720 pixels of height instead of 268 |
+| Banded confirmations | Compact | Their button keeps its place across the window, so a wider window adds no overlap with what opened it. That holds for the reset of a desk too, which scrolls its list |
+| Buttons for a session | One to a row | Side by side, the second gets under Start of its confirmation: at 900 × 500 a second press after the wait of 500 ms sent the new session |
+| Compact width | 520 pixels | Two or three lines and two buttons; wider, the buttons are far apart |
+| Phone | Unchanged | Room above and below would push "Allow once" and "Deny" of a longer request out of view |
+
+### Implementation
+
+One set of rules in `src/ui/base.css` for a class `window`, which `Dialog`, `CardDialog` and `QuestionDialog` carry and
+the conversation does not. `Dialog` takes a window with a band as compact and gets a switch `compact` for the form of a
+name alone. To make the compact ones wide too, only the condition for them leaves the rules. The height of the box with
+the input is in `PermissionCard`.
+
+### Checks of the windows
+
+| With | What | Must fail if |
+|------|------|--------------|
+| Chrome, stand-in server | Each window of both kinds at 1440 × 900, 1280 × 720, 901 × 600, 844 × 390, 720 × 450 (zoom of 200 percent at 1440 × 900) and 641 × 700: width, room above and below | A wide one is narrower than the build before or than the table says, a compact one is not 520 pixels, less than 5 percent above or below, a sideways scroll |
+| Chrome at 640 × 700, 390 × 800 and 360 × 575 | Each window beside the build before: the same box and the same places inside | Any difference |
+| Chrome, permission cards without the offer, whose title and line above it are one line each: a short input, `echo step 0` to `echo step 21` joined by line feeds, eight long lines and a very long input; both languages; at 901 × 600, 901 × 575, 1280 × 720, 1440 × 900 and 641 × 560 | Allow once and Deny when the card opens | A button is not seen whole. With a floor of 35 percent plus 16 pixels for the box, the buttons of the card with the 22 lines are cut at 901 × 600 and 901 × 575 |
+| Chrome, permission cards with the offer to remember, at 1440 × 900 and 1280 × 720 | Room above and below; scroll to the end of the card | Less than 5 percent above or below, a button comes before the explanation, or the two buttons are not reached |
+| Chrome, a conversation open, also with a window over it | The box of the conversation | It gets the room above and below, or another width |
+| Chrome, persona details with 35 paragraphs of a few sentences, scrolled to many places from where the paragraph at the top can still be there after the change | Width 700 to 1440 and 1440 to 1100, also together with the height | The view begins more than one paragraph from where it began. With `vw` and `dvh` in the rules it has to fail |
+| The same text, scrolled near its end | 700 × 390 to 1440 × 900 | The end of the text is not seen |
+| Chrome, a question and the form of a matter with focus, typed text and a selection | The same changes of size, also across 640 and 641 | One of them is lost |
+| Chrome, agents that change their state every 0.5 seconds | The box of an open window and of its main button, beside the build before | The width changes, or the window moves where the build before does not |
+| Chrome at 1440 × 900, 1440 × 500 and 641 × 700: each compact confirmation | A double press on what opens it, and a press that is held while it opens | Anything is sent |
+| Chrome 900 × 500, agent settings | Press the button for a new session that clears the screen, wait 500 ms, press the same place again | Something is sent. With the two buttons for a session side by side, it is |
+| Chrome, 641, 760, 900, 1100 and 1440 pixels wide, 500 and 720 high, both languages | New session, new session that clears the screen, stop and delete in agent settings; ending a process after a restore that answers that it already runs, and delete with the name after a failed start, both from the notes inside Settings; closing a conversation between agents: how much of the button that carries it out can lie under the button that opened it, wherever that is scrolled to | More than in the build before. With the buttons for a session side by side it is |
+| Chrome, agent settings | The check of [End and a disconnection](agent-settings.md#stopping-restoring-and-deleting) with the new sizes, at a height where the first press then lies outside | Settings closes |
+| Chrome, both languages and schemes, sizes of text doubled | Persona details and agent settings | A name crosses its value, a word is cut, a sideways scroll |
+| Chrome at 1440 × 900 | Settings, start, copy, form of a matter, Custom CSS, notifications | A drop-down list, a field of one line or a lone button spans the window |
+| Chrome, Custom CSS with `dialog { width: 600px }` | A wide and a compact window | The declaration of the person loses |
+| Tests | Which windows are wide and which compact; the conversation | A window changes its kind without this table, or the conversation carries the class |
 
 ## New words
 

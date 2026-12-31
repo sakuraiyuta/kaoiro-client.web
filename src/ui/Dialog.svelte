@@ -11,6 +11,7 @@
     focusTitle = false,
     closeAtHeading = false,
     wide = false,
+    compact = false,
     band = null,
     hold,
     onclose,
@@ -23,8 +24,10 @@
     light?: boolean | (() => boolean);
     focusTitle?: boolean;
     closeAtHeading?: boolean;
-    /** For a dialog that holds a long text to read. */
+    /** For a long text to read: 720 pixels up to 640 pixels of window width. */
     wide?: boolean;
+    /** Stays small, as a form for a name alone does. A dialog with a band always does. */
+    compact?: boolean;
     /** The level of the button that carries it out, if that is careful or gone. */
     band?: "gone" | "halt" | "careful" | null;
     /** Asks the person something first if it returns true. The dialog stays then. */
@@ -71,7 +74,13 @@
 </script>
 
 <dialog
-  class={["paper", band !== null && "banded", wide && "wide"]}
+  class={[
+    "paper",
+    "window",
+    band !== null && "banded",
+    wide && "wide",
+    (compact || band !== null) && "compact",
+  ]}
   aria-labelledby={id}
   aria-describedby={band === null ? undefined : `${id}-band`}
   {@attach modal(() => !busy && (typeof light === "function" ? light() : light), held)}
@@ -104,14 +113,9 @@
   dialog {
     display: grid;
     gap: 12px;
-    width: min(520px, calc(100vw - 24px));
-    max-height: calc(100dvh - 24px);
     padding: 18px 20px 20px;
     overflow-y: auto;
     border: 0;
-  }
-  dialog.wide {
-    width: min(720px, calc(100vw - 24px));
   }
   dialog:not([open]) {
     display: none;

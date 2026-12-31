@@ -600,7 +600,7 @@
     overflow-wrap: anywhere;
   }
   /* The name with the time, and the rest beside them. */
-  @media (min-width: 641px) {
+  @media (width > 640px) {
     li {
       display: grid;
       grid-template-columns: minmax(0, 11em) minmax(0, 1fr);

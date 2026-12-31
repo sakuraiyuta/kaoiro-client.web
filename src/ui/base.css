@@ -361,6 +361,34 @@ a.btn {
     padding-inline: 14px;
   }
 }
+/* Windows over the page, not the conversation: docs/specs/look.md#windows-over-the-page. Above 640
+   pixels the sizes are percentages, or scroll anchoring stops when the browser window changes. */
+dialog.window {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+dialog.window.wide {
+  width: min(720px, calc(100vw - 24px));
+}
+dialog.window[data-waiting-card] {
+  width: min(820px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+}
+@media (width > 640px) {
+  dialog.window,
+  dialog.window[data-waiting-card] {
+    max-height: 90%;
+  }
+  dialog.window:not(.compact) {
+    width: clamp(820px, 80%, 1056px);
+  }
+  dialog.window:not(.compact) :is(select, input:not([type="checkbox"], [type="radio"])) {
+    max-width: min(100%, 30em);
+  }
+  dialog.window:not(.compact) > .btn {
+    justify-self: start;
+  }
+}
 /* Words for screen readers, which the eye has no use for. */
 .unseen {
   position: absolute;

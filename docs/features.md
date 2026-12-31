@@ -2,7 +2,7 @@
 title: Features
 description: What a person can do with the client today, who can do it, what it needs from the server, and which spec has the details.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 ---
 
 # Features
@@ -149,6 +149,7 @@ They work while a page of the client is open.
 |----------|-----|-----------------------|------|
 | Use the client in English or Japanese | Both | - | [Conditions](specs/first-release.md#conditions-for-all-units) |
 | See it in light or dark, as the system is set | Both | - | [Colours](specs/look.md#colours) |
+| Read a window over the page with room above and below it, and wider where something is read, chosen or written | Both | - | [Windows over the page](specs/look.md#windows-over-the-page) |
 | Change how it looks in this browser with your own CSS, and open it without that by a mark in the address | Both | - | [Custom CSS](specs/own-css.md) |
 | Use it on a phone, where a narrow window folds controls away | Both | - | [Phone layout](specs/phone-layout.md), [folds](specs/places.md#folds) |
 | Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |

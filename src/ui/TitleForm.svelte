@@ -65,7 +65,7 @@
   }
 </script>
 
-<Dialog title={heading} busy={sending} light={untouched} {onclose}>
+<Dialog title={heading} busy={sending} light={untouched} compact={goal === null} {onclose}>
   <form onsubmit={submit}>
     <label for={nameId}>{label}</label>
     <input id={nameId} readonly={sending} bind:value={typedName} aria-describedby="{nameId}-hint" />

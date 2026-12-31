@@ -2,8 +2,8 @@
 title: Agent settings
 description: Drafting and applying changes to one agent from its conversation.
 status: draft
-last_updated: 2026-12-30
-related_specs: [agent-permissions, changing-agents, connection, moving-around, permission-recovery, places, phone-layout, starting-agents]
+last_updated: 2026-12-31
+related_specs: [agent-permissions, changing-agents, connection, look, moving-around, permission-recovery, places, phone-layout, starting-agents]
 ---
 
 # Agent settings
@@ -138,7 +138,8 @@ actions. Keep the permission revision by the same recovery rule for both
 operations.
 
 Keep new session and clear session with their confirmations in a separate
-group below the draft. The interrupt button stays above the composer. On a
+group below the draft. Their two buttons stand
+[one to a row](look.md#inside-a-wide-window). The interrupt button stays above the composer. On a
 phone, Settings also contains Rename. Reapply remains beside permission
 recovery. These actions and those below send none of the draft.
 
@@ -167,7 +168,8 @@ permissions throughout.
   the disabled fieldset blocks End, Restore and Delete, including a
   Restore that would otherwise stay in the Tab order.
 - Switch in place when the agent disconnects or reconnects. Keep Settings
-  and its draft open. Use two columns that share the available width,
+  and its draft open. Use two columns that share the available width, up to
+  [30 em in a wide window](look.md#inside-a-wide-window),
   reserving the right column for Delete even while connected. Wrap each
   label within its column, even at twice the text size. Delete stays
   outside the old bounds of End. Follow the [button press

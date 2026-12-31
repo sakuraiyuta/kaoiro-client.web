@@ -159,4 +159,10 @@
     flex-shrink: 0;
     white-space: nowrap;
   }
+  /* In the wide window the button follows its title. */
+  @media (width > 640px) {
+    .entry {
+      justify-content: flex-start;
+    }
+  }
 </style>

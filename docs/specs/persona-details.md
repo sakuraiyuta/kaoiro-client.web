@@ -2,7 +2,7 @@
 title: Persona details
 description: Reading what a persona is, from the start of an agent and from its conversation.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: [5]
 related_specs: [starting-agents, moving-around, look, phone-layout, connection]
 ---
@@ -109,17 +109,16 @@ to the text above and below it, not the larger one of the browser.
 
 ### Width
 
-This dialog is `min(720px, 100vw - 24px)` wide, from the moment it opens. A line then holds about 42 Japanese
-characters or 90 Latin ones. All other dialogs keep their width. A wide table or code block scrolls in
-itself; the dialog never scrolls sideways.
+This dialog is a [wide window](look.md#windows-over-the-page), from the moment it opens. At 1056 pixels a line holds
+about 63 Japanese characters. A wide table or code block scrolls in itself; the dialog never scrolls sideways.
 
-Keep the two columns of field names and values. At normal text size
+Keep the two columns of field names and values. Up to 640 pixels they are one to two; above 640 pixels the column of
+names is as wide as its longest name, at most a third ([look](look.md#inside-a-wide-window)). At normal text size
 and widths of 360 px or more, keep each word that fits on one line
 intact, using a little of the gap between columns if needed. Preserve
 the existing line breaks at 360 and 390 px. At twice the text size,
 let long words in field names and the personality heading break as needed
-so each value remains readable beside its name. Keep the column proportions
-and order and leave the text size unchanged.
+so each value remains readable beside its name. Keep the order of the columns and leave the text size unchanged.
 
 ## Focus and closing
 
@@ -135,7 +134,7 @@ the [usual rule](moving-around.md#where-the-focus-goes) applies. The draft of th
 | Raw field names | Words in both languages | A reader knows "License", not `min_kaoiro_version`. The raw names add nothing |
 | Picture in the dialog | No | Both places show it already, and an agent can have another image set than the pack |
 | Size and sign | 48 pixels and an "i" | A finger needs 40, and a phone has no hover |
-| Width | 720 pixels | The longest line in the bundled packs of kaoiro has 42 Japanese characters and fits. 640 pixels hold 37; 820, as for a conversation card, 48, which is long to read |
+| Width | That of a [wide window](look.md#windows-over-the-page) | The operator asked on 2026-12-31 for windows with less wrapping, at the price of long lines |
 | Line breaks | Joined here only | In a conversation somebody meant the break. In the bundled packs 71 of 74 such breaks are wrapped lines. The other three stand before an example, which now follows in the same line |
 | Joining Japanese lines | By the client | Chrome 157 shows a space of 4 pixels at such a place, inside words too |
 | Levels of headings | At least 4 | A reader who moves by headings would otherwise find those of the text beside the title of the dialog |
@@ -144,7 +143,8 @@ the [usual rule](moving-around.md#where-the-focus-goes) applies. The draft of th
 ## Implementation
 
 Both controls open the same dialog outside the launch forms. It uses
-`Dialog` with `focusTitle`, `closeAtHeading` and a new switch for the width. Removing the control ends the read.
+`Dialog` with `focusTitle`, `closeAtHeading` and `wide`, the switch for 720 pixels up to 640. Removing the control ends
+the read.
 
 `Markdown.svelte` and `renderMarkdown` get one switch for a wrapped file. Without it their result is the same as before,
 character by character. The levels of headings are set before the result is sanitised. Joining happens on the text nodes of
@@ -168,6 +168,6 @@ persona field of [starting agents](starting-agents.md#start-an-agent).
 | Tests | One text with line breaks, spaces, all levels of headings, code and a link, without the switch: equal to a fixed string taken from the client at `1be7db0` | Another text of the client changes, also if both ways change together |
 | Tests | Each level from 1 to 6, also underlined headings and one in a list and in a quotation | One of them is not 4, 4, 5, 6, 6, 6 in this order |
 | Tests | Draft, choice of persona and unsent message before and after; Escape closes one dialog; focus back on each control | The lower dialog closes or its draft changes |
-| Chrome, stand-in server, an agent that changes its state every 0.5 seconds | 1440, 1280, 390 and 360 pixels, light and dark, both languages, with a `personality.md` of a bundled pack and with one that has a long code line and a wide table: 720 pixels or the window less 24, less where the browser itself keeps a margin; no gap between joined characters; distance of headings; selected text and place of reading stay | The dialog scrolls sideways, the content is drawn again, or another dialog has a new width |
+| Chrome, stand-in server, an agent that changes its state every 0.5 seconds | 1440, 1280, 390 and 360 pixels, light and dark, both languages, with a `personality.md` of a bundled pack and with one that has a long code line and a wide table: the size of a [wide window](look.md#windows-over-the-page); no gap between joined characters; distance of headings; selected text stays and the place of reading holds [as far as look says](look.md#while-a-window-is-open) | The dialog scrolls sideways or the content is drawn again |
 | Chrome, stand-in server | 360 pixels and wide, light and dark, both languages: size of the target, height of the head, sign on a picture and on an initial, 5,000 characters of personality, no sideways scroll | |
 | Real kaoiro at `v2026.12.29.1` | From the origin of the client: 200 and 404 are readable with the token; a viewer gets 403 | |
