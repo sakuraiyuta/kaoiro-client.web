@@ -34,6 +34,7 @@ built, or that it is not built or not reviewed yet.
 | [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
+| [slash-commands](slash-commands.md) | accepted | Completing the commands of a session in the message field, and starting a session from there |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |

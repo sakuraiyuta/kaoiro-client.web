@@ -293,6 +293,14 @@ export const en = {
       "No answer. The message may have arrived. Look at the conversation before you send it again.",
     refused: (reason: string) => `Not sent. ${reason}`,
   },
+  commands: {
+    name: "Commands",
+    count: (count: number) =>
+      `${count === 1 ? "1 command" : `${count} commands`}. Arrow keys move, Tab or Enter fills in.`,
+    more: (count: number) => `${count} more. Type on to narrow the list.`,
+    none: (command: string) => `Not sent. ${command} is not available for this agent now.`,
+    withFiles: "Not sent. A session command cannot be sent with files.",
+  },
   attach: {
     button: "Attach files",
     notTaken: "This agent does not take files.",

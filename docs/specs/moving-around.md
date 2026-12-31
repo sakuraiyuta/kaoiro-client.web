@@ -70,7 +70,8 @@ assistive technology), check where a click began on the following buttons.
 - Restore, interrupting the current work and sending a message,
 - allowing or denying a tool request and answering or declining a
   question on a [waiting card](conversation-cards.md),
-- marking an item Done in the waiting list.
+- marking an item Done in the waiting list,
+- a row of the [commands](slash-commands.md#the-list) in the message field.
 
 Remember the button where the latest primary pointer went down. A press
 outside a button or with a secondary mouse button allows no button.
