@@ -8,7 +8,7 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
-  import { leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
+  import { deskOf, leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import Fold from "./Fold.svelte";
   import FoldButton from "./FoldButton.svelte";
   import { focusDraft, focusOn } from "./focus";
@@ -58,13 +58,9 @@
       ? leadId
       : null,
   );
-  const waiting = $derived(
-    teams.waiting.filter((item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId),
-  );
+  const waiting = $derived(teams.waiting.filter((item) => deskOf(lobby, agentOf(item)) === roomId));
   const asked = $derived(
-    app.operator
-      ? askedBackOf(lobby).filter((q) => lobby.rooms?.memberships.get(q.agentId) === roomId)
-      : [],
+    app.operator ? askedBackOf(lobby).filter((q) => deskOf(lobby, q.agentId) === roomId) : [],
   );
   const paper = $derived(waiting.length > 0 || asked.length > 0);
   const id = $props.id();

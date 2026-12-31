@@ -27,6 +27,20 @@ export interface Teams {
   incomplete: boolean;
 }
 
+/**
+ * The desk of an agent, or null if it is not known. The whole list of an operator names every
+ * agent of its time, and each change of a desk brings a new one. So an agent that it leaves out
+ * was started since, in the waiting room. Only operators get the directory. See "Unknown is not
+ * empty" in docs/specs/connection.md.
+ */
+export function deskOf(lobby: LobbyState, agentId: string): string | null {
+  const { rooms, agents, directory, deleted } = lobby;
+  const named = rooms?.memberships.get(agentId);
+  if (named !== undefined) return named;
+  if (rooms === null || rooms.incomplete || directory === null || deleted.has(agentId)) return null;
+  return agents.has(agentId) || directory.has(agentId) ? LOBBY : null;
+}
+
 export function teamsOf(lobby: LobbyState): Teams {
   const { rooms, agents, directory } = lobby;
   const seats = [...agents.values()].sort(byName);
@@ -35,7 +49,7 @@ export function teamsOf(lobby: LobbyState): Teams {
   if (rooms === null) return { desks: [], lobby: null, unplaced: seats, incomplete };
   const named = [...(directory?.keys() ?? [])].filter((id) => !agents.has(id));
   const teams = rooms.rooms.map((room): Team => {
-    const inRoom = (id: string) => rooms.memberships.get(id) === room.id;
+    const inRoom = (id: string) => deskOf(lobby, id) === room.id;
     const members = [...rooms.memberships.keys()];
     return {
       room,
@@ -48,7 +62,7 @@ export function teamsOf(lobby: LobbyState): Teams {
   return {
     desks: teams.filter(({ room }) => room.id !== LOBBY),
     lobby: teams.find(({ room }) => room.id === LOBBY) ?? null,
-    unplaced: seats.filter(({ agentId }) => !known.has(rooms.memberships.get(agentId) ?? "")),
+    unplaced: seats.filter(({ agentId }) => !known.has(deskOf(lobby, agentId) ?? "")),
     incomplete,
   };
 }
@@ -78,7 +92,10 @@ export function roomLabel(room: Room, waitingRoom: string, all: readonly Room[] 
   return `${label} (${twins.some(({ id }) => id.startsWith(short)) ? room.id : short})`;
 }
 
-/** Even the lobby needs an explicit membership. A cut list can still confirm a name. */
+/**
+ * Even the lobby needs an explicit membership, unlike in `deskOf`: docs/specs/desk-lead.md wants
+ * it for a lead. A cut list can still confirm a name.
+ */
 export function member(lobby: LobbyState, room: string, id: string): boolean {
   return (
     lobby.rooms?.memberships.get(id) === room &&

@@ -5,7 +5,7 @@
   import { LOBBY, type LobbyState } from "../protocol/types";
   import { ASK_BACK_LIMIT, type Draft, type LaterQuestions } from "../questions.svelte";
   import { useApp } from "./context";
-  import { isTired, nameOf, personaOf } from "./desks";
+  import { deskOf, isTired, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { atStart, modal } from "./focus";
   import { matterLine, overWords } from "./later";
@@ -54,8 +54,8 @@
   /** The room where it was asked, if the agent is known to be in another one now. */
   const elsewhere = $derived.by(() => {
     if (question === undefined) return null;
-    const now = lobby.rooms?.memberships.get(question.agentId);
-    if (now === undefined || now === question.roomId) return null;
+    const now = deskOf(lobby, question.agentId);
+    if (now === null || now === question.roomId) return null;
     const named = question.roomId === LOBBY ? i18n.t.desks.waitingRoom : question.roomId;
     return question.roomName ?? named;
   });

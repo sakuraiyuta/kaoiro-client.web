@@ -371,6 +371,8 @@ describe("views that arrive on their own", () => {
       ["directory", { entries: { a: { persona: { id: "gone" } } } }],
     ]);
     expect(state.rooms?.memberships).toEqual(new Map([["a", "r1"]]));
+    // It says no more that whoever is not on it was left out.
+    expect(state.rooms?.incomplete).toBe(true);
     expect(state.dropped).toBe(2);
     expect(state.directory?.get("a")?.displayName).toBe("gone");
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyEvent, emptyLobby } from "../src/protocol/lobby";
 import type { Envelope, LobbyState } from "../src/protocol/types";
-import { contextUse, nameOf, teamsOf } from "../src/ui/desks";
+import { contextUse, deskOf, nameOf, teamsOf } from "../src/ui/desks";
 import { parsePlace, placeLink } from "../src/ui/router.svelte";
 import { itemReader, visible } from "../src/ui/transcript";
 import { at, log, message, wire } from "./envelope";
@@ -37,13 +37,34 @@ describe("teams", () => {
     ["rooms_snapshot", rooms],
   ]);
 
-  it("puts agents into the room the server names, and nobody into the lobby by default", () => {
+  it("puts agents into the room the server names, and one that it left out into the lobby", () => {
     const teams = teamsOf(state);
     expect(teams.desks.map(({ room }) => room.id)).toEqual(["r1", "r2"]);
     expect(ids(teams.desks[0]!.seats)).toEqual(["a", "b", "off"]);
     expect(teams.desks[0]!.absent).toEqual(["gone"]);
-    expect(ids(teams.lobby!.seats)).toEqual(["w"]);
-    expect(ids(teams.unplaced)).toEqual(["lost", "new"]);
+    expect(ids(teams.lobby!.seats)).toEqual(["new", "w"]);
+    expect(ids(teams.unplaced)).toEqual(["lost"]);
+  });
+
+  it("does not guess the desk of an agent that a list leaves out", () => {
+    const at = (...events: [string, unknown][]) => deskOf(run(events, state), "new");
+    expect(at()).toBe("lobby");
+    const named = { ...rooms.memberships, new: "r1" };
+    expect(at(["rooms_snapshot", { ...rooms, memberships: named }])).toBe("r1");
+    const cut = { ...rooms, snapshot_incomplete: true };
+    expect(at(["rooms_snapshot", cut])).toBeNull();
+    expect(at(["rooms_snapshot", { ...cut, memberships: named }])).toBe("r1");
+    // Its own row may be the one that cannot be read.
+    expect(at(["rooms_snapshot", { ...rooms, memberships: { new: 7 } }])).toBeNull();
+    expect(at(["agent_deleted", { agent_id: "new" }])).toBeNull();
+    expect(deskOf(state, "nobody")).toBeNull();
+    // Without the directory, as for a viewer, whose list leaves out more.
+    const viewer = run([
+      ["snapshot", { agents: { new: wire("new"), w: wire("w") } }],
+      ["rooms_snapshot", rooms],
+    ]);
+    expect(["new", "w"].map((id) => deskOf(viewer, id))).toEqual([null, "lobby"]);
+    expect(ids(teamsOf(viewer).unplaced)).toEqual(["new"]);
   });
 
   it("keeps every seat in its place when a state changes or a connection is lost", () => {

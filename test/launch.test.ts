@@ -919,7 +919,7 @@ describe("ending an agent", () => {
     const without: [string, unknown] = ["snapshot", { agents: {} }];
     const changes: Events[] = [
       [seats!, rooms({ "pc.a": "r2" })],
-      [seats!, ["rooms_snapshot", { rooms: [], memberships: {} }]],
+      [seats!, names, ["rooms_snapshot", { rooms: [], memberships: {} }]],
       [seats!, desks!, hosts([])],
       [agents({ "pc.a": wire("pc.a", { state: "disconnected" }) })],
       [without, names],
@@ -1532,8 +1532,9 @@ describe("what the lists tell about an agent", () => {
     ];
     expect(told(of({ "pc.z": "r1" }, cut)).room).toBe("r1");
     expect(told(of({}, cut)).room).toBeNull();
-    // Without a place an agent is in the waiting room.
-    expect(told(of({})).room).toBe("lobby");
+    // Without a place an agent is in the waiting room, if there is such an agent.
+    expect(told(of({}), names(entry)).room).toBe("lobby");
+    expect(told(of({}), names()).room).toBeNull();
     // The name is the one that was given, which only the directory has for sure.
     expect(told(agents({ "pc.z": wire("pc.z") })).name).toBeNull();
     expect(told(names(entry)).name).toBe("Z");
@@ -1609,8 +1610,48 @@ describe("nobody at a desk", () => {
     fake.push(names("far", "x"));
     await tick();
     expect(said()).toEqual([]);
-    fake.push(at({ far: "r1" }));
+    fake.push(["agent_deleted", { agent_id: "x" }], at({ far: "r1" }));
     await tick();
     expect(said()).toEqual([nobody]);
+  });
+});
+
+describe("an agent started while the page is open", () => {
+  const directory = (...ids: string[]): [string, unknown] => [
+    "directory",
+    {
+      entries: Object.fromEntries(
+        ids.map((id) => [id, { display_name: id, persona: persona("ao", "Ao") }]),
+      ),
+    },
+  ];
+  const arrives: [string, unknown] = ["envelope", wire("pc.new")];
+  const known = ["pc.a", "pc.off", "far.b"];
+
+  it.each([
+    ["in the waiting room, without a new list", [], en.desks.waitingRoom],
+    ["at a desk, of which the server sends a list first", [rooms({ "pc.new": "r2" })], "Other"],
+  ] as const)("is %s", async (_, list, desk) => {
+    const fake = open("#/", [...EVENTS, directory(...known)]);
+    fake.push(...list, directory(...known, "pc.new"), arrives);
+    await tick();
+    expect(screen.queryByText(en.rooms.unknownRoom)).toBeNull();
+    cleanup();
+    fake.router = new FakeApp("#/agent/pc.new", [], {}).router;
+    render(Root, { app: fake.app });
+    await fireEvent.click(button(en.settings.title));
+    const settings = within(dialog());
+    expect(settings.getByText(en.settings.inRoom(desk))).toBeTruthy();
+    const offered = [...field(en.settings.moveTo).options].map(({ text }) => text);
+    expect(offered).not.toContain(desk);
+    expect(offered).toHaveLength(3);
+  });
+
+  it("stays at an unknown desk for a viewer, who gets no directory", async () => {
+    const fake = open("#/", EVENTS, false);
+    expect(screen.queryByText(en.rooms.unknownRoom)).toBeNull();
+    fake.push(arrives);
+    await tick();
+    expect(screen.getByText(en.rooms.unknownRoom)).toBeTruthy();
   });
 });

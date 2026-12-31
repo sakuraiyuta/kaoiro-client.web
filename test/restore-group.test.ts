@@ -87,6 +87,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("offers one that was started in the lobby and ended before a new list", async () => {
+  const entries = Object.fromEntries(
+    both.map((id) => [id, { display_name: id, persona: { id: "ao", name: "Ao" } }]),
+  );
+  const fake = open(
+    [
+      ["snapshot", { agents: { "pc.a": offline("pc.a"), "pc.b": offline("pc.b") } }],
+      rooms(["pc.a"]),
+      ["directory", { entries }],
+      hosts(),
+    ],
+    false,
+  );
+  await show();
+  expect(check().map((box) => box.disabled)).toEqual([false, false]);
+  await submit(2);
+  await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.a", "pc.b")));
+});
+
 it("counts known offline ids per desk and across desks, with lobby names last", async () => {
   const listed: Events = [
     ...events(["pc.a"]),

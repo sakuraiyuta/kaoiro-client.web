@@ -1,7 +1,7 @@
 import type { WorkspaceApp } from "../workspace-app.svelte";
 import type { AgentOrder } from "../orders.svelte";
 import type { Envelope, LobbyState } from "../protocol/types";
-import { nameOf, teamsOf, type Team, type Teams } from "./desks";
+import { deskOf, nameOf, teamsOf, type Team, type Teams } from "./desks";
 import { agentOf, isStopped, waitingOf, type Waiting } from "./waiting";
 
 const known = new WeakMap<readonly Envelope[], string | null>();
@@ -71,7 +71,7 @@ export function listingOf(app: WorkspaceApp, lobby: LobbyState): Listing {
     absent: sorted(team.absent, agent),
   });
   const waitsAt = (roomId: string) => {
-    const here = waiting.filter((item) => lobby.rooms?.memberships.get(agentOf(item)) === roomId);
+    const here = waiting.filter((item) => deskOf(lobby, agentOf(item)) === roomId);
     return { stopped: here.filter(isStopped).length, all: here.length };
   };
 

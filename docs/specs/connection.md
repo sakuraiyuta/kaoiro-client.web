@@ -178,8 +178,14 @@ stateDiagram-v2
   [questions for later](later-questions.md#the-list-of-questions) arrive on their own
   and may never come. A connection can be live without them ([above](#connection)).
   Each is "not received" until it does, "not offered" when the join reply lacks its
-  capability, and marked when the server cut it. A missing membership means that the
-  room is not known, not the lobby.
+  capability, and marked when the server cut it.
+- The desk of an agent that the list of rooms does not name is not known if the list was cut, a
+  row of it could not be read, or a viewer looks. The whole list of an operator names every agent
+  of its time, and the server sends a new one for each change of a desk but none for a start in the
+  waiting room. So an agent that it leaves out was started since and sits in the waiting room, as
+  in the bundled dashboard. Three places want the membership itself:
+  [the lead](desk-lead.md), [the reset of a desk](resetting-a-desk.md) and
+  [the mark of a report](desk-sheet.md).
 - Matters have a fourth case: the server can say at any time that they are
   *unavailable*. The open matters shown before are then dropped, and the view says
   "unavailable" and offers no action on them until a list arrives again.

@@ -3,7 +3,7 @@
   import { isListed, isPlaced, type LaunchNote } from "../launches.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import { listedName, LOBBY, roomLabel } from "./desks";
+  import { deskOf, listedName, LOBBY, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import type { Draft } from "./launch";
   import StartDialog from "./StartDialog.svelte";
@@ -62,8 +62,8 @@
   function place(note: LaunchNote): string | null {
     if (note.action !== "start" || note.agentId === null) return null;
     if (isPlaced(note, live ? lobby : null)) return null;
-    const at = live ? lobby?.rooms?.memberships.get(note.agentId) : undefined;
-    if (at !== undefined) return t.placed(roomName(at));
+    const at = live && lobby ? deskOf(lobby, note.agentId) : null;
+    if (at !== null) return t.placed(roomName(at));
     return note.room === null ? t.placeUnknown : t.placedByReply(roomName(note.room));
   }
 

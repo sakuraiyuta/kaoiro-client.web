@@ -307,7 +307,12 @@ const REDUCERS: Record<string, Reducer> = {
     );
     return {
       ...state,
-      rooms: { rooms, memberships, incomplete: payload.snapshot_incomplete === true },
+      // An agent whose row cannot be read is not one that the list leaves out.
+      rooms: {
+        rooms,
+        memberships,
+        incomplete: payload.snapshot_incomplete === true || dropped > 0,
+      },
       dropped: state.dropped + dropped + payload.rooms.length - rooms.length,
     };
   },

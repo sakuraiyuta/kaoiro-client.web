@@ -1,7 +1,7 @@
 /** What the server's lists tell about an agent that the person is asked about. */
 import { connected, isListed } from "../launches.svelte";
 import type { LobbyState } from "../protocol/types";
-import { LOBBY } from "./desks";
+import { deskOf } from "./desks";
 import { hostOf } from "./launch";
 
 /** Null is what the lists do not tell now. That is no change of the agent. */
@@ -16,7 +16,7 @@ export interface Target {
 }
 
 export function targetOf(lobby: LobbyState, agentId: string): Target {
-  const { rooms, hosts, directory } = lobby;
+  const { hosts, directory } = lobby;
   const cut = lobby.agentsIncomplete || lobby.directoryIncomplete;
   const tells = lobby.deleted.has(agentId) || (directory !== null && !cut);
   const listed = isListed(lobby, agentId);
@@ -25,7 +25,7 @@ export function targetOf(lobby: LobbyState, agentId: string): Target {
     exists: listed || (tells ? false : null),
     isConnected: connected(lobby, agentId),
     host: host || (hosts?.incomplete === false ? false : null),
-    room: rooms?.memberships.get(agentId) ?? (rooms?.incomplete === false ? LOBBY : null),
+    room: deskOf(lobby, agentId),
     name: directory?.get(agentId)?.displayName ?? null,
   };
 }
