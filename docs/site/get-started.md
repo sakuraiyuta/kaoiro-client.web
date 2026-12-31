@@ -41,24 +41,25 @@ When the list of desks appears, you are logged in.
 | This account is not allowed to log in. | Ask the person who runs the server to register your account |
 | This login attempt ended. Please log in again. | Select the button again. Opening another tab in between can cause this |
 | This server offers no login method. | Tell the person who runs the server |
-| Open … from the trial launcher to log in. | Always open the trial from its launcher |
+| Open kaoiro://agents from the trial launcher to log in. | Always open the trial from its launcher |
 
 ## Find your way
 
+This section and the next one are about the client that comes with the server.
+
 The bar at the top shows whether the client is connected and, for an operator, what waits. Your account, the logout and
-the choice between English and 日本語 are there too. On a narrow window they are under **Menu**. Light or dark follows your
-system. User and server settings are not here: they are in the legacy dashboard. **Open the legacy dashboard** is on the
-login page and in the account menu.
+the choice between English and 日本語 are under **Menu**. Light or dark follows your system. User and server settings are
+not here: they are in the legacy dashboard. **Open the legacy dashboard** is on the login page and under **Menu**.
 
 ## How long a login lasts, and logging out
 
-- The login stays when you close the tab. It ends when you do not use it for three days, and after 30 days at the
-  latest. Then you log in again.
+- The login stays when you close the tab. It ends when you open neither the client nor the legacy dashboard for three
+  days. While a page stays open, the login goes on, even if you do nothing. After 30 days it ends in any case, and you
+  log in again.
 - **Log out** asks first. It also logs you out of the legacy dashboard in this browser, and stops the notifications that
   come while tabs are closed.
 - If the page says "Could not confirm logout", select **Try logging out again**. Otherwise you may be logged in again
   when you reopen the page.
-- If you lose a device, tell the person who runs the server ([what they can do](../guides/deployment.md#a-lost-device)).
 
 ## Log in to a client at another address
 
@@ -75,9 +76,22 @@ The client can also be hosted alone, at another address than the server. That is
 
 - Without the tick, the login ends when you close the tab. With it, it can last up to 30 days. When it ends soon, the
   page says so, and you approve it again.
-- Logging out removes the login from this browser only. If the page then warns about other tabs, do what it says.
+- Logging out removes the login from this browser only. If you ticked the choice, the button reads **End the login saved
+  in this browser**. If the page then warns about other tabs, do what it says.
 - If the page says "No answer from the server", the server may be unreachable, or it may not allow this client yet: tell
   the person who runs the server.
+
+## If you lose a device
+
+Tell the person who runs the server how you logged in on it. They can stop that login:
+
+- **Google, GitHub or Nextcloud:** they remove your account from the list of allowed accounts. That stops your logins on
+  all devices. If they add it again, the login on the lost device can work again until it is 30 days old.
+- **Shared token:** they change the token and restart the server. Everybody who used the old token needs the new one.
+- **A code, at another address:** they can also refuse all logins of that kind
+  ([lost device](../guides/deployment.md#a-lost-device)).
+
+For the person who runs the server: [what stops a login](https://github.com/sakuraiyuta/kaoiro/blob/11606031a290a47b60bcc7c894b785db3f836b21/docs/architecture/security-boundaries.md#known-gaps-design-choices-and-not-yet-addressed).
 
 ## Details
 

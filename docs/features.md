@@ -41,9 +41,9 @@ client hosted at another address.
 |----------|-------|-----|-----------------------|------|
 | Log in with the shared token | Bundle | Both | The server offers the token login | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
 | Log in with a Google, GitHub or Nextcloud account | Bundle | Both | The server offers that service | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
-| Stay logged in after the tab is closed, until three days without use or 30 days in all | Bundle | Both | - | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
-| Log out, which also ends the login of the bundled dashboard in this browser | Bundle | Both | - | [Session changes and logout](specs/server-bundle.md#session-changes-and-logout) |
-| Log in with a code that is approved in the bundled dashboard | Separate origin | Both | - | [Login](specs/connection.md#login) |
+| Stay logged in after the tab is closed, until three days without opening the client or the legacy dashboard, or 30 days in all | Bundle | Both | - | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
+| Log out, which also ends the login of the legacy dashboard in this browser | Bundle | Both | - | [Session changes and logout](specs/server-bundle.md#session-changes-and-logout) |
+| Log in with a code that is approved in the legacy dashboard | Separate origin | Both | - | [Login](specs/connection.md#login) |
 | Stay logged in on this browser, or only in this tab | Separate origin | Both | - | [The life of a login](specs/connection.md#the-life-of-a-login) |
 | Log out, which removes the login from this browser and not from the server | Separate origin | Both | - | [What a logout does](specs/connection.md#what-a-logout-does-and-what-it-does-not) |
 | Go on reading the last state while the connection is lost; the client connects again by itself, or at once by a button | Both | Both | - | [Connection](specs/connection.md#connection) |
@@ -176,7 +176,7 @@ They work while a page of the client is open.
 
 ## Not built
 
-**Left to the bundled dashboard.** The client links to it from what waits, from a permission it cannot allow, and
+**Left to the legacy dashboard.** The client links to it from what waits, from a permission it cannot allow, and
 from the note after an unconfirmed move.
 
 | Function | More |

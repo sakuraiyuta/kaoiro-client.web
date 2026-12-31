@@ -26,7 +26,7 @@ kaoiro://agents server, the page says so in short.
 
 The rows are in the order in which a newcomer needs them.
 
-What only the bundled dashboard does ([not built](../features.md#not-built)) gets one line on the page where a person
+What only the legacy dashboard does ([not built](../features.md#not-built)) gets one line on the page where a person
 would look for it.
 
 ## Decided

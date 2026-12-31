@@ -2,7 +2,7 @@
 title: Start, restore and end agents
 description: Start an agent, bring back one that is not connected, end it or delete it.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Start, restore and end agents
@@ -40,7 +40,7 @@ desk and on the list of desks. On the list, a narrow window shows it under **Act
 ![A desk where two agents are not connected, each with the buttons Restore and Delete under its name
 plate](../images/site-offline-en.png)
 
-The bundled dashboard can also continue an older session. This client continues the last one.
+The legacy dashboard can also continue an older session. This client continues the last one.
 
 ## End an agent
 

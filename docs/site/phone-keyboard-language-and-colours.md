@@ -2,7 +2,7 @@
 title: Phone, keyboard, language and colours
 description: Where the controls go on a phone, how to use the keyboard, the language and your own CSS.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Phone, keyboard, language and colours
@@ -22,7 +22,7 @@ scrolls, and below them what waits](../images/site-phone-en.png)
 In a narrow window, controls are folded away or moved:
 
 - **Menu** in the bar has the language. After the login it has your account and the logout, and for an operator the
-  notification settings.
+  notification settings. In the client that comes with the server, they stay under **Menu** in a wide window too.
 - At a desk, **Actions and order** holds the order and, for an operator, actions on the desk such as rename, start and
   reset. In the waiting room an operator has **Start, lead and reset**.
 - In a conversation, an operator finds the model, the limits and **Rename** under **Settings**, and sees the checkboxes

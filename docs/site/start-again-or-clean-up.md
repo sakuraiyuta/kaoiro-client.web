@@ -29,7 +29,7 @@ too. When you close a matter, you can choose **Then reset this desk**, and the r
 3. The window then says what became of each. An accepted reset can finish later.
 
 The matter, the lead and your unsent text stay. The sessions of agents that are not connected are left as they are. The
-bundled dashboard can reset all desks at once.
+legacy dashboard can reset all desks at once.
 
 ## Delete a desk
 

@@ -58,7 +58,7 @@ sessions stay as they are. If you tick **Then reset this desk**, a confirmation 
 - **Last reports** of a closed matter shows what the agents reported in the end, and their panels.
 - A matter that stays open after its desk was deleted is on the list of desks, under **Open matters without a desk**.
 
-A list of the reports of all desks at once is in the bundled dashboard only.
+A list of the reports of all desks at once is in the legacy dashboard only.
 
 ## Details
 
