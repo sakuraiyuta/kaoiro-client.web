@@ -31,9 +31,8 @@ remove `kaoiro:push-consent:v1` from same-origin localStorage, find the exact
 current cookie, then unsubscribe it, including when DELETE fails. Clear the
 choice even without a subscription; do not unregister the worker. Do not do this
 on automatic re-registration. Failed bundle registration leaves dashboard intact.
-The existing duplicate warning is always shown in the dialog; it also covers a
-failure, later dashboard enrollment, and two open pages. An open dashboard can
-retain in-memory state, and old in-flight work can race with this transition.
+The always-visible duplicate warning covers failure, later dashboard enrollment
+and two open pages; open dashboard state and in-flight work can race.
 
 ## Cookie and ownership
 
@@ -42,13 +41,14 @@ credentials, never `Authorization` or a stored cookie; the device build keeps it
 existing bearer and PushWait transport. A cookie 401 needs no authentication
 challenge. A stale DELETE's 401 must not end a newer login. For `GET /api/push/wait`
 the worker sends `X-Push-Device`, the SHA-256 endpoint digest; it keeps no cookie.
-PUT returns 204; read `GET /api/push` with that digest for `expires_at` and key.
-The privileged cookie session is kept, with the server's three-day sliding and
-thirty-day absolute limits. Keep existing push expiry and failure wording.
+PUT returns 204; read `GET /api/push` with that digest for `expires_at` and `public_key`.
+The privileged cookie session has a three-day sliding and thirty-day absolute
+limit. Keep existing push expiry and failure wording.
 
-The same login means the accepted ticket's opaque `user` is unchanged across
-reconnects; for an absent `user`, use a nonempty marker outside its base64url
-alphabet. Shared-token people cannot be distinguished without a login boundary.
+The owner is the ticket's opaque `user`, or a nonempty marker outside its
+base64url alphabet when `user` is absent. Shared-token people cannot be
+distinguished without a login boundary. Login generation changes at logout and
+a new login, even for the same owner; reconnecting alone does not change it.
 The saved record holds consent, choices, digest and `expiresAt` as well as owner,
 generation and pending removal. For R5, R6 and R10, the lookup key means the pair
 of digest and expiry, not a PushWait token. Never store credentials in the worker.
@@ -73,8 +73,11 @@ of digest and expiry, not a PushWait token. Never store credentials in the worke
 If refresh leaves the expiry unchanged, retain it and read again after the next
 periodic refresh. If status has null expiry with saved consent and a known `user`,
 try the normal open-registration PUT once for the matching binding, not in a loop.
-For a shared-token login, logout, 401, or a saved registration with null expiry
-clears consent and requires a new press; ordinary expiry can therefore require one.
+For a shared-token login with saved registration, read status before any automatic
+PUT (open, sign-in, choice or language change). If expiry is null, clear consent
+and do not PUT until another press. Logout and 401 also clear consent; ordinary
+expiry can therefore require a new press. Null means only `expires_at: null` in a
+200 status response, not a network failure, 503 or disabled response.
 A known `user` who returns after logout retains consent and resumes without a press.
 
 | Event | Stop and cleanup |
@@ -83,7 +86,9 @@ A known `user` who returns after logout retains consent and resumes without a pr
 | Another `/web/` tab logs out | On `kaoiro-logout`, stop and close page notices. |
 | Current cookie 401 | Stop, close page notices and end the current login. |
 | Accepted `user` changes | Stop the old owner, close page notices and recreate `News` for the new user. |
-| Privilege is lost | Stop closed push and close page notices; recreate `News` when ending or changing the login. |
+| Privilege is lost | Stop closed push and close page notices. |
+
+Recreate `News` on logout, 401, privilege loss and user change.
 
 ## Availability, limitations and packaging
 
@@ -101,19 +106,19 @@ tab cannot locally unsubscribe this worker. A late PUT response can overwrite a
 later cookie; an old tab's PUT can register under the cookie's current person.
 These are limits of the existing server, not an unconditional stop guarantee.
 
-Bundle unit 3 adds the worker asset to the server static allowlist and sets
-`worker-src 'self'` for `/web/`; do not change the API, dashboard, separate-origin
-behavior or frozen unit 2. Include `notifications.js` in the bundle archive,
-packager and release workflow. Update `server-bundle.md`, `notifications.md`,
+Bundle unit 3 adds the worker to the server static allowlist and sets
+`worker-src 'self'` for `/web/`; keep the API, dashboard and separate-origin
+behavior. Include `notifications.js` in the archive, packager and release workflow. Update `server-bundle.md`, `notifications.md`,
 `closed-notifications.md`, `plans/server-bundle.md` and the deployment guide
 with their current contracts when implementation lands.
 
 ## Checks and landing
 
 Test ticket pending and network failure, cookie 401 without a challenge, stale
-DELETE 401, same-user return, shared-token null expiry, role loss and every stop
-event above. Test refresh and actual expiry, including unchanged and null; R1-R10
-ownership, generation, cleanup and late saves; cookie PUT 204 and status lookup.
+DELETE 401, same-user return, shared-token null expiry with zero PUTs until a
+press, role loss and every stop event above. Test refresh and actual expiry,
+including unchanged and null; R1-R10 ownership, generation, cleanup and late
+saves; cookie PUT 204 and status lookup.
 Test On after save, failed bundle registration, missing dashboard subscription,
 DELETE/unsubscribe failure, no automatic dashboard removal and the always-visible
 warning. Test focus and click under `/web/`, HTTP, trial, CSP and worker packaging.
@@ -123,8 +128,8 @@ Retain separate-origin tests; use negative controls for cookie vs bearer, wrong
 scope, skipped unsubscribe and late save. Confirm real Chrome subscription and
 delivery and dashboard-to-bundle switching. Phone tests require operator devices.
 
-One L implementation unit: shared notification/auth modules and bundled UI/tests,
-plus server static allowlist/CSP in bundle unit 3. Estimated implementation and
-tests: client/auth 160-200, worker/build 80-110, tests 220-260, server 10-20;
-470-590 added/deleted lines total. Independent design and implementation reviews
-precede landing. These checks are planned, not measurements claimed here.
+One L unit includes client notifications and the server allowlist/CSP in unit 3.
+Estimated implementation and tests: client/auth 160-200, worker/build 80-110, tests 220-260, server 10-20;
+470-590 added/deleted lines total. If 600 looks likely to be exceeded, report
+before writing. Independent design and implementation reviews precede landing.
+These checks are planned, not measurements claimed here.
