@@ -33,12 +33,20 @@ permission and files. What it does not offer is left out, or the page says so.
 
 ## Login and connection
 
-| Function | Who | Needs from the server | Spec |
-|----------|-----|-----------------------|------|
-| Log in with a code that is approved in the bundled dashboard | Both | - | [Login](specs/connection.md#login) |
-| Stay logged in on this browser, or only in this tab | Both | - | [The life of a login](specs/connection.md#the-life-of-a-login) |
-| Log out, which removes the login from this browser and not from the server | Both | - | [What a logout does](specs/connection.md#what-a-logout-does-and-what-it-does-not) |
-| Go on reading the last state while the connection is lost; the client connects again by itself, or at once by a button | Both | - | [Connection](specs/connection.md#connection) |
+In this table, *bundle* is the client that comes with the server, so it needs
+[a server that ships it](specs/server-bundle.md#what-a-server-that-ships-this-client-provides). *Separate origin* is the
+client hosted at another address.
+
+| Function | Build | Who | Needs from the server | Spec |
+|----------|-------|-----|-----------------------|------|
+| Log in with the shared token | Bundle | Both | The server offers the token login | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
+| Log in with a Google, GitHub or Nextcloud account | Bundle | Both | The server offers that service | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
+| Stay logged in after the tab is closed, until three days without use or 30 days in all | Bundle | Both | - | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
+| Log out, which also ends the login of the bundled dashboard in this browser | Bundle | Both | - | [Session changes and logout](specs/server-bundle.md#session-changes-and-logout) |
+| Log in with a code that is approved in the bundled dashboard | Separate origin | Both | - | [Login](specs/connection.md#login) |
+| Stay logged in on this browser, or only in this tab | Separate origin | Both | - | [The life of a login](specs/connection.md#the-life-of-a-login) |
+| Log out, which removes the login from this browser and not from the server | Separate origin | Both | - | [What a logout does](specs/connection.md#what-a-logout-does-and-what-it-does-not) |
+| Go on reading the last state while the connection is lost; the client connects again by itself, or at once by a button | Both | Both | - | [Connection](specs/connection.md#connection) |
 
 ## The list of desks
 
