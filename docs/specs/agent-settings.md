@@ -138,7 +138,8 @@ actions. Keep the permission revision by the same recovery rule for both
 operations.
 
 Keep new session and clear session with their confirmations in a separate
-group below the draft. The interrupt button stays above the composer. On a
+group below the draft. Their two buttons stand
+[one to a row](look.md#inside-a-wide-window). The interrupt button stays above the composer. On a
 phone, Settings also contains Rename. Reapply remains beside permission
 recovery. These actions and those below send none of the draft.
 

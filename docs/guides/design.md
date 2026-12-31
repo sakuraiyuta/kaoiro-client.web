@@ -108,7 +108,8 @@ There are five kinds of text:
 - One way forward on a surface. If neither choice should be pushed, as at a permission, both buttons look the same.
 - What ends work or loses content asks first, names what is lost, and keeps its distance from the other buttons. The
   button that carries it out never has the first focus.
-- Text that a person typed is not lost by a click outside, a lost connection or a change of the page's width.
+- Text that a person typed is not lost by a click outside, a lost connection or a change of the page's width. One form
+  closes when the width crosses 640 pixels, the [rename of an agent](../specs/look.md#while-a-window-is-open).
 - The client never repeats a change by itself. After an unknown outcome the person decides.
 
 ## Layout
@@ -119,8 +120,8 @@ There are five kinds of text:
 - **Nothing is left out on a phone.** It moves or folds: the controls of a desk and the choices of an order fold,
   because they are used rarely; what waits, the people and the matter do not.
 - The page never scrolls sideways. Wide content, such as code, scrolls in itself.
-- A window over the page is wide where something is read, chosen or written, and small where it asks one thing
-  ([sizes](../specs/look.md#windows-over-the-page)).
+- A window over the page is wide where something is read, chosen or written, and small where it confirms an act or asks
+  for a name ([sizes](../specs/look.md#windows-over-the-page)).
 - What arrives while somebody reads or types moves neither the focus nor the place that is being read.
 
 Where things are: [places](../specs/places.md), [phone layout](../specs/phone-layout.md),
