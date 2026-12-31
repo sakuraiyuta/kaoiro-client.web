@@ -156,18 +156,18 @@ Extend the existing connection, Markdown and notification UI tests.
 Add focused cookie session and login UI tests. Cover successful login,
 signed-out and failure states, trimmed and cleared token input, allowed
 providers and OAuth errors, removal of credential query parameters,
-viewer demotion, and the reciprocal link from both UI locations. Supply a different origin
-or mode in URL and storage inputs and observe the same connection
-target. Exercise initial backoff and manual retry through the connection entry.
+viewer demotion, and the reciprocal link from both UI locations.
+Exercise initial backoff and manual retry through the connection entry.
 Check the bundle's emitted cookie endpoint and the absence of
 device-flow and notification work through the build tests in unit 1.
 
 | Guarantee under test | Removing this protection must fail the test |
 |---|---|
-| Ticket identity change ends the old projection and drafts before the new join; equal identity keeps both while stale. | Drop the comparison of optional `user` values, including the two presence transitions. |
+| Within one login, an identity change clears the old workspace before the new join; equal identity keeps it while stale. | Drop the comparison of optional `user` values, including the two presence transitions. |
+| A ticket with absent `user`, then a 401, then a new login with absent `user` still starts a clean workspace. | Carry forward the old workspace across a 401. |
 | Old responses cannot repopulate state or end the new login. | Remove login/attempt comparison in the delayed result path. |
 | A signed-out tab returning to view cannot probe the cookie. | Let the visibility or restore handler probe that tab. |
-| Logout in one client ends the other tab locally and stops reconnect. | Stop listening to `kaoiro-logout` in bundled ng. |
+| After the logout notice and before the DELETE response, a ticket would still be valid. No reconnect request may be sent in that interval. | Stop listening to `kaoiro-logout` in bundled ng. |
 | Agent text links to the server render as text, and out-of-scope image paths never receive a credential. | Remove the canonical host block for agent links or use the raw, pre-normalisation image path. |
 | Bundled UI and startup leave notification ownership with the dashboard. | Inject a worker registration into bundled startup; enable a hidden-by-mode notification control. |
 
@@ -192,9 +192,11 @@ Publication is an operator decision.
 
 - `.github/workflows/release.yml` runs on the existing `v<version>` tag.
   Check out its commit, require the tag version to equal `package.json`,
-  install from the frozen lockfile and run `pnpm verify`. Run the
-  packaging script for the tagged commit. Record the checked-out
-  commit and version in `build-info.json`. Upload to the draft with
+  install from the frozen lockfile and run `pnpm verify` in a job with
+  `contents: read`. Run the packaging script for the tagged commit.
+  Record the checked-out
+  commit and version in `build-info.json`. Pass the completed files
+  to a separate upload job with `contents: write`. Upload to the draft with
   `gh release create --draft --verify-tag` and the archive and checksum
   paths. The tag must already exist. Document the approval and manual
   publication step using the
@@ -206,10 +208,9 @@ Publication is an operator decision.
   chunks' module records to identify
   shipped packages, including Svelte runtime code, and read their license
   and notice files at the installed versions. Make sure any embedded
-  third-party text introduced by the build outside module records is
-  also covered.
-  Collect the notices before creating the tarball. Archive the listed root files and assets, without an enclosing
-  directory, plus `LICENSE`. Write the SHA-256 and archive basename to
+  helper code emitted by Vite and Rolldown is covered by their notices.
+  Collect the notices before creating the tarball. Archive the listed
+  root files and assets, plus `LICENSE`, without an enclosing directory. Write the SHA-256 and archive basename to
   the release checksum file. The server uses the versioned archive URL and
   its independently committed pin.
 - `test/package-bundle.test.ts` runs packaging in a temporary directory

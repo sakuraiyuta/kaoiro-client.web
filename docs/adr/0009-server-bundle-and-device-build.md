@@ -1,6 +1,6 @@
 ---
 title: Ship one server bundle with cookie login and retain the device build
-status: proposed
+status: accepted
 date: 2027-01-01
 supersedes: []
 superseded_by: null
@@ -12,7 +12,7 @@ related_adrs: [2, 7]
 
 ## Status
 
-Proposed. This partially supersedes [ADR-0007](0007-own-origin-device-login.md)
+Accepted. This partially supersedes [ADR-0007](0007-own-origin-device-login.md)
 by adding the server bundle. ADR-0007 remains authoritative for the
 separate-origin build and its device login.
 

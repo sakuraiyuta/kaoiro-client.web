@@ -66,8 +66,12 @@ The server does not change.
 
 ## The address that opens without it
 
-- `?own-css=off` before the `#`: `https://desk.example.org/?own-css=off`. This is the only form, and the dialog shows
-  it. From a page that a style has made unusable, this address is opened.
+- Put `?own-css=off` before the `#`. The separate-origin address is
+  `https://desk.example.org/?own-css=off`. For the server bundle, use
+  `/ng/index.html?own-css=off` on the server origin. The redirect from
+  `/ng/?own-css=off` drops the query, so opening it leaves any saved
+  CSS applied. The dialog shows the address for the current build.
+  Use that address if a style makes the page unusable.
 - The mark is read when the page loads and holds as long as that document, also at a desk and in a conversation. A
   reload with it stays without the style. The kept text stays kept.
 - While a text is kept, a line right below the bar, in the ordinary flow of the page, says that the style is off and

@@ -1,7 +1,7 @@
 ---
 title: Server bundle and cookie login
 description: Co-hosted login, the build boundary and the server integration contract.
-status: draft
+status: accepted
 last_updated: 2027-01-01
 related_adrs: [7, 9]
 ---
@@ -14,6 +14,8 @@ origin. The client uses the server's existing cookie login. The
 bookmarks, saved logins, client ID, CSP, and worker at `/notifications.js`
 with scope `/`. See [ADR-0009](../adr/0009-server-bundle-and-device-build.md)
 and the [implementation plan](../plans/server-bundle.md).
+Cookie login and release packaging are pending in units 2 and 3 of
+that plan.
 
 ## Build and connection target
 
@@ -92,14 +94,18 @@ probe. A successful token exchange starts a fresh login directly.
 ## Session changes and logout
 
 The ordinary [state retention rule](connection.md#state) applies to
-reconnects. Keep the last view marked stale and keep drafts when the
-ticket's optional opaque `user` value matches the previous ticket.
+reconnects within one login. Keep the last view marked stale and
+keep drafts when the optional opaque `user` value matches the
+previous ticket.
 When it differs, including present to absent and absent to present,
 end the old workspace and clear its view, drafts, images and outstanding
 work before applying the new join. Never display the opaque value. Two
 shared-token sessions have no `user` value and the client cannot tell
-a switch between them. A fresh join applies the existing capability
-loss rules, and the server enforces every role check.
+a switch between them while the login continues. A 401 that ends
+the login clears its state, drafts, cached images and remembered launch
+directories as on logout. A new login starts empty even if both tickets
+omit `user`. A fresh join applies the existing capability loss rules,
+and the server enforces every role check.
 
 Use the cookie for persona reads. For a manifest image, accept only
 a root-relative candidate. Resolve it against the server origin,
@@ -115,7 +121,8 @@ listens before the first ticket attempt and tears down its own login on a
 message. A late ticket, join, image or 401 from an obsolete attempt cannot
 change the page. A tab that missed the signal will detect the ended session
 on its next eligible check. After an unconfirmed DELETE, keep the local
-logout and explain the uncertainty. Another browser's valid login can
+logout and say that opening the page again may restore the browser's
+login. Offer a button to retry logout. Another browser's valid login can
 reconnect if the server's identity-scoped disconnect dropped its socket.
 
 The existing server response clears the cookie and ends its push lease.
@@ -134,28 +141,29 @@ controls. Existing device-mode wording stays in use there.
 
 | When | English | 日本語 |
 |---|---|---|
-| Page title | Sign in to kaoiro | kaoiro にログイン |
-| Checking | Checking your session… | セッションを確認しています… |
-| Server or methods unavailable | Unable to connect. Trying again. | 接続できません。再試行しています。 |
-| Immediate retry | Retry now | 今すぐ再試行 |
-| Provider button | Sign in with {provider} | {provider} でログイン |
+| Page title | Log in | ログイン |
+| Checking | Checking your login… | ログイン状態を確認しています… |
+| Server or methods unavailable | Not connected. Trying again shortly. | 切断されています。まもなく再接続します。 |
+| Immediate retry | Try now | 今すぐ再接続 |
+| Provider button | Log in with {provider} | {provider} でログイン |
 | Token field | Shared token | 共有トークン |
-| Token submit | Sign in | ログイン |
-| Token pending | Signing in… | ログインしています… |
+| Token submit | Log in | ログイン |
+| Token pending | Logging in… | ログインしています… |
 | Token 401 | The server did not accept that token. | サーバーがトークンを受け付けませんでした。 |
-| Other token failure | Unable to sign in. Enter the token and try again. | ログインできません。トークンを入力し直してください。 |
-| OAuth provider error | Unable to sign in with the provider. Try again. | 認証サービスでログインできませんでした。もう一度お試しください。 |
-| OAuth not allowed | This account is not allowed to sign in. | このアカウントにはログインの許可がありません。 |
-| OAuth invalid state | This sign-in attempt ended. Start sign-in again. | ログイン手続きが終了しました。最初からやり直してください。 |
-| Other OAuth error | Unable to complete sign-in. Try again. | ログインを完了できませんでした。もう一度お試しください。 |
-| Trial | Open kaoiro from the trial launcher to sign in. | ログインするには、試用版のランチャーから kaoiro を開いてください。 |
-| No method | This server offers no sign-in method. | このサーバーではログイン方法が設定されていません。 |
-| Ended | Your session has ended. Sign in again. | セッションが終了しました。もう一度ログインしてください。 |
-| Account label | Signed in | ログイン中 |
+| Other token failure | Unable to log in. Enter the token and try again. | ログインできません。トークンを入力し直してください。 |
+| OAuth provider error | Unable to log in with the provider. Try again. | 認証サービスでログインできませんでした。もう一度お試しください。 |
+| OAuth not allowed | This account is not allowed to log in. | このアカウントにはログインの許可がありません。 |
+| OAuth invalid state | This login attempt ended. Please log in again. | ログイン手続きが終了しました。最初からやり直してください。 |
+| Other OAuth error | Unable to finish logging in. Try again. | ログインを完了できませんでした。もう一度お試しください。 |
+| Trial | Open kaoiro from the trial launcher to log in. | ログインするには、お試し版のランチャーから kaoiro を開いてください。 |
+| No method | This server offers no login method. | このサーバーではログイン方法が設定されていません。 |
+| Ended | Your login has ended. Please log in again. | ログインが終了しました。もう一度ログインしてください。 |
+| Account label | Logged in | ログイン中 |
 | Dashboard link | Open the dashboard | 従来のダッシュボードを開く |
-| Logout confirmation | Sign out of both clients in this browser? This also stops notifications when tabs are closed. | このブラウザーで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。 |
-| Confirmation actions | Sign out / Cancel | ログアウト / キャンセル |
-| Unconfirmed logout | Signed out on this page. Sign-out of other tabs could not be confirmed. | この画面ではログアウトしました。ほかのタブでログアウトできたかは確認できませんでした。 |
+| Logout confirmation | Log out of both clients in this browser? This also stops notifications when tabs are closed. | このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。 |
+| Confirmation actions | Log out / Cancel | ログアウト / キャンセル |
+| Unconfirmed logout | Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page. | ログアウトを確認できませんでした。このブラウザのログインが残っている場合があります。画面を開き直すと、ログインした状態に戻ることがあります。 |
+| Retry logout | Try logging out again | もう一度ログアウトする |
 | Build information | Client version / Server version / Unknown | クライアントのバージョン / サーバーのバージョン / 不明 |
 
 ## Coexistence
@@ -193,9 +201,9 @@ This contract is shared with
    pin supplies the regular and trial images.
 2. The canonical entry is `/ng/index.html`. `/ng` and `/ng/` redirect
    there with no query. Serve the bundle bytes as built, with immutable
-   caching for hashed `/ng/assets/` and revalidation for the entry,
-   icon and build information. Missing assets return 404. The dashboard
-   retains `/index.html`, `/assets/` and `/notification-worker/`. With
+   caching for hashed `/ng/assets/` and revalidation for the entry and
+   icon. Only those files are served under the bundle path. Missing
+   assets return 404. The dashboard retains `/index.html`, `/assets/` and `/notification-worker/`. With
    static delivery disabled, neither client is served and `/` is 404.
    The API, channels and `/device` retain their own routes.
 3. Apply this CSP at the server before static delivery for the `/ng`

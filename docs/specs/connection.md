@@ -12,8 +12,8 @@ The contracts are those of the kaoiro repository, at the revision named in
 [protocol revision](#protocol-revision). This document says what the client does
 with them. "Operator" includes the role `admin`.
 
-The [server bundle](server-bundle.md) is a separate hosting and cookie
-login proposal. The device deployment described here is accepted.
+The [server bundle](server-bundle.md) spec covers hosting on the kaoiro
+server and the staged addition of cookie login.
 
 ## Login
 
