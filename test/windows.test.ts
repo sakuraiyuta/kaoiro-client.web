@@ -54,6 +54,7 @@ it("lists every window with its kind, and no other", () => {
     "CardDialog.svelte: <dialog> window",
     'CloseMatter.svelte: band="careful"',
     "ConversationRequests.svelte: wide",
+    "CookieAccount.svelte: compact",
     "CopyDialog.svelte: wide",
     'DeleteDialog.svelte: band="gone"',
     "Dialog.svelte: <dialog> window",

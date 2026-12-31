@@ -435,7 +435,7 @@ it("normalises cookie sprite paths before fetching them", async () => {
       });
     }
     if (path === "/personas/x/idle.png") {
-      return new Response(new Blob(["fixture"], { type: "image/png" }));
+      return new Response("fixture", { headers: { "Content-Type": "image/png" } });
     }
     return fallback(path, init);
   });

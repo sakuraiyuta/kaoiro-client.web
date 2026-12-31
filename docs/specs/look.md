@@ -183,9 +183,9 @@ appear with the width, and the conversation.
 | Kind | Windows |
 |------|---------|
 | Wide | [Persona details](persona-details.md); the card of a question or a permission; a [question for later](later-questions.md); [agent settings](agent-settings.md); start of an agent; [restore of several agents](restoring-agents.md); [a team like this one](copying-a-team.md); [conversations between agents](agent-conversations.md); [what waits](conversation-cards.md), listed in a conversation; [Custom CSS](own-css.md); [notifications with tabs closed](closed-notifications.md); [change of the lead](desk-lead.md); title and goal of a matter |
-| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end or stop of an agent, closing of a matter or of a conversation between agents, [reset of a desk](resetting-a-desk.md). A form for a name alone: create or rename a desk, rename an agent |
+| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end or stop of an agent, closing of a matter or of a conversation between agents, [reset of a desk](resetting-a-desk.md). A form for a name alone: create or rename a desk, rename an agent. The [server bundle logout confirmation](server-bundle.md#session-changes-and-logout) |
 
-A confirmation with a warning band and a form for a name alone are compact; every other window is wide, also a new one.
+A confirmation with a warning band, a form for a name alone and the server bundle logout confirmation are compact. Other windows are wide.
 
 ### Sizes
 

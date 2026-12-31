@@ -111,6 +111,7 @@ it("excludes the device entry, its requests and its worker from the server bundl
   expect(scripts(bundle)).not.toContain("Authorization");
   expect(scripts(bundle)).not.toContain("kaoiro-client-ng.login.");
   expect(scripts(bundle)).not.toContain("/api/push");
+  expect(scripts(bundle)).not.toContain("serviceWorker");
   expect(scripts(bundle)).not.toContain(deviceOrigin);
   expect(bundle.map(({ fileName }) => fileName)).not.toContain("notifications.js");
   expect(modules(bundle)).toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
