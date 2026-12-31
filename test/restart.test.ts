@@ -230,6 +230,24 @@ describe("the note and the wait", () => {
     }
   });
 
+  it.each<[string, Events, Events]>([
+    ["after both", [gone(), back()], []],
+    ["between them", [gone()], [back()]],
+    ["before both", [], [gone(), back()]],
+  ])("stay blocked when no reply came, %s, until the note is closed", async (_w, before, after) => {
+    const { fake, ask, reply, wait, note } = timed();
+    void ask();
+    for (const event of before) fake.push(event);
+    await reply(lostReply);
+    for (const event of after) fake.push(event);
+    expect([wait(), note()?.reply]).toEqual([null, "unconfirmed"]);
+    void ask();
+    expect(restarts(fake)).toHaveLength(1);
+    fake.launches.dismiss(note()!);
+    void ask();
+    expect(restarts(fake)).toHaveLength(2);
+  });
+
   it("take an unknown state for no going", async () => {
     const { fake, ask, reply, wait, note } = timed();
     void ask();
@@ -349,6 +367,66 @@ describe("what the page says", () => {
     await tick();
     expect(text()).toContain(is);
     expect(text()).not.toContain(not);
+  });
+
+  it("says that it is asked for until the reply, whatever was seen", async () => {
+    const fake = await open(events(), "#/desk/r1");
+    const replies: ((outcome: Outcome) => void)[] = [];
+    fake.request.mockImplementation(() => new Promise((resolve) => replies.push(resolve)));
+    for (const [outcome, words] of [
+      [done, null],
+      [lostReply, t.unconfirmed],
+    ] as const) {
+      void fake.launches.ask("restart", "pc.a", "pc");
+      for (const event of [gone(), back()]) {
+        await push(fake, event);
+        expect(text()).toContain(t.sending);
+      }
+      expect(text()).not.toContain(t.arrived);
+      replies.shift()!(outcome);
+      await vi.waitFor(() =>
+        words === null ? expect(paper()).toBeNull() : expect(text()).toContain(words),
+      );
+    }
+    expect(text()).not.toContain(t.arrived);
+  });
+
+  it.each([
+    ["still offline", false],
+    ["connected again, with the agent away", true],
+  ])("does not say that it is not back when the page was blind: %s", async (_what, again) => {
+    vi.useFakeTimers();
+    const fake = await open(events(), "#/desk/r1");
+    void fake.launches.ask("restart", "pc.a", "pc");
+    await vi.advanceTimersByTimeAsync(0);
+    await push(fake, gone());
+    fake.link = { ...fake.link, phase: "waiting" };
+    fake.launches.observe();
+    if (again) fake.reconnected([agents({}, "disconnected"), rooms, hosts()]);
+    await tick();
+    expect(text().split(t.lost)).toHaveLength(2);
+    expect(text()).not.toContain(r.away);
+    expect(fake.launches.waitOf("pc.a")).toBe("restart");
+    await vi.advanceTimersByTimeAsync(60_000);
+    await tick();
+    expect(text()).toContain(t.lost);
+    expect(text()).not.toContain(r.notBack);
+    expect(fake.launches.waitOf("pc.a")).toBeNull();
+  });
+
+  it("does not offer to stop the process at the note of a refused stop either", async () => {
+    vi.useFakeTimers();
+    const fake = await open(events(), "#/desk/r1");
+    void fake.launches.ask("restart", "pc.a", "pc");
+    await vi.advanceTimersByTimeAsync(0);
+    fake.request.mockResolvedValue({ kind: "refused", reason: "forbidden" });
+    await fake.launches.ask("stop", "pc.a", "pc");
+    await push(fake, gone(), failure());
+    expect(text()).toContain(t.notes.stop("PC.A"));
+    expect(screen.queryByRole("button", { name: t.end })).toBeNull();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await tick();
+    expect(screen.getByRole("button", { name: t.end })).toBeTruthy();
   });
 
   it("does not say that nothing was seen in a minute without a connection", async () => {

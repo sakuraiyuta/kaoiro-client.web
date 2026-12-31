@@ -181,7 +181,8 @@ always close it.
   when the agent is connected again or the person closes it.
 - A report of the host is worded as such, with its time: "The host reported: the directory does
   not exist". It is about the agent and never said to be about the own request, also not for a
-  new agent: somebody else may have tried to restore it already.
+  new agent: somebody else may have tried to restore it already. After a
+  [restart](#after-a-restart-was-asked-for) it is told without its time.
 - Reports and states are kept by the id of the agent for the connection, so that one that
   arrives before the reply is not lost. After a new connection there are no earlier reports;
   a note whose end was not seen says that the result is not known. A report that a note
@@ -191,7 +192,7 @@ always close it.
   | Offer | Only if all of this is so now |
   |-------|-------------------------------|
   | Start again with the same fields, and [delete](changing-agents.md#delete) the entry | It is a start, the host reported a failure on this connection, the agent was not connected since the start and was not deleted. If the connection was lost since the start: the lists of the server have it |
-  | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, and no request about it waits or is without a reply |
+  | Stop the process | The host reported `already_running` on this connection, it is connected, the agent exists and is not connected, no request about it waits or is without a reply, and no [wait after a restart](#the-wait-after-a-restart) runs |
 
 - A minute after the reply without a change, the note adds that nothing was heard and that it
   may still come, or, if the host said that it started the agent, that it is still not
@@ -278,16 +279,16 @@ restart, so the note follows the state of the agent from the moment of sending o
 
 | Known | The note says |
 |-------|---------------|
-| No reply yet | It is asked for |
+| No reply yet | It is asked for. A going and a coming are remembered and not told |
 | `ok`, and the agent was not seen to go | The host was told. It is waited for the agent to go and come back |
-| It was seen not connected after the sending | It went offline and is waited for |
-| Then it was seen connected | **The note ends**, whoever caused it |
+| `ok`, and it was seen not connected after the sending | It went offline and is waited for |
+| `ok`, and then it was seen connected | **The note ends**, whoever caused it. The three can come in any order |
 | The host reported a new failure for this agent (`spawn_result` with `ok: false`), at any of these times | The line of that time stays, and below it "The host reported about this agent:" with the reason. Nothing else changes |
 | 60 seconds after `ok`, never seen to go | No restart was seen; it may run on as before. For up to a minute the server may have refused messages to it |
 | 60 seconds after `ok`, and it is away | It has not come back. Restore can be tried |
 | Refused | The reason; nothing happened. `agent_busy` means here that a restart or a change of its session was already accepted |
-| No reply, or the connection ended before the reply | It may have been asked for. The page connects again. Nothing is sent again |
-| The connection ended after `ok` and before the end was seen | How it ended is not known; the seat says whether the agent is connected. That nothing was seen for a minute is not said then |
+| No reply, or the connection ended before the reply | It may have been asked for. The page connects again. Nothing is sent again. The note stays also when the agent goes and comes, before or after: that can be the work of somebody else |
+| The connection ended after `ok` and before the end was seen | How it ended is not known; the seat says whether the agent is connected. This goes before the lines about a going and about a minute: the agent can have come, and gone again, unseen. The wait keeps its minute |
 
 The rules for [notes](#what-is-known-after-a-request) hold for the rest: a refusal and an unknown
 outcome stay until the person closes them, and a deletion is the last word. Only a state that arrived
@@ -297,8 +298,9 @@ looks the same.
 **A failure is not tied to this restart.** This page cannot tell which request a report answers. If another
 window restores the agent while its new process starts, the host reports `already_running`, and that
 says nothing against the restart. So the note does not say that the restart failed, does not advise
-Restore because of it, and **never offers to stop the process**. That offer belongs only to the note
-of a [restore](#restore) that was asked for in this page.
+Restore because of it, and **never offers to stop the process**. The [notes](#what-is-known-after-a-request)
+of the other requests offer it as before, but none does while the wait of a restart of that agent runs.
+Ending the agent from Settings stays possible.
 
 ### The wait after a restart
 
@@ -363,14 +365,14 @@ and a lost connection the window speaks already, so the button says nothing more
 |------|--------|------------------|
 | Every condition of the button alone turned off, as an operator and a viewer; a cut and a missing list of hosts | No request, and the reason. A viewer sees nothing | Leave out the condition of the host, or of the reset |
 | Confirm, double press, press within 500 ms; cancel; each change that closes the confirmation, and a change from thinking to idle | One request with both ids, or none. The word for the state follows | Close on every new state, or send from a confirmation whose agent is gone |
-| Going and coming in every order with the reply, also both before it. Connected all the time | The note ends only after away and back | End it as soon as the agent is connected after `ok` |
+| Going and coming in every order with the reply, also both before it. Connected all the time. The same with no reply | The note ends only after `ok`, away and back, and says that it is asked for until the reply. Without a reply it stays, and no second request goes out until it is closed | End it as soon as the agent is connected after `ok`; end it without a reply; tell what was seen before the reply |
 | A failure that was there before; a new one before and after `ok`, with the agent connected and away | Only the new one is told, as a report about the agent. The wait and its minute go on | Take the old report; end the wait with it |
-| Restart accepted, the agent goes, another window restores, the host reports `already_running`; the same before `ok`. Then the agent comes, or does not for 60 seconds | No button to stop, in the note or beside it. Restore is blocked until the end of the wait | Offer to stop for every `already_running` |
+| Restart accepted, the agent goes, another window restores, the host reports `already_running`; the same before `ok`. Then the agent comes, or does not for 60 seconds. Also with a refused stop after `ok` | No button to stop, in the note or beside it, and none at the note of the stop. Restore is blocked until the end of the wait | Offer to stop for every `already_running` |
 | The agent drops out of a cut list and is there again; the page loses its connection and gets it back with the agent connected | Neither ends the note or the wait | Count unknown as gone |
 | Close the note after `ok`; close the note of a request without a reply | The first keeps the wait to its minute. Only the second allows another request | End the wait with the note; keep the block after closing the unknown one |
 | 59,999 and 60,000 ms after a late `ok`, connected and away | The two sentences, and the end of the wait | Count from the sending |
 | Restore under a plate, beside a name, in the conversation, in Settings and in both group lists, while the agent is away after `ok`, also after a failure | None sends during the wait, each sends after it. A second agent is free | Leave out the restart in the shared wait |
-| Refusal `agent_busy`, another refusal, no reply, a connection lost before and after `ok` | The words; one new connection after no reply; no second request | Send again on the new connection |
+| Refusal `agent_busy`, another refusal, no reply, a connection lost before and after `ok`, also after the agent went, and then got back or not | The words, after a loss never those about a minute; one new connection after no reply; no second request | Send again on the new connection |
 | Disconnect while a finger holds Restart; settings at 360 and 1440 pixels, both languages | Nothing is restored or restarted on release. Both rows keep their places | Remove the row when the agent disconnects |
 
 With a real runner, before it lands: an idle and a working agent of Claude Code and of Codex, a process

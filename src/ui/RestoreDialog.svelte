@@ -6,7 +6,7 @@
   import { useApp } from "./context";
   import { member, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
-  import { hostOf } from "./launch";
+  import { hostOf, waitWords } from "./launch";
   import type { Asked } from "./page.svelte";
 
   type Rows = Extract<Asked, { kind: "restore" }>["rows"];
@@ -112,11 +112,7 @@
         {name}{rows.some((r) => r.name === name && r.id !== id) ? ` (${id})` : ""}
         {#if asked.has(id)}
           · {t.asked}{:else if reason}
-          · {reason !== "previous" || wait === null
-            ? t[reason]
-            : wait === "restart"
-              ? t.restart.wait
-              : t.restoreWait}{/if}
+          · {reason === "previous" && wait !== null ? waitWords(wait, t) : t[reason]}{/if}
       </span>
     </label>
   {/each}

@@ -43,17 +43,19 @@
       return t.notSent(isBusy ? t.restart.busy : i18n.reason(reason ?? ""));
     }
     if (gone) return t.deleted;
-    if (action === "restart" && reply === "passed_on") return restartWords(note);
-    if (arrived) return t.arrived;
+    if (action === "restart") {
+      if (reply === "passed_on") return restartWords(note);
+    } else if (arrived) return t.arrived;
     if (reply === "waiting") return t.sending;
     if (reply === "passed_on") return action === "end" ? t.endPassedOn : t.passedOn;
     return action === "start" ? t.unconfirmedStart(roomName(draft?.room ?? LOBBY)) : t.unconfirmed;
   }
 
-  /** A minute without a connection to look through is no minute in which nothing was seen. */
+  /** While the page had no connection, the agent can have come, and gone again. */
   function restartWords({ away, quiet, lost }: LaunchNote): string {
+    if (lost) return t.lost;
     if (away) return quiet ? t.restart.notBack : t.restart.away;
-    return lost ? t.lost : quiet ? t.restart.notSeen : t.restart.told;
+    return quiet ? t.restart.notSeen : t.restart.told;
   }
 
   /** Where the server put a new agent, if that is not where it was wanted. */
@@ -150,7 +152,7 @@
       {:else}
         {#if where !== null}<p>{where}</p>{/if}
         {#if report !== null}<p>{report}</p>{/if}
-        {#if note.lost && (note.action !== "restart" || note.away)}<p>{t.lost}</p>{/if}
+        {#if note.lost && note.action !== "restart"}<p>{t.lost}</p>{/if}
         {#if note.quiet && note.action !== "end" && note.action !== "restart" && !failed}
           <p>
             {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
@@ -166,8 +168,8 @@
           <DeleteAgent {lobby} agentId={note.agentId} named told={nameFor(note)} />
         {/if}
       {/if}
-      <!-- Not of a restart: that process can be the new one. -->
-      {#if note.action !== "restart" && note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
+      <!-- Not of a restart, nor of a stop while one is waited for: that process can be the new one. -->
+      {#if note.action !== "restart" && app.launches?.waitOf(note.agentId ?? "") !== "restart" && note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
       {/if}
       {#if !grouped}<button

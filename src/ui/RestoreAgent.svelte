@@ -4,7 +4,7 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
-  import { hostOf } from "./launch";
+  import { hostOf, waitWords } from "./launch";
 
   /**
    * The conversation shows the hint in full. Beside Delete, keep a focusable
@@ -40,15 +40,13 @@
   );
   const keep = $derived(wait !== null || reply === "waiting" || reply === "unconfirmed");
   const hint = $derived(
-    wait === "restart"
-      ? t.restart.wait
-      : wait === "restore"
-        ? t.restoreWait
-        : reachable
-          ? t.restoreHint
-          : unknown
-            ? t.hostUnknown
-            : t.noHost,
+    wait !== null
+      ? waitWords(wait, t)
+      : reachable
+        ? t.restoreHint
+        : unknown
+          ? t.hostUnknown
+          : t.noHost,
   );
   const ready = $derived(reachable && wait === null && app.launches?.canAsk(agentId) === true);
 </script>

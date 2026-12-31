@@ -180,8 +180,11 @@ export class Launches {
     if (phase === "live" && lobby) {
       for (const [id, wait] of this.#waits) {
         if (lobby.deleted.has(id)) this.#waits.delete(id);
-        else if (wait.action === "restart") this.#follow(id, wait, connected(lobby, id));
-        else {
+        else if (wait.action === "restart") {
+          const { away, arrived } = followed(wait, connected(lobby, id));
+          if (arrived) this.#waits.delete(id);
+          else if (away !== wait.away) this.#waits.set(id, { ...wait, away });
+        } else {
           const report = lobby.reports.get(id);
           const failed = report !== wait.before && report?.ok === false;
           if (failed || connected(lobby, id)) this.#waits.delete(id);
@@ -209,19 +212,9 @@ export class Launches {
     }
   }
 
-  /**
-   * A restart is over when the agent was seen to go and to come back. A failure that the host
-   * reports is not known to be about it, and an unknown state is no going.
-   */
-  #follow(id: string, wait: Wait, isConnected: boolean | null): void {
-    if (isConnected === false && !wait.away) this.#waits.set(id, { ...wait, away: true });
-    else if (isConnected === true && wait.away) this.#waits.delete(id);
-  }
-
-  /** The same for the note, which can outlast the wait. Also before the reply. */
+  /** Also before the reply, and after the wait, which the note can outlast. */
   #seen(note: LaunchNote, isConnected: boolean | null): LaunchNote {
-    const away = note.away || isConnected === false;
-    const arrived = note.arrived || (note.away && isConnected === true);
+    const { away, arrived } = followed(note, isConnected);
     if (away === note.away && arrived === note.arrived) return note;
     this.#update(note.key, { away, arrived });
     return { ...note, away, arrived };
@@ -315,6 +308,20 @@ export class Launches {
   }
 }
 
+/**
+ * How far a restart is. The agent has to be seen to go and then to come back. A failure that the
+ * host reports is not known to be about it, and an unknown state is no going.
+ */
+function followed(
+  { away, arrived = false }: { away: boolean; arrived?: boolean },
+  isConnected: boolean | null,
+) {
+  return {
+    away: away || isConnected === false,
+    arrived: arrived || (away && isConnected === true),
+  };
+}
+
 /** Whether an agent is connected. Null if a cut list leaves it out. */
 export function connected(lobby: LobbyState, agentId: string): boolean | null {
   const agent = lobby.agents.get(agentId);
@@ -330,7 +337,8 @@ export const isListed = (lobby: LobbyState, agentId: string) =>
 function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): boolean {
   // That an agent is still not connected says nothing about its process.
   if (note.action === "stop") return isConnected === false;
-  if (note.action === "restart") return note.arrived;
+  // Without a reply it is not known whether it was this request that did it.
+  if (note.action === "restart") return note.arrived && note.reply === "passed_on";
   if (note.action !== "start") return isConnected === true;
   // It came once and is where it was wanted. It need not be connected at that moment.
   return (note.arrived || isConnected === true) && isPlaced(note, lobby);

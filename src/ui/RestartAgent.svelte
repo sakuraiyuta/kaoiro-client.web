@@ -7,7 +7,7 @@
   import { useApp } from "./context";
   import { nameOf } from "./desks";
   import Dialog from "./Dialog.svelte";
-  import { hostOf } from "./launch";
+  import { hostOf, waitWords } from "./launch";
   import { targetOf } from "./target";
 
   /** Restarts an agent after asking. The button keeps its place and says why it cannot be used. */
@@ -26,7 +26,7 @@
   /** Empty for what the window says already. */
   const why = $derived.by(() => {
     if (app.link.phase !== "live") return "";
-    if (wait !== null) return wait === "restart" ? t.restart.wait : t.restoreWait;
+    if (wait !== null) return waitWords(wait, t);
     if (app.launches?.canAsk(agentId) !== true)
       return reply === "unconfirmed" ? t.unconfirmed : t.sending;
     const isConnected = connected(lobby, agentId);
