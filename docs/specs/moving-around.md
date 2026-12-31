@@ -103,7 +103,7 @@ no focus.
 The click need not report the same pointer type or id. Keyboard and
 scripted clicks with a count of zero leave the record alone. A click
 with no press on record works as usual. If a previous press elsewhere
-is still on record, an action without a new press may take a second try.
+is still on record, a control without a new press may take a second try.
 
 ### A second press in the same place
 
@@ -122,17 +122,22 @@ When the primary pointer goes down with the main button on a listed
 button, remember that button, its viewport rectangle and the start time,
 even if the confirmation rejects the press as early. Ignore the click
 from that first press if it would activate a different control, even
-after a long hold. For **every**
-subsequent main press starting inside that rectangle less than 500 ms
-later, ignore its click if it would activate any other control. This
+after a long hold. For **every** subsequent main press starting inside
+that rectangle less than 500 ms after the last press inside it began or
+clicked, ignore its click if it would activate any other control. This
 includes another instance of the same action, even with the same label.
 Check the original rectangle even when the button moves or disappears.
 
-A blocked repeat neither replaces the button nor extends the interval.
-A press on the original button follows its usual rules and starts its
-own interval. A primary press outside the rectangle ends the record,
-even on empty space. At 500 ms ordinary rules apply. Use press starts
-even for a long hold. Keep the earlier rules for a second finger,
+Every press inside the rectangle starts the 500 ms anew, also on empty
+space or a disabled control, and so does its click. A repeat never
+replaces the button or its rectangle; only a press on the original
+button does. A primary press outside the rectangle ends the record,
+even on empty space. After a gap of 500 ms ordinary rules apply. A long
+hold of the next press does not lift the block.
+
+If the browser cancels a primary press, as when it becomes a scroll,
+forget only that press's own click. The button, its rectangle and the
+interval stay. Keep the earlier rules for a second finger,
 different pointer ids and clicks with a count of zero. Leave modified
 and middle clicks on links, launch notices and the separate
 [backdrop check](agent-settings.md#after-stopping-an-agent) unchanged.
@@ -170,7 +175,11 @@ on either side of 500 ms so scheduling delays do not decide the result.
 | At 360 px press Restore beside a name without a seat. Check that the notice moves another seat under the point. Press 2 px away inside the old button after about 65 ms, including a click count of one | One restore for the original id. The desk stays open | Check only the same seat, the click count or the new position of Restore |
 | With six names without seats at 360 × 900, repeat Restore on the fifth and sixth in both languages. Verify a name link or another Restore now occupies the point | No conversation opens. Only the first id gets one `restore` | Protect seat links only or let a second Restore replace the first record |
 | Repeat where a notice moves the group restore or start button under the finger | Neither dialog opens | Limit the check to links and Restore |
-| For each source press again at 200 and 499 ms, holding the latter past 500 ms. Separately press at 200 and 500 ms, or press outside on empty space and return | Repeats before 500 ms stay blocked until a press outside. A second finger or different click id does not defeat the check | Use release time, extend the interval on a blocked press or keep it after an outside press |
+| For each source, press at 0, 160, 320, 480 and 640 ms in the same place. Also try repeats on a disabled control without clicks. Try a gap of 499 ms and hold past 500 ms, then leave a gap of 500 ms. Separately press outside on empty space and return | Only the original action runs during the burst. A second finger or different click id does not defeat the check. After the gap or an outside press the new control works | Do not restart the interval at each press inside, measure only at release or keep the record after an outside press |
+| In Japanese at 390 × 844, delete an agent from Settings and press four more times at 160 ms intervals where another agent's Restore appears | One deletion and no restore | Count from the first press alone |
+| Hold for about 420 ms and press again about 110 ms after release. Try Delete over Apply with a draft and a refusal at 641 × 700, and the sixth Restore without a seat at 360 × 900 | No `move_agent` and no second restore | Do not restart the interval at the click |
+| Scroll from Restore without a seat, then give a name link a click of count one without a press | The first click opens the conversation | Ignore the cancellation |
+| Press End early in the confirmation, slide until the browser cancels the press, disconnect and tap again over Apply within 500 ms | Settings keeps the draft. No stop or `move_agent` | Discard the whole record on cancellation |
 | Quickly press different buttons outside the rectangle, open seats in succession, use a modified seat link and activate a control with Enter | Ordinary actions still work | Suppress all fast presses or consume a keyboard click |
 
 ## Where the focus goes
