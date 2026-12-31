@@ -2,7 +2,7 @@
 title: When something does not go as expected
 description: A lost connection, an unknown outcome, an error and a stopped permission setting.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # When something does not go as expected
@@ -31,6 +31,10 @@ conversation or at the state of the agent before you try again. A note stays unt
 Under **Waiting for you**, the entry says **Ended with an error**, with details if there are any, such as a usage limit
 that was reached. It goes when you select a tab or window that has the agent's conversation open, or when the agent
 finishes a later turn.
+
+To try again, open the conversation and select **Put the last instruction back in the field** at that turn. The text of
+the instruction before it is then in the field. Files do not come back. Check that it is the one you mean, then select
+**Send**. The button can be used while the field is empty.
 
 ## Permission settings must be reapplied
 
