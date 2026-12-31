@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { build, type CSSOptions, type ViteDevServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vitest/config";
+import { PRODUCT_NAME } from "./src/product.ts";
 
 const { version } = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8"));
 
@@ -109,9 +110,10 @@ function head(server: string | null): Plugin {
       handler(_, { server: dev }) {
         const injectTo = "head-prepend" as const;
         const own = { tag: "script", attrs: { src }, injectTo };
-        if (dev || server === null) return [own];
+        const title = { tag: "title", children: PRODUCT_NAME };
+        if (dev || server === null) return [own, title];
         const policy = { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) };
-        return [{ tag: "meta", attrs: policy, injectTo }, own];
+        return [{ tag: "meta", attrs: policy, injectTo }, own, title];
       },
     },
   };

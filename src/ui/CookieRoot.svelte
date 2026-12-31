@@ -1,0 +1,89 @@
+<script lang="ts">
+  import type { CookieApp } from "../cookie-app.svelte";
+  import { VERSION } from "../config";
+  import { i18n, type Locale } from "../i18n/index.svelte";
+  import Bar from "./Bar.svelte";
+  import CookieAccount from "./CookieAccount.svelte";
+  import CookieLogin from "./CookieLogin.svelte";
+  import Dialog from "./Dialog.svelte";
+  import WorkspaceRoot from "./WorkspaceRoot.svelte";
+
+  let { app }: { app: CookieApp } = $props();
+  let confirmLogout = $state(false);
+  const t = $derived(i18n.t);
+
+  $effect(() => {
+    if (!app.signedIn) confirmLogout = false;
+  });
+</script>
+
+<WorkspaceRoot {app} signedIn={app.signedIn}>
+  {#snippet header()}
+    <Bar
+      {app}
+      foldAccount
+      alwaysFold={app.signedIn}
+      showConnection={app.signedIn}
+      initialOutage={app.initialOutage}
+    >
+      {#snippet account()}
+        <label>
+          <span class="unseen">{i18n.t.language}</span>
+          <select
+            value={i18n.locale}
+            onchange={(event) => (i18n.locale = event.currentTarget.value as Locale)}
+          >
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+          </select>
+        </label>
+        {#if app.signedIn}
+          <CookieAccount
+            clientVersion={VERSION}
+            serverVersion={app.serverVersion}
+            onLogout={() => (confirmLogout = true)}
+          />
+        {/if}
+      {/snippet}
+    </Bar>
+  {/snippet}
+  {#snippet login()}
+    <CookieLogin
+      view={app.login}
+      onToken={(token) => void app.logIn(token)}
+      onProvider={(provider) => app.provider(provider)}
+      onRetry={() => app.retry()}
+      onRetryLogout={() => void app.logOut()}
+    />
+  {/snippet}
+</WorkspaceRoot>
+
+{#if confirmLogout && app.signedIn}
+  <Dialog title={t.account.logOut} compact onclose={() => (confirmLogout = false)}>
+    <p>{t.cookieLogin.logoutConfirmation}</p>
+    <div class="actions">
+      <button class="btn" type="button" onclick={() => (confirmLogout = false)}>
+        {t.login.cancel}
+      </button>
+      <button class="btn" type="button" onclick={() => void app.logOut()}>
+        {t.account.logOut}
+      </button>
+    </div>
+  </Dialog>
+{/if}
+
+<style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  select {
+    min-height: 40px;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+</style>

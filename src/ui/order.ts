@@ -1,4 +1,4 @@
-import type { App } from "../app.svelte";
+import type { WorkspaceApp } from "../workspace-app.svelte";
 import type { AgentOrder } from "../orders.svelte";
 import type { Envelope, LobbyState } from "../protocol/types";
 import { nameOf, teamsOf, type Team, type Teams } from "./desks";
@@ -54,7 +54,7 @@ export interface Listing extends Teams {
 }
 
 /** All desks and agents in the order that the person chose. */
-export function listingOf(app: App, lobby: LobbyState): Listing {
+export function listingOf(app: WorkspaceApp, lobby: LobbyState): Listing {
   const answers = app.operator && lobby.historyReceived;
   const by: AgentOrder = answers ? app.orders.agents : "name";
   const desksBy = !answers && app.orders.desks === "answer" ? "waiting" : app.orders.desks;

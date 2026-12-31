@@ -579,7 +579,7 @@ describe("rooms", () => {
     await settle();
     expect(screen.getByText(en.roomActions.uncertainSplit)).toBeTruthy();
     const link = screen.getByRole("link", { name: en.roomActions.dashboard });
-    expect(link.getAttribute("href")).toBe("https://kaoiro.test");
+    expect(link.getAttribute("href")).toBe("https://kaoiro.test/index.html");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(fake.reconnect).toHaveBeenCalledOnce();
     expect(sent(fake, "delete_room")).toHaveLength(1);

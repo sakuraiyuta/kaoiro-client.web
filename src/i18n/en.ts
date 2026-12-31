@@ -1,5 +1,7 @@
+import { PRODUCT_NAME } from "../product";
+
 export const en = {
-  appName: "kaoiro",
+  appName: PRODUCT_NAME,
   login: {
     title: "Log in",
     intro: "You approve this client in the kaoiro dashboard.",
@@ -25,6 +27,36 @@ export const en = {
       network:
         "No answer from the server. It is not reachable, or it does not list this page as a trusted origin.",
     },
+  },
+  cookieLogin: {
+    initialUnavailable: "Unable to reach the server. Trying again shortly.",
+    loggingOut: "Logging out…",
+    checking: "Checking your login…",
+    token: "Shared token",
+    pending: "Logging in…",
+    provider: (provider: string) => `Log in with ${provider}`,
+    failures: {
+      tokenRejected: "The server did not accept that token.",
+      tokenFailed: "Unable to log in. Enter the token and try again.",
+      tokenNotSaved:
+        "Unable to save your login. Check your browser's cookie settings or the server settings.",
+      providerError: "Unable to log in with the provider. Try again.",
+      notAllowed: "This account is not allowed to log in.",
+      invalidState: "This login attempt ended. Please log in again.",
+      oauthFailed: "Unable to finish logging in. Try again.",
+    },
+    trial: `Open ${PRODUCT_NAME} from the trial launcher to log in.`,
+    noMethod: "This server offers no login method.",
+    loggedIn: "Logged in",
+    dashboard: "Open the legacy dashboard",
+    logoutConfirmation:
+      "Log out of both clients in this browser? This also stops notifications when tabs are closed.",
+    unconfirmedLogout:
+      "Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page.",
+    retryLogout: "Try logging out again",
+    clientVersion: "Client version",
+    serverVersion: "Server version",
+    unknownVersion: "Unknown",
   },
   connection: {
     connecting: "Connecting…",
@@ -279,7 +311,7 @@ export const en = {
     filesOnly: "Files without text",
     newSession: "New session",
     clearedSession: "New session, the display was cleared",
-    server: "kaoiro",
+    server: PRODUCT_NAME,
   },
   composer: {
     label: (name: string) => `Message to ${name}`,

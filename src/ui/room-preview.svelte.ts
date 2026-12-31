@@ -1,4 +1,4 @@
-import type { App } from "../app.svelte";
+import type { WorkspaceApp } from "../workspace-app.svelte";
 import { i18n } from "../i18n/index.svelte";
 import type { Json } from "../protocol/types";
 
@@ -9,7 +9,7 @@ interface Answer {
 }
 
 export function roomPreview(
-  app: App,
+  app: WorkspaceApp,
   event: () => "preview_room_move" | "preview_room_delete",
   payload: () => Json | null,
 ) {

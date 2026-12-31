@@ -248,6 +248,43 @@ dialog:focus-visible {
   font-weight: 500;
   cursor: default;
 }
+/* Service colours for the bundled login. See docs/specs/look.md. */
+.provider-button[data-provider="google"] {
+  color: #1f1f1f;
+  background: #ffffff;
+  border: 1px solid #747775;
+}
+.provider-button[data-provider="github"] {
+  color: #ffffff;
+  background: #24292f;
+  border: 1px solid #24292f;
+}
+.provider-button[data-provider="nextcloud"] {
+  color: #ffffff;
+  background: #0076b6;
+  border: 1px solid transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .provider-button[data-provider="google"] {
+    color: #e3e3e3;
+    background: #131314;
+    border-color: #8e918f;
+  }
+  .provider-button[data-provider="github"] {
+    border-color: #8b949e;
+  }
+}
+.provider-button:not(:disabled):hover span {
+  text-decoration: underline;
+}
+.provider-button:not(:disabled):active span {
+  transform: translateY(1px);
+}
+.provider-button[data-provider]:disabled {
+  border-color: currentcolor;
+  border-style: dashed;
+  cursor: default;
+}
 /* A link that has the shape of a button stands as one. */
 a.btn {
   display: inline-flex;

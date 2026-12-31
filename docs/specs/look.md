@@ -146,6 +146,28 @@ table below.
 
 The thin lines inside a paper are no edges of this kind. What lies under the shade of a dialog is not measured.
 
+### Exception for login services
+
+OAuth buttons on the [server bundle login](server-bundle.md#opening-and-signing-in)
+use service colours declared together in `src/ui/base.css`. These colours
+are outside the Custom CSS palette.
+
+| Service | Light fill / text / edge | Dark fill / text / edge |
+|---|---|---|
+| Google | `#FFFFFF` / `#1F1F1F` / `#747775` | `#131314` / `#E3E3E3` / `#8E918F` |
+| GitHub | `#24292F` / `#FFFFFF` / `#24292F` | `#24292F` / `#FFFFFF` / `#8B949E` |
+| Nextcloud | `#0076B6` / `#FFFFFF` / transparent | `#0076B6` / `#FFFFFF` / transparent |
+
+All three rows have the same width, a minimum height of 44 px, a
+decorative official logo at the left, and a bold label at the centre.
+The label keeps at least 4.5:1 contrast, including while pending.
+A dashed edge marks a disabled row. Hover underlines the label,
+pressing moves it by one pixel, and keyboard focus uses the ordinary
+ring. The edge or fill has at least 3:1 contrast against the paper,
+except for the borderless Nextcloud row on dark paper. Its label and
+logo stay white. The colours and asset sources are recorded locally.
+See [third-party notices](../../THIRD-PARTY-NOTICES.txt).
+
 ## Windows over the page
 
 A window that holds much stays clear of the top and the bottom of the screen and wraps its text less
@@ -161,9 +183,9 @@ appear with the width, and the conversation.
 | Kind | Windows |
 |------|---------|
 | Wide | [Persona details](persona-details.md); the card of a question or a permission; a [question for later](later-questions.md); [agent settings](agent-settings.md); start of an agent; [restore of several agents](restoring-agents.md); [a team like this one](copying-a-team.md); [conversations between agents](agent-conversations.md); [connected clients](connected-clients.md); [what waits](conversation-cards.md), listed in a conversation; [Custom CSS](own-css.md); [notifications with tabs closed](closed-notifications.md); [change of the lead](desk-lead.md); title and goal of a matter |
-| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end or stop of an agent, closing of a matter or of a conversation between agents, [reset of a desk](resetting-a-desk.md). A form for a name alone: create or rename a desk, rename an agent |
+| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end or stop of an agent, closing of a matter or of a conversation between agents, [reset of a desk](resetting-a-desk.md). A form for a name alone: create or rename a desk, rename an agent. The [server bundle logout confirmation](server-bundle.md#session-changes-and-logout) |
 
-A confirmation with a warning band and a form for a name alone are compact; every other window is wide, also a new one.
+A confirmation with a warning band, a form for a name alone and the server bundle logout confirmation are compact. Other windows are wide.
 
 ### Sizes
 

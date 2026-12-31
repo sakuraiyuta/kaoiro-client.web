@@ -64,3 +64,34 @@ describe.each(SCHEMES)("in the %s colours", (_, colours) => {
     }
   });
 });
+
+describe.each(SCHEMES)("service buttons in the %s colours", (scheme, colours) => {
+  it.each(["google", "github", "nextcloud"])("%s keeps its text contrast", (provider) => {
+    const selector = `.provider-button[data-provider="${provider}"] {`;
+    const rules = css
+      .split(selector)
+      .slice(1)
+      .map((part) => part.split("}")[0]!);
+    expect(rules.length).toBeGreaterThan(0);
+    const values = new Map(
+      (scheme === "dark" ? rules : rules.slice(0, 1)).flatMap((rule) =>
+        [...rule.matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, key, value]) => [key, value]),
+      ),
+    );
+    const fill = values.get("background")!;
+    const label = values.get("color")!;
+    const edge = values.get("border-color") ?? values.get("border")!.split(" ").at(-1)!;
+    const ratio = (first: string, second: string) => {
+      const [a, b] = [luminance(first), luminance(second)].sort((left, right) => left - right);
+      return (b! + 0.05) / (a! + 0.05);
+    };
+
+    expect(ratio(label, fill)).toBeGreaterThanOrEqual(4.5);
+    if (provider !== "nextcloud" || scheme !== "dark") {
+      expect(
+        ratio(edge === "transparent" ? fill : edge, colours.get("paper")!),
+      ).toBeGreaterThanOrEqual(3);
+    }
+    expect(ratio(colours.get("focus")!, colours.get("paper")!)).toBeGreaterThanOrEqual(3);
+  });
+});
