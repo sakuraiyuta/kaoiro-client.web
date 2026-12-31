@@ -12,83 +12,119 @@ related_specs: [notifications, closed-notifications, server-bundle]
 **Purpose.** Use the two existing notifications in `/web/` with the same controls,
 conditions and wording as the separate-origin client, and stop them at logout.
 [Page notifications](notifications.md) and [closed notifications](closed-notifications.md)
-are normative except for the differences below. Sound and message previews are out of scope.
+are normative except for the differences below. Sound and previews are out of scope.
+The cookie-login baseline is commit `16a85c7974a7743be7d1b5891dfdc98ea2b92d16`.
 
 ## Worker and dashboard
 
-Serve `/web/notifications.js` with scope `/web/`; keep dashboard's independent
-`/notification-worker/` registration. Build the existing worker for bundle mode,
-use the `/web/` registration for its controls and focus checks, and open `/web/`
-on a notification click when the original page is gone. Do not change the dashboard.
-On closed-push On, remove `kaoiro:push-consent:v1` from same-origin localStorage,
-read the exact dashboard registration, hash its endpoint, DELETE it using the current
-cookie, then unsubscribe it. Do this even if no dashboard page is open. If the
-subscription is absent, still clear the saved choice. Attempt unsubscribe even if
-DELETE fails; do not unregister the worker. On failure or later dashboard
-re-enrollment, show the existing duplicate warning:
-“If the dashboard also sends notifications, you may get two.” The same warning covers
-the two open-page clients. An already-open dashboard keeps in-memory state; removing
-its stored choice does not synchronize that state. Old in-flight work can race.
-Chrome 157 verified different push subscriptions for the two scopes and verified
-that a `/web/` worker may be registered from the dashboard page. These observations
-are browser-specific; no new coordination or exactly-once guarantee is added.
+Serve `/web/notifications.js` with scope `/web/`; retain dashboard's independent
+`/notification-worker/` registration and do not change dashboard code. Build the
+existing worker for bundle mode. Its controls and focus checks use `/web/` only;
+a focused dashboard window must not suppress a bundled page notice. On click,
+focus the originating page if present, otherwise open `/web/`. Keep existing worker
+update and cache behavior. Chrome 157 confirmed distinct subscriptions for the two
+scopes; actual push delivery and mobile devices remain unmeasured.
+
+Only after a person presses closed-push On and the new registration is saved,
+remove `kaoiro:push-consent:v1` from same-origin localStorage, find the exact
+`/notification-worker/` registration, DELETE its subscription digest using the
+current cookie, then unsubscribe it, including when DELETE fails. Clear the
+choice even without a subscription; do not unregister the worker. Do not do this
+on automatic re-registration. Failed bundle registration leaves dashboard intact.
+The existing duplicate warning is always shown in the dialog; it also covers a
+failure, later dashboard enrollment, and two open pages. An open dashboard can
+retain in-memory state, and old in-flight work can race with this transition.
 
 ## Cookie and ownership
 
-Cookie mode uses same-origin credentials, not bearer or PushWait tokens. The worker
-uses `X-Push-Device` with the SHA-256 digest of its own subscription for
-`GET /api/push/wait`; it never stores the cookie. GET `/api/push` with that digest
-returns the key and current `expires_at`; PUT returns 204, so read status after PUT.
-A successful privileged cookie session is the kept login: it has the server's
-three-day sliding lifetime and thirty-day absolute limit. No device-login checkbox
-or token refresh is involved. Keep the existing push expiry and failure wording.
+Select the push transport once at build time. Bundle code uses same-origin cookie
+credentials, never `Authorization` or a stored cookie; the device build keeps its
+existing bearer and PushWait transport. A cookie 401 needs no authentication
+challenge. A stale DELETE's 401 must not end a newer login. For `GET /api/push/wait`
+the worker sends `X-Push-Device`, the SHA-256 endpoint digest; it keeps no cookie.
+PUT returns 204; read `GET /api/push` with that digest for `expires_at` and key.
+The privileged cookie session is kept, with the server's three-day sliding and
+thirty-day absolute limits. Keep existing push expiry and failure wording.
+
+The same login means the accepted ticket's opaque `user` is unchanged across
+reconnects; for an absent `user`, use a nonempty marker outside its base64url
+alphabet. Shared-token people cannot be distinguished without a login boundary.
+The saved record holds consent, choices, digest and `expiresAt` as well as owner,
+generation and pending removal. For R5, R6 and R10, the lookup key means the pair
+of digest and expiry, not a PushWait token. Never store credentials in the worker.
 
 | Rule | Cookie-mode treatment |
 | --- | --- |
-| R1 | Check the current cookie session on the same occasions; a 401 ends it, a network error alone does not. |
-| R1a-d | Treat an authenticated cookie as kept; use the opaque user if present. A new login resets the old state. Shared-token logins have no user: use an explicit signed-in marker, never the empty login-screen marker, and require fresh consent on a new login. Two shared-token users switching without a detectable login boundary cannot be distinguished. |
-| R2 | Keep the transactional generation, pending removal, local unsubscribe and notice cleanup; DELETE with the old cookie while still available. |
-| R3 | Keep named/Off/all stop semantics and do not wait for cleanup before logout. Cookie logout is shared by bundled tabs. |
-| R4 | Save consent and digest only after PUT and a successful status read for the current generation and subscription; no wait token is saved. |
+| R1 | Check on the existing occasions only after ticket acceptance or a 401; checking and network failures do not stop enrollment. |
+| R1a | A different owner or empty record stops and clears consent and choices. Preserve consent for a returning known `user`. |
+| R1b | A 401 means no login; check and stop as specified. |
+| R1c | Not applicable: cookie mode has no tab-only login. |
+| R1d | Same owner with a valid cookie: keep the existing check. |
+| R2 | Keep transactional generation, pending removal, local unsubscribe and notice cleanup; DELETE while the old cookie is available. |
+| R3 | Keep named/Off/all semantics and never delay logout for cleanup; cookie logout is shared across bundled tabs. |
+| R4 | Save consent, choices, digest and expiry after PUT and a successful status read for the current generation and subscription. |
 | R5 | Keep lost-binding detection and the new-press requirement. |
-| R6 | Keep the read and generation checks; renew only while the current cookie session is live, not from a closed worker. |
+| R6 | Keep read and generation checks. After each successful session refresh, read and save the server's actual expiry for the current binding; never renew from a closed worker. |
 | R7 | Keep ordering and invalidate old attempts on stop, logout or a new login. |
-| R8 | Keep fallback unsubscribe, retry and the existing warning: “Could not confirm that notifications stopped. Before sharing this device, clear this site's data in the browser settings.” Never retain a credential for retry. |
-| R9 | Finish pending local removal before new work; failed cleanup still shows the existing generic push text. |
-| R10 | Keep the generation, digest, expiry and deadline checks, one display and generic fallback. Use cookie plus digest for lookup, with no PushWait token. |
+| R8 | Keep fallback unsubscribe, retry and the existing removal warning, including on the login screen. Never retain a credential for retry. |
+| R9 | Finish pending removal before new work; failed cleanup still shows generic push text. |
+| R10 | Keep generation, digest, expiry and deadline checks, one display and generic fallback; look up with cookie and digest. |
 
-The server may lose logout cleanup, an old PUT may arrive after logout, and an
-already-sent push may still arrive. This is the dashboard's present guarantee,
-not an unconditional promise that no notification can appear after logout.
+If refresh leaves the expiry unchanged, retain it and read again after the next
+periodic refresh. If status has null expiry with saved consent and a known `user`,
+try the normal open-registration PUT once for the matching binding, not in a loop.
+For a shared-token login, logout, 401, or a saved registration with null expiry
+clears consent and requires a new press; ordinary expiry can therefore require one.
+A known `user` who returns after logout retains consent and resumes without a press.
 
-## Availability and packaging
+| Event | Stop and cleanup |
+| --- | --- |
+| Own logout | Dispatch the all-owner stop and close page notices before discarding the cookie, without delaying logout. |
+| Another `/web/` tab logs out | On `kaoiro-logout`, stop and close page notices. |
+| Current cookie 401 | Stop, close page notices and end the current login. |
+| Accepted `user` changes | Stop the old owner, close page notices and recreate `News` for the new user. |
+| Privilege is lost | Stop closed push and close page notices; recreate `News` when ending or changing the login. |
 
-Use the existing unavailable-browser wording on insecure HTTP and unsupported
-browsers; the in-page waiting count remains. In trial mode with no server push
-key, use the existing push-unavailable message. A capable iPhone/iPad needs the
-Home Screen app and a user gesture; where unavailable use the same existing text.
-Android and iPhone/iPad real-device behavior is unmeasured. Browser support is
-not a promise of delivery.
+## Availability, limitations and packaging
 
-Bundle unit 3 adds the worker asset to the server's static file list and sets
-`worker-src 'self'` for `/web/`. Keep the stable worker URL, update and cache
-behavior of the existing notification specifications. Change no server API,
-dashboard code, separate-origin behavior or frozen unit 2.
+Keep the existing unavailable-browser text on insecure HTTP and unsupported
+browsers; the page waiting count remains. In trial mode with no push key use the
+existing push-unavailable text. Capable iPhone/iPad requires a Home Screen app
+and user gesture; otherwise use the same unavailable text. Android and iPhone/iPad
+real-device behavior is unmeasured. Browser support does not promise delivery.
+Dashboard refresh can extend a bundled server lease even when `/web/` is closed;
+the worker's stored expiry still limits named lookup until this client refreshes.
+
+The server may drop logout cleanup or refresh under load, an old PUT may arrive
+late, and an already-sent push may still arrive. Dashboard logout with no `/web/`
+tab cannot locally unsubscribe this worker. A late PUT response can overwrite a
+later cookie; an old tab's PUT can register under the cookie's current person.
+These are limits of the existing server, not an unconditional stop guarantee.
+
+Bundle unit 3 adds the worker asset to the server static allowlist and sets
+`worker-src 'self'` for `/web/`; do not change the API, dashboard, separate-origin
+behavior or frozen unit 2. Include `notifications.js` in the bundle archive,
+packager and release workflow. Update `server-bundle.md`, `notifications.md`,
+`closed-notifications.md`, `plans/server-bundle.md` and the deployment guide
+with their current contracts when implementation lands.
 
 ## Checks and landing
 
-Test cookie PUT 204 and status expiry, cookie lookup and 401, logout, account
-change including absent `user`, R1-R10 generation/cleanup races, and focus/click
-under `/web/`. Test dashboard consent removal, existing/absent subscription,
-DELETE/unsubscribe failure and the existing duplicate warning. Use negative
-controls for cookie-vs-bearer, wrong scope, skipped unsubscribe and late save.
-Check unavailable HTTP and trial, CSP and packaged worker URL; retain the
-separate-origin tests. Confirm with real Chrome subscription **and delivery**
-and dashboard-to-bundle switching; phone tests require operator devices.
-These are implementation checks, not measurements claimed by this proposal.
+Test ticket pending and network failure, cookie 401 without a challenge, stale
+DELETE 401, same-user return, shared-token null expiry, role loss and every stop
+event above. Test refresh and actual expiry, including unchanged and null; R1-R10
+ownership, generation, cleanup and late saves; cookie PUT 204 and status lookup.
+Test On after save, failed bundle registration, missing dashboard subscription,
+DELETE/unsubscribe failure, no automatic dashboard removal and the always-visible
+warning. Test focus and click under `/web/`, HTTP, trial, CSP and worker packaging.
+Keep the bundle build checks for no `Authorization` and no device-only code.
+Change the checks for `/api/push`, `serviceWorker` and `notifications.js` to present.
+Retain separate-origin tests; use negative controls for cookie vs bearer, wrong
+scope, skipped unsubscribe and late save. Confirm real Chrome subscription and
+delivery and dashboard-to-bundle switching. Phone tests require operator devices.
 
 One L implementation unit: shared notification/auth modules and bundled UI/tests,
-plus the server static allowlist/CSP in bundle unit 3. Estimated implementation
-and tests: client/auth 90-120, worker 50-70, tests 140-180, server 10-20;
-290-390 added/deleted lines total. This is a planning estimate, not a limit. A
-separate implementation review follows the independent review of this design.
+plus server static allowlist/CSP in bundle unit 3. Estimated implementation and
+tests: client/auth 160-200, worker/build 80-110, tests 220-260, server 10-20;
+470-590 added/deleted lines total. Independent design and implementation reviews
+precede landing. These checks are planned, not measurements claimed here.
