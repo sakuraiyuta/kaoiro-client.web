@@ -50,13 +50,13 @@ allow it unseen. The statement starts empty for each request and is not sent.
 | c | `input` has `kaoiro_input_unavailable` or `kaoiro_input_omitted` at its top level | Antigravity. The first comes without `truncated`, also from the present wrapper; the second did in older ones |
 | d | `tool_call_id` is the only field of `input` | Muse and Grok, when the input was not reported. It comes without `truncated` |
 | e | The tool is `codex:file_change` or `codex:subagent:file_change`, and `changes` is no list with an entry, or `changes_unavailable` is there | Codex, when the wrapper has no record of the change |
-| f | The tool is `codex:command_execution` or `codex:subagent:command_execution`, and there is neither text in `command` nor in `network.host` | Codex, for a request that names neither |
+| f | The tool is `codex:command_execution` or `codex:subagent:command_execution`, and there is neither text in `command` nor in `network.host`. With `kind` `writeStdin`, a `command` that does not begin with `write_stdin --session-id` and go on after the number | Codex, for a request that names neither, or that does not say what it writes to a running command |
 | g | The engine of the agent is `opencode`, and `input` has no field | OpenCode, when the input was not reported |
 
 A call without arguments also has form d or g and cannot be told apart, so it asks for the statement
 too. In e and f, the names of the tools count: the same fields in the input of another tool mean
 nothing. Codex asks for the use of a network with `network` in place of the command, so that
-one is complete. The other fields (`reason`, `cwd`, `kind`, `grant_root`, `item_id`, `approval_id`) say
+one is complete. It asks for writing to a running command with that text at the end of `command`. The other fields (`reason`, `cwd`, `kind`, `grant_root`, `item_id`, `approval_id`) say
 why or where, and not what. `command_actions` is a reading of the command and never comes without it.
 From any other engine, an empty object is a complete input: it has no arguments. So is one with `kaoiro_input_mismatch` next
 to `kaoiro_input`: it shows what would run.
@@ -70,7 +70,7 @@ what can be missing. Look through them again when a new engine or a new kind of 
 | `agent-common/src/permission.ts`, `decide`: every request passes here | The input, when it is over the limit | a |
 | `claude-code/src/host.ts`, `#canUseTool` | Nothing more. The input is passed on as it came | |
 | `codex/src/app_server_approval.ts`, `dialogInput`, file change | The changes: no record of the item, or an empty one | e |
-| The same, command | The command and the network. The request may leave out both | f |
+| The same, command | The command and the network: the request may leave out both. The text for a running command: Codex 0.180.0 puts it into `command`, and the wrapper checks nothing | f |
 | `antigravity/src/permission_relay.ts`, `relayInput` | An input that is no object, or that does not fit with its marks | c |
 | `muse/src/permission_display.ts`, `permissionDisplay` | An input that was not reported, is out of date or contradicts itself; one that was too large | d; a |
 | `grok/src/host.ts`, the answer to `session/request_permission` | An input that is no object | d |
@@ -109,6 +109,8 @@ The card of an unseen request has, in this order:
   the request changes, also when it changes back to what was checked before. The content is `input` and
   `truncated` as they arrived, not what the card makes of them. The store compares the same. During sending and after
   `ok` the box and the label show what went out, disabled.
+- A second press where the button that opened the card was does not check the box
+  ([a second press in the same place](moving-around.md#a-second-press-in-the-same-place)).
 - The choice to [remember an approval](session-tool-approvals.md) is never there for an unseen
   request, also not after the statement. An answer allows this one call.
 - The decision that is sent is the ordinary one: `allow: true` and no `remember`. Nothing in it tells

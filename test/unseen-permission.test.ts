@@ -66,6 +66,9 @@ const MISSING: Json[] = [
   ...codex("command_execution", [
     { kind: "command", cwd: "/w", approval_id: "x" },
     { kind: "writeStdin" },
+    { kind: "writeStdin", command: "sleep 12" },
+    { kind: "writeStdin", command: "write_stdin --session-id 1" },
+    { kind: "writeStdin", network: NETWORK },
     { command: null },
     { command: "" },
     { command: ["ls"] },
@@ -93,6 +96,7 @@ const WHOLE: Json[] = [
   ...codex("command_execution", [
     { command: "ls", kind: "command" },
     { command: "write_stdin --session-id 1 y", kind: "writeStdin" },
+    { command: "write_stdin --session-id 1 '\ny\n'", kind: "writeStdin" },
     { network: NETWORK, kind: "command" },
   ]),
   { input: { changes_unavailable: true } },
@@ -110,10 +114,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const waits: ((outcome: Outcome) => void)[] = [];
-function open(more: Json) {
+function open(more: Json, hash = "#/") {
   waits.length = 0;
   const request = vi.fn(() => new Promise<Outcome>((resolve) => waits.push(resolve)));
-  const app = new FakeApp("#/", snapshot(more), {}, request);
+  const app = new FakeApp(hash, snapshot(more), {}, request);
   render(Root, { app: app.app });
   return { app, request, calls: request.mock.calls as unknown[][] };
 }
@@ -279,4 +283,56 @@ describe("the statement", () => {
       expect(calls).toEqual([]);
     },
   );
+});
+
+describe("a second press where the card was opened", () => {
+  const rect = new DOMRect(0, 0, 100, 40);
+  const press = (target: Element, time: number) => {
+    const send = (type: string) => {
+      const event = new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        isPrimary: true,
+        detail: 1,
+        clientX: 50,
+        clientY: 20,
+      });
+      Object.defineProperty(event, "timeStamp", { value: time });
+      target.dispatchEvent(event);
+    };
+    send("pointerdown");
+    send("click");
+  };
+  const place = (target: Element) => {
+    target.getBoundingClientRect = () => rect;
+    return target;
+  };
+
+  const list = () => place(button(en.waiting.look));
+  const conversation = () => place(button(`${en.waiting.answerPermission}, ${en.waiting.stopped}`));
+  const boxes = [
+    [t.stated, { input: ID }],
+    [t.remember.label, {}],
+  ] as const;
+  it.each([
+    ...boxes.map((box) => ["#/", list, ...box] as const),
+    ...boxes.map((box) => ["#/agent/a", conversation, ...box] as const),
+  ])("leaves the box empty: %s %s %s", async (hash, opener, label, more) => {
+    open(more, hash);
+    press(opener(), 1000);
+    await tick();
+    const input = screen.getByLabelText<HTMLInputElement>(label);
+    for (const [target, time] of [
+      [input, 1040],
+      [input.closest("label")!, 1500],
+      [input, 1950],
+    ] as const) {
+      press(target, time);
+      await tick();
+      expect(input.checked).toBe(false);
+    }
+    press(input, 2460);
+    await tick();
+    expect(input.checked).toBe(true);
+  });
 });
