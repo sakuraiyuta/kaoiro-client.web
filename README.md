@@ -1,4 +1,4 @@
-# kaoiro-client-ng
+# kaoiro-client.web
 
 A web client for [kaoiro](https://github.com/sakuraiyuta/kaoiro), the server that runs, watches and connects several
 CLI AI agents. It is built around the work and not around the agents: each team has a **desk**, where you see who waits
@@ -47,6 +47,15 @@ which are available from kaoiro `v2026.12.29.1`.
 
 An operator can let agents run commands on the machines they work on. Treat a login like a key to those machines.
 
+## Get the source
+
+Clone the repository:
+
+```sh
+git clone https://github.com/sakuraiyuta/kaoiro-client.web
+cd kaoiro-client.web
+```
+
 ## Try it
 
 ```sh
@@ -77,6 +86,8 @@ order of what comes is in the [roadmap](docs/plans/roadmap.md).
 | Know what the client can do | [Features](docs/features.md) |
 | Build it and serve it | [Deployment](docs/guides/deployment.md) |
 | Change the source | [Development](docs/guides/development.md) and [design principles](docs/guides/design.md) |
+| Contribute | [Contributing](CONTRIBUTING.md) |
+| Report a vulnerability | [Security](SECURITY.md) |
 | Know why it is as it is | [Decisions](docs/adr/) |
 | Find anything else | [docs/README.md](docs/README.md) |
 
