@@ -57,7 +57,7 @@ of digest and expiry, not a PushWait token. Never store credentials in the worke
 
 | Rule | Cookie-mode treatment |
 | --- | --- |
-| R1 | Before a signed-in focus, restore, dialog check or refresh sync, verify the current owner by ticket. A signed-out focus only retries stops; restore does nothing. Startup 401 permits an ownerless check. Failed checks leave enrollment alone. |
+| R1 | On signed-in focus or restore, and before a dialog check or refresh sync, verify the current owner by ticket. A signed-out focus only retries stops; restore does nothing. Startup 401 permits an ownerless check. Failed checks leave enrollment alone. |
 | R1a | A different owner or empty record stops and clears consent and choices. Preserve consent for a returning known `user`. |
 | R1b | A 401 means no login; check and stop as specified. |
 | R1c | Not applicable: cookie mode has no tab-only login. |
