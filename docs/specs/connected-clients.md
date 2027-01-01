@@ -21,7 +21,7 @@ ending the connection of another client, for which there is no request; and the 
 
 ## Where
 
-"Connected clients" stands at the bottom of every page beside [Custom CSS](own-css.md), after it in
+"Connected clients" stands at the bottom of every page after [Custom CSS](own-css.md) in
 the order of Tab. It is there only while the join reply has `client_list: "v1"`, which only
 operators and admins get. It is rarely needed, and neither the bar nor the controls of the desks
 have room for it. While the connection is lost the button stays, by the reply of the last

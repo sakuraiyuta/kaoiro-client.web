@@ -54,6 +54,7 @@ describe("standing explanations", () => {
       "permission.modeNotTold",
       "reports.unchecked",
       "roomActions.countsNote",
+      "sessionEvents.note",
       "talk.delivery.note",
     ];
     for (const locale of [en, ja]) {
