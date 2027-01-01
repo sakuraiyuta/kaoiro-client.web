@@ -67,6 +67,17 @@ describe("the bar at the top", () => {
     expect(scroll).toHaveBeenCalledExactlyOnceWith(0, 0);
   });
 
+  it("makes the logo a link to the top of the list of desks", async () => {
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(Root, { app: new FakeApp("#/desk/r1", [], {}).app });
+    const link = screen.getByRole("link", { name: "kaoiro://agents" });
+    expect(link.closest("header h1")).not.toBeNull();
+    expect(link.getAttribute("href")).toBe("#/");
+    link.click();
+    await later();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(0, 0);
+  });
+
   /** The page is at `y`, and the browser has told it. */
   function scrolledTo(y: number): void {
     Object.defineProperty(window, "scrollY", { configurable: true, value: y });

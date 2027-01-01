@@ -2,7 +2,7 @@
 title: Places
 description: Where things are on the pages, which controls fold away and at which width, how the bar at the top stays, and what a reload comes back to.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]
 ---
@@ -54,8 +54,9 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
   ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
   has the focus then.
 - Going to another desk still starts at its top.
-- The number of what waits takes the person to the top of the list of desks, also from a scrolled place or a desk, and
-  "back" then returns to the place that was left. A focus that comes into the bar leaves the page where it is.
+- The number of what waits and, after the login, the logo take the person to the top of the list of desks, also from a
+  scrolled place or a desk, and "back" then returns to the place that was left. A focus that comes into the bar leaves
+  the page where it is.
 
 ## Pages
 

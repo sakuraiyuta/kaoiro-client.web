@@ -93,11 +93,18 @@
   bind:this={header}
   bind:offsetHeight={height}
 >
-  <h1>
+  {#snippet logo()}
     <picture>
       <source media="(max-width: 640px)" srcset={brandMark} />
       <img src={brandLogo} alt={t.appName} />
     </picture>
+  {/snippet}
+  <h1>
+    {#if signedIn}
+      <a href={placeLink({})} onclick={toList}>{@render logo()}</a>
+    {:else}
+      {@render logo()}
+    {/if}
   </h1>
   <div class="status" role="status">
     {#if showConnection && app.link.phase === "connecting"}
@@ -152,6 +159,11 @@
     gap: 6px 16px;
     padding: 8px 24px;
     background: var(--mat-edge);
+  }
+  h1 a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
   }
   h1 img {
     display: block;
