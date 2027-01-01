@@ -11,11 +11,7 @@ export interface Picture {
   /** Gives the address back. To be called once, when the image goes. */
   free: () => void;
 }
-interface Drawn {
-  svg: string;
-  width: number;
-  height: number;
-}
+type Drawn = { svg: string; width: number; height: number };
 interface Job {
   key: string;
   text: string;
@@ -34,10 +30,7 @@ export class Diagrams {
   /** `swap` carries out a change between code and picture, at or below the given element. */
   constructor(readonly swap: (at: Element, change: () => void) => void) {}
 
-  /**
-   * Tells once, and never at once, what became of a text. The function that it returns is for when
-   * nobody wants to know any more.
-   */
+  /** Tells once, and later, what became of a text, unless the function it returns is called. */
   ask(text: string, dark: boolean, done: Job["done"]): () => void {
     const key = `${dark} ${text}`;
     const known = text.length > CHARACTERS ? "large" : this.#kept.get(key);

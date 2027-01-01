@@ -12,42 +12,36 @@
   let { code, text, diagrams }: Props = $props();
 
   const t = $derived(i18n.t.talk.diagram);
-  let picture = $state.raw<Picture | null>(null);
-  let failure = $state<Failure | null>(null);
+  let shown = $state.raw<Picture | Failure | null>(null);
+  const picture = $derived(typeof shown === "string" ? null : shown);
   let asText = $state(false);
   let box = $state<HTMLElement>();
   const swap = (change: () => void) => diagrams.swap(box ?? code, change);
 
   // What was there before stays until this is answered.
-  $effect(() =>
-    diagrams.ask(text, dark.current, (result) =>
-      swap(() => {
-        const failed = typeof result === "string";
-        picture = failed ? null : result;
-        failure = failed ? result : null;
-      }),
-    ),
-  );
+  $effect(() => diagrams.ask(text, dark.current, (result) => swap(() => (shown = result))));
   $effect(() => picture?.free);
-  $effect(() => {
-    if (picture !== null) picture.image.alt = t.name;
-  });
   $effect(() => {
     code.hidden = picture !== null && !asText;
     return () => (code.hidden = false);
   });
+
+  function place(room: HTMLElement) {
+    if (picture === null) return;
+    picture.image.alt = t.name;
+    room.replaceChildren(picture.image);
+  }
 </script>
 
-{#if picture !== null || failure !== null}
+{#if shown !== null}
   <figure bind:this={box}>
-    {#if picture !== null}
-      {const image = $derived(picture.image)}
-      {#if !asText}<div {@attach (place) => place.replaceChildren(image)}></div>{/if}
+    {#if typeof shown !== "string"}
+      {#if !asText}<div {@attach place}></div>{/if}
       <button class="link" onclick={() => swap(() => (asText = !asText))}>
         {asText ? t.show : t.text}
       </button>
-    {:else if failure !== null}
-      <p>{t[failure]}</p>
+    {:else}
+      <p>{t[shown]}</p>
     {/if}
   </figure>
 {/if}
