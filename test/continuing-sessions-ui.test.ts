@@ -195,6 +195,35 @@ it("shows a new session's success after a finished switch", async () => {
   expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
 });
 
+it("keeps an unfinished switch and another agent's finished switch on reset", async () => {
+  const fake = await open({
+    ext: {
+      engine,
+      session_capabilities: { supports_session_reset: true, session_reset_modes: ["new"] },
+    },
+  });
+  const other = "pc.b";
+  fake.push(["envelope", wire(other, { state: "disconnected" })]);
+  await fake.launches.switchSession(other, "pc", "older-b");
+  fake.push(["envelope", wire(other, { seq: 2, state: "idle", session_id: "older-b" })]);
+  await fake.launches.switchSession(a, "pc", "older-a");
+  expect(fake.launches.notes.map(({ agentId, arrived }) => [agentId, arrived])).toEqual([
+    [other, true],
+    [a, false],
+  ]);
+
+  await fireEvent.click(button(en.settings.newSession));
+  await fireEvent.click(button(en.settings.start));
+  expect(fake.request).toHaveBeenCalledWith("session_reset", { agent_id: a, mode: "new" });
+  await vi.waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: en.settings.newHeading("PC.A") })).toBeNull(),
+  );
+  expect(fake.launches.notes.map(({ agentId, arrived }) => [agentId, arrived])).toEqual([
+    [other, true],
+    [a, false],
+  ]);
+});
+
 it("omits the delay hint from a switch note with a host refusal", async () => {
   const fake = await open({ state: "disconnected" });
   await pick(fake);

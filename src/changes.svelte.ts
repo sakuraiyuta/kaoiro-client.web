@@ -12,6 +12,7 @@ export type Note =
   | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" | "permission" }
   /** A session reset that was accepted and whose result did not arrive. */
   | { kind: "reset"; agentId: string }
+  | { kind: "delivery"; agentId: string }
   | { kind: "name"; agentId: string; tried: string }
   /** One that did not happen, or null as the reason if that is not known. */
   | { kind: "deletion"; agentId: string; name: string; reason: string | null }
@@ -53,8 +54,8 @@ export class Changes {
   notes = $state.raw<readonly Note[]>([]);
   /** The deletion that is being asked about. */
   doomed = $state.raw<Doomed | null>(null);
-  /** The desk whose reset is open. There is one at a time, however it was asked for. */
-  deskReset = $state.raw<{ roomId: string } | null>(null);
+  /** The desk whose reset is open, or null for all. There is one at a time, however asked for. */
+  deskReset = $state.raw<{ roomId: string | null } | null>(null);
   /** The last own reset of each agent. */
   readonly resets = new SvelteMap<string, OwnReset>();
   /**
@@ -172,7 +173,7 @@ export class Changes {
     return this.#link().phase === "live" && !isOpen;
   }
 
-  askToReset(roomId: string): void {
+  askToReset(roomId: string | null): void {
     if (!this.#ended) this.deskReset ??= { roomId };
   }
 

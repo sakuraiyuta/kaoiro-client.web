@@ -115,6 +115,52 @@ export const ja: Messages = {
     },
   },
   account: { logOut: "ログアウト", logOutBrowser: "このブラウザに保存したログインを終了" },
+  sessionEvents: {
+    title: "セッションの出来事",
+    id: "エージェント ID",
+    show: "表示",
+    note: "削除済みのエージェントも ID で検索できます。直近の記録は更新して確認してください。",
+    empty: "記録はありません。",
+    partial: "古い記録は省略されています。",
+    failed: "記録を取得できません。",
+    unreadable: "読み取れない記録",
+    kinds: {
+      compacting: "要約中",
+      compact_boundary: "要約完了",
+      compact_failed: "要約失敗",
+      resume_reserved: "再開指示を予約",
+      resume_fired: "再開指示が順番待ちに追加",
+      threshold_notice: "しきい値に到達",
+      conversation_reset: "会話をリセット",
+      permission_requested: "権限変更を要求",
+      permission_applied: "権限を反映",
+      permission_failed: "権限変更に失敗",
+      disconnected: "切断",
+      reconnecting: "再接続中",
+      reconnected: "再接続完了",
+      session_reset_started: "セッションのリセット開始",
+      session_reset_completed: "セッションのリセット完了",
+    },
+    triggers: {
+      request_compact: "要求による要約",
+      sdk_auto: "自動",
+      manual: "手動",
+    },
+    origin: {
+      operator: "操作者",
+      agent_self: "自身",
+      director: "調整役",
+      runner: "起動管理サービス",
+      unplanned: "予定外",
+    },
+    reason: {
+      stop: "停止",
+      quota_exhausted: "利用枠切れ",
+      crash: "異常終了",
+      socket_lost: "通信断",
+    },
+    requested: (who: string, work: string) => `${who} が ${work} のために要求`,
+  },
   statusHistory: {
     open: "履歴",
     title: (name) => `${name} の作業状況の履歴`,
@@ -229,6 +275,7 @@ export const ja: Messages = {
     // The word for the unnamed room takes no space before "の".
     actionsFor: (name, unnamed) => `${name}${unnamed === true ? "" : " "}の操作`,
     deskFold: "操作と並び順",
+    all: "すべての机",
     listFold: "操作と並び順",
     lobbyFold: "起動・まとめ役・リセット",
   },
@@ -299,8 +346,10 @@ export const ja: Messages = {
   },
   explanation: {
     delivery: "配達の印",
+    deliverySetting: "作業中の配達",
     about: (subject: string) => `${subject} の説明`,
     status: "作業状況",
+    events: "セッションの出来事",
     others: "ほかのエージェントの作業状況",
     words: "エージェントの記入",
     source: "エージェントの記入",
@@ -523,6 +572,34 @@ export const ja: Messages = {
     nowIn: (agent, room) => `${agent} は今、${room} にいます。`,
     dashboard: "kaoiro のダッシュボードで確認して閉じる",
     dismiss: "閉じる",
+  },
+  deliverySetting: {
+    title: "作業中の配達",
+    allow: "作業中の配達を許可する",
+    saveNote:
+      "オフにすると、作業中に新しい便を割り込ませません。「反映」と「キャンセル」では変わりません。",
+    help: "通常の便は順番を待ちます。受け付け済みの要求は実行されることがあります。",
+    saved: (policy: string) => `保存した設定は${policy}`,
+    on: "オン",
+    off: "オフ",
+    unknown: "不明",
+    applied: "反映済み",
+    pending: "反映の確認待ち",
+    connection: "接続待ち",
+    unavailable: "この接続では設定を変えられません",
+    queueOnly: "順番待ちのみ",
+    cannotSwitch: "切り替え非対応",
+    fromOperator: "あなたから",
+    fromAgent: "エージェント間",
+    stop: "エージェント間の停止",
+    fold: "ツールの区切りで (fold)",
+    steer: "現在の作業に追加 (steer)",
+    hook: "フック経由 (hook)",
+    none: "非対応",
+    tool_boundary: "ツール境界",
+    readFailed: "設定を取得できません。更新してください。",
+    conflict: "設定が変わりました。確認して選び直してください。",
+    unconfirmed: "保存を確認できません。現在の設定を確かめてください。",
   },
   past: {
     newMode: "新しいセッション",
@@ -886,6 +963,23 @@ export const ja: Messages = {
   },
   deskReset: {
     open: "この机をリセット",
+    openLobby: "ロビーをリセット",
+    openAll: "すべての机をリセット",
+    titleAll: "すべての机をリセットしますか?",
+    amount: (desks, agents, conversations) =>
+      `机 ${desks} 台、接続中のエージェント ${agents} 人、エージェント間の会話 ${conversations} 件`,
+    leftOut: (names) => `机が分からないため対象外: ${names}`,
+    stay: (count) => `机が分からない相手がいるため、閉じない会話: ${count} 件`,
+    alsoLeftOut: (count) =>
+      `上の会話 ${count} 件を閉じます。選択から外したエージェントの会話も閉じます。`,
+    goAll: (agents, conversations) => {
+      if (agents === 0)
+        return conversations === 0 ? "リセット" : `会話 ${conversations} 件を閉じる`;
+      if (conversations === 0) return `${agents} 人をリセット`;
+      return `${agents} 人をリセットし、会話 ${conversations} 件を閉じる`;
+    },
+    since: (count, names) =>
+      `この画面を開いた後に増えたため対象外: 会話 ${count} 件${names === "" ? "" : `、エージェント ${names}`}`,
     afterwards: "続けて、この机をリセットする",
     title: (desk) => `${desk} をリセット`,
     asking: "準備中…",
@@ -893,7 +987,8 @@ export const ja: Messages = {
     conversations: (count) => `閉じる会話: ${count} 件`,
     forgets:
       "リセットに成功したエージェントは、これまでの指示や会話を忘れます。この確認の後のやり取りも忘れ、画面上のログも消去されます。",
-    atWork: "順番が来たときに作業中のエージェントは、サーバーに拒否されセッションが残ります。",
+    atWork:
+      "作業中のエージェントは、リセットの順番が来ても拒否され、今のセッションのまま残ります。",
     noWayBack: "これらの操作は取り消せません。",
     checkedOnce:
       "「リセット」を押した後、机にいるエージェントをもう一度確認します。その後に移動したエージェントや、移動がこのページにまだ届いていないエージェントには、移動先でもリセットを依頼することがあります。",
@@ -905,7 +1000,7 @@ export const ja: Messages = {
     stops: {
       connection: "中断しました。接続が切れたか、再接続されました。",
       role: "中断しました。この操作は許可されていません。",
-      desks: "中断しました。机の一覧が見当たりません。",
+      desks: "中断しました。机の一覧が無いか、途中で切れています。",
       agents: "中断しました。エージェントの一覧が途中で切れています。",
     },
     unasked: (count, names) =>

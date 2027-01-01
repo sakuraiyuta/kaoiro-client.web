@@ -41,7 +41,7 @@ The first line that fits decides:
 | Button | Level |
 |--------|-------|
 | "Allow this once" and "Deny" of a permission card | Plain, both. Neither is pushed |
-| Delete a desk, delete an agent, reset a desk, start a new session with or without clearing the screen: the button that opens the dialog and the one in it that carries it out | Gone |
+| Delete a desk, delete an agent, reset a desk or [all desks](resetting-all-desks.md), start a new session with or without clearing the screen: the button that opens the dialog and the one in it that carries it out | Gone |
 | Stop the current work, end an agent, end its process, [restart an agent](starting-agents.md#restart): the same two, or the only one | Careful, ■ |
 | Close a matter or a conversation between agents: the same two | Careful, ◆ |
 | "Start", "Create and start", the button that starts one row of a copy again, and "Apply" or "Reapply" for an agent permission, while the client shows its warning about a choice that this button would send | Careful, ◆. "Create and start": if one of the agents has the warning. The button of a row: if this row has it |
@@ -182,8 +182,8 @@ appear with the width, and the conversation.
 
 | Kind | Windows |
 |------|---------|
-| Wide | [Persona details](persona-details.md); the card of a question or a permission; a [question for later](later-questions.md); [agent settings](agent-settings.md); start of an agent; [choice of an older session](continuing-sessions.md); [restore of several agents](restoring-agents.md); [a team like this one](copying-a-team.md); [conversations between agents](agent-conversations.md); [connected clients](connected-clients.md); [history of a status line](status-line-history.md); [what waits](conversation-cards.md), listed in a conversation; [Custom CSS](own-css.md); [notifications with tabs closed](closed-notifications.md); [change of the lead](desk-lead.md); title and goal of a matter |
-| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end, stop or restart of an agent, switching to an older session, closing of a matter or of a conversation between agents, [the number of status lines kept and erasing them](status-line-history.md#the-two-questions), [reset of a desk](resetting-a-desk.md). A form for a name alone: create or rename a desk, rename an agent. The [server bundle logout confirmation](server-bundle.md#session-changes-and-logout) |
+| Wide | [Persona details](persona-details.md); the card of a question or a permission; a [question for later](later-questions.md); [agent settings](agent-settings.md); start of an agent; [choice of an older session](continuing-sessions.md); [restore of several agents](restoring-agents.md); [a team like this one](copying-a-team.md); [conversations between agents](agent-conversations.md); [connected clients](connected-clients.md); [history of a status line](status-line-history.md); [session events](session-history.md#reading-events); [what waits](conversation-cards.md), listed in a conversation; [Custom CSS](own-css.md); [notifications with tabs closed](closed-notifications.md); [change of the lead](desk-lead.md); title and goal of a matter |
+| Compact | A confirmation with a [warning band](#actions): deletion of an agent or a desk, new session, end, stop or restart of an agent, switching to an older session, closing of a matter or of a conversation between agents, [the number of status lines kept and erasing them](status-line-history.md#the-two-questions), [reset of a desk](resetting-a-desk.md) or of [all desks](resetting-all-desks.md). A form for a name alone: create or rename a desk, rename an agent. The [server bundle logout confirmation](server-bundle.md#session-changes-and-logout) |
 
 A confirmation with a warning band, a form for a name alone and the server bundle logout confirmation are compact. Other windows are wide.
 

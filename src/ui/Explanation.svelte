@@ -1,6 +1,7 @@
 <script module lang="ts">
   import type { Messages } from "../i18n/en";
   export const explanationWords = (t: Messages) => ({
+    "sessionEvents.note": t.sessionEvents.note,
     "desk.ownWords": t.desk.ownWords,
     "reports.unchecked": t.reports.unchecked,
     "roomActions.countsNote": t.roomActions.countsNote,
@@ -10,6 +11,7 @@
     "permission.modeNotTold": t.permission.modeNotTold,
     "copy.note": t.copy.note,
     "talk.delivery.note": t.talk.delivery.note,
+    "deliverySetting.help": t.deliverySetting.help,
   });
 </script>
 

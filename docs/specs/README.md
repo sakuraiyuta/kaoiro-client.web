@@ -14,6 +14,7 @@ built, or that it is not built or not reviewed yet.
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
+| [session-history](session-history.md) | accepted | Reading session events, including those of deleted agents. Clearing earlier logs is pending |
 | [status-line-history](status-line-history.md) | accepted | Earlier status lines of an agent, how many are kept, and erasing them |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
@@ -44,9 +45,11 @@ built, or that it is not built or not reviewed yet.
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [users](users.md) | accepted | Listing the registered users and changing a display name |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
+| [resetting-all-desks](resetting-all-desks.md) | accepted | The same for all desks in one run |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-settings](agent-settings.md) | draft | Editing and applying the settings of one agent |
+| [delivery-policy](delivery-policy.md) | accepted | Choosing whether an agent can take messages during its turn |
 | [agent-software-version](agent-software-version.md) | accepted | Which version of the kaoiro part runs an agent |
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
