@@ -70,7 +70,8 @@ while the person reads, and the act would rarely begin. Nothing that the person 
 
 ## What the person confirms
 
-1. How much: the number of desks, of connected agents and of conversations.
+1. How much: the number of desks, of connected agents and of conversations. The number of desks
+   is from the first targets and does not change as the list changes while the dialog is open.
 2. Who is left out because the desk is not known, if anybody, and how many conversations stay open because of somebody
    whose desk is not known, if any. There is no line that says 0: the server leaves some conversations of deleted agents
    out of its reply. They stay open and cannot be counted.
