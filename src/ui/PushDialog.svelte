@@ -45,12 +45,14 @@
     if (state === "blocked") return n.states.blocked;
   });
   let preparing = $state(false);
+  let checkFailed = $state(false);
   async function prepare() {
     preparing = true;
+    checkFailed = false;
     if ("confirmPush" in app) {
       push.ready = false;
       if (!(await app.confirmPush())) {
-        push.failure = "prepare";
+        checkFailed = true;
         preparing = false;
         return;
       }
@@ -70,7 +72,7 @@
   const until = $derived(expiry && expiry > now() ? expiry : null);
   let rejected = $state<"too_large" | "invalid">();
   const error = $derived.by(() => {
-    const f = rejected ?? push.failure;
+    const f = rejected ?? (checkFailed ? "prepare" : push.failure);
     if (!f || (saved && f === "again")) return "";
     if (f === "prepare" || f === "failed") return n.states.failed;
     if (f === "too_large" || f === "again" || f === "limit") return t[f];

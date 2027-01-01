@@ -70,6 +70,13 @@
           />
         {/if}
       {/snippet}
+      {#snippet alerts()}
+        {#if !app.push.warning && app.push.failure && app.push.state?.choices && app.operator}
+          <button class="btn" data-control="push" onclick={() => (pushSettings = true)}>
+            {t.push.check}
+          </button>
+        {/if}
+      {/snippet}
     </Bar>
   {/snippet}
   {#snippet login()}

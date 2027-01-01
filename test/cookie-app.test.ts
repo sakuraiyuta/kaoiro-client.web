@@ -328,6 +328,34 @@ it("tells a new wait and closes it on logout", async () => {
   }
 });
 
+it.each([true, false])("uses the shared notice tag when push is active: %s", async (active) => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("A");
+    const app = start();
+    await flush();
+    joined(transports.at(-1)!, "agent", true);
+    transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    app.push.state = {
+      kind: "state",
+      generation: "g",
+      matches: active,
+      expiresAt: Date.now() + 60000,
+    };
+    its.asked.length = 0;
+    transports.at(-1)!.event("envelope", question("agent", "new"));
+    const notice = its.asked.find((item) => item.type === "show");
+    expect(notice).toBeDefined();
+    expect(notice!.tag === "kaoiro:wait").toBe(active);
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
 it("closes it on logout even before a lobby is joined", async () => {
   const its = browser();
   localStorage.setItem("kaoiro-client-ng.notifications", "on");
@@ -614,6 +642,18 @@ it.each(["401", "failure"])("does not probe on logged-out focus with %s", async 
   expect(ask).not.toHaveBeenCalled();
 });
 
+it("checks enrollment on focus after confirming the same cookie owner", async () => {
+  ticket = async () => reply("A");
+  const app = start();
+  await flush();
+  const ask = vi.spyOn(app.notifier, "ask");
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+  expect(ask).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "check", user: "A", kept: true }),
+  );
+});
+
 it("retries a failed stop on focus even when the ticket read fails", async () => {
   ticket = async () => reply("A");
   const app = start();
@@ -824,6 +864,7 @@ it.each(["503", "pending", "200"])(
         matches: true,
         choices: { language: "en", turn_ends: true, excluded: [] },
       };
+      app.push.ready = true;
       const pending = deferred<Response>();
       ticket =
         result === "pending"
@@ -840,6 +881,7 @@ it.each(["503", "pending", "200"])(
       expect(dialog).toBeDefined();
       expect(taken("/session/ticket")).toHaveLength(ticketCount + 1);
       if (result !== "200") {
+        expect(app.push.ready).toBe(false);
         expect(check).not.toHaveBeenCalledWith(expect.objectContaining({ type: "check" }));
         expect(prepare).not.toHaveBeenCalled();
       } else expect(prepare).toHaveBeenCalledOnce();
@@ -903,6 +945,124 @@ it("checks the cookie again when permission returns while the dialog is open", a
     its.change("granted");
     await flush();
     expect(confirm).toHaveBeenCalledTimes(2);
+  } finally {
+    noBrowser();
+  }
+});
+
+it("shows saved registration failures in the bar and opens settings", async () => {
+  browser("granted");
+  try {
+    ticket = async () => reply("A");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports.at(-1)!, "a", true);
+    await flush();
+    app.push.failure = "limit";
+    await flush();
+    expect(screen.queryByRole("button", { name: i18n.t.push.check })).toBeNull();
+    app.push.state = {
+      kind: "state",
+      generation: "a",
+      matches: true,
+      choices: { language: "en", turn_ends: true, excluded: [] },
+    };
+    await flush();
+    const failure = screen.getByRole("button", { name: i18n.t.push.check });
+    expect(failure.closest("header")).not.toBeNull();
+    app.push.warning = true;
+    await flush();
+    expect(screen.queryByRole("button", { name: i18n.t.push.check })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(i18n.t.push.warning);
+    app.push.warning = false;
+    await flush();
+    await fireEvent.click(screen.getByRole("button", { name: i18n.t.push.check }));
+    expect(screen.getByRole("dialog", { name: i18n.t.push.title })).toBeDefined();
+    transports.at(-1)!.joined({});
+    await flush();
+    expect(screen.queryByRole("button", { name: i18n.t.push.check })).toBeNull();
+  } finally {
+    noBrowser();
+  }
+});
+
+it("updates push when the cookie screen language changes", async () => {
+  ticket = async () => reply("A");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  joined(transports.at(-1)!, "a", true);
+  await flush();
+  const update = vi.spyOn(app.push, "update").mockResolvedValue();
+  await fireEvent.click(screen.getByText("Menu"));
+  await fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
+    target: { value: "ja" },
+  });
+  expect(i18n.locale).toBe("ja");
+  expect(update).toHaveBeenCalledOnce();
+});
+
+it("keeps a closed dialog's late owner-check failure local", async () => {
+  browser("granted");
+  vi.stubGlobal("indexedDB", {});
+  vi.stubGlobal("PushManager", class {});
+  try {
+    ticket = async () => reply("A");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports.at(-1)!, "a", true);
+    await flush();
+    app.push.state = {
+      kind: "state",
+      generation: "a",
+      matches: true,
+      choices: { language: "en", turn_ends: true, excluded: [] },
+    };
+    const first = deferred<boolean>();
+    const second = deferred<boolean>();
+    vi.spyOn(app, "confirmPush")
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    await fireEvent.click(screen.getByText("Menu"));
+    await fireEvent.click(screen.getByText(i18n.t.push.title));
+    await flush();
+    await fireEvent(screen.getByRole("dialog", { name: i18n.t.push.title }), new Event("close"));
+    await flush();
+    await fireEvent.click(screen.getByText(i18n.t.push.title));
+    await flush();
+    first.resolve(false);
+    await flush();
+    expect(app.push.failure).toBeUndefined();
+    expect(screen.queryByRole("button", { name: i18n.t.push.check })).toBeNull();
+    expect(screen.queryByText(i18n.t.notices.states.failed)).toBeNull();
+    second.resolve(true);
+  } finally {
+    noBrowser();
+  }
+});
+
+it("does not retain a late dialog check failure after logout", async () => {
+  browser("granted");
+  vi.stubGlobal("indexedDB", {});
+  vi.stubGlobal("PushManager", class {});
+  try {
+    ticket = async () => reply("A");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports.at(-1)!, "a", true);
+    await flush();
+    const pending = deferred<boolean>();
+    vi.spyOn(app, "confirmPush").mockReturnValue(pending.promise);
+    await fireEvent.click(screen.getByText("Menu"));
+    await fireEvent.click(screen.getByText(i18n.t.push.title));
+    await flush();
+    await app.logOut();
+    pending.resolve(false);
+    await flush();
+    expect(app.push.failure).toBeUndefined();
   } finally {
     noBrowser();
   }

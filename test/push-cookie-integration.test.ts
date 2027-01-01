@@ -3,6 +3,7 @@ import { webcrypto } from "node:crypto";
 import { CookiePush } from "../src/auth/cookie-push";
 import { Notifier } from "../src/notifier.svelte";
 import { Push } from "../src/push.svelte";
+import { i18n } from "../src/i18n/index.svelte";
 import { browser, noBrowser } from "./browser";
 
 vi.mock("../src/auth/push", async (original) => {
@@ -62,4 +63,21 @@ it("registers through Push with cookie PUT and the status read", async () => {
     ),
   ).toBe(true);
   expect(calls.every((init) => !("Authorization" in (init.headers as object)))).toBe(true);
+  answer.mockImplementation(async (m) =>
+    m.type === "save"
+      ? { kind: "saved" }
+      : {
+          kind: "state",
+          generation: "g",
+          matches: true,
+          choices: { language: "en", turn_ends: true, excluded: [] },
+        },
+  );
+  fetcher.mockClear();
+  i18n.locale = "ja";
+  await push.update();
+  const update = fetcher.mock.calls.find(([, init]) => init?.method === "PUT");
+  expect(update).toBeDefined();
+  expect(JSON.parse(String(update![1]!.body))).toMatchObject({ language: "ja" });
+  i18n.locale = "en";
 });
