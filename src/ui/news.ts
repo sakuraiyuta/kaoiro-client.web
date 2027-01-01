@@ -1,10 +1,19 @@
+import type { WorkspaceApp } from "../workspace-app.svelte";
 import { sharedTag } from "../auth/enrollment";
 import { waitNotice } from "../i18n/wait";
 import { i18n } from "../i18n/index.svelte";
 import { compare } from "../protocol/lobby";
 import type { Envelope, LobbyState } from "../protocol/types";
 import { nameOf } from "./desks";
-import { agentOf, lastResult, requestKey, waitingKey, type Waiting } from "./waiting";
+import {
+  isStopped,
+  waitingOf,
+  agentOf,
+  lastResult,
+  requestKey,
+  waitingKey,
+  type Waiting,
+} from "./waiting";
 
 /** A notification of the browser. The same `tag` stands for the same entry in every tab. */
 export interface Notice {
@@ -21,6 +30,28 @@ export class News {
   #questions = false;
   /** The latest result seen of each agent, with or without an error. */
   #results = new Map<string, Envelope>();
+
+  tell({ link: { lobby }, operator, workspace, notifier, push }: WorkspaceApp) {
+    if (!lobby || !operator || !workspace || lobby.markersIncomplete || !lobby.historyReceived)
+      return;
+    const waiting = waitingOf(lobby, workspace.seenErrors);
+    const fresh = this.look(lobby, waiting);
+    if (!waiting.length) notifier.closeWaiting();
+    if (document.hasFocus()) return;
+    for (const item of fresh) {
+      const row =
+        item.kind === "card"
+          ? item.card.kind
+          : item.kind === "question" && !isStopped(item)
+            ? "later"
+            : item.kind;
+      if (row === "recovery" || row === "unreadable" || !notifier.enabled(row, "notice")) continue;
+      notifier.tell(noticeOf(lobby, item, waiting.length, push.active), isStopped(item), {
+        audible: notifier.enabled(row, "sound"),
+      });
+      break;
+    }
+  }
 
   /** The entries that are seen for the first time. The state has to be complete. */
   look(lobby: LobbyState, waiting: readonly Waiting[]): Waiting[] {

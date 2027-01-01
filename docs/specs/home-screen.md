@@ -13,10 +13,12 @@ then opens in a window of its own. The client that is served alone at the root o
 [notifications with tabs closed](closed-notifications.md), and on iPhone and iPad being on the
 home screen is their condition (iOS 16.4 or later).
 
-**Not included:** working offline (nothing is cached and the service worker stays as it is), an
-install button or prompt of the client's own, and notifications of the client that a kaoiro
-server ships below a path. That is a part of its own (kaoiro-client-ng issue 35, notifications in
-the bundle), which decides the path and scope of the worker and the address that it opens.
+**Not included:** working offline (nothing is cached and the service worker stays as it is),
+and an install button or prompt of the client's own.
+
+The server-bundled build also supports notifications with all tabs closed.
+Its worker uses the server's path and scope; see
+[bundled notifications](bundled-notifications.md).
 
 ## The manifest
 

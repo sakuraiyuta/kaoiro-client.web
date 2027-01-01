@@ -162,7 +162,7 @@ when the agent is connected.
 
 Let the operator delete an agent where they stopped it, without searching
 the conversation for the next step
-([issue 26](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/26)).
+([issue 26](https://github.com/sakuraiyuta/kaoiro-client.web/issues/26)).
 Use the last row of the separate group for every engine. Keep the controls
 below the conversation and in launch notes. Use the existing requests and
 permissions throughout.

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CookieApp } from "../src/cookie-app.svelte";
 import { i18n } from "../src/i18n/index.svelte";
 import { Push } from "../src/push.svelte";
+import { SetupHint } from "../src/setup-hint.svelte";
 import type { Session } from "../src/auth/session";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
 import Root from "../src/ui/Root.svelte";
@@ -70,6 +71,7 @@ async function setup(mode: "device" | "cookie", signedIn = true) {
   });
   vi.spyOn(push, "stop").mockResolvedValue();
   Object.assign(fake, {
+    setupHint: new SetupHint(localStorage),
     push,
     login: { kind: "checking" },
     logIn: vi.fn(),
@@ -117,9 +119,8 @@ it.each(["device", "cookie"] as const)(
     await fake.notifier.press();
     await tick();
     const find = () => [
-      ...[i18n.t.notices.label, i18n.t.notices.sound].map((name) =>
-        screen.queryByRole("switch", { name }),
-      ),
+      screen.queryByRole("switch", { name: i18n.t.notices.label }),
+      screen.queryByRole("button", { name: i18n.t.notices.items }),
       screen.queryByRole("button", { name: i18n.t.push.title }),
       screen.queryByRole("combobox", { name: i18n.t.language }),
       screen.queryByRole("button", { name: /^(Log out|End the login)/ }),
@@ -144,6 +145,7 @@ it.each(["device", "cookie"] as const)(
     expect(find()).toBeNull();
     await fake.notifier.press();
     await tick();
+    await fireEvent.click(screen.getByRole("button", { name: i18n.t.notices.items }));
     const sound = find()!;
     expect(sound.getAttribute("aria-checked")).toBe("true");
     await fireEvent.click(sound);

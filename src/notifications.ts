@@ -9,11 +9,15 @@ type Words = ReturnType<typeof waitNotice>;
 declare const self: ServiceWorkerGlobalScope;
 declare const __BUNDLED__: boolean;
 /** When a page was last told that its notification was shown. It plays a sound then. */
-let answered = -Infinity;
+const answered = { show: -Infinity, completion: -Infinity };
 const registration = self.registration;
 
 /** Whether the browser took it. */
-async function show({ tag, title, body }: Words & { tag: string }, page: string) {
+async function show(
+  { tag, title, body }: Words & { tag: string },
+  page: string,
+  completion: boolean,
+) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   if (
     pages.some(
@@ -23,14 +27,20 @@ async function show({ tag, title, body }: Words & { tag: string }, page: string)
     return false;
   const visible = await registration.getNotifications();
   for (const one of visible) {
-    if (one.tag !== tag) one.close();
+    if (one.tag !== tag && (!completion || one.data?.completion)) one.close();
   }
-  if (tag === sharedTag) await display({ title, body }, visible, page);
-  else await registration.showNotification(title, { tag, body, data: { page } });
+  if (tag === sharedTag) await display({ title, body }, visible, page, false, completion);
+  else await registration.showNotification(title, { tag, body, data: { page, completion } });
   return true;
 }
 
-function display(words: Words, visible: Notification[], page?: string, ended = false) {
+function display(
+  words: Words,
+  visible: Notification[],
+  page?: string,
+  ended = false,
+  completion = false,
+) {
   const { title, body } = words;
   const at = Date.now();
   const silent =
@@ -38,7 +48,13 @@ function display(words: Words, visible: Notification[], page?: string, ended = f
     visible.some(
       (n) => n.tag === sharedTag && n.title === title && n.body === body && at - n.data?.at < 3000,
     );
-  const options = { tag: sharedTag, body, silent, renotify: !silent, data: { page, at } };
+  const options = {
+    tag: sharedTag,
+    body,
+    silent,
+    renotify: !silent,
+    data: { page, at, completion },
+  };
   return registration.showNotification(title, options);
 }
 
@@ -86,9 +102,9 @@ function push() {
 
 self.addEventListener("push", (event) => event.waitUntil(push()));
 
-async function close(all: boolean, page: string) {
+async function close(all: boolean, page: string, waiting: boolean) {
   for (const one of await registration.getNotifications()) {
-    if (all || one.data?.page === page) one.close();
+    if (all || (one.data?.page === page && (!waiting || !one.data?.completion))) one.close();
   }
 }
 
@@ -114,20 +130,21 @@ self.addEventListener("message", (event) => {
       ),
     );
   if (
-    data?.type === "show" &&
+    (data?.type === "show" || data?.type === "completion") &&
     [data.tag, data.title, data.body].every((v) => typeof v === "string")
   )
     event.waitUntil(
       notices(async () => {
-        if (!(await show(data, source.id)) || !port) return;
+        const type: "show" | "completion" = data.type;
+        if (!(await show(data, source.id, type === "completion")) || !port) return;
         const now = performance.now();
-        if (now - answered < 3000) return;
-        answered = now;
+        if (now - answered[type] < 3000) return;
+        answered[type] = now;
         port.postMessage(null);
       }),
     );
   if (data?.type === "close" && typeof data.all === "boolean")
-    event.waitUntil(notices(() => close(data.all, source.id)));
+    event.waitUntil(notices(() => close(data.all, source.id, data.waiting === true)));
 });
 self.addEventListener("notificationclick", (event) => {
   event.waitUntil(notices(() => click(event.notification)));

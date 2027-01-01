@@ -2,6 +2,7 @@
   import type { CookieApp } from "../cookie-app.svelte";
   import { VERSION } from "../config";
   import { i18n } from "../i18n/index.svelte";
+  import SetupHint from "./SetupHint.svelte";
   import NoticeBar from "./NoticeBar.svelte";
   import CookieAccount from "./CookieAccount.svelte";
   import CookieLogin from "./CookieLogin.svelte";
@@ -18,6 +19,9 @@
 </script>
 
 <WorkspaceRoot {app} signedIn={app.signedIn}>
+  {#snippet hint()}
+    <SetupHint {app} />
+  {/snippet}
   {#snippet header()}
     <NoticeBar
       {app}

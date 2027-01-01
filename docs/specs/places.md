@@ -35,7 +35,7 @@ out and a text is kept, a line right below the bar says so. It scrolls with the 
 ## The bar at the top
 
 The operator asked on 2026-12-29 for the bar to stay at the top of the window while the page scrolls
-([issue 4](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/4)).
+([issue 4](https://github.com/sakuraiyuta/kaoiro-client.web/issues/4)).
 
 - In a window at least 500 pixels high the bar stays and the page moves below it. In a lower one, such as a phone in
   landscape or a page zoomed far in, it scrolls away with the page. This is for the screen; a printout is as before.
@@ -116,7 +116,7 @@ other; in a narrow one they are where [usage limits](usage-limits.md) and [phone
 ## Buttons under a name plate
 
 Keep each action next to its agent so the operator can pick the right one
-even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/20)).
+even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client.web/issues/20)).
 
 - At a desk and in the lobby, only an operator sees the pair, only for
   a seated agent known to be disconnected. Include the lead. A tile and
@@ -207,10 +207,12 @@ text against paper, edges against the wall and disabled text against the wall.
 On the page of a desk that the list does not have, the button to start an agent is below the sentence that says so, at
 every width.
 
-**The last row** is at the end of a desk and below the seats of the lobby, with an edge around it. It begins with
-the name: "Actions for ai-settings". So the name is next to the buttons that end something, also when the head of
-the desk is out of sight. A long name wraps. The buttons to reset and delete are at least 32 pixels away from any
-other. The lobby has no button to copy or delete, as today.
+**The last row** is at the end of a desk and below the seats of the lobby, with
+an edge around it. It begins with the name: "Booking site". So the name is
+next to the buttons that end something, also when the head of the desk is out
+of sight. A long name wraps. The buttons to reset and delete are at least 32
+pixels away from any other. The lobby has no button to copy or delete, as
+today.
 
 ## Folds
 
@@ -247,7 +249,7 @@ other. The lobby has no button to copy or delete, as today.
 ## After a reload
 
 A reload of the same address comes back to what the person was reading. The operator decided this on 2026-12-30
-([issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18)). It holds for a desk and for the list of desks.
+([issue 18](https://github.com/sakuraiyuta/kaoiro-client.web/issues/18)). It holds for a desk and for the list of desks.
 The same holds for a tab that the browser put away to save memory and loads again when the person returns to it, where
 the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, "reload" means both.
 

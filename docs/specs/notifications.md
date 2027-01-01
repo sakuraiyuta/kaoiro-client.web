@@ -12,9 +12,9 @@ related_specs: [first-release, connection, phone-layout, notification-sound]
 **Purpose.** A person who has the client open but looks elsewhere learns that something
 waits for them.
 
-There is one source: the list "waiting for you" of the
-[first release](first-release.md). What is not in it is not told. A notification is a hint to
-look at that list, not a record: one can be missing, late, outdated or come twice, see
+The list "waiting for you" of the [first release](first-release.md) and
+[live turn ends](page-notification-choices.md#turn-end-handoff) supply the notices.
+Only the list contributes to the count. Notices can be missing, late or duplicated. See
 [Limits](#limits).
 
 **This spec says what a page of the client and its service worker do.** When the browser lets
@@ -28,13 +28,13 @@ a worker under `/web/`. Its worker checks focus only among `/web/` windows.
 
 1. The title of the page shows how many things wait.
 2. A switch in the [menu of the bar](phone-layout.md#bar-at-the-top), off at first, turns on notifications of the browser for new
-   entries of the list.
+   entries of the list and turn ends selected in [Notification items](page-notification-choices.md).
 3. An error counts as looked at only while its page has the focus, see below.
 
 A [sound](notification-sound.md) comes with a notification, with a switch of its own.
 
-Outside this page switch: notifications with tabs closed, a choice of kinds,
-desks or agents, the end of a turn, a preview of texts, and an arrangement between several
+Outside this page switch: notifications with tabs closed, a choice of
+desks or agents, a preview of texts, and an arrangement between several
 tabs about which one tells.
 
 The server accepts Web Push registrations from trusted web clients.
@@ -83,7 +83,7 @@ text.
 
 ## What is new
 
-An entry is **new** if this login sees it for the first time, and not at its first look. That
+A waiting entry is **new** if this login sees it for the first time, and not at its first look. That
 says nothing about when it came up.
 
 The page looks at each change of what it has from the server, also at one that leaves the
@@ -113,26 +113,27 @@ look of a login tells nothing: the person has just opened the page.
 ## What is told
 
 If the switch is on, as far as this page knows, and the page does not have the focus, it asks
-the service worker to tell its new entries. The service worker does nothing then if it finds
+the service worker to tell its first enabled new waiting entry. The service worker does nothing then if it finds
 another page of the client that has the focus.
 
-- Before it asks the browser to show one, the service worker closes those that are there with
+- Before showing a waiting entry, the service worker closes those that are there with
   another `tag`. One with the same `tag` it leaves, for the browser to replace.
 - **Title**: the name of the agent and one of these: question, permission, asks for you, ended
-  with an error. If several are new at once, it is the first in the order of the list, which
+  with an error. If several are new at once, it is the first enabled entry in the order of the list, which
   starts with the agents that cannot go on.
 - **Text**: how many things wait in all.
 - With a matching, unexpired push registration for this person, permissions and
   immediate questions use the [shared title, text and tag](closed-notifications.md#showing-a-wait).
-  Other entries keep the page format. The page never announces turn ends.
+  Other waiting entries keep the page format. A separate worker message handles
+  [turn ends](page-notification-choices.md#display-and-cue), including those without a result.
 - It never contains the text of a question or a mark, the name of a tool or the text of an
   error: it can appear on a lock screen.
 - It says what was the case when it came, and is not changed afterwards.
 
 A page that gets the focus, and one on which the switch is turned off, asks the service worker
-to close all of them. A page asks it to close the one that this page asked for when nothing
-waits there any more, when it learns that the switch was turned off elsewhere, and when its
-login ends or the person loses the role.
+to close all of them. An empty list closes only this page's waiting notice.
+Turning the switch off elsewhere closes both kinds for this page. Logout and
+role loss close both kinds for this page or, in the bundle, for all pages.
 
 At a click the service worker closes the notification and asks the browser to bring the page
 that asked for it to the front, whatever login that page has by then. If it does not find that
@@ -173,7 +174,7 @@ at one that was there before it.
 - Two tabs can tell the same thing twice, for example if the second one hears of it after the
   person closed the first notification, or if they see several entries in another order. One
   open tab is enough.
-- If marks or transcripts never arrive, nothing is told. The count in the bar and the title
+- If marks or transcripts never arrive, only turn ends can be told. The count in the bar and the title
   still show what is known.
 - A page of another login that has the focus keeps this one from telling, too.
 - Whether the browser could show what it was asked for, and whether the system showed it (a mode

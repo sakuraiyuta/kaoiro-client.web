@@ -8,7 +8,7 @@ last_updated: 2027-01-01
 
 One kaoiro-client.web release can serve the
 [server-bundle contract](../specs/server-bundle.md) on every supported
-kaoiro origin. [Issue 34](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/34)
+kaoiro origin. [Issue 34](https://github.com/sakuraiyuta/kaoiro-client.web/issues/34)
 is L because login, public distribution and visible behaviour change.
 Each unit has a separate implementation review and lands in order.
 Estimates are added plus deleted lines, including tests and docs.

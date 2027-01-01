@@ -64,6 +64,7 @@ it("lists every window with its kind, and no other", () => {
     "Dialog.svelte: <dialog> window",
     'EndAgent.svelte: band="halt"',
     "LeadDialog.svelte: wide",
+    "NoticeItems.svelte: wide",
     "OwnCssDialog.svelte: wide",
     "PersonaDetails.svelte: wide",
     'PreviewConfirm.svelte: band={deletes ? "gone" : null}',

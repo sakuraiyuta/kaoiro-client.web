@@ -13,7 +13,7 @@
   import { LaunchChoice } from "./choice.svelte";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
-  import { directories, firstDraft, leavesNothing, type Draft } from "./launch";
+  import { directories, firstDraft, leavesNothing, type Choice, type Draft } from "./launch";
   import LaunchFields from "./LaunchFields.svelte";
   import SessionPicker from "./SessionPicker.svelte";
 
@@ -62,6 +62,63 @@
           validSession(picked) &&
           !sessionOwners(app.link.lobby, scope.host).has(picked))),
   );
+
+  const reasonId = `${mode}-reason`;
+  const reason = $derived.by(() => {
+    if (sending || ready) return null;
+    if (!live) return { text: i18n.reason("not_connected"), shown: false };
+    if (hosts === null) return { text: t.hostsUnknown, shown: true };
+    if (hosts.hosts.size === 0 && !hosts.incomplete) return { text: t.noHosts, shown: true };
+    const fields: Choice[] = [
+      "host",
+      "persona",
+      "directory",
+      "engine",
+      "model",
+      "effort",
+      "mode",
+      "sandbox",
+      "approval",
+      "room",
+    ];
+    for (const field of fields) {
+      if (field === "host" && choice.draft.host !== null && choice.host === undefined)
+        return { text: t.hostUnsure, shown: true };
+      if (field === "model" && resuming) {
+        if (scope === null) return { text: past.unsupported, shown: true };
+        if (picked === null || !validSession(picked))
+          return { text: i18n.t.copy.missing(past.list), shown: false };
+      }
+      if (field in choice.lost) {
+        const value = choice.lost[field];
+        if ((field === "sandbox" || field === "approval") && choice.axisOf(field).kind !== "chosen")
+          return { text: t.taken(value == null ? null : choice.nameOf(field, value)), shown: true };
+        return {
+          text: value == null ? t.changed : t.gone(choice.nameOf(field, value)),
+          shown: true,
+        };
+      }
+      if (choice.holes.gone.includes(field)) {
+        const value = choice.draft[field];
+        return {
+          text: value === null ? t.changed : t.unlisted(choice.nameOf(field, value)),
+          shown: false,
+        };
+      }
+      if (choice.holes.open.includes(field)) {
+        if (field === "engine" && choice.options.engine.length === 0)
+          return { text: t.noEngine, shown: false };
+        return {
+          text:
+            choice.options[field].length === 0
+              ? t.noChoices(t[field])
+              : i18n.t.copy.missing(t[field]),
+          shown: false,
+        };
+      }
+    }
+    return null;
+  });
 
   $effect(() => choice.observe());
   $effect(() => reads.observe(choice.readable === null ? [] : [choice.readable]));
@@ -145,11 +202,19 @@
         {#if !leavesNothing(refused)}<p>{t.leftover}</p>{/if}
       </div>
     {/if}
+    <p id={reason?.shown ? undefined : reasonId} role="status">
+      {reason?.shown ? "" : (reason?.text ?? "")}
+    </p>
+    {#if reason?.shown}<p id={reasonId}>{reason.text}</p>{/if}
     <div class="actions">
       <button type="button" class="btn" disabled={sending} onclick={onclose}>
         {i18n.t.matters.cancel}
       </button>
-      <button class={["btn", "main", choice.warning !== null && "careful"]} disabled={!ready}>
+      <button
+        class={["btn", "main", choice.warning !== null && "careful"]}
+        disabled={!ready}
+        aria-describedby={reason ? reasonId : undefined}
+      >
         {sending ? t.asking : t.go}
       </button>
     </div>

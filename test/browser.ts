@@ -11,7 +11,7 @@ export function browser(permission: NotificationPermission = "granted") {
     state: "activated",
     postMessage(message: Asked, more: MessagePort[] = []): void {
       asked.push(message);
-      if (message.type === "show") ports.push(more);
+      if (message.type === "show" || message.type === "completion") ports.push(more);
     },
   };
   const registration = { active, installing: null, waiting: null } as object;

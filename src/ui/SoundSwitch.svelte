@@ -3,17 +3,18 @@
   import type { Sound } from "../sound.svelte";
   import Explanation from "./Explanation.svelte";
 
-  /** Stands beside the switch of the notifications while they are on. */
-  let { sound }: { sound: Sound } = $props();
+  let { sound, preview }: { sound: Sound; preview: boolean } = $props();
   const t = $derived(i18n.t.notices);
-  $effect(() => {
-    if (sound.on) sound.open();
-  });
 </script>
 
 <div>
   <span>
-    <button class="btn" role="switch" aria-checked={sound.on} onclick={() => void sound.press()}>
+    <button
+      class="btn"
+      role="switch"
+      aria-checked={sound.on}
+      onclick={() => void sound.press(preview)}
+    >
       {t.sound}<span aria-hidden="true">: {sound.on ? t.on : t.off}</span>
     </button>
   </span>
@@ -24,8 +25,5 @@
   div {
     /* The mark takes no room of its own. */
     padding-right: 18px;
-  }
-  div :global(.explanation-mark) {
-    color: var(--mat-ink);
   }
 </style>

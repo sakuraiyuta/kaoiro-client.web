@@ -1,3 +1,6 @@
+import type { Notifier } from "./notifier.svelte";
+import type { Push } from "./push.svelte";
+import { TurnEnds } from "./turn-ends";
 import { Changes } from "./changes.svelte";
 import { SOCKET_URL, VERSION } from "./config";
 import { Launches } from "./launches.svelte";
@@ -13,7 +16,7 @@ import {
   type Outcome,
   type TicketResult,
 } from "./protocol/connection";
-import type { Json } from "./protocol/types";
+import type { Envelope, Json } from "./protocol/types";
 import { Router } from "./ui/router.svelte";
 import { Workspace } from "./workspace.svelte";
 
@@ -28,6 +31,9 @@ export abstract class WorkspaceApp {
     capabilities: {},
   });
 
+  abstract readonly notifier: Notifier;
+  abstract readonly push: Push;
+  #turns = new TurnEnds(this);
   readonly router = new Router();
   readonly orders = new Orders(storage("localStorage"));
   readonly ownCss = new OwnCss(storage("localStorage"));
@@ -48,7 +54,7 @@ export abstract class WorkspaceApp {
       open,
       fetchTicket: (signal) => this.ticket(signal),
       onTicket: (result) => this.ticketAccepted(result),
-      onChange: (view) => this.#onLink(view),
+      onChange: (view, live) => this.#onLink(view, live),
       onUnauthorized: () => this.unauthorized(),
     });
   }
@@ -134,10 +140,12 @@ export abstract class WorkspaceApp {
     this.#endChanges();
   }
 
-  #onLink(view: ConnectionView): void {
+  #onLink(view: ConnectionView, live?: Envelope): void {
     const becameLive = view.phase === "live" && this.link.phase !== "live";
     const revoked = this.link.lobby !== null && view.lobby === null;
+    const before = this.link;
     this.link = view;
+    this.#turns.observe(before, live);
     if (revoked && this.changes !== null) this.#renewChanges();
     if (revoked) this.workspace?.revoke();
     this.changes?.observe();

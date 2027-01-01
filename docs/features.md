@@ -9,7 +9,7 @@ last_updated: 2027-01-01
 
 The client comes in two builds: the [server bundle](specs/server-bundle.md), which comes with the server and uses its
 login, and the separate-origin build, which is hosted at another address. They differ in the login. Everything else below
-holds for both.
+holds for both, unless a row names a build. See also [bundled notifications](specs/bundled-notifications.md).
 
 This page lists the functions of the client by the place where a person meets them. It says what is built now. The
 linked spec is the source of truth and has the details: rules, limits, wording and what is not included. Some specs
@@ -131,7 +131,7 @@ in order. Session and stop actions have their own confirmations.
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
-| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent) |
+| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent), [unavailable Start](specs/start-disabled-reason.md) |
 | Read the persona's details from a start, a copy row or the conversation | Operator | - | [Persona details](specs/persona-details.md) |
 | Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
@@ -170,8 +170,10 @@ All but those with all tabs closed work while a page of the client is open.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See in the title of the page how many things wait | Operator | - | [The title](specs/notifications.md#the-title) |
-| Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) | [Settings](specs/closed-notifications.md#on-this-browser) |
+| Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) from kaoiro v2026.12.28.1 on | [Settings](specs/closed-notifications.md#on-this-browser) |
 | Turn on notifications of the browser for new things that wait | Operator | - | [The switch](specs/notifications.md#the-switch) |
+| Choose which waits and turn ends produce page notifications and sounds | Operator | An unmarked turn counts as your request | [Notification items](specs/page-notification-choices.md) |
+| Find page notification and sound settings in the bundled client | Operator | - | [Setup hint](specs/notification-setup-hint.md) |
 | Hear a short sound with such a notification, another one when an agent is stopped; turn it off | Operator | - | [Sound of a notification](specs/notification-sound.md) |
 
 ## Everywhere

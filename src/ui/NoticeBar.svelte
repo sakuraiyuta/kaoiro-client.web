@@ -5,7 +5,7 @@
   import { i18n, type Locale } from "../i18n/index.svelte";
   import Bar from "./Bar.svelte";
   import PushDialog from "./PushDialog.svelte";
-  import SoundSwitch from "./SoundSwitch.svelte";
+  import NoticeItems from "./NoticeItems.svelte";
 
   // Both client variants keep their notification wiring here.
   let {
@@ -26,8 +26,13 @@
   const t = $derived(i18n.t);
   const notices = $derived(app.notifier.state);
   let settings = $state(false);
+  let items = $state(false);
   $effect(() => {
-    if (!app.operator || !signedIn) settings = false;
+    if (signedIn && app.operator && notices === "on" && app.notifier.sound.on)
+      app.notifier.sound.open();
+  });
+  $effect(() => {
+    if (!app.operator || !signedIn) settings = items = false;
   });
 </script>
 
@@ -50,7 +55,9 @@
         <span id="{id}-notices" role="status">
           {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
         </span>
-        {#if notices === "on"}<SoundSwitch sound={app.notifier.sound} />{/if}
+        <button class="btn" data-control="notice-items" onclick={() => (items = true)}>
+          {t.notices.items}
+        </button>
         <button class="btn" data-control="push" onclick={() => (settings = true)}>
           {t.push.title}
         </button>
@@ -82,6 +89,9 @@
   {/snippet}
 </Bar>
 
+{#if items && app.operator && signedIn}
+  <NoticeItems notifier={app.notifier} onclose={() => (items = false)} />
+{/if}
 {#if settings && app.operator && signedIn}
   <PushDialog {app} onclose={() => (settings = false)} />
 {/if}

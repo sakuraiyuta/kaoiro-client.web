@@ -5,8 +5,7 @@ import { SERVER } from "./config";
 import { Notifier } from "./notifier.svelte";
 import { Push } from "./push.svelte";
 import { directories } from "./ui/launch";
-import { News, noticeOf } from "./ui/news";
-import { isStopped, waitingOf } from "./ui/waiting";
+import { News } from "./ui/news";
 import { WorkspaceApp, storage } from "./workspace-app.svelte";
 
 /** The client entry that uses the device login and its notifications. */
@@ -106,21 +105,7 @@ export class App extends WorkspaceApp {
 
   protected override linkChanged(becameLive: boolean, revoked: boolean): void {
     if (revoked) this.notifier.closeOwn();
-    this.#tell();
+    this.#news.tell(this);
     if (becameLive && this.operator) this.push.joined(true);
-  }
-
-  /** Tells a person who looks elsewhere what waits for them since the last look. */
-  #tell(): void {
-    // This state changes only while the connection is live, and has the agents from then on.
-    const { lobby } = this.link;
-    if (lobby === null || !this.operator || this.workspace === null) return;
-    if (lobby.markersIncomplete || !lobby.historyReceived) return;
-    const waiting = waitingOf(lobby, this.workspace.seenErrors);
-    const [first] = this.#news.look(lobby, waiting);
-    if (waiting.length === 0) this.notifier.closeOwn();
-    if (first === undefined || document.hasFocus()) return;
-    const notice = noticeOf(lobby, first, waiting.length, this.push.active);
-    this.notifier.tell(notice, isStopped(first));
   }
 }

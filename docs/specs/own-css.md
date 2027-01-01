@@ -10,7 +10,7 @@ related_specs: [places, phone-layout, moving-around, connection]
 # Custom CSS
 
 A person can change how the client looks with CSS that they write themselves
-([issue 27](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/27)). It is kept in this browser and applies here
+([issue 27](https://github.com/sakuraiyuta/kaoiro-client.web/issues/27)). It is kept in this browser and applies here
 only. **Nothing is promised about names**: classes, custom properties and the structure of the page may change with any
 release, and an own style may stop working.
 

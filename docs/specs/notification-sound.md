@@ -14,20 +14,20 @@ It belongs to the [notifications of an open page](notifications.md): a sound com
 [trying it](#the-switch). The server takes no part. Only operators have those notifications.
 
 **Not included:** sounds with all tabs closed, where no page can play one; a volume; other sounds or a choice for each
-agent; the end of a turn, which the page does not tell; one sound for each entry.
+agent; one sound for each entry.
 
 ## The switch
 
-"Sound" stands beside the switch of the page notifications, in the same place in both builds, and only while that one is
-on. It is on at first, as in the dashboard, so a person who has notifications already hears a sound after the update. The
+"Sound" stands above the [item choices](page-notification-choices.md) in both builds,
+even with page notifications off. It is on at first. The
 choice is kept in the browser beside the other one, and another tab follows it in the same way.
 
-**Trying it.** Turning it on by hand plays the sound of a stopped agent once in that page, although the person looks at
+**Trying it.** Turning it on by hand with page notifications on plays the sound of a stopped agent once in that page, although the person looks at
 it. Nothing else plays it: not the start of the page, not notifications that come on again, not the choice of another tab.
 
 **After the page was loaded** a browser can hold sounds back until the person does something in it. The
 [mark](standing-explanations.md) beside the switch explains that. It says so at any time and not only while it is the
-case: the switch is in the menu of the bar, and the press that opens it lets the page sound. The notification
+case. The page prepares audio even if the dialog stays closed. The notification
 itself comes in any case.
 
 ## The sounds
@@ -46,16 +46,16 @@ audio, since the browser goes on working for one that only falls silent.
 
 ## When it sounds
 
-1. The page asks the [service worker](notifications.md#the-service-worker) to show a notification, as now. If its sound is
+1. The page asks the [service worker](notifications.md#the-service-worker) to show a notification, as now. If its sound and the matching row's sound are
    on and can play at that moment, it sends a port of its own with this request.
 2. The worker does as now, one request after the other, and nothing if it finds a page of the client with the focus. Only
    after the browser **accepted** the notification does it answer on that port, and **it gives such an answer at most once
-   in 3 seconds**. It keeps the time of the last answer in its memory.
+   in 3 seconds per group** (turn ends and all other entries). It keeps the time of the last answer in its memory.
 3. The page plays when the answer comes, if it comes **less than 1 second** after the request and the sound can
    still play. The kind of sound is that of the entry it asked for.
 
 The page closes the port, and a later answer is dropped, when the second is over, when the notifications or the sound are
-turned off, when it gets the focus or closes its notification, and when its login or the role ends. Turning something on
+turned off, when it gets the focus or closes its notification (emptying the list spares turn ends), and when its login or the role ends. Turning something on
 again does not bring it back. A page that was paused looks at the time when it goes on.
 
 Without an answer there is no sound: an old worker, one that is being replaced, a notification that was left out or
@@ -64,7 +64,7 @@ messages of the worker get no such answer. A failure of the sound changes nothin
 
 **Limits.**
 
-- **The one promise is the time between two answers of one worker: at least 3 seconds.** It is not one sound for each
+- **The one promise is the time between two answers of one worker in the same group: at least 3 seconds.** It is not one sound for each
   entry. An entry whose answer would come earlier is silent, also if it is the more urgent one or if the page dropped the
   answer before it. The same entry can sound twice, if two answers for it are 3 seconds or more apart, or if the browser
   ended the worker and started it anew.
@@ -86,10 +86,10 @@ messages of the worker get no such answer. A failure of the sound changes nothin
 | | Dashboard | Here | Why |
 |---|---|---|---|
 | While the person looks at the page | Sounds | Silent | The sound goes with the notification, which does not come then |
-| Several tabs | Each sounds | One answer in 3 seconds | They would sound on top of each other |
+| Several tabs | Each sounds | One answer per group in 3 seconds | They would sound on top of each other |
 | Volume | A slider | None | The system has one, for each program |
 | Without the permission of the browser for notifications | Sounds | Silent | One switch for telling, and one for its sound |
-| End of a turn | Sounds if told | None | The page does not tell it |
+| End of a turn | Sounds if told | Ordinary cue if enabled | Separate choices for your requests and turns between agents |
 
 ## Measured
 

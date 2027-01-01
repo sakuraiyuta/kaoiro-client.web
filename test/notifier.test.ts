@@ -612,3 +612,31 @@ it("keeps the digest when the worker changes just after a stop reply", async () 
   expect(await stop).toEqual(stopped);
   expect(postMessage).toHaveBeenCalledOnce();
 });
+
+it("keeps independent choices across tabs and a failed write only here", () => {
+  const a = new Notifier(localStorage);
+  const b = new Notifier(localStorage);
+  expect(localStorage.length).toBe(0);
+  a.choose("own", "sound", false);
+  b.choose("peer", "notice", true);
+  expect(localStorage.length).toBe(2);
+  for (const tab of [a, b]) {
+    for (const key of Object.keys(localStorage))
+      tab.onStorage(new StorageEvent("storage", { key }));
+    expect(tab.enabled("own", "sound")).toBe(false);
+    expect(tab.enabled("peer", "notice")).toBe(true);
+  }
+  for (const key of Object.keys(localStorage)) localStorage.setItem(key, "bad");
+  const c = new Notifier(localStorage);
+  expect(c.enabled("own", "sound")).toBe(true);
+  expect(c.enabled("peer", "notice")).toBe(false);
+  const offline = new Notifier({
+    getItem: () => null,
+    setItem: () => {
+      throw Error("full");
+    },
+  } as unknown as Storage);
+  offline.choose("own", "notice", false);
+  expect(offline.enabled("own", "notice")).toBe(false);
+  expect(c.enabled("own", "notice")).toBe(true);
+});

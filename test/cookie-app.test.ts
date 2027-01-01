@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CookieApp } from "../src/cookie-app.svelte";
 import { i18n } from "../src/i18n/index.svelte";
 import { Notifier } from "../src/notifier.svelte";
+import { SetupHint } from "../src/setup-hint.svelte";
 import type { OpenTransport, TransportHandlers } from "../src/protocol/connection";
 import { PRODUCT_NAME } from "../src/product";
 import { Push } from "../src/push.svelte";
@@ -92,6 +93,7 @@ beforeEach(() => {
   };
   changeMedia();
   directories.forget();
+  localStorage.removeItem("kaoiro-client-ng.notification-setup-hint");
   vi.stubGlobal("BroadcastChannel", LogoutChannel);
   i18n.locale = "en";
   history.replaceState(null, "", "/web/index.html");
@@ -132,7 +134,7 @@ afterEach(() => {
   for (const end of stop.splice(0)) end();
   LogoutChannel.all.clear();
   calls.mockReset();
-  vi.unstubAllGlobals();
+  noBrowser();
   vi.useRealTimers();
 });
 
@@ -279,6 +281,147 @@ it("retries only the login methods when their response fails after a 401", async
   expect(taken("/session/ticket")).toHaveLength(1);
 });
 
+it("announces the setup hint once and dismisses it across tabs", async () => {
+  browser("default");
+  vi.stubGlobal("isSecureContext", true);
+  ticket = async () => reply("A");
+  const app = start();
+  render(CookieRoot, { app });
+  const status = screen
+    .getAllByRole("status")
+    .find((node) => node.parentElement?.tagName === "DIV" && node.textContent === "")!;
+  const changes: string[] = [];
+  const observer = new MutationObserver(() => changes.push(status.textContent ?? ""));
+  observer.observe(status, { childList: true, characterData: true, subtree: true });
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  await flush();
+  expect(screen.getByText(i18n.t.setupHint.off)).toBe(status);
+  expect(changes).toEqual([i18n.t.setupHint.off]);
+  const before = changes.length;
+  expect(before).toBe(1);
+  expect(status.querySelector("button, a")).toBeNull();
+  app.reconnect();
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  await flush();
+  expect(changes.length).toBe(before);
+  localStorage.setItem("kaoiro-client-ng.notification-setup-hint", "done");
+  window.dispatchEvent(
+    new StorageEvent("storage", { key: "kaoiro-client-ng.notification-setup-hint" }),
+  );
+  await flush();
+  expect(screen.queryByText(i18n.t.setupHint.off)).toBeNull();
+  observer.disconnect();
+  noBrowser();
+});
+
+it.each([
+  ["denied", true, "blocked"],
+  ["default", false, "insecure"],
+] as const)("shows the %s setup hint", async (permission, secure, key) => {
+  if (secure) browser(permission);
+  vi.stubGlobal("isSecureContext", secure);
+  ticket = async () => reply("A");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  await flush();
+  expect(screen.getByText(i18n.t.setupHint[key])).toBeTruthy();
+  if (!secure) {
+    const link = screen.getByRole("link", { name: i18n.t.setupHint.legacy });
+    expect(link.getAttribute("href")).toBe("/index.html");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  }
+  await fireEvent.click(screen.getByRole("button", { name: i18n.t.setupHint.dismiss }));
+  expect(localStorage.getItem("kaoiro-client-ng.notification-setup-hint")).toBe("done");
+  noBrowser();
+});
+
+it("keeps a dismissal in this document when storage fails", () => {
+  const storage = {
+    getItem: vi.fn(() => null),
+    setItem: vi.fn(() => {
+      throw new Error("unavailable");
+    }),
+  } as unknown as Storage;
+  const hint = new SetupHint(storage);
+  expect(hint.done).toBe(false);
+  hint.dismiss();
+  hint.onStorage(new StorageEvent("storage", { key: null }));
+  expect(hint.done).toBe(true);
+  expect(new SetupHint(storage).done).toBe(false);
+  vi.mocked(storage.getItem).mockImplementation(() => {
+    throw new Error("unavailable");
+  });
+  expect(new SetupHint(storage).done).toBeNull();
+});
+
+it("hides the hint from a viewer and explains unavailable browser APIs to an operator", async () => {
+  vi.stubGlobal("isSecureContext", true);
+  ticket = async () => reply("A");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  expect(screen.queryByRole("button", { name: i18n.t.setupHint.dismiss })).toBeNull();
+  joined(transports.at(-1)!, "viewer");
+  await flush();
+  expect(screen.queryByRole("button", { name: i18n.t.setupHint.dismiss })).toBeNull();
+  app.reconnect();
+  await flush();
+  joined(transports.at(-1)!, "operator", true);
+  await flush();
+  expect(screen.getByText(i18n.t.setupHint.unavailable)).toBeTruthy();
+});
+
+it("offers the hint with a closed-tab subscription while page notifications are off", async () => {
+  const its = browser("granted");
+  const subscription = { endpoint: "https://push.test/example" };
+  const getSubscription = vi.fn(async () => subscription);
+  its.found = Object.assign(its.registration, {
+    scope: location.origin + "/web/",
+    pushManager: { getSubscription },
+  });
+  vi.stubGlobal("isSecureContext", true);
+  localStorage.removeItem("kaoiro-client-ng.notifications");
+  ticket = async () => reply("A");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  await flush();
+  expect(await navigator.serviceWorker.getRegistration("/web/")).toBe(its.found);
+  expect(await getSubscription()).toBe(subscription);
+  expect(app.notifier.state).toBe("off");
+  expect(screen.getByText(i18n.t.setupHint.off)).toBeTruthy();
+  noBrowser();
+});
+
+it("waits while the page switch is preparing", async () => {
+  const its = browser("granted");
+  const pending = deferred<object>();
+  its.register.mockImplementation(() => pending.promise);
+  vi.stubGlobal("isSecureContext", true);
+  ticket = async () => reply("A");
+  const app = start();
+  render(CookieRoot, { app });
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  await flush();
+  await fireEvent.click(screen.getByText("Menu"));
+  await fireEvent.click(screen.getByRole("switch", { name: /Notifications/ }));
+  await flush();
+  expect(app.notifier.state).toBe("preparing");
+  expect(screen.queryByRole("button", { name: i18n.t.setupHint.dismiss })).toBeNull();
+  pending.resolve(its.registration);
+  await flush();
+  expect(app.notifier.state).toBe("on");
+  expect(localStorage.getItem("kaoiro-client-ng.notification-setup-hint")).toBe("done");
+  noBrowser();
+});
+
 it("offers page and closed-tab notifications after login", async () => {
   const its = browser("default");
   try {
@@ -301,6 +444,8 @@ it("offers page and closed-tab notifications after login", async () => {
     await fireEvent.click(toggle);
     await flush();
     expect(its.register).toHaveBeenCalledWith("/web/notifications.js");
+    expect(localStorage.getItem("kaoiro-client-ng.notification-setup-hint")).toBe("done");
+    expect(screen.queryByRole("button", { name: i18n.t.setupHint.dismiss })).toBeNull();
   } finally {
     noBrowser();
   }
@@ -344,10 +489,7 @@ it.each(["shown", "logout", "401", "role", "user"])(
       joined(transports.at(-1)!, "agent", true);
       transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
       await flush();
-      await fireEvent.click(screen.getByText("Menu"));
-      expect(screen.getByRole("switch", { name: "Sound" }).getAttribute("aria-checked")).toBe(
-        "true",
-      );
+      expect(screen.queryByRole("dialog")).toBeNull();
       transports.at(-1)!.event("envelope", question("agent", "new"));
       if (event === "logout") await app.logOut();
       if (event === "401") ticket = async () => empty(401);
@@ -471,7 +613,7 @@ it("closes only this page's notice when its waiting count becomes zero", async (
     expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
     its.asked.length = 0;
     transport.event("envelope", wire("agent"));
-    expect(its.asked).toContainEqual({ type: "close", all: false });
+    expect(its.asked).toContainEqual({ type: "close", all: false, waiting: true });
     expect(its.asked).not.toContainEqual({ type: "close", all: true });
   } finally {
     noBrowser();
@@ -1409,4 +1551,35 @@ it("normalises cookie sprite paths before fetching them", async () => {
   expect(taken("/personas/x/idle.png")).toHaveLength(1);
   expect(taken("/session/refresh")).toHaveLength(1);
   expect(calls.mock.calls.filter(([url]) => url.startsWith("/personas/"))).toHaveLength(1);
+});
+
+it.each([true, false])("prepares completion audio without the dialog, saved: %s", async (saved) => {
+  const its = browser();
+  const heard = audio(false);
+  its.focus(false);
+  if (saved) localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    const transport = transports.at(-1)!;
+    joined(transport, "agent", true);
+    await flush();
+    if (!saved) await app.notifier.press();
+    await flush();
+    heard.act();
+    await flush();
+    expect(heard.played).toEqual([]);
+    for (const state of ["thinking", "done", "waiting_input"])
+      transport.event("envelope", wire("agent", { state }));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(its.asked.at(-1)).toMatchObject({ type: "completion", title: "Turn ended - AGENT" });
+    its.ports.at(-1)![0]!.postMessage(null);
+    await flush();
+    expect(heard.played).toEqual([[1319, 1568, 2093]]);
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
 });

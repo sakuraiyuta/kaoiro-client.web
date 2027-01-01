@@ -64,7 +64,7 @@ project does not change that repository.
 
 ## Rules
 
-- This repository will become public. Write all of it in English: docs, code
+- This repository is public. Write all of it in English: docs, code
   comments, commit messages, issues and pull requests. The exception is the
   Japanese text of the page and its word tables in the specs, and the Japanese
   pages of the website in `docs/site/ja/`.

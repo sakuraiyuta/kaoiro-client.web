@@ -21,7 +21,7 @@ A candidate is not a promise that the engine will load it. Each host needs a run
 fixes for [sessions already in use](https://github.com/sakuraiyuta/kaoiro/issues/2219) and
 [large lists](https://github.com/sakuraiyuta/kaoiro/issues/2220). Older runners can miss a
 session in use or send a list that is too large. Switching builds on the
-[Restart support](https://github.com/sakuraiyuta/kaoiro-client-ng/pull/44).
+[Restart support](https://github.com/sakuraiyuta/kaoiro-client.web/pull/44).
 
 ## Where and who
 
