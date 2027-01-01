@@ -2,6 +2,8 @@ import { createSubscriber, MediaQuery } from "svelte/reactivity";
 
 /** The small window of a phone. The same width as in the style sheets. */
 export const narrow = new MediaQuery("max-width: 640px");
+/** The system asks for dark colours. */
+export const dark = new MediaQuery("prefers-color-scheme: dark");
 /** The main pointer is a finger, so there is probably no keyboard. */
 export const finger = new MediaQuery("pointer: coarse");
 

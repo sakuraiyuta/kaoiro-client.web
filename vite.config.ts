@@ -162,6 +162,8 @@ export default defineConfig(({ command, mode }) => {
       __APP_VERSION__: JSON.stringify(version),
     },
     resolve: mode === "test" ? { conditions: ["browser"] } : {},
+    // As modules, so that a diagram loads only its own kind.
+    worker: { format: "es" },
     build: {
       outDir: bundled ? "dist-bundle" : "dist",
       target: "es2023",
