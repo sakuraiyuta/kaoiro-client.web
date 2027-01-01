@@ -175,7 +175,7 @@ each live connection. Existing device-mode wording stays in use there.
 | Ended | Your login has ended. Please log in again. | ログインが終了しました。もう一度ログインしてください。 |
 | Account label | Logged in | ログイン中 |
 | Dashboard link | Open the legacy dashboard | 従来のダッシュボードを開く |
-| Logout confirmation | Log out of both clients in this browser? This also stops notifications when tabs are closed. | このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も止まります。 |
+| Logout confirmation | Log out of both clients in this browser? This also asks for notifications with tabs closed to stop. | このブラウザで両方の画面からログアウトしますか。タブを閉じているときの通知も、止めるように依頼します。 |
 | Confirmation actions | Log out / Cancel | ログアウト / キャンセル |
 | Unconfirmed logout | Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page. | ログアウトを確認できませんでした。このブラウザのログインが残っている場合があります。画面を開き直すと、ログインした状態に戻ることがあります。 |
 | Logout pending | Logging out… | ログアウトしています… |

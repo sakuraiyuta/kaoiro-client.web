@@ -54,7 +54,7 @@ export const en = {
     loggedIn: "Logged in",
     dashboard: "Open the legacy dashboard",
     logoutConfirmation:
-      "Log out of both clients in this browser? This also stops notifications when tabs are closed.",
+      "Log out of both clients in this browser? This also asks for notifications with tabs closed to stop.",
     unconfirmedLogout:
       "Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page.",
     retryLogout: "Try logging out again",
