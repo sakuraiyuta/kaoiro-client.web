@@ -289,6 +289,11 @@ export const ja: Messages = {
     permission: "権限",
     copy: "引き継ぐ設定",
   },
+  allReports: {
+    title: "すべての机の報告",
+    noMatter: "進行中の案件なし",
+    none: "報告なし",
+  },
   reports: {
     reply: "この報告に返信",
     reference: (revision: number, time: string) => `第 ${revision} 版の報告 (${time}) への返信:`,

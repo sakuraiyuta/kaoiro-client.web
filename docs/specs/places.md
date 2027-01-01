@@ -196,6 +196,7 @@ text against paper, edges against the wall and disabled text against the wall.
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
+| [Reports of all desks](reports-of-all-desks.md#where-and-who) | Beside Agent conversations | Fold of the list |
 | [Restore offline agents](restoring-agents.md) across all desks | Next to the heading of the desks | Fold of the list |
 | [Restore offline agents](restoring-agents.md) at this desk | Below the seats, before agents known only by name | Same |
 | [Restore and delete one offline agent](#buttons-under-a-name-plate) | Under its plate or beside its name if it has no seat | Same |

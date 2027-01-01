@@ -49,6 +49,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | See all desks with their agents and the waiting room | Both | - | [Pages](specs/places.md#pages), [phone](specs/phone-layout.md#list-of-desks) |
 | See how much waits at each desk, and how much of it has stopped an agent | Operator | - | [States](specs/look.md#states) |
 | Order the desks by what waits first or by name, and the agents by name; an operator also by the latest answer. Nothing waits for a viewer, so the first choice is the order of the server there | Both | - | [Order](specs/moving-around.md#order-of-desks-and-agents) |
+| Read the reports and panels of all desks and the waiting room in one window | Operator | `state_sheet` and `matters`; `panels` for the panels | [Reports of all desks](specs/reports-of-all-desks.md) |
 | Read and close open matters that have no desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
 | Read the closed matters of all desks; those of one team are at its desk | Operator | `matters` | [First release](specs/first-release.md#rules-for-the-parts) |
 
@@ -183,7 +184,6 @@ They work while a page of the client is open.
 |----------|------|
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
-| A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
 
 **Planned or described, and not built.**
 

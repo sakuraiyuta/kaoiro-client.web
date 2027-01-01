@@ -87,6 +87,16 @@
         >
           {t.agentConversations.title}
         </button>
+        {#if hasSheets(app.link.capabilities)}
+          <button
+            class="btn"
+            data-control="reports"
+            disabled={app.link.phase !== "live"}
+            onclick={() => page.open({ kind: "reports" })}
+          >
+            {t.allReports.title}
+          </button>
+        {/if}
         <RestoreGroup {page} teams={[...teams.desks, teams.lobby]} />
       {/if}
     {/snippet}

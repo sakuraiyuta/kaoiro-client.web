@@ -17,6 +17,7 @@ built, or that it is not built or not reviewed yet.
 | [status-line-history](status-line-history.md) | accepted | Earlier status lines of an agent, how many are kept, and erasing them |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
+| [reports-of-all-desks](reports-of-all-desks.md) | accepted | One window with the present reports of every desk |
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
 | [assignments](assignments.md) | accepted | The part of a panel that says which agent has which work and how far it is |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |

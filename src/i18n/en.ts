@@ -293,6 +293,11 @@ export const en = {
     permission: "the permission",
     copy: "the copied settings",
   },
+  allReports: {
+    title: "Reports of all desks",
+    noMatter: "No open matter",
+    none: "No reports",
+  },
   reports: {
     reply: "Reply to this report",
     reference: (revision: number, time: string) =>
