@@ -1,5 +1,5 @@
 import { isRecord } from "../protocol/parse";
-import type { Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
+import type { AgentBuild, Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
 import { LOBBY } from "../protocol/types";
 
 export { LOBBY };
@@ -137,6 +137,38 @@ export function contextUse(agent: Envelope): number | null {
   const context = agent.ext.context;
   const used = isRecord(context) ? context.used_percentage : undefined;
   return typeof used === "number" && Number.isFinite(used) ? Math.round(used) : null;
+}
+
+/**
+ * Whether the context of an agent is full enough for the tired picture, as the bundled dashboard
+ * decides it (docs/specs/faces.md). The number counts as sent, not rounded.
+ */
+export function isTired(agent: Envelope | undefined): boolean {
+  if (agent === undefined) return false;
+  const { session_capabilities: capabilities, context } = agent.ext;
+  if (!isRecord(capabilities) || capabilities.supports_context_usage !== true) return false;
+  const used = isRecord(context) ? context.used_percentage : undefined;
+  return typeof used === "number" && Number.isFinite(used) && used >= 60;
+}
+
+/**
+ * The state whose picture a face asks for. No persona has one for waiting for an answer, so that
+ * takes the one of waiting for a permission.
+ */
+export function pictureState(state: string, tired: boolean): string {
+  if (state === "waiting_question") return "waiting_permission";
+  return tired && (state === "idle" || state === "waiting_input") ? "fatigued" : state;
+}
+
+/** What is known of a build, or null. See docs/specs/agent-software-version.md. */
+export function buildWords(build: AgentBuild | undefined): string | null {
+  const { version = "unknown", branch = null, revision = "unknown" } = build ?? {};
+  const parts = [
+    version === "unknown" || version === "untagged" ? version : `v${version}`,
+    branch ?? "unknown",
+    revision.slice(0, 7),
+  ];
+  return parts.filter((part) => part !== "unknown").join(" / ") || null;
 }
 
 export function modelOf(agent: Envelope): string | null {

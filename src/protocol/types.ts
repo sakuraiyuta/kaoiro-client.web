@@ -249,6 +249,13 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+/** Which build of kaoiro runs an agent, as its host told it. */
+export interface AgentBuild {
+  version: string;
+  branch: string | null;
+  revision: string;
+}
+
 export interface LobbyState {
   agents: ReadonlyMap<string, Envelope>;
   agentsIncomplete: boolean;
@@ -264,6 +271,8 @@ export interface LobbyState {
   statusLines: ReadonlyMap<string, StatusLine> | null;
   /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;
+  /** Only for operators, and only of agents that are connected. */
+  builds: ReadonlyMap<string, AgentBuild>;
   markers: ReadonlyMap<string, AgentMarkers> | null;
   /** The whole list has not arrived; an agent without a row may have marks. */
   markersIncomplete: boolean;

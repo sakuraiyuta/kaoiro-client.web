@@ -212,8 +212,9 @@ export class Workspace {
     });
   }
 
-  async decide(card: Card, allow: boolean, remember = false): Promise<void> {
-    if (card.kind !== "permission" || (allow && !canAllow(card))) return;
+  /** `stated`: the person said that they allow this request without having seen it. */
+  async decide(card: Card, allow: boolean, remember = false, stated = false): Promise<void> {
+    if (card.kind !== "permission" || (allow && !canAllow(card, stated))) return;
     const offer = allow && remember ? card.remember : undefined;
     if (allow && remember && !offer) return;
     const message = this.remarks.get(cardKey(card))?.trim() ?? "";

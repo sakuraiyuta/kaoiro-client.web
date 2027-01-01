@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import type { Workspace } from "../workspace.svelte";
   import { useApp } from "./context";
@@ -22,28 +21,24 @@
   const t = $derived(i18n.t.cards);
   const id = $props.id();
   const descriptionId = `${id}-remember`;
+  const unseenId = `${id}-unseen`;
   let remember = $state(false);
+  let stated = $state(false);
   $effect.pre(() => {
     // A reconnect can finish within one update without changing disabled.
     void app.generation;
-    if (!disabled) remember = false;
+    if (!disabled) remember = stated = false;
   });
   const key = $derived(cardKey(card));
   const message = $derived(workspace.remarks.get(key) ?? "");
 </script>
 
-{#if card.input !== null}
-  <h3>{t.input}</h3>
-  <pre>{card.input}</pre>
+{#if card.unseen !== null}
+  <p class="warn" id={unseenId}><strong>{t.unseen[card.unseen]}</strong></p>
 {/if}
-{#if card.cut || card.input === null}
-  <p class="warn"><strong>{card.cut ? t.inputCut : t.noInput}</strong></p>
-  <p>
-    {t.cannotAllow}
-    <a href={LEGACY_DASHBOARD} target="_blank" rel="noopener noreferrer">
-      {i18n.t.waiting.dashboard}
-    </a>
-  </p>
+{#if card.input !== null}
+  <h3>{card.unseen === null ? t.input : t.arrived}</h3>
+  <pre>{card.input}</pre>
 {/if}
 {#if takesRemark(card)}
   <label for={id}>{t.remark}</label>
@@ -78,14 +73,20 @@
     </ul>
   </div>
 {/if}
+{#if card.unseen !== null}
+  <label class="remember-toggle">
+    <input type="checkbox" bind:checked={stated} {disabled} aria-describedby={unseenId} />
+    {t.stated}
+  </label>
+{/if}
 <div class="acts">
   <button
     data-check-press
     class="btn"
-    disabled={disabled || !canAllow(card)}
-    onclick={() => workspace.decide(card, true, remember)}
+    disabled={disabled || !canAllow(card, stated)}
+    onclick={() => workspace.decide(card, true, remember, stated)}
   >
-    {remember ? t.remember.allow : t.allow}
+    {stated ? t.allowUnseen : remember ? t.remember.allow : t.allow}
   </button>
   <button data-check-press class="btn" {disabled} onclick={() => workspace.decide(card, false)}>
     {t.deny}
@@ -119,9 +120,6 @@
   }
   .warn {
     margin-top: 10px;
-  }
-  a {
-    color: var(--link);
   }
   textarea {
     width: 100%;

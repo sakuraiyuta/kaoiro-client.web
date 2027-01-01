@@ -83,6 +83,7 @@
           <button
             class={["btn main", { "short-answer": shortAnswer }]}
             type="button"
+            data-check-repeat
             bind:this={opener}
             data-control={control}
             aria-label={stopped ? `${label}, ${t.stopped}` : shortAnswer ? label : undefined}
@@ -113,6 +114,7 @@
         <button
           class="btn main"
           type="button"
+          data-check-repeat
           aria-disabled={questionsPending && item.kind === "question" ? true : undefined}
           onclick={() => select(item)}
         >

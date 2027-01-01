@@ -42,6 +42,16 @@ plate](../images/site-offline-en.png)
 
 The legacy dashboard can also continue an older session. This client continues the last one.
 
+## Restart an agent
+
+If the process of an agent has to begin anew while its conversation goes on, open its conversation, select **Settings**,
+then **Restart the agent** and confirm. Work under way and instructions that wait are lost, and approvals for the
+session end. The session goes on if the host can continue it.
+
+The page then says what it sees: the agent disconnects and connects again. If that does not happen within a minute, the
+page says so. If the agent stays away, use **Restore**. Until then **Restore** waits, because the new process may just
+be starting.
+
 ## End an agent
 
 Open the conversation of the agent, select **Settings**, then **End the agent** and confirm. That asks the host to end the

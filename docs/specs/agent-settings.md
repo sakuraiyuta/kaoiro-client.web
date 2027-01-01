@@ -2,7 +2,7 @@
 title: Agent settings
 description: Drafting and applying changes to one agent from its conversation.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 related_specs: [agent-permissions, changing-agents, connection, look, moving-around, permission-recovery, places, phone-layout, starting-agents]
 ---
 
@@ -143,6 +143,11 @@ group below the draft. Their two buttons stand
 phone, Settings also contains Rename. Reapply remains beside permission
 recovery. These actions and those below send none of the draft.
 
+[Restart](starting-agents.md#restart) has a row of its own in this group, between the
+session and the last row. It keeps its place in this order while the agent is offline. With it comes a second
+heading like "Session", "Agent" (「エージェント」), above Restart and the last row: neither of them is
+an action on the session.
+
 ### After stopping an agent
 
 Let the operator delete an agent where they stopped it, without searching
@@ -172,7 +177,13 @@ permissions throughout.
   [width of the row](look.md#inside-a-wide-window),
   reserving the right column for Delete even while connected. Wrap each
   label within its column, even at twice the text size. Delete stays
-  outside the old bounds of End. Follow the [button press
+  outside the old bounds of End. Up to 640 pixels the
+  two stand one below the other instead, each as wide as the group: End
+  alone, and after a disconnection Restore with Delete below it. What is
+  above them can shrink then, so on the first picture after the
+  disconnection Delete begins no higher **on the screen** than End ended:
+  first by scrolling, and as far as that is not enough by free space above
+  the group. The space goes when the agent connects again. Follow the [button press
   rule](moving-around.md#pressing-a-button) when the buttons change.
   Lifting a finger over End after reconnection may open its confirmation.
   Neither End nor Restore sends a request on that release.
@@ -241,7 +252,7 @@ for the exact boundary.
 | Accept End, then report disconnection with focus on End or in a draft field | Switch only on the report. Heading takes lost focus, field keeps its focus | No dismissal, lost draft or focus on Delete |
 | Use an agent with model fields in a tall window (1440 × 900). Press End and disconnect before confirming. Verify that the first press now lies outside Settings, then press there at 499 ms and release after 500 ms. Separately press outside at 200 and 500 ms from End | No send. Settings stays open before the boundary. At 500 ms it closes only if otherwise dismissible | Count a second press still inside Settings as a pass, check release time, restart the gap on a miss or ignore an unsaved draft |
 | Try Escape during the gap. Click outside immediately after a press in another field, another dialog and a reopened Settings | Ordinary dismissal rules apply | Suppress all outside clicks or carry the gap to another opening |
-| At 360 px in English and Japanese, double the text size, then switch from End to Restore and Delete | Labels fit their own columns. Delete stays outside the former End button, including its right edge | Remove wrapping and check the English labels |
+| At 360, 640 and 641 px in English and Japanese, also with double the text size, scrolled to the top and to the end, switch from End to Restore and Delete. Compare the rectangles on the screen before it and on the first picture after it | Labels fit. Delete does not meet the former End button | Only stack the buttons and leave the scroll position to the browser |
 | Lose a host while focused on Restore, then try a missing or cut host list | Same focus and matching description. Delete still asks. Listed host permits one explicit restore when ready | No restore while blocked or on host return |
 | Cancel Delete or press Escape with a draft, then reopen and reconnect the agent | Cancel has initial focus and returns to Delete. Reconnection closes the confirmation and returns to the heading | No deletion, draft submission or focus on a replacement action |
 | Try a duplicate while waiting, then refuse with `forbidden` or `unknown_agent`, or lose the reply | One request for the named id. Settings shows the note and keeps the draft. Of the two refusals, only `unknown_agent` blocks retry | No dismissal on refusal or uncertainty alone |

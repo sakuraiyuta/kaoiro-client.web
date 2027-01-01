@@ -65,6 +65,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
+| See in a face that an agent waits for an answer; an operator also that its context is filling up | Both | - | [Faces](specs/faces.md) |
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
@@ -89,6 +90,7 @@ page.
 | Open the permission settings of a blocked agent or reapply a reported Codex setting | Operator | `action_marker` | [Permission recovery](specs/permission-recovery.md) |
 | Remember an offered tool approval for the session | Operator | `ext.pending_permission.remember` | [Session tool approvals](specs/session-tool-approvals.md) |
 | Allow a tool once or deny it, after reading what the tool would do | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
+| Allow a tool once although its input was cut or did not arrive, after saying that you have not seen it | Operator | - | [Unseen requests](specs/conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do) |
 | Answer or decline a question that an agent holds its turn open for | Operator | - | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | Answer a question that an agent left for later | Operator | `operator_questions` | [Answering](specs/later-questions.md#answering) |
 | Read the matter at the time of asking, if recorded | Operator | `operator_questions` | [Matter at asking](specs/ordered-answers.md#matter-at-the-time-of-asking) |
@@ -127,8 +129,10 @@ in order. Session and stop actions have their own confirmations.
 | Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
+| Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
+| See in Settings which version of the kaoiro part runs the agent | Operator | - | [Version of the agent software](specs/agent-software-version.md) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
 | Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
@@ -176,12 +180,10 @@ They work while a page of the client is open.
 
 ## Not built
 
-**Left to the legacy dashboard.** The client links to it from what waits, from a permission it cannot allow, and
-from the note after an unconfirmed move.
+**Left to the legacy dashboard.** The client links to it from what waits and from the note after an unconfirmed move.
 
 | Function | More |
 |----------|------|
-| Allowing a tool whose input the server left out | [Permissions and questions](specs/first-release.md#rules-for-the-parts) |
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
