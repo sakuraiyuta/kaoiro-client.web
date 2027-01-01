@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
+  import { isNewer } from "../protocol/lobby";
   import { parseStatusEntry } from "../protocol/parse";
   import type { StatusEntry } from "../protocol/types";
   import { useApp } from "./context";
@@ -22,24 +23,37 @@
   const name = $derived.by<string>((last?: string) =>
     lobby === null ? (last ?? agentId) : nameOf(lobby, agentId),
   );
-  const isGone = $derived(lobby?.deleted.has(agentId) === true);
+  // The next connection tells nothing of a deletion, so the login remembers it.
+  const isGone = $derived(
+    lobby?.deleted.has(agentId) === true || app.workspace?.gone.has(agentId) === true,
+  );
+  /** What is answered after that is dropped. */
+  let isClosed = false;
+  onDestroy(() => (isClosed = true));
 
   /** What the page knows. Any change of it makes the rows old. */
   const generation = $derived(app.link.phase === "live" ? app.generation : null);
   const operator = $derived(app.operator);
   const limit = $derived(operator ? (lobby?.statusLimit ?? null) : null);
-  const stamp = $derived.by(() => {
-    const line = lobby?.statusLines?.get(agentId);
-    return line && keyOf(line);
-  });
+  const present = $derived(lobby?.statusLines?.get(agentId));
+  const stamp = $derived(present && keyOf(present));
   const known = $derived({ generation, operator, limit, stamp });
-  let list = $state.raw<{ rows: StatusEntry[]; partial: boolean; at: typeof known } | null>(null);
+  interface List {
+    rows: StatusEntry[];
+    /** The newest row, or null if there is none or it could not be read. */
+    top: StatusEntry | null;
+    partial: boolean;
+    at: typeof known;
+  }
+  let list = $state.raw<List | null>(null);
   let isFailed = $state(false);
   /** Counts the reads that failed: a question does not outlast one. */
   let failures = $state(0);
   const opened = new SvelteSet<string>();
 
-  const keyOf = ({ updatedAt, seq }: { updatedAt: string; seq: number }) => `${updatedAt} ${seq}`;
+  function keyOf({ updatedAt, seq }: Pick<StatusEntry, "updatedAt" | "seq">): string {
+    return `${updatedAt} ${seq}`;
+  }
 
   let role: boolean | undefined;
   $effect(() => {
@@ -52,7 +66,7 @@
         opened.clear();
       }
       role = now.operator;
-      if (now.generation !== null) void read();
+      if (now.generation !== null && !isGone) void read();
     });
   });
 
@@ -63,11 +77,12 @@
     isFailed = false;
     const outcome = await channel.request("status_line_history", { agent_id: agentId });
     // Something newer is read by now, or the connection was lost, which is no failure.
-    if (at !== known) return;
+    if (isClosed || at !== known) return;
     const entries = outcome.kind === "done" ? outcome.reply.entries : null;
     if (Array.isArray(entries)) {
-      const rows = entries.map(parseStatusEntry).filter((row) => row !== null);
-      list = { rows, partial: rows.length < entries.length, at };
+      const parsed = entries.map(parseStatusEntry);
+      const rows = parsed.filter((row) => row !== null);
+      list = { rows, top: parsed[0] ?? null, partial: rows.length < entries.length, at };
     } else {
       list = null;
       isFailed = true;
@@ -103,23 +118,28 @@
 
   // Erasing: only what the newest read shows
   const isFresh = $derived(list !== null && list.at === known);
-  const canErase = $derived(
-    operator &&
-      generation !== null &&
-      isFresh &&
-      list!.rows.length > 0 &&
-      !(list!.rows.length === 1 && list!.rows[0]!.text === null),
-  );
+  /** The newest row, while the page shows it and there is something to erase. */
+  const erasable = $derived.by(() => {
+    if (!operator || generation === null || isGone || !list?.top) return null;
+    if (present && isNewer(present, list.top)) return null;
+    return list.rows.length === 1 && list.top.text === null ? null : keyOf(list.top);
+  });
 
   // The two questions
-  let question = $state.raw<(Question & { at: typeof known; failures: number }) | null>(null);
+  interface Asked extends Question {
+    at: typeof known;
+    failures: number;
+    /** The row that was `erasable`. */
+    top: string | null;
+  }
+  let question = $state.raw<Asked | null>(null);
   /** Whether nothing was seen since that the person did not agree to. */
   const isValid = $derived.by(() => {
     if (question === null) return false;
     const { at, kind } = question;
     if (at.generation !== generation || at.operator !== operator) return false;
     if (kind === "number") return at.limit === limit;
-    return at.stamp === stamp && question.failures === failures && !isGone;
+    return erasable === question.top && question.failures === failures;
   });
   const canSend = $derived(
     isValid &&
@@ -135,7 +155,15 @@
   });
 
   const ask = (kind: Question["kind"]) => {
-    question = { kind, number: Number(number), name, state: "ready", at: known, failures };
+    question = {
+      kind,
+      number: Number(number),
+      name,
+      state: "ready",
+      at: known,
+      failures,
+      top: erasable,
+    };
   };
 
   async function send(): Promise<void> {
@@ -147,7 +175,7 @@
         ? await app.change("set_status_line_retention", { retention: own.number })
         : await app.change("clear_status_line", { agent_id: agentId });
     // It is gone with the role or the login, and no reply brings it back.
-    if (question !== own) return;
+    if (isClosed || question !== own) return;
     if (outcome.kind === "done" && own.kind === "number") typed = null;
     question = {
       ...own,
@@ -225,7 +253,13 @@
     {/if}
     <div class="row end">
       {#if operator}
-        <button class="btn gone" disabled={!canErase} onclick={() => ask("line")}>{t.erase}</button>
+        <button
+          class="btn gone"
+          disabled={erasable === null || !isFresh}
+          onclick={() => ask("line")}
+        >
+          {t.erase}
+        </button>
       {/if}
       <button class="btn close" onclick={onclose}>{i18n.t.agent.close}</button>
     </div>

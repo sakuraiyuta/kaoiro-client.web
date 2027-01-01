@@ -556,11 +556,14 @@ function own(value: Json, key: string): unknown {
 
 function putNewer(lines: Map<string, StatusLine>, agentId: string, line: StatusLine): void {
   const held = lines.get(agentId);
-  const newer =
-    held === undefined ||
-    line.updatedAt > held.updatedAt ||
-    (line.updatedAt === held.updatedAt && line.seq > held.seq);
-  if (newer) lines.set(agentId, line);
+  if (held === undefined || isNewer(line, held)) lines.set(agentId, line);
+}
+
+type Written = Pick<StatusLine, "updatedAt" | "seq">;
+export function isNewer(line: Written, held: Written): boolean {
+  return (
+    line.updatedAt > held.updatedAt || (line.updatedAt === held.updatedAt && line.seq > held.seq)
+  );
 }
 
 function raise(watermarks: Map<string, string>, agentId: string, ts: string): void {

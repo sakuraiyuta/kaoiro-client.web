@@ -222,6 +222,27 @@ describe("reading", () => {
     expect(texts()).toEqual(["line 9"]);
   });
 
+  it.each([false, true])(
+    "touches nothing after closing, with a change sent: %s",
+    async (isSent) => {
+      const warn = vi.spyOn(console, "warn");
+      const s = await opened();
+      await press(t.erase);
+      if (isSent) await press(t.line.go, erase()!);
+      else await s.push(limit(5));
+      s.app.workspace.historyOf = null;
+      await tick();
+      const entries = vi.fn(() => [row(9)]);
+      await s.answer(1, {
+        kind: "done",
+        reply: Object.defineProperty({}, "entries", { get: entries }),
+      });
+      expect(entries).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    },
+  );
+
   it.each<[string, Outcome]>([
     ["no reply", LOST],
     ["a refusal", refused("unknown_agent")],
@@ -479,6 +500,53 @@ describe("erasing", () => {
     expect(inside(t.erase)!.disabled).toBe(false);
   });
 
+  describe.each([false, true])("compares the top row, refused before: %s", (isRefused) => {
+    const two = [row(9), row(8)];
+    const wiped = [row(9, null), row(8)];
+    it.each<[string, unknown[], unknown[], boolean]>([
+      ["the same", two, [row(9)], true],
+      ["a newer one that no event told of", two, [row(10), row(9)], false],
+      ["a broken one", two, [{ ...row(10), text: 42 }, row(9)], false],
+      ["the same and a broken one below", two, [row(9), { ...row(8), text: 42 }], true],
+      ["only the cleared line is left", wiped, [row(9, null)], false],
+      ["nothing is left", two, [], false],
+    ])("%s", async (_what, before, after, canSend) => {
+      const s = await opened(before);
+      await press(t.erase);
+      if (isRefused) {
+        await press(t.line.go, erase()!);
+        await s.answer(1, refused("rate_limited"));
+      }
+      const count = s.sent().length;
+      await s.push(limit(1));
+      expect(inside(t.line.go, erase()!)!.disabled).toBe(true);
+      await s.answer(count + 1, ok(after));
+      expect(erase() !== null).toBe(canSend || isRefused);
+      const go = erase() && inside(t.line.go, erase()!);
+      expect(go !== null).toBe(canSend);
+      if (go) await fireEvent.click(go);
+      expect(s.sent()).toHaveLength(count + Number(canSend));
+    });
+  });
+
+  it("waits when the event comes after the read that showed its line", async () => {
+    const s = await opened([row(10), row(9)]);
+    await press(t.erase);
+    await s.push(line(10));
+    expect(inside(t.line.go, erase()!)!.disabled).toBe(true);
+    await s.answer(1, ok([row(10), row(9)]));
+    expect(inside(t.line.go, erase()!)!.disabled).toBe(false);
+  });
+
+  it.each<[string, unknown[], Events]>([
+    ["broken", [{ ...row(9), text: 42 }, row(8)], START],
+    ["older than the line that is known", [row(9)], [...START, line(10)]],
+  ])("is not offered when the top row is %s", async (_what, entries, events) => {
+    await opened(entries, events);
+    expect(texts()).toHaveLength(1);
+    expect(inside(t.erase)!.disabled).toBe(true);
+  });
+
   it("ends with a read that failed", async () => {
     const s = await opened();
     await press(t.erase);
@@ -518,6 +586,21 @@ describe("the result", () => {
     expect(erase()!.textContent).toContain(t.unconfirmed);
     expect(inside(t.line.go, erase()!)).toBeNull();
     expect(s.sent()).toHaveLength(1);
+  });
+
+  it.each([DONE, LOST])("is the last of an agent that was deleted: %o", async (outcome) => {
+    const s = await opened();
+    await press(t.erase);
+    await press(t.line.go, erase()!);
+    await s.push(["agent_deleted", { agent_id: "pc.a" }]);
+    await s.lose();
+    await s.answer(1, outcome);
+    await s.back([agents(), rooms({ "pc.b": "r1" }), lines, limit(20)]);
+    expect([dialog(), erase()?.isConnected]).toEqual([null, true]);
+    await press(en.agent.close, erase()!);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(s.app.workspace.historyOf).toBeNull();
+    expect(s.calls.filter(([name]) => name === READ[0])).toHaveLength(1);
   });
 
   it("stays through a lost connection while the role lasts", async () => {

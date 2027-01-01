@@ -39,7 +39,9 @@ An agent whose room is not known has none. There is no other way in, also not fr
 
 It opens a [wide window](look.md#windows-over-the-page), "Status line history of NAME". The focus starts at the heading.
 A click outside, Escape and Close close it. It belongs to the page and not to the button, so it stays when a fold closes,
-the lead changes or the agent moves. It closes when the agent is deleted or the login ends.
+the lead changes or the agent moves. It closes when the agent is deleted or the login ends. The login remembers a
+deletion, as the next connection does not tell it. So the rows of a deleted agent are not shown or read again, also not
+when a question or result that was still open is closed.
 
 ## Reading
 
@@ -47,8 +49,8 @@ the lead changes or the agent moves. It closes when the agent is deleted or the 
 
 - It is read on opening, when a newer status line of this agent arrives, on each `status_line_settings`, also one with the
   same number, and on each new live connection. The page never asks by a timer.
-- Only the newest read counts; what makes a new read necessary also makes the ones on their way void. A reply after
-  closing is dropped.
+- Only the newest read counts; what makes a new read necessary also makes the ones on their way void. What is
+  answered after closing, a read or a change, is dropped.
 - While it reads for the first time the window says so. Later the rows stay until the answer.
 - **If the connection is lost the rows stay**, and the window says that there is no connection. A read that was on its way
   then is no failure.
@@ -93,13 +95,18 @@ The number shown as present changes only by `status_line_settings`. A number tha
 
 ## Erasing
 
-For operators, below the number: "Erase the history", with a red edge. It is available while live, while the rows are
-there, and while there is something to erase: not for no row, nor for a single one that is "Cleared".
+For operators, below the number: "Erase the history", with a red edge. There is something to erase while live, if the
+page shows the **top row**, the first one of the answer. It must be readable and not older than the status line that the
+page was told of. A single row that is "Cleared" is nothing to erase. A broken row further down changes nothing.
+
+The question remembers the `(updated_at, seq)` of the top row. **One rule holds for sending, the first time and again
+after a refusal:** there is still something to erase, and the top row is the same. The top row can change without an event
+before it: the server answers a read and tells of a new line on different ways.
 
 **Rows that are older than what the page knows are for reading only.** From a newer status line of this agent, from
 `status_line_settings` and from a new connection on, until the newest read has answered, the question to erase cannot be
-opened, and an open one cannot send. The same holds for sending again after a refusal. So the person never agrees to
-erase rows while the page knows of a line that they do not show.
+opened, and an open one cannot send. If the top row is still the same then, the question waits for the answer and does not
+close. So the person never agrees to erase rows while the page knows of a line that they do not show.
 
 `clear_status_line` erases the present line and all rows **as they are when the server handles it**, and leaves one row
 "Cleared". The request has only `agent_id`, so a line that was written a moment before goes too, and the question says so.
@@ -109,7 +116,7 @@ conversation, in what other agents have read, in the logs of the hosts and in ba
 ## The two questions
 
 Both are compact windows with a red band, and send through `change()`. A question holds what it was opened for: the agent
-and its newest row, or the number.
+and its top row, or the number.
 
 **Before it was sent**, a question closes, and nothing is sent, when one of these is seen:
 
@@ -117,7 +124,9 @@ and its newest row, or the number.
 |---|---|---|
 | A new connection, a lost one, another role, the end of the login | Yes | Yes |
 | `status_line_settings`, also with the same number | Yes | No |
-| A newer status line of this agent, written or cleared; a read that failed; the agent deleted | No | Yes |
+| A status line of this agent that is newer than the top row, written or cleared | No | Yes |
+| An answer with another top row, or with nothing to erase | No | Yes |
+| A read that failed; the agent deleted | No | Yes |
 
 The person then looks at what is there now and asks again.
 
@@ -183,11 +192,12 @@ Cancel and Close are the words of the other windows.
 | Area | Cases | Negative control |
 |------|-------|------------------|
 | Button | Each row of the table under [Where](#where), lead and others, a seat of the waiting room with and without Restore, viewer | Show it for "not known"; put it into the link of the seat |
-| Reading | Opening, a newer line, the number changed, lowered and set back to the same, a new connection, two reads answered in reverse, a reply after closing, each failure, no reply in time, the connection lost while reading; nothing asked for ten seconds | Take the older reply; keep the rows after a failure; skip the read for the same number |
+| Reading | Opening, a newer line, the number changed, lowered and set back to the same, a new connection, two reads answered in reverse, a read and a change answered after closing, without a warning; each failure, no reply in time, the connection lost while reading; nothing asked for ten seconds | Take the older reply; keep the rows after a failure; skip the read for the same number |
 | Role | Operator to viewer: rows, number and open rows go; the old reply comes after the change; the new read is refused. A viewer when the number changes: no read | Keep the rows until the new answer |
 | Rows | One and 100 rows, 160 and 161 characters, a link across the cut, an empty first line, cleared, a broken row, a script and an image in the text; an older row that was opened, and the newest, when a newer line comes | Read the cut line as Markdown; render every row in full; know a row by its place |
 | Number | 0, 1, 100, 101, 1.5, empty, the same; higher and lower both ask. Shown 20, set to 50 by somebody else, 30 wanted: the change seen before the question, with it open, and only after sending | Send a higher number without the question; keep the question open after the change |
-| Erasing | Nothing to erase; the question open while somebody else erases and the agent then writes; a failed read with the question open; the own event before the reply; a line written after the erase | Compare the agent alone; close on the own event |
+| Erasing | Nothing to erase; the top row broken, and a row below it; an answer with a newer top row, with the same one, and with only a cleared row, each before sending and after a refusal; the question open while somebody else erases and the agent then writes; a failed read with the question open; the own event before the reply; a line written after the erase | Compare the agent alone; leave out the top row; leave out whether something is left; close on the own event |
+| Deletion | Sent, the agent deleted, a new connection, the result closed: no window, no row, no read | Look at the deletions of this connection alone |
 | Rows that are out of date | The question to erase closed by a newer line, the read held back: opening it again and sending, also after a refusal, sends nothing until the read has answered | Allow it as soon as the connection is live |
 | After sending | The role lost, or the login ended, before and after the reply: no question and no result, also when the reply comes later. The connection lost with the role kept: the result, or that it is not known | Keep what was sent whatever happens; drop it on every lost connection |
 | Results | Done, refused and sent again, refused and then a change, `status_line_unavailable`, no reply, a second press | Treat `status_line_unavailable` as refused; send again by itself |
