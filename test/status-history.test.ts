@@ -255,6 +255,18 @@ describe("reading", () => {
     expect(texts()).toEqual(["line 9"]);
   });
 
+  it.each<[string, (app: FakeApp) => void]>([
+    ["the connection is lost", (app) => (app.link = { ...app.link, phase: "waiting" })],
+    ["a newer line comes", (app) => app.push(line(11))],
+  ])("does not count a reply that comes in the same moment as a change: %s", async (_w, change) => {
+    const s = await opened();
+    await s.push(line(10));
+    change(s.app);
+    await s.answer(1, LOST);
+    expect(texts()).toHaveLength(2);
+    expect(dialog()!.textContent).not.toContain(t.failed);
+  });
+
   it("says that rows could not be read, and that there are none", async () => {
     const s = await opened([row(9), { ...row(8), seq: 0 }, { seq: 7, updated_at: at(7) }, null]);
     expect(texts()).toEqual(["line 9"]);
@@ -306,16 +318,19 @@ describe("a row", () => {
       row(7, long),
       row(6, "y".repeat(160)),
       row(5, `${"z".repeat(155)}[link](https://a.test/)`),
-      row(4, "\nsecond"),
+      row(4, `**b** ${"u".repeat(160)}`),
+      row(1, "\nsecond"),
       row(3, null),
       row(2, "<img src=x onerror=alert(1)><script>alert(1)</script>"),
     ]);
-    const [newest, second, third, fourth, fifth, sixth, seventh] = texts();
+    const [newest, second, third, fourth, fifth, bold, sixth, seventh] = texts();
     expect(newest).toBe("Big one");
     expect(second).toBe(`first b ${t.all}`);
     expect(third).toBe(`${"x".repeat(160)}… ${t.all}`);
     expect(fourth).toBe("y".repeat(160));
     expect(fifth).toBe(`${"z".repeat(155)}[link… ${t.all}`);
+    // Nothing of a cut line is read as Markdown.
+    expect(bold).toBe(`**b** ${"u".repeat(154)}… ${t.all}`);
     expect(sixth).toBe(`${t.emptyLine} ${t.all}`);
     expect(seventh).toBe(t.cleared);
     expect(dialog()!.querySelector("img, script, li a")).toBeNull();

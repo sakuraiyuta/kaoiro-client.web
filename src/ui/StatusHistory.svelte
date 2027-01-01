@@ -66,8 +66,8 @@
     const at = known;
     isFailed = false;
     const outcome = await channel.request("status_line_history", { agent_id: agentId });
-    // A lost connection is no failure of the read.
-    if (own !== newest || at !== known || !channel.current()) return;
+    // Also after a lost connection, which is no failure of the read.
+    if (own !== newest || at !== known) return;
     const entries = outcome.kind === "done" ? outcome.reply.entries : null;
     if (Array.isArray(entries)) {
       const rows = entries.map(parseStatusEntry).filter((row) => row !== null);
