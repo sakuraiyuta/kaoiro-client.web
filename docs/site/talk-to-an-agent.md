@@ -51,6 +51,11 @@ Type `/` at the start of an empty field to see the commands of the agent's sessi
 Tab or Enter, or press it. That only fills in the field; **Send** sends it. Which commands there are depends on the
 agent. `/new`, `/clear` and `/reset` start a new session. They ask first and say what is lost.
 
+To remove display logs of earlier sessions, open **Settings** and choose
+**Clear earlier logs**. The confirmation shows the session known to the page.
+The server keeps display logs for the session current when it acts. Agent
+messages may remain or return, and session events and host logs stay.
+
 ## Send files
 
 - Select **Attach files** (the paperclip), paste, or drop files on the field. A message takes up to 10 files of up to 128

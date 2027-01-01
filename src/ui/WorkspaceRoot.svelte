@@ -5,6 +5,7 @@
   import AgentPanel from "./AgentPanel.svelte";
   import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
+  import ClearEarlierLogs from "./ClearEarlierLogs.svelte";
   import ClientsDialog from "./ClientsDialog.svelte";
   import DeleteDialog from "./DeleteDialog.svelte";
   import { LOBBY } from "./desks";
@@ -58,7 +59,15 @@
   $effect(() => {
     if (app.operator) return;
     if (workspace) workspace.card = workspace.eventsFor = null;
+    if (app.changes) app.changes.earlierLogs = null;
     if (app.questions?.shown) app.questions.show(null);
+  });
+
+  $effect(() => {
+    const changes = app.changes;
+    const asked = changes?.earlierLogs;
+    if (changes && asked && !asked.result && place.agent !== asked.agentId)
+      changes.earlierLogs = null;
   });
 
   $effect(() => {
@@ -146,6 +155,9 @@
       onclose={() => (workspace.eventsFor = null)}
     />
   {/key}
+{/if}
+{#if signedIn && app.operator}
+  <ClearEarlierLogs changes={app.changes} />
 {/if}
 {#if styling}
   <OwnCssDialog onclose={() => (styling = false)} />

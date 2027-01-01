@@ -114,6 +114,17 @@ export const ja: Messages = {
     },
   },
   account: { logOut: "ログアウト", logOutBrowser: "このブラウザに保存したログインを終了" },
+  clearLogs: {
+    title: "過去のログを消去",
+    heading: (name, id) => `${name} (${id}) の過去のログを消去しますか?`,
+    scope: (session) =>
+      `現在のセッションは ${session} です。サーバーの処理時点で使用中のセッションだけ表示用ログを残します。元に戻せません。`,
+    copies:
+      "エージェント間の便は残ったり再表示されたりします。セッションの出来事と実行元のログは残ります。",
+    wait: "現在のセッションとログの確認を待っています。",
+    done: "過去のログを消去しました。エージェント間の便は残ることがあります。",
+    unconfirmed: "消去を確認できません。会話を確かめてください。",
+  },
   sessionEvents: {
     title: "セッションの出来事",
     id: "エージェント ID",
@@ -1099,6 +1110,7 @@ export const ja: Messages = {
   reasons: {
     not_connected: "接続されていません。",
     forbidden: "この操作は許可されていません。",
+    no_current_session: "残すセッションを確認できません。",
     unknown_agent: "サーバー上にこのエージェントが見つかりません。",
     unknown_action_marker: "サーバーに、この対応依頼は残っていません。",
     agent_unavailable: "エージェントが未接続です。",
