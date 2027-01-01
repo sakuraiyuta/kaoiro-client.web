@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { tick, untrack, type Snippet } from "svelte";
+  import { flushSync, tick, untrack, type Snippet } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
+  import { Diagrams } from "./diagrams";
   import Explanation from "./Explanation.svelte";
   import Markdown from "./Markdown.svelte";
   import { narrow } from "./screen";
@@ -115,19 +116,41 @@
   function watchSize(element: HTMLElement) {
     content = element;
     log = content.parentElement!;
-    const observer = new ResizeObserver(() => {
-      if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
-      if (following) return toEnd();
-      const held = width !== breadth() && anchor?.node.isConnected ? anchor : undefined;
-      if (held) keepAt(held.node, held.offset);
-      look();
-      // The rounding of the steps of a drag must not add up.
-      if (held && anchor?.node === held.node) anchor.offset = held.offset;
-    });
+    const observer = new ResizeObserver(sized);
     observer.observe(log);
     observer.observe(content);
     return () => observer.disconnect();
   }
+
+  function sized(): void {
+    if (grip) log.style.setProperty("--grip-height", `${log.clientHeight}px`);
+    if (following) return toEnd();
+    const held = width !== breadth() && anchor?.node.isConnected ? anchor : undefined;
+    if (held) keepAt(held.node, held.offset);
+    look();
+    // The rounding of the steps of a drag must not add up.
+    if (held && anchor?.node === held.node) anchor.offset = held.offset;
+  }
+
+  /** Puts a picture for its code or the code for it. See docs/specs/diagrams.md. */
+  function swap(at: Element, change: () => void): void {
+    // What else has moved or changed, such as the width, comes first and by its own rules.
+    flushSync();
+    scrolled();
+    sized();
+    const above = at.getBoundingClientRect().bottom <= log.getBoundingClientRect().top;
+    const before = content.getBoundingClientRect().height;
+    flushSync(change);
+    if (above) log.scrollTop += content.getBoundingClientRect().height - before;
+    sized();
+  }
+
+  const cleared = $derived(lobby.clearWatermarks.get(agentId));
+  /** Another one after each clearing of the history, so that nothing of it is kept. */
+  const diagrams = $derived.by(() => {
+    void cleared;
+    return new Diagrams(swap);
+  });
 
   function scrolled(): void {
     const { scrollTop, scrollHeight, clientHeight } = log;
@@ -287,14 +310,14 @@
                 <small>{delivery.work(d.work ?? delivery.unknown)}</small>
               {/if}
             {/if}
-            <Markdown text={item.error ?? item.text} />
+            <Markdown text={item.error ?? item.text} {diagrams} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {:else}
           <li data-row class={["bubble", item.kind === "operator" && "me"]}>
             {#if item.kind === "operator"}<small>{t.you}</small>{/if}
             {#if item.kind === "operator" && item.text === ""}<p class="note">{t.filesOnly}</p>{/if}
-            <Markdown text={item.text} />
+            <Markdown text={item.text} {diagrams} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
         {/if}

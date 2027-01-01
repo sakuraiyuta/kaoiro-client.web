@@ -26,12 +26,23 @@ const WEB = /^https?:\/\/[^/]/i;
 /** A mail link by its shape alone; whether the address exists is not judged. */
 const MAIL = /^mailto:([a-z0-9.!$&'*+\-/=^_`{|}~]+@[a-z0-9.-]+)$/i;
 
+/** The texts of the diagrams in a message, each with its place among the `pre` elements. */
+export type DiagramTexts = readonly { at: number; text: string }[];
+
+/** As `readMarkdown`, without the diagrams. */
+export function renderMarkdown(text: string, wrapped = false): string | null {
+  return readMarkdown(text, wrapped)?.html ?? null;
+}
+
 /**
  * Markdown of an agent as safe HTML, or null if it has to be shown as plain text.
  * The text is untrusted: only the tags above survive, only links have an attribute,
  * and what stands after a link to say where it leads is made here.
  */
-export function renderMarkdown(text: string, wrapped = false): string | null {
+export function readMarkdown(
+  text: string,
+  wrapped = false,
+): { html: string; diagrams: DiagramTexts } | null {
   if (text.length > MAX_LENGTH) return null;
   try {
     const tokens = marked.lexer(text, { ...marked.defaults, breaks: !wrapped });
@@ -52,10 +63,22 @@ export function renderMarkdown(text: string, wrapped = false): string | null {
     const holder = document.createElement("div");
     holder.append(fragment);
     if (wrapped) join(holder);
-    return holder.innerHTML;
+    return { html: holder.innerHTML, diagrams: diagramsIn(tokens) };
   } catch {
     return null;
   }
+}
+
+/** Each token of code becomes one `pre`, and nothing else does. */
+function diagramsIn(tokens: Token[]): DiagramTexts {
+  const diagrams: { at: number; text: string }[] = [];
+  let at = 0;
+  marked.walkTokens(tokens, (token) => {
+    if (token.type !== "code") return;
+    if (/^mermaid(?!\S)/.test(token.lang ?? "")) diagrams.push({ at, text: token.text });
+    at += 1;
+  });
+  return diagrams;
 }
 
 const WIDE = "[\\p{scx=Han}\\p{scx=Hira}\\p{scx=Kana}\\uFF01-\\uFF60\\u2014\\u2015\\u2026]";

@@ -28,6 +28,9 @@ The conversation opens at the newest entry. **Show earlier entries** brings olde
 or **Tools and system** to see those too. The head shows the agent's state, model, context use and limits. In a narrow
 window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**.
 
+A diagram that was written in Mermaid is shown as a picture. A wide one scrolls sideways. **Show the text** below it
+shows what was written. If it cannot be drawn, the text stays and a line says so.
+
 A mark above a message shows when the server allowed less than the sending agent requested. For example, it might
 have queued a message that the agent wanted delivered during a turn. The mark can appear on just one side of the
 conversation. It does not tell you whether the message arrived.
@@ -68,5 +71,6 @@ and you can go on writing. Look at its state and the conversation to see what ha
 ## Details
 
 - [Conversation](../specs/phone-layout.md#conversation) and [where it opens](../specs/moving-around.md#where-a-conversation-opens)
+- [Diagrams](../specs/diagrams.md)
 - [Attachments](../specs/attachments.md)
 - [Cards in a conversation](../specs/conversation-cards.md)
