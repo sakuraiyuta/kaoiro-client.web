@@ -56,8 +56,8 @@ The code is shown at once, as today, and **stays until the picture can be seen**
 3. Width and height have to be finite numbers above 0 and at most 4,000 pixels each. The SVG must have no element `image`,
    `script` or `foreignObject`: 36 bytes of an image inside it can take more than a gigabyte of memory. Otherwise it stays
    code.
-4. The page loads the picture, once for all blocks with the same text and colours. Only when the browser has read it does
-   it take the place of the code, in all of them at once.
+4. The page loads the picture, once for all blocks that wait with the same text and colours. Only when the browser has
+   read it does it take the place of the code, in all of them at once.
 
 All of this, with the loading, has **10 seconds** from the start of the worker. The worker ends in each case: with its
 answer, a failure, the end of the time, or when the block is not wanted any more. Then the next one begins.
@@ -72,17 +72,19 @@ is being drawn is finished before.
 
 ## What is kept, and when it goes
 
-The open conversation keeps the last 50 results, a picture's text or a failure, by text and by light or dark. While a
-result is among them, a block that comes back into view has its picture at once, and a failure is not tried again. Later
-it is drawn or tried again. Nothing is kept outside of the conversation.
+The open conversation keeps the last 50 results, the address of a picture or a failure, by text and by light or dark.
+While a result is among them, a block that comes back into view has its picture at once, and a failure is not tried
+again. Later it is drawn or tried again. Nothing is kept outside of the conversation.
 
 - **All of it goes** when the conversation is closed, when the login or the role ends, and when the history of the agent
   is cleared. A worker that runs is ended, and what waits is dropped.
 - A block that goes out of the conversation is not drawn any more, unless another one with the same text waits.
 - An answer for something that is not wanted any more changes nothing.
-- Blocks with the same text and colours share one address. It is given back when none of them shows the picture and it is
-  not among the last 50 any more, which also is so when all of it goes. If the picture cannot be read or the time is over,
-  it is given back at once.
+- Blocks that were given the same drawing share its address. A block keeps it also while it shows the text. It is given
+  back when no block has it and it is not among the last 50 any more, which also is so when all of it goes. If the
+  picture cannot be read or the time is over, it is given back at once.
+- Once a drawing is not among the last 50 any more, a new block with the same text is drawn again. It can then have
+  another address than a block that is still there.
 
 While the connection is lost the conversation stays, and so do its pictures.
 
@@ -98,7 +100,7 @@ While the connection is lost the conversation stays, and so do its pictures.
 |------|-------|
 | Being drawn, or waiting for its turn | Nothing |
 | Too many characters, or too wide or high | That it is too large |
-| Mermaid refuses the text, a part cannot be loaded, the worker fails, no usable size, the picture cannot be read, or the time is over | That it could not be drawn |
+| Mermaid refuses the text, a part cannot be loaded, the worker fails, no usable size, an element `image`, `script` or `foreignObject` in the SVG, the picture cannot be read, or the time is over | That it could not be drawn |
 
 The reason that Mermaid gives is not shown: it is in the words of a parser.
 
@@ -196,6 +198,8 @@ What a hostile text can cost was measured in Chrome, with the build for an origi
 |------|-------|
 | 3,000 times the same block in one message | 20 pictures after 2.5 s. The page stopped for at most 0.29 s |
 | 50 messages with 20 times the same block | 1,000 pictures after 2.6 s. The page stopped for at most 0.27 s. 329 MB for the whole browser |
+| 50 messages with 20 blocks, each of them different | 541 pictures in 50 s, when the measurement ended. The page stopped for at most 0.27 s. 524 MB |
+| 30 messages with 5 `xychart-beta` diagrams of about 18,000 characters, each of them different | All 150 pictures. The page stopped for at most 0.36 s at a time. 3,426 MB |
 | For comparison, 3,000 blocks of other code | The page stopped for 0.27 s. 299 MB |
 | A `venn-beta` diagram of 300 characters, and one of 1,000 | 0.2 s. The longer one was ended after 10 seconds, and the next diagram was drawn |
 | A flowchart with an image of 36 bytes that says it has 16,383 by 16,383 pixels | Not used. Before such drawings were refused, it took 1.7 GB |

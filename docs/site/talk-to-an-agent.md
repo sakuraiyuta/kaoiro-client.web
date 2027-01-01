@@ -29,7 +29,8 @@ or **Tools and system** to see those too. The head shows the agent's state, mode
 window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**.
 
 A diagram that was written in Mermaid is shown as a picture. A wide one scrolls sideways. **Show the text** below it
-shows what was written. If it cannot be drawn, the text stays and a line says so.
+shows what was written. If it cannot be drawn, the text stays and a line says so. In one message, only the first 20
+diagrams are shown as pictures. Any after those stay as text.
 
 A mark above a message shows when the server allowed less than the sending agent requested. For example, it might
 have queued a message that the agent wanted delivered during a turn. The mark can appear on just one side of the
