@@ -180,15 +180,26 @@ it.each([true, false])("narrows a failed cookie stop retry (success: %s)", async
   const cookie = new CookiePush(vi.fn(), vi.fn());
   cookie.begin("A");
   push = new Push(cookie, notifier);
+  let finishRemoval!: (value: boolean) => void;
+  const removal = new Promise<boolean>((resolve) => (finishRemoval = resolve));
+  unsubscribe.mockReturnValueOnce(removal);
   answer.mockResolvedValueOnce({ kind: "failed" });
   await push.stop("all");
   expect(unsubscribe).toHaveBeenCalledOnce();
+  finishRemoval(true);
+  await removal;
   cookie.begin("B");
-  answer.mockResolvedValue(success ? { kind: "different" } : { kind: "failed" });
+  const record = { owner: "B", consent: true, subscription: true };
+  answer.mockImplementation(async (message) => {
+    if (message.type === "stop" && (message.mode === "all" || message.user === record.owner))
+      record.consent = record.subscription = false;
+    return success ? { kind: "different" } : { kind: "failed" };
+  });
   await push.retryStops();
   expect(messages()).toEqual(["all", "owner"]);
   expect(answer.mock.calls[1]![0]).toMatchObject({ user: "A", mode: "owner" });
   expect(unsubscribe).toHaveBeenCalledOnce();
+  expect(record).toEqual({ owner: "B", consent: true, subscription: true });
   if (!success) {
     answer.mockResolvedValue({ kind: "different" });
     await push.retryStops();
