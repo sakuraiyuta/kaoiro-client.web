@@ -64,7 +64,7 @@ each of its current conditions.
 | --- | --- | --- |
 | `desk.ownWords`, lead | “Where it stands” when there is a report, otherwise “Status line of NAME”. Keep time and author visible. | 作業状況 / the status |
 | `desk.ownWords`, other agents | To the right of the fold button as its sibling, while expanded, for viewers and operators. | ほかのエージェントの作業状況 / what the others say |
-| `reports.unchecked` | Leave “エージェントの記入” / “Written by the agents” in the lobby panel group and inside opened archived reports. Put the mark just after this label. | エージェントの記入 / what the agents wrote |
+| `reports.unchecked` | Leave “エージェントの記入” / “Written by the agents” in the lobby panel group, in the [reports of all desks](reports-of-all-desks.md) and inside opened archived reports. Put the mark just after this label. | エージェントの記入 / what the agents wrote |
 | `roomActions.countsNote` | At the end of the visible move or delete counts, outside their status or alert. | 件数 / the numbers |
 | `launch.permissionNote` | The permission heading in start and expanded copy fields. | 権限 / the permission |
 | `permission.canBeBehind`, `permission.canAsk`, `permission.modeNotTold` | One mark by the settings permission heading. Use the words for the current mode or reported axes. Include `canAsk` when choices are present. | 権限 / the permission |

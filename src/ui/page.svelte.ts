@@ -6,6 +6,7 @@ export type Asked =
   | { kind: "lead"; room: Room }
   | { kind: "create" }
   | { kind: "conversations" }
+  | { kind: "reports" }
   | { kind: "rename"; room: Room }
   | { kind: "delete"; room: Room }
   | { kind: "start"; room: string }

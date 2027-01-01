@@ -50,6 +50,7 @@ it("lists every window with its kind, and no other", () => {
     // The conversation is no window.
     "AgentPanel.svelte: <dialog>",
     "AgentSettings.svelte: wide",
+    "AllReports.svelte: wide",
     "CardDialog.svelte: <dialog> window",
     'ClearEarlierLogs.svelte: band="gone"',
     "ClientsDialog.svelte: wide",

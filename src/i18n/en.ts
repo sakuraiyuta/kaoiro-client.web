@@ -377,6 +377,11 @@ export const en = {
     copy: "the copied settings",
     sound: "the sound",
   },
+  allReports: {
+    title: "Reports of all desks",
+    noMatter: "No open matter",
+    none: "No reports",
+  },
   reports: {
     reply: "Reply to this report",
     reference: (revision: number, time: string) =>

@@ -58,10 +58,14 @@ sessions stay as they are. If you tick **Then reset this desk**, a confirmation 
 - **Last reports** of a closed matter shows what the agents reported in the end, and their panels.
 - A matter that stays open after its desk was deleted is on the list of desks, under **Open matters without a desk**.
 
-A list of the reports of all desks at once is in the bundled dashboard only.
+## Read the reports of all desks
+
+**Reports of all desks** is on the list of desks and, in a narrow window, under **Actions and order**. Only an operator has
+it. It lists the reports and panels of every desk and of the waiting room, the lead first. The name of a desk leads there.
+To reply to a report, go to its desk.
 
 ## Details
 
-- [Reports on the desk](../specs/desk-sheet.md)
+- [Reports on the desk](../specs/desk-sheet.md) and [of all desks](../specs/reports-of-all-desks.md)
 - [Panels](../specs/panels.md) and [the table of work](../specs/assignments.md)
 - [What a matter is](../specs/desk.md#what-a-matter-is) and [team work](../specs/team-work.md)
