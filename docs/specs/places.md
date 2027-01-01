@@ -112,6 +112,8 @@ grey.
 **A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
 other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
 [Agent settings](agent-settings.md) open in a dialog above the conversation.
+Below those limits, above the Settings button and the filters, stands the
+[work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view); in a narrow window it follows the head.
 
 ## Buttons under a name plate
 

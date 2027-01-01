@@ -5,11 +5,24 @@
   import { useApp } from "./context";
   import HistoryButton from "./HistoryButton.svelte";
   import Markdown from "./Markdown.svelte";
-  import { partsOf } from "./status-parts";
+  import { firstThree, partsOf } from "./status-parts";
 
   /** The status line of an agent: in its own words, or with its first line in parts. */
-  let { lobby, agentId, inParts }: { lobby: LobbyState; agentId: string; inParts?: boolean } =
-    $props();
+  let {
+    lobby,
+    agentId,
+    inParts,
+    bare = false,
+    brief = false,
+  }: {
+    lobby: LobbyState;
+    agentId: string;
+    inParts?: boolean;
+    /** Without the time and History, for a place that shows them in its heading. */
+    bare?: boolean;
+    /** Only the parts, or the first three lines of another line. */
+    brief?: boolean;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.desk);
@@ -46,16 +59,18 @@
 {:else if line === undefined || line.head === null}
   <p class="note said">
     {t.noLine}
-    {#if inParts}<HistoryButton {lobby} {agentId} />{/if}
+    {#if inParts && !bare}<HistoryButton {lobby} {agentId} />{/if}
   </p>
 {:else}
-  <p class="note when">
-    <time datetime={line.updatedAt}>{t.written(i18n.moment(line.updatedAt))}</time>
-    <!-- In parts it stands at a desk; on the list of desks it is a glance. -->
-    {#if inParts}<HistoryButton {lobby} {agentId} />{/if}
-  </p>
+  {#if !bare}
+    <p class="note when">
+      <time datetime={line.updatedAt}>{t.written(i18n.moment(line.updatedAt))}</time>
+      <!-- In parts it stands at a desk; on the list of desks it is a glance. -->
+      {#if inParts}<HistoryButton {lobby} {agentId} />{/if}
+    </p>
+  {/if}
   <div class="said">
-    {#if read?.text != null}
+    {#if read?.text != null && !brief}
       <Markdown text={read.text} />
     {:else}
       {#if parts !== null}
@@ -67,7 +82,7 @@
         <p class="part">{@html parts.target}</p>
         {#if parts.work !== null}<p class="part">{t.forWhom} {@html parts.work}</p>{/if}
         {#if parts.next !== null}<p class="part">{t.next} {@html parts.next}</p>{/if}
-        {#if parts.rest.trim() !== ""}
+        {#if !brief && parts.rest.trim() !== ""}
           {#if line.truncated}
             <!-- Without the empty lines between it and the first line. -->
             <p class="cut">{parts.rest.replace(/^\s*\n/, "")}…</p>
@@ -77,11 +92,11 @@
         {/if}
       {:else if line.truncated}
         <!-- A cut text can end inside a link or a mark, so it is not read as Markdown. -->
-        <p class="cut">{line.head}…</p>
+        <p class="cut">{brief ? firstThree(line.head) : line.head}…</p>
       {:else}
-        <Markdown text={line.head} />
+        <Markdown text={brief ? firstThree(line.head) : line.head} />
       {/if}
-      {#if line.truncated}
+      {#if line.truncated && !brief}
         <button class="link" onclick={readAll}>{t.readAll}</button>
         {#if read !== null}<p class="note" role="status">{t.readFailed}</p>{/if}
       {/if}

@@ -49,7 +49,7 @@ line.
 | Line | Closed, as at first |
 |------|---------------------|
 | First line read in parts | The parts: state, target, for, next |
-| Any other line | Its first three lines |
+| Any other line | The first three lines of its source |
 | More than that | Also **Show all / すべて表示**, then **Show less / 折りたたむ** |
 
 The text alone, without the heading and Show all, is at most 40 percent of the window high,

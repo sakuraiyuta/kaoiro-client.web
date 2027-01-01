@@ -28,6 +28,7 @@ A button "History" opens the history of one agent. It is there for everyone and 
   lead among the others.
 - **In the waiting room**, whose seats show no status line, it stands below the name plate of the seat, outside the link
   to the conversation, and below Restore and Delete if they are there. The status line itself is not added to a seat.
+- **In the view of one agent** it stands in the heading of its [work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view).
 
 | Status line | Button |
 |-------------|--------|
@@ -35,7 +36,7 @@ A button "History" opens the history of one agent. It is there for everyone and 
 | Cleared | Yes, at a desk after "Has not written anything about its work." |
 | Never written, or not known | No |
 
-An agent whose room is not known has none. There is no other way in, also not from the conversation.
+An agent whose room is not known has none on a page. There is no other way in.
 
 It opens a [wide window](look.md#windows-over-the-page), "Status line history of NAME". The focus starts at the heading.
 A click outside, Escape and Close close it. It belongs to the page and not to the button, so it stays when a fold closes,

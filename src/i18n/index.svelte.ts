@@ -54,6 +54,11 @@ export const i18n = {
     const today = new Date(at).toDateString() === new Date().toDateString();
     return today ? i18n.time(at) : `${i18n.day(at)} ${i18n.time(at)}`;
   },
+  /** As `moment`, with few letters for the day, for a line that must not wrap. */
+  shortMoment(at: string): string {
+    const today = new Date(at).toDateString() === new Date().toDateString();
+    return today ? i18n.time(at) : i18n.dayTime(Date.parse(at));
+  },
   day(at: number | string): string {
     return format(at, { month: "long", day: "numeric", weekday: "short" });
   },

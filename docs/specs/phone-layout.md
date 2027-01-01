@@ -65,6 +65,8 @@ to keep both actions legible.
   of the [settings dialog](agent-settings.md), beside the way to
   [rename](changing-agents.md#name) the agent. A viewer sees these facts below
   the head, without the limits.
+- **Work status.** Below the head, [folded to one line](dashboard-gaps.md#1-the-status-line-in-the-agent-view)
+  until it is opened.
 - **Settings and filters.** The Settings button and two short filter labels share
   a row where they fit. The [help for delivery marks](delivery-results.md)
   sits beside Messages when that box is checked. Opening Settings leaves the

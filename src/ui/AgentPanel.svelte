@@ -19,6 +19,7 @@
   import type { LobbyState } from "../protocol/types";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentSettings from "./AgentSettings.svelte";
+  import AgentStatus from "./AgentStatus.svelte";
   import Composer from "./Composer.svelte";
   import ConversationRequests from "./ConversationRequests.svelte";
   import { useApp } from "./context";
@@ -325,6 +326,7 @@
         <UsageLines {agent} limits={limited} context={context ?? null} beside />
       </div>
     {/if}
+    <AgentStatus {lobby} {agentId} />
     {#if app.operator}
       <Transcript
         {lobby}
