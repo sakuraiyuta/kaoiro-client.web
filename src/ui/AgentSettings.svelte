@@ -10,7 +10,7 @@
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
   import Dialog from "./Dialog.svelte";
-  import { isPresent, nameOf, personaOf, roomLabel } from "./desks";
+  import { buildWords, isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
@@ -370,6 +370,8 @@
     }
   }
 
+  const software = $derived(buildWords(lobby.builds.get(agentId)));
+
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
   const own = $derived(app.changes?.resets.get(agentId));
@@ -603,6 +605,7 @@
           {/if}
         </div>
       </div>
+      {#if software !== null}<p class="sub version">{t.software(software)}</p>{/if}
     </fieldset>
   </Dialog>
 {:else}
@@ -663,6 +666,9 @@
   .sub {
     color: var(--sub);
     overflow-wrap: anywhere;
+  }
+  .version {
+    font-size: var(--fs-small);
   }
   .pick {
     display: flex;

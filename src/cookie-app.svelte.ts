@@ -124,7 +124,7 @@ export class CookieApp extends WorkspaceApp {
   }
 
   protected override linkChanged(becameLive: boolean, revoked: boolean): void {
-    if (revoked) this.notifier.closeOwn();
+    if (revoked) this.notifier.closeAll();
     this.#tell();
     if (becameLive) {
       this.#everLive = true;
@@ -256,7 +256,7 @@ export class CookieApp extends WorkspaceApp {
   }
 
   #clearNotices(): void {
-    this.notifier.closeOwn();
+    this.notifier.closeAll();
     this.#news = new News();
   }
 

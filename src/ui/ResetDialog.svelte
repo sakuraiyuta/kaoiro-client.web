@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { DeskReset, type ResetRow } from "../resetting.svelte";
   import { useApp } from "./context";
-  import { isTired, leadOf, roomLabel } from "./desks";
+  import { leadOf, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
   import { stateLevel } from "./levels";
@@ -99,7 +99,7 @@
             <Face
               persona={row.persona}
               state={agent?.state ?? "disconnected"}
-              tired={isTired(agent)}
+              {agent}
               height={40}
             />
             <span class="who">

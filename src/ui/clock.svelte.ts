@@ -19,3 +19,9 @@ export function now(): number {
   look();
   return Date.now();
 }
+
+/** How long ago a `performance.now()` was, looked at again like `now`. */
+export function since(at: number): number {
+  look();
+  return performance.now() - at;
+}

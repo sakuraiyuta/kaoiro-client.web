@@ -5,7 +5,7 @@
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import { useApp } from "./context";
-  import { LOBBY, isTired, leadOf, nameOf, emptiness, withoutDesk } from "./desks";
+  import { LOBBY, leadOf, nameOf, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import OverQuestions from "./OverQuestions.svelte";
@@ -124,7 +124,7 @@
               <Face
                 persona={agent.persona}
                 state={agent.state}
-                tired={isTired(agent)}
+                {agent}
                 height={narrow.current ? 62 : 88}
                 level={faceLevel(agent.state)}
               />

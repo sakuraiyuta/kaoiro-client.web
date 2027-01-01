@@ -58,6 +58,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 |----------|-----|-----------------------|------|
 | See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
 | See in a face that an agent waits for an answer; an operator also that its context is filling up | Both | - | [Faces](specs/faces.md) |
+| See in a face for about three minutes that a turn is done or ended with an error | Both | - | [Faces after a turn](specs/faces-after-a-turn.md) |
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
@@ -124,6 +125,7 @@ in order. Session and stop actions have their own confirmations.
 | Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
+| See in Settings which version of the kaoiro part runs the agent | Operator | - | [Version of the agent software](specs/agent-software-version.md) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
 | Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
