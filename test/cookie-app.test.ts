@@ -6,6 +6,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { Notifier } from "../src/notifier.svelte";
 import type { OpenTransport, TransportHandlers } from "../src/protocol/connection";
 import { PRODUCT_NAME } from "../src/product";
+import { Push } from "../src/push.svelte";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
 import { directories } from "../src/ui/launch";
 import { changeMedia } from "./setup";
@@ -535,11 +536,13 @@ it("checks for an old registration when the first ticket returns 401", async () 
 it.each(["pending", "network failure"])("does not check enrollment on ticket %s", async (phase) => {
   const pending = deferred<Response>();
   ticket = phase === "pending" ? () => pending.promise : async () => empty(503);
+  const visit = vi.spyOn(Push.prototype, "visit");
   const app = start();
   const ask = vi.spyOn(app.notifier, "ask");
   await flush();
   window.dispatchEvent(new Event("focus"));
   await flush();
+  expect(visit).not.toHaveBeenCalled();
   expect(ask).not.toHaveBeenCalled();
   if (phase === "pending") {
     pending.resolve(empty(401));
