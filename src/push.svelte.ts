@@ -117,7 +117,12 @@ export class Push {
     for (const stop of [...this.#stops]) {
       if (this.#session.narrowStops) {
         this.#stops.delete(stop);
-        await this.#request({ ...stop, mode: "owner" }, null, false, true);
+        await this.#request(
+          { ...stop, mode: stop.mode === "all" ? "owner" : stop.mode },
+          null,
+          false,
+          true,
+        );
       } else await this.#request(stop);
     }
   }

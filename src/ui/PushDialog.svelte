@@ -47,6 +47,14 @@
   let preparing = $state(false);
   async function prepare() {
     preparing = true;
+    if ("confirmPush" in app) {
+      push.ready = false;
+      if (!(await app.confirmPush())) {
+        push.failure = "prepare";
+        preparing = false;
+        return;
+      }
+    }
     await push.prepare();
     preparing = false;
   }
