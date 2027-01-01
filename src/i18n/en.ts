@@ -115,6 +115,16 @@ export const en = {
     } as Record<string, string>,
   },
   account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
+  clearLogs: {
+    title: "Clear earlier logs",
+    heading: (name: string, id: string) => `Clear earlier logs for ${name} (${id})?`,
+    scope: (session: string) =>
+      `Current session: ${session}. Only the session current when the server acts keeps its display logs. This cannot be undone.`,
+    copies: "Agent messages may remain or return. Session events and logs on the host stay.",
+    wait: "Wait for the current session and its logs.",
+    done: "Earlier logs cleared. Messages between agents may remain.",
+    unconfirmed: "Could not confirm clearing. Check the conversation.",
+  },
   sessionEvents: {
     title: "Session events",
     id: "Agent ID",
@@ -1065,6 +1075,7 @@ export const en = {
   reasons: {
     not_connected: "There is no connection.",
     forbidden: "You may not do this.",
+    no_current_session: "No current session to keep.",
     unknown_agent: "The server does not know this agent.",
     unknown_action_marker: "The server has no such open mark.",
     agent_unavailable: "The agent is not connected.",

@@ -12,8 +12,6 @@ An operator or admin can inspect session changes. The list is separate
 from conversation logs. Neither reading events nor clearing earlier logs
 starts, restores or resets a session or sends a Settings draft.
 
-**Only reading is available. Clearing earlier logs will follow in E5.**
-
 ## Where
 
 At 1440 px open [Settings](agent-settings.md) beside Rename. At 360 px it
@@ -65,7 +63,7 @@ and stack controls at 360 px. Closing the list during a read discards its reply.
   Invalid pairs or broken director attribution make the row unreadable.
   Like the dashboard, show permission events by kind and time only.
 
-## Clearing earlier logs (planned for E5)
+## Clearing earlier logs
 
 Use the [status history confirmation](status-line-history.md#the-two-questions)
 instead of the dashboard's browser prompt. It protects against a changed

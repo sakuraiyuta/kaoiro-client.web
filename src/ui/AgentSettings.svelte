@@ -52,6 +52,8 @@
   const t = $derived(i18n.t.settings);
   const id = $props.id();
   const live = $derived(app.link.phase === "live");
+  const clearWords = $derived(i18n.t.clearLogs);
+  const sessionToKeep = $derived(app.changes?.sessionToKeep(agentId));
   const resetting = $derived(isResetting(lobby, agentId));
   const agent = $derived(lobby.agents.get(agentId));
   const present = $derived(agent !== undefined && isPresent(agent) ? agent : null);
@@ -608,6 +610,18 @@
             <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
+        <div class="clear-logs">
+          <button
+            class="btn gone"
+            disabled={sessionToKeep == null || app.changes?.earlierLogs != null}
+            onclick={() => {
+              if (!busy && app.operator) app.changes?.askToClearLogs(agentId, name);
+            }}
+          >
+            {clearWords.title}
+          </button>
+          {#if sessionToKeep == null}<p class="sub">{clearWords.wait}</p>{/if}
+        </div>
         <p class="label">{t.agent}</p>
         <RestartAgent {lobby} {agentId} />
         <ContinueSession {lobby} {agentId} />
@@ -657,6 +671,9 @@
     padding: 10px;
     border: 1px dashed var(--edge);
     border-radius: 6px;
+  }
+  .clear-logs {
+    margin-block: 8px;
   }
   .ends:not(:has(button, p)) {
     display: none;

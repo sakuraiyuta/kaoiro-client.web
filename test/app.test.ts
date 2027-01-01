@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
 import { AuthApi } from "../src/auth/api";
@@ -9,7 +10,7 @@ import type { Json } from "../src/protocol/types";
 import { directories, firstDraft } from "../src/ui/launch";
 import Root from "../src/ui/Root.svelte";
 import { waitingOf, type Card } from "../src/ui/waiting";
-import { permission, wire } from "./envelope";
+import { at, log, permission, wire } from "./envelope";
 
 interface Transport {
   on: TransportHandlers;
@@ -595,5 +596,193 @@ describe("while the start of a new connection is not all there", () => {
     expect(app.link.phase).toBe("live");
     expect(app.generation).toBe(2);
     same();
+  });
+});
+
+describe("clearing earlier logs", () => {
+  const t = en.clearLogs;
+  const head = t.heading("A", "a");
+  const old = { ...log("a", 1), seq: 1, session_id: "earlier" };
+  const untagged = { ...log("a", 2), seq: 2, session_id: null };
+  const current = { ...log("a", 4), seq: 4 };
+  const peer = { ...log("b", 3), seq: 3 };
+  const message = (second: number) =>
+    wire("a", { ts: at(second), seq: second, type: "inter_agent_message", payload: { to: "b" } });
+
+  const event = (name: string, body: Json = {}) => last().on.event(name, body);
+  const notice = () =>
+    event("history_cleared", { agent_id: "a", session_id: "s1", clear_watermark: at(3) });
+  const route = (id: string) => {
+    history.replaceState({}, "", "#/agent/" + id);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  const question = () => screen.queryByRole("dialog", { name: head });
+  const button = (name: string, scope = document.body) =>
+    within(scope).getByRole<HTMLButtonElement>("button", { name });
+  const writes = () =>
+    transports.flatMap(({ pushes }) => pushes.filter(({ event }) => event === "clear_history"));
+  const rows = (id: string) => app.link.lobby?.transcripts.get(id)?.map((entry) => entry.seq);
+
+  async function setup(agent = wire("a"), history = true) {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    event("snapshot", { agents: { a: agent, b: wire("b") } });
+    event("rooms_snapshot", { rooms: [{ id: "lobby", name: null }], memberships: {} });
+    if (history) event("history", { agents: { a: [old, untagged, current], b: [peer] } });
+    route("a");
+    render(Root, { app });
+    await fireEvent.click(button(en.settings.title));
+  }
+
+  async function ask() {
+    await fireEvent.click(button(t.title));
+    expect(question()?.textContent).toContain(t.scope("s1"));
+  }
+
+  async function send() {
+    const go = button(t.title, question()!);
+    go.click();
+    go.click();
+    await tick();
+    expect(writes().map(({ payload }) => payload)).toEqual([{ agent_id: "a", version: "0" }]);
+  }
+
+  it("lets the server clear the transcript and waits for the separate reply", async () => {
+    await setup();
+    await ask();
+    notice();
+    event("envelope", log("a", 5));
+    await tick();
+    expect(question()).not.toBeNull();
+    expect(writes()).toEqual([]);
+
+    event("history", { agents: { a: [old, untagged, current], b: [peer] } });
+    event("envelope", message(3));
+    event("envelope", message(6));
+    await send();
+    expect(rows("a")).toEqual([1, 2, 3, 4, 6]);
+    expect(rows("b")).toEqual([3, 3, 6]);
+    notice();
+    expect(rows("a")).toEqual([4, 6]);
+    expect(rows("b")).toEqual([3, 3, 6]);
+    await tick();
+    expect(question()?.textContent).not.toContain(t.done);
+    expect(button(en.matters.cancel, question()!).disabled).toBe(true);
+
+    writes()[0]!.answer({ kind: "ok", reply: {} });
+    await flush();
+    expect(question()?.textContent).toContain(t.done);
+    expect(within(question()!).queryByRole("button", { name: t.title })).toBeNull();
+    await fireEvent.click(button(en.agent.close, question()!));
+    expect(question()).toBeNull();
+    expect(button(t.title).disabled).toBe(false);
+  });
+
+  it("keeps a sent result after leaving the conversation, with rows until the event", async () => {
+    await setup();
+    await ask();
+    await send();
+    route("b");
+    writes()[0]!.answer({ kind: "ok", reply: {} });
+    await flush();
+    expect(question()?.textContent).toContain(t.done);
+    expect(rows("a")).toEqual([1, 2, 4]);
+    notice();
+    expect(rows("a")).toEqual([4]);
+  });
+
+  it("shows a refusal without clearing on the reply or offering another attempt", async () => {
+    await setup();
+    await ask();
+    await send();
+    writes()[0]!.answer({ kind: "error", reply: { reason: "no_current_session" } });
+    await flush();
+    expect(rows("a")).toEqual([1, 2, 4]);
+    expect(question()?.textContent).toContain(en.reasons.no_current_session);
+    event("envelope", wire("a", { session_id: "s2" }));
+    await tick();
+    expect(within(question()!).queryByRole("button", { name: t.title })).toBeNull();
+  });
+
+  it("keeps an unconfirmed result through deletion and reconnect without resending", async () => {
+    await setup();
+    await ask();
+    await send();
+    event("agent_deleted", { agent_id: "a" });
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(2_000);
+    last().on.joined(OPERATOR);
+    event("snapshot", { agents: {} });
+    vi.advanceTimersByTime(1_000);
+    await tick();
+    expect(question()?.textContent).toContain(t.unconfirmed);
+    expect(writes()).toHaveLength(1);
+    await fireEvent.click(button(en.agent.close, question()!));
+    expect(question()).toBeNull();
+  });
+
+  it("forgets a sent question when the role is lost, even if its reply turns up", async () => {
+    await setup();
+    await ask();
+    await send();
+    const late = writes()[0]!;
+    last().on.ended();
+    await vi.advanceTimersByTimeAsync(2_000);
+    goLive({});
+    late.answer({ kind: "ok", reply: {} });
+    await flush();
+    expect(question()).toBeNull();
+    expect(screen.queryByRole("button", { name: t.title })).toBeNull();
+  });
+
+  it.each([
+    [
+      "session change and return",
+      () => {
+        event("envelope", wire("a", { session_id: "s2" }));
+        event("envelope", wire("a", { session_id: "s1" }));
+      },
+    ],
+    ["replay", () => event("history_reset", { agent_id: "a", replay_id: "r" })],
+    ["reset", () => reset("started", "r")],
+    ["deletion", () => event("agent_deleted", { agent_id: "a" })],
+    ["connection", () => last().on.ended()],
+    ["agent", () => route("b")],
+    ["login", () => app.logOut()],
+  ] as const)("invalidates the unsent question on %s", async (_, change) => {
+    await setup();
+    await ask();
+    const go = button(t.title, question()!);
+    change();
+    go.click(); // Try the old affirmative button before Svelte has redrawn.
+    await tick();
+    expect(question()).toBeNull();
+    expect(writes()).toEqual([]);
+  });
+
+  it.each([
+    ["missing session", wire("a", { session_id: "" }), true],
+    ["missing history", wire("a"), false],
+  ] as const)("blocks clearing while %s", async (_, agent, history) => {
+    await setup(agent, history);
+    expect(button(t.title).disabled).toBe(true);
+    expect(screen.getByText(t.wait)).toBeTruthy();
+  });
+
+  it("waits until the reported session matches the last id seen", async () => {
+    await setup();
+    event("envelope", { ...log("a", 8), session_id: "s2" });
+    await tick();
+    expect(button(t.title).disabled).toBe(true);
+    event("envelope", wire("a", { session_id: "s2" }));
+    await tick();
+    expect(button(t.title).disabled).toBe(false);
+  });
+
+  it("offers clearing for an offline agent with a matching known session", async () => {
+    await setup(wire("a", { state: "disconnected" }));
+    await ask();
+    expect(question()).not.toBeNull();
   });
 });

@@ -138,7 +138,8 @@ actions. Keep the permission revision by the same recovery rule for both
 operations.
 
 [Session events](session-history.md#reading-events) opens above the session
-actions, even if neither action is available. It leaves the draft in place.
+actions, even if neither action is available. [Clear earlier logs](session-history.md#clearing-earlier-logs)
+opens a confirmation below the session actions. Both leave the draft in place.
 
 Keep new session and clear session with their confirmations in a separate
 group below the draft. Their two buttons stand
