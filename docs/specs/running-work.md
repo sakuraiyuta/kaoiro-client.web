@@ -69,18 +69,21 @@ The points stay still, use a neutral colour and leave waiting indicators visible
 The grouped indicator has one accessible name with the full count. At a seat it follows
 the conversation link in reading order. Individual dots are hidden
 from assistive technology. The fold is a keyboard-operable disclosure and its list has real list
-semantics. Changes do not repeatedly read the entire list aloud. When space is short, the list shrinks
-and scrolls without reducing the visible message field. Opening, closing or replacing the list
+semantics. Changes do not repeatedly read the entire list aloud. Keep space first for the
+message field, then the disclosure heading and the first row, then the transcript, then more
+rows. The open list can shrink the transcript below its usual minimum. If a row still cannot
+fit, keep the whole heading visible and give the scrollable list all the space left below it.
+Opening, closing or replacing the list
 keeps the reading position in the transcript while the reader is away from the end.
 At 360 px rows wrap without
 horizontal scrolling and the points do not overlap the controls; at 1440 px the same content and
-count remain available.
+count remain available. Keep the full count inside the conversation header.
 
 ## Words
 
 | Use | English | Japanese |
 |-----|---------|----------|
-| Indicator | {n} child tasks reported running | 実行中と報告された子タスク {n} 件 |
+| Indicator | 1 child task reported running; {n} child tasks reported running | 実行中と報告された子タスク {n} 件 |
 | Fold | Running work ({n}) | 実行中の作業 ({n}) |
 | Kinds | Subagent; Workflow; Command; Other | サブエージェント; ワークフロー; コマンド; その他 |
 | Missing description | No description | 説明なし |

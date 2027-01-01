@@ -3,7 +3,15 @@
   import type { RunningTask } from "../protocol/types";
   import { now } from "./clock.svelte";
 
-  let { tasks }: { tasks: ReadonlyMap<string, RunningTask> | undefined } = $props();
+  let {
+    tasks,
+    heading = $bindable(0),
+    rowHeight = $bindable(0),
+  }: {
+    tasks: ReadonlyMap<string, RunningTask> | undefined;
+    heading?: number;
+    rowHeight?: number;
+  } = $props();
   const t = $derived(i18n.t.runningWork);
   let open = $state(true);
   let wakes = $state(0);
@@ -38,6 +46,14 @@
     };
   });
 
+  function watchFirst(row: HTMLElement): () => void {
+    const measure = () => (rowHeight = Math.ceil(row.getBoundingClientRect().height));
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    measure();
+    return () => observer.disconnect();
+  }
+
   function kind(type: string): string {
     if (type === "local_agent") return t.subagent;
     if (type === "local_workflow") return t.workflow;
@@ -57,12 +73,12 @@
 </script>
 
 {#if rows.length !== 0}
-  <details bind:open>
-    <summary>{t.list(rows.length)}</summary>
+  <details class="running-work" bind:open>
+    <summary bind:offsetHeight={heading}>{t.list(rows.length)}</summary>
     <ul role="list">
-      {#each rows as [id, task] (id)}
+      {#each rows as [id, task], index (id)}
         {const info = $derived(facts(task))}
-        <li>
+        <li {@attach index === 0 ? watchFirst : undefined}>
           <span>{kind(task.type)}</span>
           <div>
             <strong>{task.description || t.missing}</strong>
@@ -79,13 +95,23 @@
     flex: 0 1 auto;
     min-height: 0;
     max-height: min(calc(27dvh + 40px), calc(16em + 40px));
-    overflow-y: auto;
     padding: 0 16px;
     box-shadow: inset 0 -1px var(--line);
   }
+  details:not([open]) {
+    flex-shrink: 0;
+  }
+  details[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  details[open]::details-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
   summary {
-    position: sticky;
-    top: 0;
+    flex: none;
     min-height: 40px;
     padding-block: 9px;
     background: var(--paper);
@@ -95,8 +121,10 @@
   ul {
     display: grid;
     gap: 8px;
-    margin: 0 0 10px;
-    padding: 0;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0 0 10px;
     list-style: none;
   }
   li {

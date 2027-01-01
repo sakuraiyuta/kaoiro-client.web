@@ -13,10 +13,19 @@
     beside?: Snippet;
     notices?: Snippet;
     grip?: Snippet;
+    controlsHeight?: number;
     /** Puts a text into the message field, if there is one, and whether that is empty. */
     field?: { empty: boolean; put: (text: string) => void };
   };
-  let { lobby, agentId, beside, notices, grip, field }: Props = $props();
+  let {
+    lobby,
+    agentId,
+    beside,
+    notices,
+    grip,
+    field,
+    controlsHeight = $bindable(0),
+  }: Props = $props();
 
   const id = $props.id();
   const STEP = 60;
@@ -198,18 +207,20 @@
 
 <!-- Not every browser tells when the scrollbar was let go; then the next move does. -->
 <svelte:window onpointerup={letGo} onpointercancel={letGo} onpointermove={letGo} />
-{@render notices?.()}
-<div class="tools">
-  {@render beside?.()}
-  <div class="filter">
-    <label>
-      <input type="checkbox" bind:checked={messages} />
-      {narrow.current ? t.messagesShort : t.messages}
-    </label>
-    <label>
-      <input type="checkbox" bind:checked={tools} />
-      {narrow.current ? t.toolsShort : t.tools}
-    </label>
+<div class="reading-controls" bind:offsetHeight={controlsHeight}>
+  {@render notices?.()}
+  <div class="tools">
+    {@render beside?.()}
+    <div class="filter">
+      <label>
+        <input type="checkbox" bind:checked={messages} />
+        {narrow.current ? t.messagesShort : t.messages}
+      </label>
+      <label>
+        <input type="checkbox" bind:checked={tools} />
+        {narrow.current ? t.toolsShort : t.tools}
+      </label>
+    </div>
   </div>
 </div>
 <!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
@@ -226,7 +237,7 @@
   onpointerdown={({ offsetX }) => (dragging = offsetX >= log.clientWidth)}
 >
   {@render grip?.()}
-  <div {@attach watchSize}>
+  <div class="entries" {@attach watchSize}>
     {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
         {t.incomplete}
       </p>{/if}
@@ -305,6 +316,10 @@
 </div>
 
 <style>
+  .reading-controls {
+    display: var(--reading-controls-display, contents);
+    flex: none;
+  }
   .tools {
     border-bottom: 1px solid var(--line);
   }
@@ -322,11 +337,14 @@
     min-height: 28px;
   }
   .log {
-    flex: 1 0 120px;
-    min-height: 120px;
-    padding: 14px 20px;
+    flex: 1 0 var(--reading-basis, var(--reading-minimum));
+    min-height: var(--reading-min, var(--reading-minimum));
+    padding: calc(14px - var(--entries-padding, 0px)) 20px;
     overflow-y: auto;
     overflow-anchor: none;
+  }
+  .entries {
+    padding-block: var(--entries-padding, 0px);
   }
   .newest {
     position: sticky;
@@ -412,7 +430,7 @@
       min-height: 40px;
     }
     .log {
-      padding: 10px 14px;
+      padding: calc(10px - var(--entries-padding, 0px)) 14px;
     }
   }
 </style>

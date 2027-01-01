@@ -153,6 +153,9 @@
     choose(value[event.key as keyof typeof value]);
   }
 
+  let workHeading = $state(0);
+  let firstWorkRow = $state(0);
+  let readingControls = $state(0);
   let writing = $state<HTMLElement>();
   const free = $derived(!app.workspace?.drafts.get(agentId));
   /** Never over what is written there, blanks included. */
@@ -326,20 +329,28 @@
       </div>
     {/if}
     {#if app.operator}
-      <RunningWork {tasks} />
-      <Transcript
-        {lobby}
-        {agentId}
-        {grip}
-        field={present ? { empty: free, put: putBack } : undefined}
+      <div
+        class="reading"
+        style:--work-heading="{workHeading + 1}px"
+        style:--work-first-row="{firstWorkRow}px"
+        style:--reading-controls="{readingControls}px"
       >
-        {#snippet beside()}
-          {#if narrow.current}{@render settingsButton()}{/if}
-        {/snippet}
-        {#snippet notices()}
-          <AgentSettings {lobby} {agentId} {renameButton} bind:open={settingsOpen} />
-        {/snippet}
-      </Transcript>
+        <RunningWork {tasks} bind:heading={workHeading} bind:rowHeight={firstWorkRow} />
+        <Transcript
+          {lobby}
+          {agentId}
+          {grip}
+          bind:controlsHeight={readingControls}
+          field={present ? { empty: free, put: putBack } : undefined}
+        >
+          {#snippet beside()}
+            {#if narrow.current}{@render settingsButton()}{/if}
+          {/snippet}
+          {#snippet notices()}
+            <AgentSettings {lobby} {agentId} {renameButton} bind:open={settingsOpen} />
+          {/snippet}
+        </Transcript>
+      </div>
       {#if naming !== null}
         <RenameAgent {lobby} {agentId} from={naming} onclose={() => (naming = null)} />
       {/if}
@@ -478,6 +489,45 @@
     gap: 2px 8px;
     align-items: center;
   }
+  .portrait > :global(.points:has(.number)) {
+    top: 0;
+    height: auto;
+  }
+  .reading {
+    --reading-minimum: 120px;
+    display: contents;
+  }
+  .reading:has(> :global(.running-work)) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    /* Share the same space the transcript and its controls had on their own. */
+    min-height: calc(var(--reading-controls) + var(--reading-minimum));
+    --reading-controls-display: flow-root;
+  }
+  .reading:has(> :global(.running-work:not([open]))) {
+    overflow-y: auto;
+  }
+  .reading:has(> :global(.running-work[open])) {
+    container-type: size;
+    --work-space: max(0px, calc(100cqh - var(--reading-controls)));
+    --work-floor: min(var(--work-space), calc(var(--work-heading) + var(--work-first-row)));
+    --reading-basis: clamp(
+      0px,
+      calc(var(--work-space) - var(--work-floor)),
+      var(--reading-minimum)
+    );
+    --reading-min: 0px;
+    --entries-padding: 14px;
+  }
+  .reading > :global(.running-work[open]) {
+    min-height: max(var(--work-heading), var(--work-floor));
+  }
+  .reading:has(> :global(.running-work[open])) .grip {
+    top: 0;
+    margin-top: 0;
+    margin-bottom: calc(0px - var(--grip-height, 0px));
+  }
   .use {
     padding: 8px 20px 10px;
     border-bottom: 1px solid var(--line);
@@ -536,6 +586,9 @@
     }
     h2 {
       line-height: 1.3;
+    }
+    .reading:has(> :global(.running-work[open])) {
+      --entries-padding: 10px;
     }
     .write {
       gap: 8px;
