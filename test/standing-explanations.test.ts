@@ -43,9 +43,10 @@ describe("standing explanations", () => {
     expect(edge(counts)).toBe("");
   });
 
-  it("puts exactly the approved nine keys behind a mark in both languages", () => {
+  it("puts exactly all the keys from the approved table behind a mark in both languages", () => {
     const expected = [
       "copy.note",
+      "deliverySetting.help",
       "desk.ownWords",
       "launch.permissionNote",
       "permission.canAsk",

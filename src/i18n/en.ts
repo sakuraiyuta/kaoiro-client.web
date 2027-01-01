@@ -284,6 +284,7 @@ export const en = {
   },
   explanation: {
     delivery: "delivery marks",
+    deliverySetting: "delivery during a turn",
     about: (subject: string) => `About ${subject}`,
     status: "the status",
     others: "what the others say",
@@ -518,7 +519,8 @@ export const en = {
     title: "Delivery during a turn",
     allow: "Allow delivery during a turn.",
     saveNote:
-      "Saved immediately. Apply and Cancel have no effect on this setting. Turning off blocks new requests during a turn. Messages can still queue. Accepted requests may still run.",
+      "Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting.",
+    help: "Messages can still queue. Accepted requests may still run.",
     saved: (policy: string) => `Saved setting: ${policy}`,
     on: "On",
     off: "Off",
@@ -537,7 +539,7 @@ export const en = {
     hook: "Through a hook (hook)",
     none: "unsupported",
     tool_boundary: "at tool boundary",
-    accepted: "Saved. Checking application.",
+    accepted: "Saved.",
     readFailed: "Could not read the setting. Refresh to try again.",
     conflict: "The setting changed. Check it and choose again.",
     unconfirmed: "Save not confirmed. Check the current setting.",

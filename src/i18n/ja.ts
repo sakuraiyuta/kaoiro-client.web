@@ -280,6 +280,7 @@ export const ja: Messages = {
   },
   explanation: {
     delivery: "配達の印",
+    deliverySetting: "作業中の配達",
     about: (subject: string) => `${subject} の説明`,
     status: "作業状況",
     others: "ほかのエージェントの作業状況",
@@ -509,7 +510,8 @@ export const ja: Messages = {
     title: "作業中の配達",
     allow: "作業中の配達を許可する",
     saveNote:
-      "すぐに保存します。適用・キャンセルでは変わりません。 オフにすると作業中に新しい便を割り込ませません。通常の便は順番を待ちます。受け付け済みの要求は実行されることがあります。",
+      "オフにすると、作業中に新しい便を割り込ませません。適用・キャンセルでは変わりません。",
+    help: "通常の便は順番を待ちます。受け付け済みの要求は実行されることがあります。",
     saved: (policy: string) => `保存した設定は${policy}`,
     on: "オン",
     off: "オフ",
@@ -528,7 +530,7 @@ export const ja: Messages = {
     hook: "フック経由 (hook)",
     none: "非対応",
     tool_boundary: "ツール境界",
-    accepted: "保存しました。反映状況を確認中です。",
+    accepted: "保存しました。",
     readFailed: "設定を取得できません。更新してください。",
     conflict: "設定が変わりました。確認して選び直してください。",
     unconfirmed: "保存を確認できません。現在の設定を確かめてください。",

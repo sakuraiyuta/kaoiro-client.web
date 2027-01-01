@@ -592,12 +592,14 @@
           {t.apply}
         </button>
       </div>
-      <DeliverySetting
-        {agentId}
-        present={present !== null}
-        {otherBusy}
-        bind:saving={savingDelivery}
-      />
+    </fieldset>
+    <DeliverySetting
+      {agentId}
+      present={present !== null}
+      {otherBusy}
+      bind:saving={savingDelivery}
+    />
+    <fieldset disabled={busy}>
       <div class="ends" bind:this={ends}>
         {#if modes.length > 0}
           <p class="label">{t.session}</p>

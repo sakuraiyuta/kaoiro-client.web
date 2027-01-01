@@ -574,6 +574,7 @@ describe("delivery during a turn", () => {
   const button = (name: string) =>
     within(settings()).getByRole<HTMLButtonElement>("button", { name });
   const box = () => within(settings()).getByRole<HTMLInputElement>("checkbox", { name: t.allow });
+  const disabled = () => box().getAttribute("aria-disabled") === "true";
   const words = () => settings().textContent;
   const requests = () => last().pushes.map(({ event }) => event);
 
@@ -610,7 +611,7 @@ describe("delivery during a turn", () => {
   it("ignores old events and reads, accepts equal confirmation and unknown, and starts fresh", async () => {
     await page(offer, view(), { policy: "off", revision: 6 });
     await openSettings();
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
     expect(requests()).toEqual(["get_delivery_policy"]);
     expect(last().pushes[0]!.payload).toEqual({ agent_id: "a", version: "0" });
     await read();
@@ -625,7 +626,7 @@ describe("delivery during a turn", () => {
     notice({ policy: "unknown", revision: undefined });
     await tick();
     expect(words()).toContain(t.saved(t.unknown));
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
 
     notice({ revision: 8 });
     app.reconnect();
@@ -636,7 +637,7 @@ describe("delivery during a turn", () => {
     expect(requests()).toEqual(["get_delivery_policy"]);
     await read({ revision: 1 });
     expect(box().checked).toBe(true);
-    expect(box().disabled).toBe(false);
+    expect(disabled()).toBe(false);
   });
 
   it("takes application from events and reads, keeps a draft and sends once on an immediate save", async () => {
@@ -687,6 +688,9 @@ describe("delivery during a turn", () => {
     });
     expect(box().checked).toBe(false);
     expect(draft.value).toBe("beta");
+    notice({ policy: "on", revision: 6 });
+    await tick();
+    expect(words()).not.toContain(t.accepted);
     await fireEvent.click(button(en.matters.cancel));
     expect(requests()).toEqual([...previous, "set_delivery_policy", "get_delivery_policy"]);
     await openSettings();
@@ -717,6 +721,51 @@ describe("delivery during a turn", () => {
     },
   );
 
+  it.each(["failed post-save read", "refresh", "connection loss"])(
+    "clears the save message after %s",
+    async (reason) => {
+      await page();
+      await openSettings();
+      await read();
+      box().click();
+      notice({ revision: 5, policy: "off" });
+      await reply({ kind: "ok", reply: {} });
+      expect(words()).toContain(t.accepted);
+      if (reason === "failed post-save read") {
+        await reply({ kind: "timeout" });
+        expect(words()).toContain(t.readFailed);
+      } else {
+        await read({ revision: 5, policy: "off" });
+        expect(words()).toContain(t.accepted);
+        if (reason === "refresh") await fireEvent.click(button(en.past.refresh));
+        else {
+          last().on.ended();
+          await tick();
+          expect(words()).toContain(t.connection);
+        }
+      }
+      expect(words()).not.toContain(t.accepted);
+    },
+  );
+
+  it("restores the server value and keeps switch focus when a save is refused", async () => {
+    await page();
+    await openSettings();
+    await read();
+    const input = box();
+    input.focus();
+    input.click();
+    await tick();
+    expect(disabled()).toBe(true);
+    expect(document.activeElement).toBe(input);
+    await reply({ kind: "error", reply: { reason: "forbidden" } });
+    expect(words()).toContain(en.reasons.forbidden);
+    expect(input.checked).toBe(true);
+    expect(disabled()).toBe(false);
+    expect(document.activeElement).toBe(input);
+    expect(requests()).toEqual(["get_delivery_policy", "set_delivery_policy"]);
+  });
+
   it("rereads on conflict and locks on failed or misaddressed reads until a fresh view", async () => {
     await page();
     await openSettings();
@@ -731,16 +780,16 @@ describe("delivery during a turn", () => {
       "get_delivery_policy",
     ]);
     await reply({ kind: "ok", reply: { ...named(view({ revision: 5 })), agent_id: "b" } });
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
     expect(words()).toContain(t.readFailed);
     expect(transports).toHaveLength(before);
     await fireEvent.click(button(en.past.refresh));
     await reply({ kind: "error", reply: { reason: "policy_unknown" } });
     expect(transports).toHaveLength(before);
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
     notice({ policy: "off", revision: 5 });
     await tick();
-    expect(box().disabled).toBe(false);
+    expect(disabled()).toBe(false);
     expect(box().checked).toBe(false);
   });
 
@@ -772,7 +821,7 @@ describe("delivery during a turn", () => {
   it("keeps the old join read-only and distinguishes legacy and queue-only wrappers", async () => {
     await page({ action_marker: "v1", delivery_policy_control: "" });
     await openSettings();
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
     expect(words()).toContain(t.unavailable);
     expect(requests()).toEqual([]);
     app.reconnect();
@@ -789,14 +838,20 @@ describe("delivery during a turn", () => {
     });
     await tick();
     expect(words()).toContain(t.queueOnly);
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
     notice({ mechanisms: { operator_early: "steer" } });
     await tick();
-    expect(box().disabled).toBe(true);
+    expect(disabled()).toBe(true);
     notice();
+    notice({ confirmed: true, pending: false, applied_revision: 4 });
+    await tick();
+    expect(words()).toContain(t.applied);
     last().on.event("envelope", wire("a", { state: "disconnected" }));
     await tick();
-    expect(box().disabled).toBe(true);
-    expect(words()).toContain(en.reasons.agent_unavailable);
+    expect(within(settings()).queryByRole("checkbox", { name: t.allow })).toBeNull();
+    expect(words()).toContain(t.saved(t.on));
+    expect(words()).toContain(t.connection);
+    expect(words()).not.toContain(t.applied);
+    expect(words()).not.toContain(t.fromOperator);
   });
 });

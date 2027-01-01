@@ -15,8 +15,11 @@ recall accepted input or stop the agent.
 ## Where
 
 Open [Settings](agent-settings.md) beside Rename at 1440 px or beside the
-filters at 360 px. Show the saved choice above Session, outside the draft.
-With wrapper support, show application and three abilities even when off.
+filters at 360 px. Show the saved choice in its own section above Session,
+after the draft's Apply and Cancel buttons and a divider. Use the same
+heading style as Session. With a connected and supporting wrapper, show the
+application and three abilities even when off. While the agent is
+disconnected, show only the saved value and Waiting for connection.
 Wrap within the window. The checkbox saves immediately and leaves the draft
 alone. Apply and Cancel neither send nor undo this change.
 
@@ -71,13 +74,16 @@ a comparison. Keep no revision from a save reply.
 
 1. Require a connected agent, known choice and revision, wrapper support
    and some mechanism. Allow off while awaiting application. Disable while
-   reading, saving or another Settings action runs. Recheck the displayed
-   choice and revision. Only a change sends `set_delivery_policy` by
+   reading, saving or another Settings action runs. Recheck the current
+   choice and revision when dispatching. Only a change sends `set_delivery_policy` by
    `change()` with `agent_id`, `policy` (`on` or `off`) and that revision
    as `expected_revision`. Never use zero to create a row.
-   Hold Settings and block other actions during the request.
-2. On `ok` show acceptance and read once more. The setting and its
-   application come from reads and events. The save reply changes neither.
+   Hold Settings and block its other actions during the request. Keep
+   keyboard focus on the switch during saving and the following read.
+2. On `ok` show Saved and read once more. Clear Saved when the displayed
+   revision changes, reading fails, the agent or client disconnects, or
+   the operator saves or refreshes again. The saved value and application
+   come from reads and events.
 3. On `revision_conflict` read again and require a fresh choice. Show the
    usual reason for other refusals.
 4. In `src/protocol/connection.ts`, add one rule beside `set_permission`.
@@ -106,7 +112,7 @@ Explain each mode before its name here.
 | --- | --- | --- |
 | Heading | Delivery during a turn | 作業中の配達 |
 | Switch | Allow delivery during a turn. | 作業中の配達を許可する |
-| Switch note | Saved immediately. Apply and Cancel have no effect on this setting. | すぐに保存します。適用・キャンセルでは変わりません。 |
+| Switch note | Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting. | オフにすると、作業中に新しい便を割り込ませません。適用・キャンセルでは変わりません。 |
 | Saved | Saved setting: On / Off / Unknown | 保存した設定はオン / オフ / 不明 |
 | State | Applied / Awaiting confirmation / Waiting for connection | 反映済み / 反映の確認待ち / 接続待ち |
 | Limits | Queue only / Cannot switch / Cannot change this setting on this connection. | 順番待ちのみ / 切り替え非対応 / この接続では設定を変えられません |
@@ -116,8 +122,8 @@ Explain each mode before its name here.
 | Early `hook` | Through a hook (hook) | フック経由 (hook) |
 | Early `none` | unsupported | 非対応 |
 | Stop `tool_boundary` / `none` | at tool boundary / unsupported | ツール境界 / 非対応 |
-| Note | Turning off blocks new requests during a turn. Messages can still queue. Accepted requests may still run. | オフにすると作業中に新しい便を割り込ませません。通常の便は順番を待ちます。受け付け済みの要求は実行されることがあります。 |
-| Accepted | Saved. Checking application. | 保存しました。反映状況を確認中です。 |
+| [Help](standing-explanations.md) | Messages can still queue. Accepted requests may still run. | 通常の便は順番を待ちます。受け付け済みの要求は実行されることがあります。 |
+| Accepted | Saved. | 保存しました。 |
 | Read failed (including `policy_unknown` on read) | Could not read the setting. Refresh to try again. | 設定を取得できません。更新してください。 |
 | Conflict (`revision_conflict`) | The setting changed. Check it and choose again. | 設定が変わりました。確認して選び直してください。 |
 | Unconfirmed (including `policy_unknown` and `persistence_failed` on save) | Save not confirmed. Check the current setting. | 保存を確認できません。現在の設定を確かめてください。 |

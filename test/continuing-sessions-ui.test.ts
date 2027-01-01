@@ -215,6 +215,9 @@ it("keeps an unfinished switch and another agent's finished switch on reset", as
   await fireEvent.click(button(en.settings.newSession));
   await fireEvent.click(button(en.settings.start));
   expect(fake.request).toHaveBeenCalledWith("session_reset", { agent_id: a, mode: "new" });
+  await vi.waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: en.settings.newHeading("PC.A") })).toBeNull(),
+  );
   expect(fake.launches.notes.map(({ agentId, arrived }) => [agentId, arrived])).toEqual([
     [other, true],
     [a, false],
