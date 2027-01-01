@@ -1,7 +1,7 @@
 import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
 import { isRecord } from "./protocol/parse";
 import type { Json, LobbyState, Persona, ResetRun } from "./protocol/types";
-import { isPresent, nameOf } from "./ui/desks";
+import { LOBBY, isPresent, nameOf } from "./ui/desks";
 
 /** What a reset of a desk is about, as three lists of ids in ascending order. */
 export interface Targets {
@@ -13,11 +13,15 @@ export interface Targets {
 }
 
 /**
- * Who is at which desk, without the deleted agents: after a deletion the server sends no
- * new list of the desks.
+ * Who is at which desk, for a list of the desks that is whole, and without the deleted agents:
+ * after a deletion the server sends no new list. Neither does it after a start in the waiting
+ * room, so that is where an agent with a state is that the list leaves out. An id that only a
+ * conversation names stays unknown, unlike in `deskOf`.
  */
-function placesOf({ rooms, deleted }: LobbyState): ReadonlyMap<string, string> {
-  return new Map([...(rooms?.memberships ?? [])].filter(([id]) => !deleted.has(id)));
+function placesOf({ rooms, agents, deleted }: LobbyState): ReadonlyMap<string, string> {
+  const started = [...agents.keys()].map((id) => [id, LOBBY] as const);
+  const all = [...started, ...(rooms?.memberships ?? [])];
+  return new Map(all.filter(([id]) => !deleted.has(id)));
 }
 
 /** The ids of all desks and the desk of every agent, or null if that list is not whole. */

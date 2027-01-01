@@ -9,8 +9,9 @@
   import { useApp } from "./context";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
+  import ContinueSession from "./ContinueSession.svelte";
   import Dialog from "./Dialog.svelte";
-  import { buildWords, isPresent, nameOf, personaOf, roomLabel } from "./desks";
+  import { buildWords, deskOf, isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
@@ -55,11 +56,14 @@
   const agent = $derived(lobby.agents.get(agentId));
   const present = $derived(agent !== undefined && isPresent(agent) ? agent : null);
   const name = $derived(nameOf(lobby, agentId));
+  const switching = $derived(
+    app.launches?.notes.some((note) => note.agentId === agentId && note.action === "switch"),
+  );
   const known = $derived(personaOf(lobby, agentId) !== null);
 
   // Room
   const rooms = $derived(lobby.rooms);
-  const roomId = $derived(rooms?.memberships.get(agentId) ?? null);
+  const roomId = $derived(deskOf(lobby, agentId));
   const room = $derived(rooms?.rooms.find((other) => other.id === roomId) ?? null);
   const others = $derived(rooms?.rooms.filter((other) => other.id !== roomId) ?? []);
   let target = $state<string | null>(null);
@@ -419,7 +423,7 @@
       <p>{t.resetting}</p>
     {:else if own?.state === "accepted"}
       <p>{t.accepted}</p>
-    {:else if lastEnd !== undefined}
+    {:else if lastEnd !== undefined && (lastEnd.failure !== null || !switching)}
       <p>
         {lastEnd.failure === null
           ? t.lastResetDone
@@ -598,6 +602,7 @@
         {/if}
         <p class="label">{t.agent}</p>
         <RestartAgent {lobby} {agentId} />
+        <ContinueSession {lobby} {agentId} />
         <div class="agent-actions">
           <EndAgent {lobby} {agentId} action="stop" />
           {#if known && !present}

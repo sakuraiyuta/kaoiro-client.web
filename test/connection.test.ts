@@ -542,6 +542,14 @@ describe("requests", () => {
         { kind: "error", reply: { reason: "persistence_failed" } },
         { kind: "refused", reason: "persistence_failed" },
       ],
+      ...(["clear_status_line", "set_status_line_retention", "status_line_history"] as const).map(
+        (event): [string, PushReply, unknown] => {
+          const reason = "status_line_unavailable";
+          const isRead = event === "status_line_history";
+          const outcome = isRead ? { kind: "refused", reason } : { kind: "unconfirmed" };
+          return [event, { kind: "error", reply: { reason } }, outcome];
+        },
+      ),
     ];
     for (const [event, reply, outcome] of answers) {
       const result = connection.request(event, { agent_id: "a" });
@@ -718,5 +726,42 @@ describe("saving a lead", () => {
     expect(connection.view.lobby).not.toBeNull();
     await flush();
     expect(transports).toHaveLength(2);
+  });
+});
+
+describe("private session lists", () => {
+  const report = {
+    host_id: "pc",
+    cwd: "/work",
+    engine: "codex",
+    sessions: [{ session_id: "past", summary: "Private" }],
+  };
+
+  it("drops the operator's list on disconnect and ignores reports on the old connection", async () => {
+    const connection = await live();
+    const from = last();
+    from.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList?.rows).toMatchObject([{ id: "past" }]);
+    from.on.ended();
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    from.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    connection.stop();
+  });
+
+  it("keeps no reports a viewer received before or after joining", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    const viewer = last();
+    viewer.on.event("runner_sessions", report);
+    viewer.on.joined({});
+    viewer.on.event("snapshot", { agents: {} });
+    vi.advanceTimersByTime(1_000);
+    expect(connection.view.phase).toBe("live");
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    viewer.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    connection.stop();
   });
 });

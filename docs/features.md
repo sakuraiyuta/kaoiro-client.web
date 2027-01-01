@@ -62,6 +62,8 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
+| Read the earlier status lines of an agent, also in the waiting room | Both | - | [History of a status line](specs/status-line-history.md) |
+| Choose how many status lines are kept of each agent, and erase those of one | Operator | - | [History of a status line](specs/status-line-history.md#how-many-are-kept) |
 | Open standing explanations with the mark beside their subject | Both | - | [Standing explanations](specs/standing-explanations.md) |
 | See the lead and their status line, choose or clear the lead for all devices, including in the lobby | Operator | Lead field | [One lead per room](specs/desk-lead.md#what-the-room-says) |
 | Write to the lead, with files | Operator | Lead field | [Attachments at a desk](specs/attachments.md#at-a-desk) |
@@ -102,6 +104,7 @@ page.
 | Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |
 | Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |
 | Show or hide the messages between agents, and the tools and system entries | Operator | - | [Conversation](specs/phone-layout.md#conversation) |
+| See when the server allowed less than an agent requested for a message | Operator | - | [Changes of delivery mode](specs/delivery-results.md) |
 | Write to the agent directly; an unsent text stays while the page is open | Operator | - | [Field for a message](specs/phone-layout.md#field-for-a-message) |
 | Complete the commands of a session with `/`; `/new`, `/clear` and `/reset` ask before they start a new session | Operator | `ext.slash_commands` of the agent | [Slash commands](specs/slash-commands.md) |
 | Put the last instruction back into the field after a turn that ended with an error | Operator | - | [Putting it back](specs/putting-an-instruction-back.md) |
@@ -123,6 +126,7 @@ in order. Session and stop actions have their own confirmations.
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
+| Continue a selected older session at start or for an existing agent | Operator | Runner session listing and resume support | [Continuing an older session](specs/continuing-sessions.md) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
 | See in Settings which version of the kaoiro part runs the agent | Operator | - | [Version of the agent software](specs/agent-software-version.md) |
@@ -163,6 +167,7 @@ They work while a page of the client is open.
 | Read a window over the page with room above and below it, and wider where something is read, chosen or written | Both | - | [Windows over the page](specs/look.md#windows-over-the-page) |
 | Change how it looks in this browser with your own CSS, and open it without that by a mark in the address | Both | - | [Custom CSS](specs/own-css.md) |
 | List the clients that are connected to the server now, with their versions | Operator | `client_list` | [Connected clients](specs/connected-clients.md) |
+| List the registered users and change the display name of one of them | Operator | `action_marker` | [Users](specs/users.md) |
 | Use it on a phone, where a narrow window folds controls away | Both | - | [Phone layout](specs/phone-layout.md), [folds](specs/places.md#folds) |
 | Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |
 | Keep the bar with what waits and the connection in sight while the page scrolls | Both | - | [The bar at the top](specs/places.md#the-bar-at-the-top) |
@@ -177,10 +182,9 @@ They work while a page of the client is open.
 
 | Function | More |
 |----------|------|
-| User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
+| Server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
-| Choosing an older session to continue | [Starting agents](specs/starting-agents.md#not-included) |
 
 **Planned or described, and not built.**
 

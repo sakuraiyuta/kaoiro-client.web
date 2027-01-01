@@ -24,6 +24,7 @@ afterEach(cleanup);
 const NARROW = "max-width: 640px";
 const FINGER = "pointer: coarse";
 
+const LOBBY = { id: "lobby", name: null };
 const MEMBERS = { a: "r1", b: "r1", w: "lobby", gone: "r1" };
 const EVENTS: Events = [
   [
@@ -36,10 +37,7 @@ const EVENTS: Events = [
       },
     },
   ],
-  [
-    "rooms_snapshot",
-    { rooms: [{ id: "lobby" }, { id: "r1", name: "Team" }], memberships: MEMBERS },
-  ],
+  ["rooms_snapshot", { rooms: [LOBBY, { id: "r1", name: "Team" }], memberships: MEMBERS }],
   [
     "directory",
     {

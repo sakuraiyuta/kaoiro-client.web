@@ -1,3 +1,5 @@
+import type { SessionList } from "./sessions";
+
 /** The parts of the kaoiro protocol this client reads. See docs/specs/connection.md. */
 
 import type { Panels } from "./panels";
@@ -210,6 +212,8 @@ export interface LaunchEngine {
   approval: boolean | null;
   /** Whether the host can be asked to read the models. */
   readable: boolean;
+  /** External engine that offers both listing and resuming sessions. */
+  continuesSessions?: true;
 }
 
 /** A computer that is connected and can start agents. */
@@ -249,6 +253,21 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+/** An earlier status line of an agent. */
+export interface StatusEntry {
+  seq: number;
+  updatedAt: string;
+  /** Null when the line was cleared. */
+  text: string | null;
+}
+
+/** How many status lines are kept of each agent. */
+export interface StatusLimit {
+  number: number;
+  min: number;
+  max: number;
+}
+
 /** Which build of kaoiro runs an agent, as its host told it. */
 export interface AgentBuild {
   version: string;
@@ -279,6 +298,8 @@ export interface LobbyState {
   statusLines: ReadonlyMap<string, StatusLine> | null;
   /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;
+  /** Only for operators. Each event brings a new object, also one with the same number. */
+  statusLimit: StatusLimit | null;
   /** Only for operators, and only of agents that are connected. */
   builds: ReadonlyMap<string, AgentBuild>;
   markers: ReadonlyMap<string, AgentMarkers> | null;
@@ -293,6 +314,7 @@ export interface LobbyState {
    * the events that name it; null if it had none. Replayed lines are not counted.
    */
   sessions: ReadonlyMap<string, string | null>;
+  sessionList: SessionList | null;
   /** The replays of history that are running: the id of each, by agent. */
   replays: ReadonlyMap<string, unknown>;
   /**

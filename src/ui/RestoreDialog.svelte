@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { connected, type Skip } from "../launches.svelte";
   import { useApp } from "./context";
-  import { member, roomLabel } from "./desks";
+  import { deskOf, listedName, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import { hostOf, waitWords } from "./launch";
   import type { Asked } from "./page.svelte";
@@ -35,9 +35,9 @@
     if (lobby.deleted.has(id)) return "deleted";
     const online = connected(lobby, id);
     if (online) return "connected";
-    const room = lobby.rooms?.memberships.get(id);
+    const room = deskOf(lobby, id);
     const known = lobby.rooms?.rooms.some((r) => r.id === room);
-    if (!room || !known || !member(lobby, room, id) || online === null) return "unsure";
+    if (!known || listedName(lobby, id) === null || online === null) return "unsure";
     if (desk !== null && desk !== room) return "moved";
     if (!launches.canAsk(id)) return note?.reply === "unconfirmed" ? "unknownReply" : "previous";
     if (launches.waitOf(id) !== null) return "previous";

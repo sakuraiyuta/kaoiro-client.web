@@ -1,6 +1,7 @@
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
 import { withoutQuestions } from "./questions";
+import { withoutSessionList } from "./sessions";
 import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import type { Json, LobbyState } from "./types";
 import { randomUUID } from "./uuid";
@@ -61,6 +62,9 @@ const ROOM_WRITES = new Set([
   "move_agent",
   "set_room_representative",
 ]);
+
+/** The server gives the same reason when it failed half way. */
+const STATUS_WRITES = new Set(["clear_status_line", "set_status_line_retention"]);
 
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
@@ -228,6 +232,7 @@ export class Connection {
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
       (reason === "rooms_unavailable" && ROOM_WRITES.has(event)) ||
       (event === "set_permission" && reason === "persistence_failed") ||
+      (reason === "status_line_unavailable" && STATUS_WRITES.has(event)) ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
       (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };
@@ -354,6 +359,9 @@ export class Connection {
     if (attempt.capabilities.operator_questions !== "v1") {
       attempt.lobby = withoutQuestions(attempt.lobby);
     }
+    if (attempt.capabilities.action_marker !== "v1") {
+      attempt.lobby = withoutSessionList(attempt.lobby);
+    }
     const { lobby, reads } = hasSheets(attempt.capabilities)
       ? askSheets(attempt.lobby, randomUUID)
       : // Without sheets nothing of them is kept, also what came before the join.
@@ -394,7 +402,7 @@ export class Connection {
     attempt.transport?.close();
     // Not the sheets: the server can end a connection because the role was taken away,
     // and does not say so.
-    attempt.lobby = withoutSheets(attempt.lobby);
+    attempt.lobby = withoutSessionList(withoutSheets(attempt.lobby));
     if (attempt.liveSince !== null) {
       // The rest of the state stays on the page with its age.
       this.#view = { ...this.#view, lobby: attempt.lobby, staleSince: Date.now() };

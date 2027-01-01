@@ -33,7 +33,10 @@ export interface Placed {
   apart: readonly { row: Author; left: boolean }[];
 }
 
-/** Whether an agent without a seat is not at this desk any more. */
+/**
+ * Whether an agent without a seat is not at this desk any more. By the membership itself, unlike
+ * in `deskOf`: the table in docs/specs/desk-sheet.md is about what the list has.
+ */
 export function hasLeft(lobby: LobbyState, roomId: string, agentId: string): boolean {
   if (lobby.deleted.has(agentId)) return true;
   const room = lobby.rooms?.memberships.get(agentId);

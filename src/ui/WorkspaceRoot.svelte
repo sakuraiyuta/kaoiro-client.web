@@ -19,6 +19,8 @@
   import QuestionDialog from "./QuestionDialog.svelte";
   import PersonaDetails from "./PersonaDetails.svelte";
   import { watchPress } from "./press";
+  import StatusHistory from "./StatusHistory.svelte";
+  import UsersDialog from "./UsersDialog.svelte";
   import { cardKey } from "./waiting";
 
   let {
@@ -42,9 +44,14 @@
   let styling = $state(false);
   const listsClients = $derived(app.link.capabilities.client_list === "v1");
   let listing = $state(false);
+  let listingUsers = $state(false);
 
   $effect(() => {
     if (!listsClients) listing = false;
+  });
+
+  $effect(() => {
+    if (!app.operator) listingUsers = false;
   });
 
   $effect(() => {
@@ -116,12 +123,24 @@
   {#if listsClients}
     <button class="link" onclick={() => (listing = true)}>{i18n.t.clients.title}</button>
   {/if}
+  {#if app.operator}
+    <button class="link" onclick={() => (listingUsers = true)}>{i18n.t.users.title}</button>
+  {/if}
 </footer>
+<!-- Not with the state of the connection, which a lost role takes away. -->
+{#if signedIn && workspace?.historyOf}
+  {#key workspace.historyOf}
+    <StatusHistory agentId={workspace.historyOf} onclose={() => (workspace.historyOf = null)} />
+  {/key}
+{/if}
 {#if styling}
   <OwnCssDialog onclose={() => (styling = false)} />
 {/if}
 {#if listing && listsClients}
   <ClientsDialog onclose={() => (listing = false)} />
+{/if}
+{#if listingUsers}
+  <UsersDialog onclose={() => (listingUsers = false)} />
 {/if}
 
 <style>

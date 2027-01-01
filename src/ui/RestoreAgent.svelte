@@ -35,7 +35,9 @@
   const wait = $derived(app.launches?.waitOf(agentId) ?? null);
   const reply = $derived(
     app.launches?.notes.find(
-      (n) => n.agentId === agentId && (n.action === "restore" || n.action === "restart"),
+      (n) =>
+        n.agentId === agentId &&
+        (n.action === "restore" || n.action === "restart" || n.action === "switch"),
     )?.reply,
   );
   const keep = $derived(wait !== null || reply === "waiting" || reply === "unconfirmed");

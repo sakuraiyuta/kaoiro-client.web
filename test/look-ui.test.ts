@@ -64,11 +64,12 @@ const AGENTS: Record<string, Json> = {
   "pc.t2": agent("pc.t2", "tool_running"),
 };
 const SECOND = ["pc.p2", "pc.e2", "pc.u2", "pc.t2"];
+const LOBBY = { id: "lobby", name: null };
 const EVENTS: Events = [
   [
     "rooms_snapshot",
     {
-      rooms: [{ id: "lobby" }, { id: "r1", name: "Team" }, { id: "r2", name: "Other" }],
+      rooms: [LOBBY, { id: "r1", name: "Team" }, { id: "r2", name: "Other" }],
       memberships: Object.fromEntries(
         Object.keys(AGENTS).map((id) => [id, SECOND.includes(id) ? "r2" : "r1"]),
       ),

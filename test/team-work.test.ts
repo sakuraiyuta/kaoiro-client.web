@@ -235,7 +235,7 @@ describe("the rows of the desk", () => {
     ]);
     expect(links(row())).toEqual(["https://example.org/1"]);
     expect(row().querySelector(".said li")?.textContent).toBe("a");
-    expect(within(row()).queryByRole("button")).toBeNull();
+    expect(within(row()).queryByRole("button", { name: en.desk.readAll })).toBeNull();
     // The paper of the lead shows the same parts, without what is "none".
     expect(screen.getByText("page").tagName).toBe("STRONG");
     const lead = screen.getByRole("heading", { name: en.desk.says("A") }).closest("section")!;

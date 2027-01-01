@@ -14,6 +14,7 @@ built, or that it is not built or not reviewed yet.
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
+| [status-line-history](status-line-history.md) | accepted | Earlier status lines of an agent, how many are kept, and erasing them |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
@@ -32,13 +33,16 @@ built, or that it is not built or not reviewed yet.
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
 | [starting-agents](starting-agents.md) | accepted | Starting, stopping, restarting and restoring one agent |
+| [continuing-sessions](continuing-sessions.md) | accepted | Choosing a saved session at start or for an existing agent |
 | [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
 | [slash-commands](slash-commands.md) | accepted | Completing the commands of a session in the message field, and starting a session from there |
 | [putting-an-instruction-back](putting-an-instruction-back.md) | accepted | Putting the last instruction back into the message field after a failed turn |
+| [delivery-results](delivery-results.md) | accepted | A mark when the server grants a lesser delivery mode |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
+| [users](users.md) | accepted | Listing the registered users and changing a display name |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |

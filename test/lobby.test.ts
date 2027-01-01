@@ -377,6 +377,18 @@ describe("views that arrive on their own", () => {
     expect(state.directory?.get("a")?.displayName).toBe("gone");
   });
 
+  const team = { id: "r1", name: "R" };
+  it.each([
+    { rooms: [team, { id: "r2", name: 7 }], memberships: { a: "r1" } },
+    { rooms: [team], memberships: { a: "r1", b: 7 } },
+    { rooms: [team], memberships: { a: "r1", b: "" } },
+  ])("takes a list of rooms with one row it cannot read for incomplete: %j", (payload) => {
+    const { rooms, dropped } = run([["rooms_snapshot", payload]]);
+    expect(rooms?.memberships).toEqual(new Map([["a", "r1"]]));
+    expect(rooms?.incomplete).toBe(true);
+    expect(dropped).toBe(1);
+  });
+
   it("reads marks and requests and leaves out kinds it does not know", () => {
     const state = run([
       [

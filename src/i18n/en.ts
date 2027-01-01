@@ -1,5 +1,7 @@
 import { PRODUCT_NAME } from "../product";
 
+const delayedSession = "Some engines report the session only after you send the next message.";
+
 export const en = {
   appName: PRODUCT_NAME,
   login: {
@@ -113,6 +115,40 @@ export const en = {
     } as Record<string, string>,
   },
   account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
+  statusHistory: {
+    open: "History",
+    title: (name: string) => `Status line history of ${name}`,
+    loading: "Loading…",
+    failed: "The history could not be loaded.",
+    again: "Try again",
+    partial: "Some entries could not be read.",
+    none: "No entries.",
+    cleared: "Cleared",
+    emptyLine: "(empty first line)",
+    all: "Show all",
+    less: "Show less",
+    limit: (min: number, max: number) => `Entries kept per agent (${min} to ${max})`,
+    limitNote: (now: number) => `For all agents. Now: ${now}.`,
+    erase: "Erase the history",
+    unconfirmed:
+      "It is not known whether this was done. Check both the number of entries and the history. If this goes on, the store of the server has to be repaired.",
+    /** The two questions, by what they change. */
+    number: {
+      heading: (number: number) => `Keep up to ${number} entries per agent?`,
+      text: (number: number) =>
+        `This holds for all agents. Older entries over ${number} are erased when the server applies it. This cannot be undone.`,
+      go: "Save for all agents",
+      done: "Saved.",
+    },
+    line: {
+      heading: (name: string) => `Erase the status lines of ${name}?`,
+      text: "The status line and the whole history are erased as they are when the server handles this. This cannot be undone.",
+      stays:
+        "Copies stay in the conversation and in what other agents have read. If a secret was written, make it invalid.",
+      go: "Erase the history",
+      done: "Erased.",
+    },
+  },
   clients: {
     title: "Connected clients",
     loading: "Loading…",
@@ -125,6 +161,24 @@ export const en = {
     count: (count: number) => (count === 1 ? "1 client" : `${count} clients`),
     failed: "Could not load the client list.",
     unavailable: "Could not load the client list. Try reloading the page.",
+  },
+  users: {
+    title: "Users",
+    note: (time: string) => `Registered users as of ${time}.`,
+    roles: { viewer: "Viewer", operator: "Operator", admin: "Admin" },
+    rename: "Rename",
+    field: (id: string) => `Display name for ${id}`,
+    current: (name: string) => `Current name: ${name}`,
+    warning: "Saving can overwrite a change on another page.",
+    invalid: "Use 1 to 64 characters without controls.",
+    missing: "User not found.",
+    none: "No users.",
+    partial: "Some entries could not be read.",
+    failed: "Could not load users.",
+    saved: "Saved.",
+    unconfirmed: "Save not confirmed. Check the list.",
+    submitted: (name: string, id: string) => `Sent: "${name}" for ${id}.`,
+    dismiss: "Close this note",
   },
   ownCss: {
     title: "Custom CSS",
@@ -247,6 +301,7 @@ export const en = {
     times: (zone: string) => `Times: ${zone}`,
   },
   explanation: {
+    delivery: "delivery marks",
     about: (subject: string) => `About ${subject}`,
     status: "the status",
     others: "what the others say",
@@ -299,6 +354,28 @@ export const en = {
     incomplete: "Older entries are missing.",
     messages: "Messages between agents",
     messagesShort: "Messages",
+    delivery: {
+      normal: "Queue",
+      early: "During the turn",
+      yield: "Stop work",
+      unknown: "Unknown",
+      note: "A mark means the server allowed less than requested. It may appear only in the other agent's conversation.",
+      mark: (wanted: string, given: string) => `Requested ${wanted}, allowed ${given}`,
+      reason: (reason: string) => `Reason: ${reason}`,
+      work: (id: string) => `Work: ${id}`,
+      reasons: {
+        recipient_policy_off: "Disabled by recipient",
+        policy_unknown: "Setting unknown",
+        policy_unconfirmed: "Change unconfirmed",
+        recipient_legacy: "Older software",
+        unsupported_by_recipient: "Unsupported by recipient",
+        early_quota: "Too many early messages",
+        yield_capacity: "Too many stop requests",
+        yield_interval: "Stop requests too close together",
+        yield_not_authorized: "Stop not authorized",
+        yield_token_unavailable: "Requested mode unavailable",
+      } as Record<string, string>,
+    },
     tools: "Tools and system",
     toolsShort: "Tools",
     you: "You",
@@ -455,6 +532,36 @@ export const en = {
     dashboard: "List and close them in the kaoiro dashboard",
     dismiss: "Dismiss",
   },
+  past: {
+    newMode: "New session",
+    older: "Continue an older session",
+    list: "Sessions reported by this host",
+    received: (time: string) => `Received at ${time}`,
+    refresh: "Refresh",
+    partial: "The host may have left out older sessions or details.",
+    noDirectory: "This agent's directory is unavailable.",
+    reading: "Reading sessions…",
+    empty: "The host returned no sessions; it may also have been unable to read them.",
+    failure: "The session list could not be read. Refresh to try again.",
+    noEngine: "The engine is unknown, so the session list cannot be read.",
+    engine: (engine: string) => `Engine reported by the host: ${engine}`,
+    interruption:
+      "Current work will be interrupted. Unsaved work may be lost, and completed actions cannot be undone.",
+    unsupported: "This host cannot list or resume sessions for this engine.",
+    sensitive: "A summary may contain sensitive text.",
+    occupied: (name: string) => `In use by ${name}`,
+    occupiedReport: "Another agent is using this session.",
+    continue: "Continue this session",
+    id: "Show session ID",
+    title: "Switch to the selected session?",
+    changes: "The conversation changes to the selected session.",
+    terms: "The model and effort may return to their starting values.",
+    changed: "The state changed. No request was sent.",
+    pending: "Switching to the selected session…",
+    passedOn: "Asked the host to continue this session.",
+    confirmed: "The agent reports this session.",
+    unknown: `Not yet confirmed. Check the agent before trying again. ${delayedSession}`,
+  },
   launch: {
     open: "Start an agent",
     title: "Start an agent",
@@ -546,6 +653,7 @@ export const en = {
     moved: "No longer at this desk.",
     unsure: "Cannot confirm the desk or connection.",
     previous: "Still waiting for a previous request.",
+    switchWait: `Switch requested. You can ask again after a report of the chosen session or after 60 seconds. ${delayedSession}`,
     restoreWait:
       "Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted.",
     unknownReply:
@@ -593,6 +701,7 @@ export const en = {
       notConnected: "Not connected.",
     },
     notes: {
+      switch: (name: string) => `Switching the session of ${name}`,
       restart: (name: string) => `Restart of ${name}`,
       start: (name: string) => `Start of ${name}`,
       restore: (name: string) => `Restoring ${name}`,

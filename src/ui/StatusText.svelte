@@ -3,6 +3,7 @@
   import { isRecord, list } from "../protocol/parse";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
+  import HistoryButton from "./HistoryButton.svelte";
   import Markdown from "./Markdown.svelte";
   import { partsOf } from "./status-parts";
 
@@ -43,10 +44,15 @@
 {:else if line === undefined && lobby.statusLinesIncomplete}
   <p class="note said">{t.lineUnknown}</p>
 {:else if line === undefined || line.head === null}
-  <p class="note said">{t.noLine}</p>
+  <p class="note said">
+    {t.noLine}
+    {#if inParts}<HistoryButton {lobby} {agentId} />{/if}
+  </p>
 {:else}
   <p class="note when">
     <time datetime={line.updatedAt}>{t.written(i18n.moment(line.updatedAt))}</time>
+    <!-- In parts it stands at a desk; on the list of desks it is a glance. -->
+    {#if inParts}<HistoryButton {lobby} {agentId} />{/if}
   </p>
   <div class="said">
     {#if read?.text != null}

@@ -10,9 +10,11 @@ import {
   parseMatter,
   parseReport,
   parseRoom,
+  parseStatusLimit,
   parseStatusLine,
 } from "./parse";
 import { QUESTION_REDUCERS } from "./questions";
+import { sessionList } from "./sessions";
 import { noSheets, SHEET_REDUCERS } from "./sheets";
 import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
@@ -58,6 +60,7 @@ export function emptyLobby(): LobbyState {
     sheets: noSheets(),
     statusLines: null,
     statusLinesIncomplete: true,
+    statusLimit: null,
     builds: new Map(),
     markers: null,
     markersIncomplete: true,
@@ -66,6 +69,7 @@ export function emptyLobby(): LobbyState {
     historyIncomplete: false,
     clearWatermarks: new Map(),
     sessions: new Map(),
+    sessionList: null,
     replays: new Map(),
     takes: new Map(),
     resetRuns: new Map(),
@@ -307,6 +311,11 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, modelRead: { requestId, failure } };
   },
 
+  runner_sessions(state, payload) {
+    const report = sessionList(payload);
+    return report === null ? null : { ...state, sessionList: report };
+  },
+
   spawn_result(state, payload) {
     const report = parseReport(payload);
     if (report === null || typeof payload.agent_id !== "string") return null;
@@ -326,12 +335,15 @@ const REDUCERS: Record<string, Reducer> = {
     if (!Array.isArray(payload.rooms) || !isRecord(payload.memberships)) return null;
     const rooms = payload.rooms.flatMap((row) => parseRoom(row) ?? []);
     const { rows: memberships, dropped } = parseMap(payload.memberships, (roomId) =>
-      typeof roomId === "string" ? roomId : null,
+      typeof roomId === "string" && roomId !== "" ? roomId : null,
     );
+    const unread = dropped + payload.rooms.length - rooms.length;
+    // With a row that cannot be read, the list does not tell whom it leaves out.
+    const incomplete = payload.snapshot_incomplete === true || unread > 0;
     return {
       ...state,
-      rooms: { rooms, memberships, incomplete: payload.snapshot_incomplete === true },
-      dropped: state.dropped + dropped + payload.rooms.length - rooms.length,
+      rooms: { rooms, memberships, incomplete },
+      dropped: state.dropped + unread,
     };
   },
 
@@ -366,6 +378,11 @@ const REDUCERS: Record<string, Reducer> = {
     const statusLines = new Map(state.statusLines);
     putNewer(statusLines, payload.agent_id, line);
     return { ...state, statusLines };
+  },
+
+  status_line_settings(state, payload) {
+    const statusLimit = parseStatusLimit(payload);
+    return statusLimit && { ...state, statusLimit };
   },
 
   /** The whole list, or a change of one agent. */
@@ -591,11 +608,14 @@ function own(value: Json, key: string): unknown {
 
 function putNewer(lines: Map<string, StatusLine>, agentId: string, line: StatusLine): void {
   const held = lines.get(agentId);
-  const newer =
-    held === undefined ||
-    line.updatedAt > held.updatedAt ||
-    (line.updatedAt === held.updatedAt && line.seq > held.seq);
-  if (newer) lines.set(agentId, line);
+  if (held === undefined || isNewer(line, held)) lines.set(agentId, line);
+}
+
+type Written = Pick<StatusLine, "updatedAt" | "seq">;
+export function isNewer(line: Written, held: Written): boolean {
+  return (
+    line.updatedAt > held.updatedAt || (line.updatedAt === held.updatedAt && line.seq > held.seq)
+  );
 }
 
 function raise(watermarks: Map<string, string>, agentId: string, ts: string): void {

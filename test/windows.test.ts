@@ -53,6 +53,8 @@ it("lists every window with its kind, and no other", () => {
     "CardDialog.svelte: <dialog> window",
     "ClientsDialog.svelte: wide",
     'CloseMatter.svelte: band="careful"',
+    "ContinueSession.svelte: wide",
+    'ContinueSession.svelte: band="halt"',
     "ConversationRequests.svelte: wide",
     "CookieRoot.svelte: compact",
     "CopyDialog.svelte: wide",
@@ -70,6 +72,9 @@ it("lists every window with its kind, and no other", () => {
     'RestartAgent.svelte: band="halt"',
     "RestoreDialog.svelte: wide",
     "StartDialog.svelte: wide",
+    "StatusHistory.svelte: wide",
+    'StatusQuestion.svelte: band="gone"',
     "TitleForm.svelte: compact={goal === null}",
+    "UsersDialog.svelte: wide",
   ]);
 });
