@@ -106,7 +106,7 @@ published on 2026-12-16 and is young. A new version is taken only after the meas
 
 | | Found |
 |---|-------|
-| Added to a build | 200 files, 2,582,503 bytes, 965,480 compressed one by one. 4,066 of these bytes are in the script of the page |
+| Added to a build | 200 files, 2,582,451 bytes, 965,456 compressed one by one. 4,014 of these bytes are in the script of the page |
 | Loaded for a flowchart and a sequence diagram together | 39 files, 554 kB, 208 kB compressed |
 | Packages of other projects that it needs at run time | None |
 | Work of others inside its own packages | Some, such as d3-sankey (BSD). Its files `THIRD_PARTY_NOTICES` name it |
@@ -159,7 +159,7 @@ result was the same in all four cases:
 
 | Looked at | Found |
 |-----------|-------|
-| Requests | 908 for 110 files of the build, all answered. 6 of the client for its login and its state. None for the foreign host. The rest were the browser's own |
+| Requests | 908 for 110 files of the build, all answered. 6 or 7 of the client for its login and its state. None for the foreign host. The rest were the browser's own |
 | Refused by the policy | Nothing, in the page and in the workers |
 | Pictures | 31. Mermaid refused two texts, and one was too high |
 | Elements of an SVG in the conversation | 0 |
