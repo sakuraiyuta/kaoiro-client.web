@@ -781,6 +781,24 @@ describe("clearing earlier logs", () => {
     expect(button(t.title).disabled).toBe(false);
   });
 
+  it("blocks clearing while the own deletion waits", async () => {
+    await setup(wire("a", { state: "disconnected" }));
+    void app.changes!.delete("a", "A");
+    await tick();
+    expect(last().pushes.at(-1)!.event).toBe("delete_agent");
+    expect(button(t.title).disabled).toBe(true);
+  });
+
+  it("blocks clearing after an accepted reset before the server reports its end", async () => {
+    await setup();
+    void app.changes!.reset("a", "new");
+    await tick();
+    expect(last().pushes.at(-1)!.event).toBe("session_reset");
+    last().pushes.at(-1)!.answer({ kind: "ok", reply: {} });
+    await flush();
+    expect(button(t.title).disabled).toBe(true);
+  });
+
   it("offers clearing for an offline agent with a matching known session", async () => {
     await setup(wire("a", { state: "disconnected" }));
     await ask();

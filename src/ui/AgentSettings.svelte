@@ -690,6 +690,9 @@
     border: 1px dashed var(--edge);
     border-radius: 6px;
   }
+  .ends > button {
+    justify-self: start;
+  }
   .clear-logs {
     margin-block: 8px;
   }
