@@ -358,12 +358,17 @@
     margin-top: 10px;
     text-align: center;
   }
-  .reading:has(> :global(.running-work)) .newest {
-    width: max-content;
-    margin-inline-start: auto;
+  .reading:has(> :global(.running-work)) .entries:has(.newest) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: 6px;
   }
-  .reading:has(> :global(.running-work)) ol:has(+ .newest) {
-    margin-inline-end: 8em;
+  .reading:has(> :global(.running-work)) .entries > :not(ol, .newest) {
+    grid-column: 1 / -1;
+  }
+  .reading:has(> :global(.running-work)) .newest {
+    grid-column: 2;
+    align-self: end;
   }
   ol {
     display: flex;
