@@ -48,7 +48,7 @@ on every response:
 
 | Header | Value |
 |--------|-------|
-| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), serial=(), hid=(), midi=()` |
 | `X-Content-Type-Options` | `nosniff` |
@@ -59,12 +59,19 @@ The policy is the one the build wrote into the page, followed by
 `frame-ancestors 'none'`: copy it from the `meta` element of `dist/index.html`, where
 each `'` is written `&#39;`. The browser applies both, so a header that allows less
 than the page needs breaks the client. With a new build, compare them again.
+An existing host must add `manifest-src 'self'` to its CSP header; until it does,
+only home-screen installation is blocked.
+
+[Diagrams](../specs/diagrams.md) are drawn in a web worker from `assets/`. A worker has the
+policy of its own response, so the headers must be on the scripts too. If you add
+`worker-src`, it has to allow `'self'`.
 
 Files under `assets/` have their hash in the name and can be cached for a year.
-`index.html` and `notifications.js`, the service worker for the
-[notifications](../specs/notifications.md), must be checked on every visit
-(`Cache-Control: no-cache`). The second one has to be at the root of the origin and
-served as JavaScript.
+Revalidate `index.html` on every visit (`Cache-Control: no-cache`). `notifications.js` is
+the service worker for the [notifications](../specs/notifications.md); serve it from the
+origin root as JavaScript with `Cache-Control: no-cache`.
+The [manifest and icons](../specs/home-screen.md) must also be revalidated on every
+visit. Serve the manifest as `application/manifest+json`.
 
 ## Distribute the server bundle
 
@@ -80,7 +87,10 @@ node scripts/package-bundle.mjs v0.1.0 ./release-bundle
 The output directory must be empty or new, with an existing parent. This
 command only creates the local archive and its checksum. See the
 [server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
-for the archive layout and the versioned URL to pin.
+for the archive layout and the versioned URL to pin. Its `THIRD-PARTY-NOTICES.txt`
+has the license of every package in the page and in its workers. The bundle includes
+`/web/notifications.js` for page and closed-tab notifications. Configure Web Push
+on the server for closed-tab notifications, as described above.
 
 On publication day, configure the version-tag ruleset and immutable
 releases with the operator's approval. The operator tags the reviewed

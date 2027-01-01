@@ -43,16 +43,20 @@ describe("standing explanations", () => {
     expect(edge(counts)).toBe("");
   });
 
-  it("puts exactly the approved eight keys behind a mark in both languages", () => {
+  it("puts exactly all the keys from the approved table behind a mark in both languages", () => {
     const expected = [
       "copy.note",
+      "deliverySetting.help",
       "desk.ownWords",
       "launch.permissionNote",
+      "notices.soundNote",
       "permission.canAsk",
       "permission.canBeBehind",
       "permission.modeNotTold",
       "reports.unchecked",
       "roomActions.countsNote",
+      "sessionEvents.note",
+      "talk.delivery.note",
     ];
     for (const locale of [en, ja]) {
       const notes = explanationWords(locale);

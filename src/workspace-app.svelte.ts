@@ -90,6 +90,10 @@ export abstract class WorkspaceApp {
     return this.connection.request(event, payload);
   }
 
+  readDeliveryPolicy(agentId: string, owns: () => boolean): Promise<boolean> {
+    return this.connection.readDeliveryPolicy(agentId, owns);
+  }
+
   /** A request that changes something; see `Connection.change`. */
   change(event: string, payload: Json): Promise<Outcome> {
     return this.connection.change(event, payload);

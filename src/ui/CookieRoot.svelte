@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { CookieApp } from "../cookie-app.svelte";
   import { VERSION } from "../config";
-  import { i18n, type Locale } from "../i18n/index.svelte";
-  import Bar from "./Bar.svelte";
+  import { i18n } from "../i18n/index.svelte";
+  import NoticeBar from "./NoticeBar.svelte";
   import CookieAccount from "./CookieAccount.svelte";
   import CookieLogin from "./CookieLogin.svelte";
   import Dialog from "./Dialog.svelte";
@@ -19,24 +19,13 @@
 
 <WorkspaceRoot {app} signedIn={app.signedIn}>
   {#snippet header()}
-    <Bar
+    <NoticeBar
       {app}
-      foldAccount
-      alwaysFold={app.signedIn}
+      signedIn={app.signedIn}
       showConnection={app.signedIn}
       initialOutage={app.initialOutage}
     >
-      {#snippet account()}
-        <label>
-          <span class="unseen">{i18n.t.language}</span>
-          <select
-            value={i18n.locale}
-            onchange={(event) => (i18n.locale = event.currentTarget.value as Locale)}
-          >
-            <option value="en">English</option>
-            <option value="ja">日本語</option>
-          </select>
-        </label>
+      {#snippet accountContent()}
         {#if app.signedIn}
           <CookieAccount
             clientVersion={VERSION}
@@ -45,7 +34,7 @@
           />
         {/if}
       {/snippet}
-    </Bar>
+    </NoticeBar>
   {/snippet}
   {#snippet login()}
     <CookieLogin
@@ -78,12 +67,5 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 10px;
-  }
-  select {
-    min-height: 40px;
-    border: 1.5px solid var(--edge);
-    border-radius: 6px;
-    background: var(--paper);
-    color: var(--ink);
   }
 </style>

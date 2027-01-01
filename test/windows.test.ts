@@ -50,9 +50,13 @@ it("lists every window with its kind, and no other", () => {
     // The conversation is no window.
     "AgentPanel.svelte: <dialog>",
     "AgentSettings.svelte: wide",
+    "AllReports.svelte: wide",
     "CardDialog.svelte: <dialog> window",
+    'ClearEarlierLogs.svelte: band="gone"',
     "ClientsDialog.svelte: wide",
     'CloseMatter.svelte: band="careful"',
+    "ContinueSession.svelte: wide",
+    'ContinueSession.svelte: band="halt"',
     "ConversationRequests.svelte: wide",
     "CookieRoot.svelte: compact",
     "CopyDialog.svelte: wide",
@@ -69,7 +73,11 @@ it("lists every window with its kind, and no other", () => {
     'ResetSession.svelte: band="gone"',
     'RestartAgent.svelte: band="halt"',
     "RestoreDialog.svelte: wide",
+    "SessionEvents.svelte: wide",
     "StartDialog.svelte: wide",
+    "StatusHistory.svelte: wide",
+    'StatusQuestion.svelte: band="gone"',
     "TitleForm.svelte: compact={goal === null}",
+    "UsersDialog.svelte: wide",
   ]);
 });

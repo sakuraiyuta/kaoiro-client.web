@@ -5,6 +5,7 @@
   import type { Room } from "../protocol/types";
   import { useApp } from "./context";
   import AgentConversations from "./AgentConversations.svelte";
+  import AllReports from "./AllReports.svelte";
   import CopyDialog from "./CopyDialog.svelte";
   import { roomLabel } from "./desks";
   import LeadDialog from "./LeadDialog.svelte";
@@ -83,6 +84,8 @@
     <LeadDialog room={asked.room} desk={labelOf(asked.room)} onclose={() => own.close()} />
   {:else if asked.kind === "conversations"}
     <AgentConversations onclose={() => own.close()} />
+  {:else if asked.kind === "reports"}
+    <AllReports onclose={() => own.close()} />
   {:else if asked.kind === "restore"}
     <RestoreDialog rows={asked.rows} onclose={() => own.close()} />
   {:else if asked.kind === "start"}

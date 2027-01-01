@@ -28,6 +28,8 @@ waiting for you" ("2 waiting" on a narrow window), and leads to the list; from a
 
 - **The agents** sit behind the desk, each with its state. A filled red mark means that the agent is stopped until you
   act.
+- **Moving points above a face** are tasks that the agent has running beside its own work, such as subagents, one point for
+  each. Its conversation lists them under **Running work**. Not every agent reports them.
 - **Waiting for you** is what needs you at this desk. What has stopped an agent comes first.
 - **The matter** is what the team works on, with its goal.
 - **Where it stands** is the report of the lead: what is reached, what comes next and the course. The agent wrote it,

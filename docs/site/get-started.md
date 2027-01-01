@@ -9,11 +9,14 @@ last_updated: 2027-01-01
 
 [日本語](ja/get-started.md)
 
-This client is a web page that shows what your teams of agents are doing and lets you answer them. It comes with the
-kaoiro://agents server: open the address of the server to use it.
+This client, kaoiro-client.web, is a web page that shows what your teams of agents are doing and lets you answer them. It
+comes with the kaoiro://agents server: open the address of the server to use it.
 
 **In short:** open the address of your server from a bookmark, enter the **Shared token** or select **Log in with …**,
 and your desks appear.
+
+![The login page: the field for the shared token, the buttons for Google, GitHub and Nextcloud, and the link to the
+legacy dashboard](../images/site-login-server-en.png)
 
 ## What you need
 
@@ -47,9 +50,16 @@ When the list of desks appears, you are logged in.
 
 This section and the next one are about the client that comes with the server.
 
-The bar at the top shows whether the client is connected and, for an operator, what waits. Your account, the logout and
-the choice between English and 日本語 are under **Menu**. Light or dark follows your system. User and server settings are
-not here: they are in the legacy dashboard. **Open the legacy dashboard** is on the login page and under **Menu**.
+The bar at the top has the logo at its left end, or only its face in a narrow window. It shows whether the client is
+connected and, for an operator, what waits. The rest is under **Menu** in the bar: the notifications for an operator, the
+choice between English and 日本語, the versions of the client and the server, and **Log out**. Before the login, a wide
+window shows the language in the bar itself. Light or dark follows your system.
+
+![The bar with its menu open: the switch for notifications, notifications with tabs closed, the language, the link to the
+legacy dashboard, the versions and Log out](../images/site-menu-en.png)
+
+Server settings are not here: they are in the legacy dashboard. **Open the legacy dashboard** is on the login page and
+under **Menu**.
 
 ## How long a login lasts, and logging out
 
@@ -70,7 +80,7 @@ The client can also be hosted alone, at another address than the server. That is
 
 1. If the device is yours alone, you can tick **Stay logged in on this browser**.
 2. Select **Get a code**, then **Open the approval page**.
-3. Approve the login in the dashboard of the server. Do this only if you started the login just now yourself, and only
+3. Approve the login on that page. Do this only if you started the login just now yourself, and only
    if both pages show the same code.
 4. Go back to the client. The list of desks appears.
 

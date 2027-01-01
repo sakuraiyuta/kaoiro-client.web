@@ -4,48 +4,69 @@
   import { i18n } from "../i18n/index.svelte";
   import { DeskReset, type ResetRow } from "../resetting.svelte";
   import { useApp } from "./context";
-  import { isTired, leadOf, roomLabel } from "./desks";
+  import { leadOf, nameOf, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
   import { stateLevel } from "./levels";
   import { listingOf } from "./order";
 
-  /** Closes the conversations inside a desk and gives its agents new sessions. */
-  let { roomId, changes }: { roomId: string; changes: Changes } = $props();
+  /**
+   * Closes the conversations inside a desk, or with null all those among agents, and gives
+   * the agents new sessions.
+   */
+  let { roomId, changes }: { roomId: string | null; changes: Changes } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.deskReset);
   // The desk and its name are those that the dialog was opened for.
   const of = untrack(() => roomId);
-  const desk = untrack(() => {
+  const names = untrack(() => {
     const rooms = app.link.lobby?.rooms?.rooms ?? [];
-    const room = rooms.find(({ id }) => id === of) ?? { id: of, name: null };
-    return roomLabel(room, i18n.t.desks.waitingRoom, rooms);
+    return new Map(rooms.map((r) => [r.id, roomLabel(r, i18n.t.desks.waitingRoom, rooms)]));
   });
+  const nameOfDesk = (id: string) => names.get(id) ?? id;
 
-  /** The lead first, then the others, as they sit at the desk. */
+  /** At each desk the lead first, then the others, as they sit there. */
   function seats(): string[] {
     const { desks, lobby: waiting } = listingOf(app, app.link.lobby!);
-    const team = [...desks, ...(waiting === null ? [] : [waiting])].find(
-      ({ room }) => room.id === of,
-    );
-    const ids = team?.seats.map(({ agentId }) => agentId) ?? [];
-    const lead = current;
-    return [...ids.filter((id) => id === lead), ...ids.filter((id) => id !== lead)];
+    const teams = [...desks, ...(waiting === null ? [] : [waiting])];
+    return teams
+      .filter(({ room }) => of === null || room.id === of)
+      .flatMap((team) => {
+        const ids = team.seats.map(({ agentId }) => agentId);
+        return [...ids.filter(isLead), ...ids.filter((id) => !isLead(id))];
+      });
   }
 
   const lobby = $derived(app.link.lobby);
-  const room = $derived(lobby?.rooms?.rooms.find((r) => r.id === of));
-  const current = $derived(lobby && leadOf(lobby, room));
+  const rooms = $derived(lobby?.rooms?.rooms ?? []);
+  const leads = $derived(new Set(lobby && rooms.map((room) => leadOf(lobby, room))));
+  const isLead = (id: string) => leads.has(id);
   const reset = new DeskReset(of, {
     link: () => app.link,
     channel: () => app.channel(),
     operator: () => app.operator,
     seats,
+    afterReset: (agentId) => app.launches?.afterReset(agentId),
   });
   $effect(() => reset.observe());
   $effect(() => untrack(() => void reset.load()));
   onDestroy(() => reset.end());
+
+  /** The rows under the name of their desk. One desk is named in the heading. */
+  const groups = $derived(
+    of === null
+      ? [...new Set(reset.rows.map((row) => row.roomId))].map((id) => ({
+          name: nameOfDesk(id),
+          rows: reset.rows.filter((row) => row.roomId === id),
+        }))
+      : [{ name: null, rows: reset.rows }],
+  );
+  const taken = $derived(reset.rows.filter((row) => row.taken).length);
+  const leftOut = $derived(
+    lobby ? (reset.targets?.leftOut ?? []).map((id) => nameOf(lobby, id)).join(", ") : "",
+  );
+  const stay = $derived(reset.targets?.stay?.length ?? 0);
 
   const unasked = $derived({
     conversations: (reset.targets?.conversations.length ?? 0) - reset.closed - reset.unconfirmed,
@@ -80,51 +101,70 @@
   }
 </script>
 
-<Dialog title={t.title(desk)} busy={reset.phase === "running"} band="gone" onclose={close}>
+<Dialog
+  title={of === null ? t.titleAll : t.title(nameOfDesk(of))}
+  busy={reset.phase === "running"}
+  band="gone"
+  onclose={close}
+>
   {#if reset.phase === "asking"}
     <p role="status">{t.asking}</p>
   {:else if reset.phase === "none"}
     <p role="alert"><strong>{t.noTargets}</strong></p>
   {:else}
-    {#if reset.phase !== "over"}
-      <p>{t.conversations(reset.targets!.conversations.length)}</p>
+    {const count = $derived(reset.targets!.conversations.length)}
+    {#if of !== null && reset.phase !== "over"}
+      <p>{t.conversations(count)}</p>
+    {:else if reset.phase === "ready"}
+      <p>{t.amount(reset.deskCount, reset.rows.length, count)}</p>
+      {#if leftOut !== ""}<p>{t.leftOut(leftOut)}</p>{/if}
+      {#if stay > 0}<p>{t.stay(stay)}</p>{/if}
+    {:else if reset.phase === "running"}
+      <p>{t.closed(reset.closed)}</p>
     {/if}
-    <ul class="rows">
-      {#each reset.rows as row (row.agentId)}
-        {const agent = $derived(app.link.lobby?.agents.get(row.agentId))}
-        {const said = $derived(told(row))}
-        <li>
-          <label>
-            <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
-            <Face
-              persona={row.persona}
-              state={agent?.state ?? "disconnected"}
-              tired={isTired(agent)}
-              height={40}
-            />
-            <span class="who">
-              {row.name}{row.agentId === current ? ` · ${i18n.t.desk.lead}` : ""}
-              {#if agent !== undefined}
-                <span class="mark" data-level={stateLevel(agent.state)}>
-                  {i18n.t.states[agent.state] ?? agent.state}
-                </span>
-              {/if}
-            </span>
-          </label>
-          {#if said.length > 0}
-            <div role="status">
-              {#each said as line (line)}<p>{line}</p>{/each}
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+    {#each groups as group (of === null ? group.rows[0]?.roomId : "single")}
+      {#if group.name !== null}<h3>{group.name}</h3>{/if}
+      <ul class="rows">
+        {#each group.rows as row (row.agentId)}
+          {const agent = $derived(app.link.lobby?.agents.get(row.agentId))}
+          {const said = $derived(told(row))}
+          <li>
+            <label>
+              <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
+              <Face
+                persona={row.persona}
+                state={agent?.state ?? "disconnected"}
+                {agent}
+                height={40}
+              />
+              <span class="who">
+                {row.name}{isLead(row.agentId) ? ` · ${i18n.t.desk.lead}` : ""}
+                {#if agent !== undefined}
+                  <span class="mark" data-level={stateLevel(agent.state)}>
+                    {i18n.t.states[agent.state] ?? agent.state}
+                  </span>
+                {/if}
+              </span>
+            </label>
+            {#if said.length > 0}
+              <div role="status">
+                {#each said as line (line)}<p>{line}</p>{/each}
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/each}
     {#if reset.phase === "ready"}
       <ul class="notes">
         <li>{t.forgets}</li>
         <li>{t.atWork}</li>
         <li>{t.noWayBack}</li>
-        <li>{t.checkedOnce}</li>
+        {#if of !== null}
+          <li>{t.checkedOnce}</li>
+        {:else if count > 0}
+          <li>{t.alsoLeftOut(count)}</li>
+        {/if}
       </ul>
       {#if reset.stop() !== null}<p role="alert"><strong>{t.reopen}</strong></p>{/if}
     {:else if reset.phase === "over"}
@@ -135,6 +175,9 @@
           <p><strong>{t.stops[reset.stopped]}</strong></p>
           <p>{t.unasked(unasked.conversations, unasked.names)}</p>
         {/if}
+        {#if reset.since !== null && reset.since.conversations + reset.since.agents.length > 0}
+          <p>{t.since(reset.since.conversations, reset.since.agents.join(", "))}</p>
+        {/if}
       </div>
     {/if}
   {/if}
@@ -144,7 +187,7 @@
     </button>
     {#if reset.phase === "ready"}
       <button class="btn main gone" disabled={!reset.canReset} onclick={() => void reset.run()}>
-        {t.go}
+        {of === null ? t.goAll(taken, reset.targets!.conversations.length) : t.go}
       </button>
     {/if}
   </div>
@@ -157,6 +200,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
   .rows li {
     padding-top: 8px;

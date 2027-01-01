@@ -5,8 +5,15 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { build } from "vite";
 
-const PUBLIC_ENTRIES = ["icon.svg"];
-const BUILT_ENTRIES = ["index.html", "assets", ...PUBLIC_ENTRIES];
+const PUBLIC_ENTRIES = ["icon.svg", "manifest.webmanifest", "icons"];
+const PUBLIC_ICONS = [
+  "apple-touch-icon.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+];
+const BUILT_ENTRIES = ["index.html", "notifications.js", "assets", ...PUBLIC_ENTRIES];
 const NOTICES = "THIRD-PARTY-NOTICES.txt";
 const require = createRequire(import.meta.url);
 
@@ -33,7 +40,8 @@ async function packageNotice(dir) {
   const texts = entries
     .filter(
       (entry) =>
-        entry.isFile() && /^(?:(?:third-party-)?licen[cs]e|copying|notice)/i.test(entry.name),
+        entry.isFile() &&
+        /^(?:(?:third-party-)?licen[cs]e|copying|notice|third_party_notices)/i.test(entry.name),
     )
     .map((entry) => entry.name)
     .sort();
@@ -64,10 +72,26 @@ async function notices(output) {
   return [(await requiredText(NOTICES)).trimEnd(), ...new Set(notices)].join("\n\n") + "\n";
 }
 
-async function checkBuiltInputs(stage, output) {
-  for (const name of await readdir("public")) {
+async function checkPublicInputs() {
+  const entries = await readdir("public");
+  for (const name of PUBLIC_ENTRIES) {
+    if (!entries.includes(name)) throw new Error(`Missing public input: ${name}`);
+  }
+  for (const name of entries) {
     if (!PUBLIC_ENTRIES.includes(name)) throw new Error(`Unexpected public input: ${name}`);
   }
+  const icons = await readdir(join("public", "icons"));
+  for (const name of PUBLIC_ICONS) {
+    if (!icons.includes(name)) throw new Error(`Missing public input: icons/${name}`);
+  }
+  for (const name of icons) {
+    if (!PUBLIC_ICONS.includes(name)) {
+      throw new Error(`Unexpected public input: icons/${name}`);
+    }
+  }
+}
+
+async function checkBuiltInputs(stage, output) {
   const entries = await readdir(stage);
   for (const name of BUILT_ENTRIES) {
     if (!entries.includes(name)) throw new Error(`Missing built input: ${name}`);
@@ -77,6 +101,15 @@ async function checkBuiltInputs(stage, output) {
   }
   if (!(await lstat(join(stage, "assets"))).isDirectory()) {
     throw new Error("Expected a built assets directory");
+  }
+  const icons = await readdir(join(stage, "icons"));
+  for (const name of PUBLIC_ICONS) {
+    if (!icons.includes(name)) throw new Error(`Missing built input: icons/${name}`);
+  }
+  for (const name of icons) {
+    if (!PUBLIC_ICONS.includes(name)) {
+      throw new Error(`Unexpected built input: icons/${name}`);
+    }
   }
   for (const { fileName } of output) {
     if (!(await lstat(join(stage, fileName))).isFile()) {
@@ -104,14 +137,22 @@ async function packageBundle(tag, target) {
     const stage = join(temp, "site");
     const artifacts = join(temp, "artifacts");
     await mkdir(artifacts);
+    await checkPublicInputs();
     process.env.NODE_ENV = "production";
+    // The output of the page has the files of a worker, but not which modules are in them.
+    const workers = [];
+    const collect = {
+      name: "collect-workers",
+      generateBundle: (_, bundle) => void workers.push(...Object.values(bundle)),
+    };
     const result = await build({
       mode: "bundle",
+      worker: { plugins: () => [collect] },
       build: { outDir: stage, emptyOutDir: true },
     });
     const output = [result].flat().flatMap(({ output }) => output);
     await checkBuiltInputs(stage, output);
-    await writeFile(join(stage, NOTICES), await notices(output));
+    await writeFile(join(stage, NOTICES), await notices([...output, ...workers]));
     await writeFile(join(stage, "LICENSE"), await requiredText("LICENSE"));
     await writeFile(
       join(stage, "build-info.json"),

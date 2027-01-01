@@ -15,8 +15,8 @@ connected host you cannot start one: ask the person who runs the server.
 **In short:** at a desk, select **Start an agent**, choose a persona, a directory and an engine, check what it may do and
 select **Start**.
 
-![The window Start an agent: persona, name, directory, engine, model, the mode that says what it may do, first message and
-desk](../images/site-start-en.png)
+![The window Start an agent: persona, name, directory, engine, a new or an older session, model, the mode that says what it
+may do, first message and desk](../images/site-start-en.png)
 
 ## Start an agent
 
@@ -40,7 +40,21 @@ desk and on the list of desks. On the list, a narrow window shows it under **Act
 ![A desk where two agents are not connected, each with the buttons Restore and Delete under its name
 plate](../images/site-offline-en.png)
 
-The legacy dashboard can also continue an older session. This client continues the last one.
+## Continue an older session
+
+To start a new agent from a saved session, choose **Continue an older session** after selecting
+the host's directory and engine. Choose a session and select **Start**.
+
+![The window Start an agent with Continue an older session chosen: the sessions that the host reported, each with its
+summary and time](../images/site-older-en.png)
+
+For an existing agent, open **Settings** and select **Continue an older session**. Choose a
+session and select **Continue this session**. When the agent is connected, confirm the switch.
+The conversation follows the selected session and keeps your unsent message. Sessions in use
+on that host cannot be selected.
+
+For a disconnected agent whose engine is unknown, the server looks up its saved engine.
+The list shows the engine that the host reported.
 
 ## Restart an agent
 
@@ -73,5 +87,6 @@ conversation or in **Settings**. It **cannot be undone**:
 ## Details
 
 - [Starting, stopping and restoring](../specs/starting-agents.md)
+- [Continuing an older session](../specs/continuing-sessions.md)
 - [Restoring agents together](../specs/restoring-agents.md)
 - [Deleting an agent](../specs/changing-agents.md#delete)

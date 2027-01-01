@@ -1,11 +1,14 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { build, type CSSOptions, type ViteDevServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vitest/config";
 import { PRODUCT_NAME } from "./src/product.ts";
 
 const { version } = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8"));
+const cookiePush = fileURLToPath(new URL("./src/auth/push-cookie.ts", import.meta.url));
+const pushAlias = [{ find: /^\.\.?(?:\/\.\.)*\/auth\/push$/, replacement: cookiePush }];
 
 /** Refuses a server address that the policy or the login could not use. */
 export function serverOrigin(value: string | undefined, build: boolean): string {
@@ -28,6 +31,7 @@ export function contentPolicy(server: string): string {
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self' blob:",
+    "manifest-src 'self'",
     `connect-src ${server} ${server.replace(/^http/, "ws")}`,
     "base-uri 'none'",
     "form-action 'none'",
@@ -35,12 +39,13 @@ export function contentPolicy(server: string): string {
 }
 
 /** One classic script, for where a module would come too late or not at all. */
-async function classicScript(entry: string, define: Record<string, string> = {}) {
+async function classicScript(entry: string, define: Record<string, string> = {}, bundled = false) {
   const result = await build({
     configFile: false,
     publicDir: false,
     logLevel: "silent",
     define,
+    resolve: { alias: bundled ? pushAlias : [] },
     build: {
       write: false,
       target: "es2023",
@@ -57,11 +62,16 @@ async function classicScript(entry: string, define: Record<string, string> = {})
 }
 
 /** Including in development and service worker tests. */
-export const notificationScript = (server: string) =>
-  classicScript("src/notifications.ts", {
-    __KAOIRO_SERVER__: JSON.stringify(server),
-    __APP_VERSION__: JSON.stringify(version),
-  });
+export const notificationScript = (server: string | null) =>
+  classicScript(
+    "src/notifications.ts",
+    {
+      __KAOIRO_SERVER__: JSON.stringify(server),
+      __APP_VERSION__: JSON.stringify(version),
+      __BUNDLED__: JSON.stringify(server === null),
+    },
+    server === null,
+  );
 
 /** The development server makes the script when it is asked for. */
 function serve(dev: ViteDevServer, path: string, script: () => Promise<string>): void {
@@ -73,7 +83,7 @@ function serve(dev: ViteDevServer, path: string, script: () => Promise<string>):
   });
 }
 
-function notifications(server: string): Plugin {
+function notifications(server: string | null): Plugin {
   const fileName = "notifications.js";
   return {
     name: "notifications",
@@ -82,6 +92,37 @@ function notifications(server: string): Plugin {
     },
     configureServer(dev) {
       serve(dev, "/" + fileName, () => notificationScript(server));
+    },
+  };
+}
+
+function appManifest(): Plugin {
+  const appNamePlaceholder = JSON.stringify("__APP_NAME__");
+  const source = () => {
+    const template = readFileSync(new URL("public/manifest.webmanifest", import.meta.url), "utf8");
+    if (template.split(appNamePlaceholder).length !== 3)
+      throw Error("Expected two app-name placeholders in the manifest");
+    return template.replaceAll(appNamePlaceholder, JSON.stringify(PRODUCT_NAME));
+  };
+  return {
+    name: "app-manifest",
+    configureServer(dev) {
+      dev.middlewares.use("/manifest.webmanifest", (req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        try {
+          const manifest = source();
+          res.writeHead(200, {
+            "Cache-Control": "no-cache",
+            "Content-Type": "application/manifest+json",
+          });
+          res.end(req.method === "HEAD" ? undefined : manifest);
+        } catch (error) {
+          next(error);
+        }
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: source() });
     },
   };
 }
@@ -107,13 +148,16 @@ function head(server: string | null): Plugin {
     },
     transformIndexHtml: {
       order: "post",
-      handler(_, { server: dev }) {
+      handler(html, { server: dev }) {
         const injectTo = "head-prepend" as const;
         const own = { tag: "script", attrs: { src }, injectTo };
-        const title = { tag: "title", children: PRODUCT_NAME };
-        if (dev || server === null) return [own, title];
-        const policy = { "http-equiv": "Content-Security-Policy", content: contentPolicy(server) };
-        return [{ tag: "meta", attrs: policy, injectTo }, own, title];
+        const namedHtml = html.replaceAll("%APP_NAME%", PRODUCT_NAME);
+        if (dev || server === null) return { html: namedHtml, tags: [own] };
+        const policy = {
+          "http-equiv": "Content-Security-Policy",
+          content: contentPolicy(server),
+        };
+        return { html: namedHtml, tags: [{ tag: "meta", attrs: policy, injectTo }, own] };
       },
     },
   };
@@ -154,13 +198,24 @@ export default defineConfig(({ command, mode }) => {
       : serverOrigin(process.env.KAOIRO_SERVER_ORIGIN, command === "build");
   return {
     base: bundled ? "./" : "/",
-    plugins: [svelte(), head(server), server === null ? bundleEntry : notifications(server)],
+    plugins: [
+      svelte(),
+      head(server),
+      appManifest(),
+      ...(bundled ? [bundleEntry] : []),
+      notifications(server),
+    ],
     css: { postcss: { plugins: [clientLayer] } },
     define: {
       __KAOIRO_SERVER__: JSON.stringify(server),
       __APP_VERSION__: JSON.stringify(version),
     },
-    resolve: mode === "test" ? { conditions: ["browser"] } : {},
+    resolve: {
+      ...(mode === "test" ? { conditions: ["browser"] } : {}),
+      alias: bundled ? pushAlias : [],
+    },
+    // As modules, so that a diagram loads only its own kind.
+    worker: { format: "es" },
     build: {
       outDir: bundled ? "dist-bundle" : "dist",
       target: "es2023",

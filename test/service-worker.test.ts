@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { PRODUCT_NAME } from "../src/product";
 import type { PushReply } from "../src/auth/enrollment";
 import { notificationScript } from "../vite.config";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface Shown {
   title: string;
@@ -63,6 +63,7 @@ let beforeOpen: () => void | Promise<void>;
 let beforeRead: () => void | Promise<void>;
 let beforeList: () => void | Promise<void>;
 let beforeShow: () => void;
+let startBundle: () => Promise<void>;
 const skipWaiting = vi.fn(async () => {});
 
 function pause() {
@@ -211,9 +212,35 @@ beforeEach(() => {
     },
   };
   fetchWait.mockReset();
+  startBundle = async () => {
+    const bundle = await notificationScript(null);
+    new Function("self", "indexedDB", "fetch", "navigator", "location", bundle)(
+      self,
+      { open },
+      fetchWait,
+      { languages: ["en"] },
+      { origin: server },
+    );
+  };
   new Function("self", "indexedDB", "fetch", "navigator", code)(self, { open }, fetchWait, {
     languages: ["de", "ja-JP"],
   });
+});
+
+it("uses the cookie and stored digest for the bundled worker's push lookup", async () => {
+  await startBundle();
+  const generation = await enroll("~");
+  expect(await call({ ...save(generation), waitToken: digest }, "~")).toEqual({ kind: "saved" });
+  fetchWait.mockResolvedValueOnce(reply());
+  await push();
+  expect(fetchWait).toHaveBeenCalledWith(
+    server + "/api/push/wait",
+    expect.objectContaining({
+      credentials: "same-origin",
+      headers: { "X-Push-Device": digest },
+    }),
+  );
+  expect(shown).toMatchObject([notice]);
 });
 
 const fire = (name: string, event: object) =>
@@ -287,6 +314,73 @@ it("closes what the page asked for, or all of them", async () => {
   show("p1", "q2");
   await settle();
   expect(tags()).toEqual(["q2"]);
+});
+
+describe("the answer on which a page plays its sound", () => {
+  let now: number;
+  let heard: string[];
+  const loud = (from: string, tag: string) =>
+    fire("message", {
+      data: { type: "show", tag, title: `t-${tag}`, body: "2 waiting" },
+      source: { id: from },
+      ports: [{ postMessage: () => heard.push(`${from} ${tag}`) }],
+    });
+  const at = async (time: number, from: string, tag: string) => {
+    now = time;
+    loud(from, tag);
+    await settle();
+    return heard.splice(0);
+  };
+  beforeEach(() => {
+    now = 50;
+    heard = [];
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+  });
+  afterEach(() => void vi.restoreAllMocks());
+
+  it.each(["separate", "bundle"])("comes at most once in three seconds: %s", async (build) => {
+    if (build === "bundle") await startBundle();
+    expect(await at(50, "p1", "q1")).toEqual(["p1 q1"]);
+    expect(await at(60, "p2", "q1")).toEqual([]);
+    expect(await at(3_049, "p2", "q2")).toEqual([]);
+    expect(await at(3_050, "p1", "q3")).toEqual(["p1 q3"]);
+    expect(await at(6_150, "p1", "q3")).toEqual(["p1 q3"]);
+    expect(tags()).toEqual(["q3"]);
+  });
+
+  it("is counted from the answer before it, not from the request", async () => {
+    let go = () => {};
+    held = new Promise((resolve) => (go = resolve));
+    loud("p1", "q1");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(heard).toEqual([]);
+    now = 450;
+    go();
+    await settle();
+    expect(heard.splice(0)).toEqual(["p1 q1"]);
+    expect(await at(3_150, "p2", "q2")).toEqual([]);
+    expect(await at(3_450, "p2", "q3")).toEqual(["p2 q3"]);
+  });
+
+  it("does not come for what was not shown, and the next one has it", async () => {
+    pages = [page("p1"), page("p2", true)];
+    expect(await at(50, "p1", "q1")).toEqual([]);
+    pages = [page("p1"), page("p2")];
+    held = Promise.reject(new TypeError("no permission"));
+    expect(await at(60, "p1", "q1")).toEqual([]);
+    held = null;
+    show("p1", "q1");
+    expect(await at(70, "p1", "q1")).toEqual(["p1 q1"]);
+  });
+
+  it("comes for the shared tag too, but not for a push", async () => {
+    await push();
+    expect(await at(60, "p1", "kaoiro:wait")).toEqual(["p1 kaoiro:wait"]);
+    now = 4_000;
+    await push();
+    expect(heard).toEqual([]);
+    expect(await at(4_010, "p1", "kaoiro:wait")).toEqual(["p1 kaoiro:wait"]);
+  });
 });
 
 it("leads to the page that asked, and to the start of the client if that is gone", async () => {
@@ -435,6 +529,42 @@ it("commits removal before reading, ignores old stamps on stops and never return
   await enroll("B");
   await call({ ...visit, kept: false }, "");
   expect(sub).toBeNull();
+});
+
+it("erases shared-token consent during an all-owner stop", async () => {
+  await enroll("~");
+  expect(await call({ ...stop, mode: "all", erase: true }, "~")).toEqual({
+    kind: "stopped",
+    digest,
+  });
+  expect((await check("~", state)).choices).toBeUndefined();
+  expect(sub).toBeNull();
+  await enroll("~");
+  expect(await call({ ...visit, kept: false }, "")).toEqual({ kind: "stopped", digest: undefined });
+  expect((await check("~", state)).choices).toBeUndefined();
+});
+
+it.each(["off", "shared logout"])("erases consent after a failed %s", async (cause) => {
+  const user = cause === "off" ? "A" : "~";
+  await enroll(user);
+  remove = async () => false;
+  const first = cause === "off" ? off : { ...stop, mode: "all", erase: true };
+  expect(await call(first, user)).toEqual({ kind: "failed" });
+  remove = async () => {
+    sub = null;
+    return true;
+  };
+  const retry = cause === "off" ? off : { ...stop, erase: true };
+  expect(await call(retry, user)).toMatchObject({ kind: "stopped" });
+  expect((await check(user, state)).choices).toBeUndefined();
+  expect(sub).toBeNull();
+});
+
+it("keeps the new owner's subscription and consent on the old owner's stop", async () => {
+  await enroll("B");
+  expect(await call(stop, "A")).toEqual({ kind: "different" });
+  expect(await check("B", state)).toMatchObject({ choices, matches: true });
+  expect(sub).toBe(endpoint);
 });
 
 it("replays failed cleanup before replying and releases the queue only after removal", async () => {

@@ -5,7 +5,7 @@ import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
-import { wire } from "./envelope";
+import { child, wire } from "./envelope";
 import { FakeApp } from "./fake-app.svelte";
 
 const t = en.persona;
@@ -172,10 +172,35 @@ describe("persona details", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
+  it("keeps persona details open and focused when its task points appear and go away", async () => {
+    const fake = enter();
+    fake.readPersona.mockResolvedValue(response());
+    fake.push(["task_snapshot", { tasks: {} }]);
+    await tick();
+    const picture = opener();
+    await open();
+    await screen.findByText("packed-set");
+    const details = dialog();
+    const button = within(details).getByRole("button", { name: en.agent.close });
+    button.focus();
+
+    fake.push(["envelope", child("a", "task")]);
+    await tick();
+    expect(opener()).toBe(picture);
+    expect(dialog()).toBe(details);
+    expect(document.activeElement).toBe(button);
+
+    fake.push(["envelope", child("a", "task", { kind: "completed", status: "completed" })]);
+    await tick();
+    expect(opener()).toBe(picture);
+    expect(dialog()).toBe(details);
+    expect(document.activeElement).toBe(button);
+  });
+
   it("leaves a placeholder persona as a plain portrait", () => {
     enter(agent(null));
     expect(within(dialog()).queryByRole("button", { name: t.of("a") })).toBeNull();
-    expect(dialog().querySelector(".wall > .face .initial")?.textContent).toBe("a");
+    expect(dialog().querySelector(".wall .face .initial")?.textContent).toBe("a");
     cleanup();
     enter(agent({ id: "a" }));
     expect(within(dialog()).getByRole("button", { name: t.of("a") })).toBeTruthy();

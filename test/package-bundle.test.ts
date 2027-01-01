@@ -24,6 +24,13 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const tag = `v${version}`;
 const archiveName = `kaoiro-client.web-${version}.tar.gz`;
 const noticesName = "THIRD-PARTY-NOTICES.txt";
+const expectedIcons = [
+  "apple-touch-icon.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+];
 let temp: string;
 let target: string;
 
@@ -88,10 +95,23 @@ it("packages the real bundle with the checkout identity and license texts", asyn
   const members = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).trim().split("\n");
   const publicEntries = readdirSync(join(root, "public"));
   expect([...new Set(members.map((path) => path.split("/")[0]))].sort()).toEqual(
-    ["index.html", "assets", ...publicEntries, "build-info.json", "LICENSE", noticesName].sort(),
+    [
+      "index.html",
+      "notifications.js",
+      "assets",
+      ...publicEntries,
+      "build-info.json",
+      "LICENSE",
+      noticesName,
+    ].sort(),
   );
+  const expectedPublicFiles = [
+    "manifest.webmanifest",
+    ...expectedIcons.map((name) => `icons/${name}`),
+  ];
+  expect(members).toEqual(expect.arrayContaining(expectedPublicFiles));
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
-  expect(members).not.toContain("notifications.js");
+  expect(members).toContain("notifications.js");
   const listing = execFileSync("tar", ["-tvzf", archive], { encoding: "utf8" }).trim();
   for (const row of listing.split("\n")) {
     expect(row).toMatch(/^[-d][r-][w-][x-][r-]-[x-][r-]-[x-]\s+0\/0\s+/);
@@ -149,6 +169,16 @@ it("packages the real bundle with the checkout identity and license texts", asyn
     expect(notices).toContain(`=== ${name}@${version} ===`);
     expect(notices).toContain(readFileSync(join(dirname(manifest), license), "utf8").trimEnd());
   }
+
+  // What a worker loads is in no record of the page.
+  const mermaid = dirname(createRequire(import.meta.url).resolve("mermaid/package.json"));
+  const { dependencies } = JSON.parse(readFileSync(join(mermaid, "package.json"), "utf8"));
+  expect(Object.keys(dependencies).length).toBeGreaterThan(30);
+  for (const [name, version] of Object.entries({ mermaid: "13.0.0", ...dependencies })) {
+    expect(notices).toContain(`=== ${name}@${version} ===\n--- LICENSE ---\n`);
+  }
+  expect(notices).toContain(readFileSync(join(mermaid, "THIRD_PARTY_NOTICES"), "utf8").trimEnd());
+  expect(notices).toContain("d3-sankey is used under the\nBSD 3-Clause License:");
 }, 30_000);
 
 it("refuses a tag that does not match the package version", () => {
@@ -181,16 +211,19 @@ it("refuses a shipped dependency with no license", () => {
 }, 30_000);
 
 it.each([
-  ["missing", "Missing built input: icon.svg"],
+  ["missing", "Missing public input: icon.svg"],
   ["unexpected", "Unexpected public input: assets"],
+  ["unexpected icon", "Unexpected public input: icons/extra.png"],
 ])(
   "refuses a build with a %s public file",
   (kind, message) => {
     const dir = fixture();
     if (kind === "missing") rmSync(join(dir, "public/icon.svg"));
-    else {
+    else if (kind === "unexpected") {
       mkdirSync(join(dir, "public/assets"));
       writeFileSync(join(dir, "public/assets/extra.txt"), "fixture");
+    } else {
+      writeFileSync(join(dir, "public/icons/extra.png"), "fixture");
     }
     const result = run(tag, dir);
     expect(result.status).toBe(1);
@@ -199,3 +232,21 @@ it.each([
   },
   30_000,
 );
+
+it("refuses a missing public manifest before building", () => {
+  const dir = fixture();
+  rmSync(join(dir, "public/manifest.webmanifest"));
+  const result = run(tag, dir);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Missing public input: manifest.webmanifest");
+  expect(readdirSync(temp)).toEqual(["repo"]);
+});
+
+it("refuses a missing public icon before building", () => {
+  const dir = fixture();
+  rmSync(join(dir, "public/icons/icon-maskable-512.png"));
+  const result = run(tag, dir);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Missing public input: icons/icon-maskable-512.png");
+  expect(readdirSync(temp)).toEqual(["repo"]);
+});

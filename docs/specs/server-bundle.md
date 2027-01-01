@@ -31,7 +31,7 @@ cannot set a target or switch login paths. The bundle takes a relative
 asset base for its icon, module scripts, chunks, styles and hashed own-CSS
 head script. HTTP APIs stay at the server root. A server that lacks the
 required API produces a connection error. Only the device build emits
-its meta CSP and its notification worker.
+its meta CSP; each build emits a notification worker for its own scope.
 
 The existing Markdown sanitiser uses the resolved server hostname and
 the page hostname in its [host block](connection.md#links-in-agent-text).
@@ -147,8 +147,7 @@ Show the dashboard link on the login page and in the account menu, using
 `/index.html` in both places. The login page stays usable even when the
 cookie check or login methods request fails. Cookie-mode pages use a
 generic signed-in label and omit the device code and stay-signed-in
-controls. Their menu contains the language selector on narrow pages
-and once signed in. Read the server version on opening and after
+controls. Their [menu](phone-layout.md#bar-at-the-top) is that of the other build. Read the server version on opening and after
 each live connection. Existing device-mode wording stays in use there.
 
 | When | English | 日本語 |
@@ -186,20 +185,17 @@ each live connection. Existing device-mode wording stays in use there.
 ## Coexistence
 
 Use existing `kaoiro-client-ng.*` preferences and per-tab navigation
-keys. Cookie-mode pages neither read nor write device login or push
-records. A shared origin gives both clients access to the same cookie
-and storage authority. Path separation keeps their files and worker
-scopes apart.
+keys. Cookie-mode pages do not read or write device login records. If both
+clients share an origin, their push records share browser storage. Path
+separation keeps their files and worker scopes apart, not their storage.
 
-In the first bundled release kaoiro-client.web shows the waiting count
-and waiting items in the page. Its bar and menu omit the notification switch, push
-dialog and push status. It requests no permission, registers or adopts
-no worker, and makes no push subscription request. The dashboard owns
-browser notifications on that origin under `/notification-worker/`.
-People using only the bundle have no browser notifications in this
-stage. Restore those notifications before making kaoiro-client.web the
-standard client. Design the transfer of ownership and existing subscriptions in
-a separate unit. Separate-origin kaoiro-client.web notifications stay as deployed.
+The bundled page offers page and closed-tab notifications through
+`/web/notifications.js` and scope `/web/`. The dashboard retains its own
+`/notification-worker/` registration; an explicit successful On press in
+the bundle attempts to remove the dashboard subscription. A push-stop failure
+warning appears in the bar, including on the login page.
+[Bundled notifications](bundled-notifications.md) specifies the differences.
+Separate-origin kaoiro-client.web notifications stay as deployed.
 
 ## What a server that ships this client provides
 
@@ -209,8 +205,10 @@ This contract is shared with
 1. Use one architecture-independent `kaoiro-client.web-<version>.tar.gz`
    from `v<version>`. The companion release asset
    `kaoiro-client.web-<version>.tar.gz.sha256` gives its SHA-256. The archive
-   contains `index.html`, `icon.svg`, `assets/`, `build-info.json`,
-   `LICENSE` and `THIRD-PARTY-NOTICES.txt` at its root.
+   contains `index.html`, `manifest.webmanifest`, `icon.svg`, `notifications.js`,
+   the five icon files under `icons/`, `assets/`, `build-info.json`, `LICENSE`
+   and `THIRD-PARTY-NOTICES.txt` at its root. The packager accepts only these
+   public inputs.
    `build-info.json` has `version` without `v` and a 40-character Git
    `revision`. kaoiro-client.web declares its baked version at channel
    join. The main repository pins the versioned asset URL and archive
@@ -220,18 +218,22 @@ This contract is shared with
    for preparing and approving the draft release.
 2. The canonical entry is `/web/index.html`. `/web` and `/web/` redirect
    there with no query. Serve the bundle bytes as built, with immutable
-   caching for hashed `/web/assets/` and revalidation for the entry and
-   icon. Only those files are served under the bundle path. Missing
-   assets return 404. The dashboard retains `/index.html`, `/assets/`
-   and `/notification-worker/`. With static delivery disabled, neither
-   client is served and `/` is 404.
+   caching for hashed `/web/assets/` and revalidation for the entry, manifest,
+   icons, tab icon and worker. Serve the manifest as
+   `application/manifest+json`. Only those files are served under the bundle
+   path. Missing assets return 404. The dashboard retains `/index.html`,
+   `/assets/` and `/notification-worker/`. With static delivery disabled,
+   neither client is served and `/` is 404.
    The API, channels and `/device` retain their own routes.
 3. Apply this CSP at the server before static delivery for the `/web`
    route and the exact `/web/` prefix.
 
    ```text
-   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
    ```
+
+   [Diagrams](diagrams.md) are drawn in a worker below `/web/assets/`. Without
+   `worker-src` a browser goes by `script-src`, which allows it too.
 
    Substitute the existing configured-origin `connect_src/3` sources
    joined by spaces, including the matching explicit WebSocket origin.

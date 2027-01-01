@@ -137,6 +137,12 @@ or [Reapply](permission-recovery.md#reapplying), block dismissal and other
 actions. Keep the permission revision by the same recovery rule for both
 operations.
 
+[Delivery during a turn](delivery-policy.md) appears above Session and saves immediately.
+
+[Session events](session-history.md#reading-events) opens above the session
+actions, even if neither action is available. [Clear earlier logs](session-history.md#clearing-earlier-logs)
+opens a confirmation below the session actions. Both leave the draft in place.
+
 Keep new session and clear session with their confirmations in a separate
 group below the draft. Their two buttons stand
 [one to a row](look.md#inside-a-wide-window). The interrupt button stays above the composer. On a
@@ -147,6 +153,10 @@ recovery. These actions and those below send none of the draft.
 session and the last row. It keeps its place in this order while the agent is offline. With it comes a second
 heading like "Session", "Agent" (「エージェント」), above Restart and the last row: neither of them is
 an action on the session.
+
+[Continue an older session](continuing-sessions.md) has its own row beside Restart. It opens a
+list for the agent's recorded host, directory and engine. The operator confirms the switch
+when the agent is connected.
 
 ### After stopping an agent
 

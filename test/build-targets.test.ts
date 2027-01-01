@@ -24,6 +24,13 @@ function outputOf(result: Awaited<ReturnType<typeof build>>) {
 }
 
 type Output = ReturnType<typeof outputOf>;
+type Manifest = {
+  name: string;
+  short_name: string;
+  start_url: string;
+  scope: string;
+  icons: Array<{ src: string }>;
+};
 
 function textOf(output: Output, path: string): string {
   const entry = output.find(({ fileName }) => fileName === path);
@@ -40,6 +47,28 @@ function scripts(output: Output) {
 
 function modules(output: Output) {
   return output.flatMap((entry) => (entry.type === "chunk" ? entry.moduleIds : []));
+}
+
+function manifest(output: Output) {
+  return JSON.parse(textOf(output, "manifest.webmanifest")) as Manifest;
+}
+
+function png(path: string) {
+  const data = readFileSync(path);
+  expect(data.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  let offset = 8;
+  const chunks = new Set<string>();
+  while (offset + 12 <= data.length) {
+    const length = data.readUInt32BE(offset);
+    chunks.add(data.toString("ascii", offset + 4, offset + 8));
+    offset += length + 12;
+  }
+  return {
+    width: data.readUInt32BE(16),
+    height: data.readUInt32BE(20),
+    colorType: data[25],
+    hasTransparency: chunks.has("tRNS"),
+  };
 }
 
 function snapshot(dir: string) {
@@ -96,6 +125,8 @@ it("keeps the device entry, policy and worker in the device build", () => {
   expect(html).toContain(`<title>${PRODUCT_NAME}</title>`);
   expect(html).toContain(`connect-src ${deviceOrigin} wss://build-target.test:8443`);
   expect(html).toContain('href="/icon.svg"');
+  expect(html).toContain('href="/manifest.webmanifest"');
+  expect(html).toContain('href="/icons/apple-touch-icon.png"');
   expect(modules(device)).toEqual(
     expect.arrayContaining([expect.stringMatching(/\/src\/main\.ts$/)]),
   );
@@ -107,15 +138,80 @@ it("keeps the device entry, policy and worker in the device build", () => {
   expect(scripts(device)).not.toContain("/session/auth-methods");
 });
 
-it("excludes the device entry, its requests and its worker from the server bundle", () => {
+it("writes the manifest and icons for both builds", () => {
+  const css = readFileSync(join(repo, "src/ui/base.css"), "utf8");
+  const themeColor = /--mat-edge:\s*(#[0-9a-f]+);/.exec(css)?.[1];
+  const backgroundColor = /--mat:\s*(#[0-9a-f]+);/.exec(css)?.[1];
+  expect(themeColor).toBeDefined();
+  expect(backgroundColor).toBeDefined();
+
+  const expectedIcons = [
+    { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    {
+      src: "icons/icon-maskable-192.png",
+      sizes: "192x192",
+      type: "image/png",
+      purpose: "maskable",
+    },
+    {
+      src: "icons/icon-maskable-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable",
+    },
+  ];
+  const files = [
+    ["dist", device],
+    ["dist-bundle", bundle],
+  ] as const;
+
+  for (const [directory, output] of files) {
+    const built = manifest(output);
+    const diskManifest = JSON.parse(
+      readFileSync(join(root!, directory, "manifest.webmanifest"), "utf8"),
+    ) as Manifest;
+    expect(diskManifest).toMatchObject({
+      name: PRODUCT_NAME,
+      short_name: PRODUCT_NAME,
+    });
+    expect(built).toMatchObject({
+      id: "web-client",
+      name: PRODUCT_NAME,
+      short_name: PRODUCT_NAME,
+      start_url: "index.html",
+      scope: "./",
+      display: "standalone",
+      theme_color: themeColor,
+      background_color: backgroundColor,
+    });
+    expect(built.icons).toEqual(expectedIcons);
+    for (const address of [built.start_url, built.scope, ...built.icons.map((icon) => icon.src)]) {
+      expect(address).not.toMatch(/^(?:\/|[a-z][a-z\d+.-]*:)/i);
+    }
+    for (const icon of expectedIcons) {
+      const image = png(join(root!, directory, icon.src));
+      const size = Number(icon.sizes.split("x")[0]);
+      expect(image.width).toBe(size);
+      expect(image.height).toBe(size);
+    }
+    const apple = png(join(root!, directory, "icons/apple-touch-icon.png"));
+    expect(apple.width).toBe(180);
+    expect(apple.height).toBe(180);
+    expect(apple.colorType).toBe(2);
+    expect(apple.hasTransparency).toBe(false);
+  }
+});
+
+it("excludes device requests and includes cookie push in the server bundle", () => {
   expect(scripts(bundle)).toContain("/session/new");
   expect(scripts(bundle)).not.toContain("/oauth/device");
   expect(scripts(bundle)).not.toContain("Authorization");
   expect(scripts(bundle)).not.toContain("kaoiro-client-ng.login.");
-  expect(scripts(bundle)).not.toContain("/api/push");
-  expect(scripts(bundle)).not.toContain("serviceWorker");
+  expect(scripts(bundle)).toContain("/api/push");
+  expect(scripts(bundle)).toContain("serviceWorker");
   expect(scripts(bundle)).not.toContain(deviceOrigin);
-  expect(bundle.map(({ fileName }) => fileName)).not.toContain("notifications.js");
+  expect(bundle.map(({ fileName }) => fileName)).toContain("notifications.js");
   expect(modules(bundle)).toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
   expect(modules(bundle)).not.toContainEqual(expect.stringMatching(/\/src\/main\.ts$/));
 });
@@ -139,6 +235,21 @@ it("resolves the bundled page assets under the canonical entry", () => {
       readFileSync(join(root!, "dist-bundle", url.pathname.slice("/web/".length))).length,
     ).toBeGreaterThan(0);
   }
+});
+
+it.each(["device", "bundle"])("loads Mermaid with a worker only in the %s build", (name) => {
+  const output = name === "device" ? device : bundle;
+  expect(modules(output)).not.toContainEqual(expect.stringContaining("mermaid"));
+  const files = output.map(({ fileName }) => fileName);
+  const worker = files.filter((file) => /^assets\/diagram-worker-[\w-]+\.js$/.test(file));
+  expect(worker).toHaveLength(1);
+  const page = output.map((entry) => (entry.type === "chunk" ? entry.code : "")).join("\n");
+  expect(page).toContain(worker[0]!.slice("assets/".length));
+  // Each kind of diagram is a file of its own, and the worker names it only when it needs it.
+  const code = textOf(output, worker[0]!);
+  expect(code).toMatch(/import\(/);
+  expect(code.length).toBeLessThan(700_000);
+  expect(files.length).toBeGreaterThan(100);
 });
 
 it("emits the service logos as local assets only for the server bundle", () => {

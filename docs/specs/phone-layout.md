@@ -2,7 +2,7 @@
 title: Phone layout
 description: How the pages use the small window of a phone, with the heights they have to keep.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [first-release, moving-around, desk]
 ---
@@ -66,7 +66,9 @@ to keep both actions legible.
   [rename](changing-agents.md#name) the agent. A viewer sees these facts below
   the head, without the limits.
 - **Settings and filters.** The Settings button and two short filter labels share
-  a row where they fit. Opening Settings leaves the log in place beneath it.
+  a row where they fit. The [help for delivery marks](delivery-results.md)
+  sits beside Messages when that box is checked. Opening Settings leaves the
+  log in place beneath it.
 - **Writing.** The field and the send button share a row. The field has one line and
   grows with the text up to five, then it scrolls; where the browser cannot do that it has
   two lines.
@@ -93,18 +95,23 @@ This is for every width, in the conversation and on the desk.
 ## Bar at the top
 
 - It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
-- One row on a narrow window: the application's mark, what waits, and a button "Menu".
-  Below 640 pixels the mark replaces the printed name, which is still read by assistive
-  technology. Menu shows and hides the language, the [notification controls](places.md#bar),
-  the account and the logout. Before the login it has
-  only the language. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
-- A second row, only while there is something to say: the state of the connection with the
-  time of what is shown, the button to connect now, and an expiring login. They can all be
-  there at once. With saved consent, a registration failure links to the notification
-  settings even with the menu closed. If the link disappears while the dialog
+- One row: the application's mark, what waits, and a button "Menu". After the login that holds at every width and in both
+  builds, so that the page does not move when something begins or ceases to wait. The operator decided it on 2027-01-01.
+  A window wider than 640 pixels shows the full logo in place of the mark. Assistive technology reads the
+  name of the client for both. Menu shows and hides the language, the [notification controls](places.md#bar),
+  the account and the logout. Before the login it has only the language, and only a narrow window has it: a wider one
+  shows the language in the bar. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
+- The bar is folded after the login at every width, and before it in a narrow window. Only a folded bar has the
+  rows described here. Before the login, a wider window has what there is to say among the rest of the bar, and it
+  wraps where it has to.
+  Up to 1,100 pixels the folded bar has a second row, only while there is something to say: the state of the
+  connection with the time of what is shown, the button to connect now, and an expiring login. They can all be
+  there at once. A wider window has them in the first row, between the logo and what waits, and long words wrap there.
+  At every width of the folded bar the second row has the two about notifications.
+  With saved consent, a registration failure links to the notification settings even with the menu closed. If the link disappears while the dialog
   is open, closing the dialog returns focus to Menu.
   An unconfirmed removal takes precedence and stays visible even at login.
-  None of these stands beside Menu: Menu stays at the right end, and what waits stands just
+  None of these moves Menu: it stays at the right end of the first row, and what waits stands just
   before it where the two fit on one row.
   The place of the state of the connection stays in the page, without a height, when it has nothing to say, so that a
   screen reader is told of the next message.

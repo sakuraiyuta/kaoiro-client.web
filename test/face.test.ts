@@ -2,10 +2,13 @@ import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PersonaImages } from "../src/personas.svelte";
+import type { Envelope } from "../src/protocol/types";
 import Face from "../src/ui/Face.svelte";
 
 let images: PersonaImages;
-vi.mock("../src/ui/context", () => ({ useApp: () => ({ workspace: { images } }) }));
+vi.mock("../src/ui/context", () => ({
+  useApp: () => ({ workspace: { images }, link: { lobby: null } }),
+}));
 
 /** The images that are being read, by their path. */
 const reads = new Map<string, (response: Response | null) => void>();
@@ -40,12 +43,16 @@ async function answer(path: string, found = true): Promise<void> {
 }
 
 const persona = (set: string, id = set) => ({ id, name: id.toUpperCase(), spriteSet: set });
+const filling = {
+  session_capabilities: { supports_context_usage: true },
+  context: { used_percentage: 60 },
+};
 async function open(state: string, tired = false, set = "mio") {
   const { container, rerender } = render(Face, {
     persona: persona(set),
     state,
     height: 88,
-    tired,
+    agent: tired ? ({ state, ext: filling } as unknown as Envelope) : undefined,
   });
   await tick();
   return {

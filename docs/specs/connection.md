@@ -178,13 +178,22 @@ stateDiagram-v2
   [questions for later](later-questions.md#the-list-of-questions) arrive on their own
   and may never come. A connection can be live without them ([above](#connection)).
   Each is "not received" until it does, "not offered" when the join reply lacks its
-  capability, and marked when the server cut it. A missing membership means that the
-  room is not known, not the lobby.
+  capability, and marked when the server cut it.
+- The desk of an agent that the list of rooms does not name is not known if the list was cut, a
+  row of it could not be read, or a viewer looks. The whole list of an operator names every agent
+  of its time, and the server sends a new one for each change of a desk but none for a start in the
+  waiting room. So an agent that it leaves out was started since and sits in the waiting room, as
+  in the bundled dashboard. [The reset of a desk](resetting-a-desk.md#what-it-is-about) says so only of
+  an agent in the list of the agents, and not of an id that only a conversation names. Two places want the membership itself: [the lead](desk-lead.md) and
+  [the mark of a report](desk-sheet.md).
 - Matters have a fourth case: the server can say at any time that they are
   *unavailable*. The open matters shown before are then dropped, and the view says
   "unavailable" and offers no action on them until a list arrives again.
 - A status line is replaced only by one with a newer `(updated_at, seq)`; a cleared
   line is such a line too.
+
+[Running work](running-work.md) is scoped to the current operator connection.
+Its snapshot and live task reports leave the agent's state and session unchanged.
 
 ### Transcripts
 
@@ -212,7 +221,10 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|---------|
 | Done | The server replied `ok` |
 | Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `rooms_unavailable` when creating, renaming or deleting a desk, moving an agent or setting or clearing a lead (memory stays unchanged but the write may surface after a server restart), `action_marker_unavailable` when clearing a mark, `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `rooms_unavailable` when creating, renaming or deleting a desk, moving an agent or setting or clearing a lead (memory stays unchanged but the write may surface after a server restart), `action_marker_unavailable` when clearing a mark, `status_line_unavailable` when [erasing status lines or setting how many are kept](status-line-history.md#the-two-questions), `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
+
+For `set_delivery_policy`, [Unconfirmed](delivery-policy.md#saving) also includes
+`policy_unknown` and `persistence_failed`.
 
 The refusals of the [deletion of an agent](changing-agents.md#delete) have a table of their own
 there, which alone says what each of them means.
@@ -247,8 +259,11 @@ there, which alone says what each of them means.
 | Name of an agent | Saved | The directory, and the state of the agent |
 | Deletion of an agent | Deleted | `agent_deleted` |
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
+| [Clearing earlier logs](session-history.md#clearing-earlier-logs) (`clear_history`) | Earlier display logs cleared, keeping those of the session current when the server acts | The confirmation shows completion. The transcript follows `history_cleared` |
+| [Changing delivery during a turn](delivery-policy.md#saving) (`set_delivery_policy`) | The new choice was saved and can still be awaiting application | The saved choice and application state come from `delivery_policy_changed` and `get_delivery_policy` |
 | [Closing a conversation between agents](agent-conversations.md#closing-one) | Closed | The list of the conversations, which is read again. The confirmation itself shows a refusal or an unconfirmed result |
 | Matter, room, mark | Saved | The next snapshot |
+| Erasing status lines, how many are kept | Saved | `status_line`, `status_line_settings`. The [question](status-line-history.md#the-two-questions) shows that it was done |
 
 ## Roles and capabilities
 
@@ -273,12 +288,14 @@ released, keeps nothing. The first image of a face can still come after the init
 ## Security
 
 - The build writes a content security policy into the page: nothing by default,
-  own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
-  `wss:` origin of the kaoiro server. The host sends the same policy as a header, with
-  `frame-ancestors 'none'` added.
+  own scripts, styles, icon, manifest and icons, `blob:` images, and connections
+  to the exact `https:` and `wss:` origin of the kaoiro server. The host sends the
+  same policy as a header, with `frame-ancestors 'none'` added.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised. No image,
   frame, form, style or script comes from such a text, and its links follow the rules
-  below. The links that the client makes itself are not concerned.
+  below. The links that the client makes itself are not concerned. A
+  [diagram](diagrams.md) in a conversation is drawn by the client, in a worker, and shown
+  as an image.
 
 ### Links in agent text
 

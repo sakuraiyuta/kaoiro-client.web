@@ -1,6 +1,7 @@
 <script lang="ts">
   import Explanation from "./Explanation.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import type { Snippet } from "svelte";
   import type { ModelReads } from "../models.svelte";
   import type { LaunchChoice } from "./choice.svelte";
   import { useApp } from "./context";
@@ -10,8 +11,19 @@
   import ModelReading from "./ModelReading.svelte";
 
   /** The fields of a start: of one agent, or of one row of a copied team. */
-  let { choice, reads, disabled }: { choice: LaunchChoice; reads: ModelReads; disabled: boolean } =
-    $props();
+  let {
+    choice,
+    reads,
+    disabled,
+    session,
+    resuming = false,
+  }: {
+    choice: LaunchChoice;
+    reads: ModelReads;
+    disabled: boolean;
+    session?: Snippet;
+    resuming?: boolean;
+  } = $props();
 
   const app = useApp();
   const t = $derived(i18n.t.launch);
@@ -104,6 +116,7 @@
     {@render field("directory", t.directory)}
     {#if host?.engines.length === 0}<p class="wide">{t.noEngine}</p>{/if}
     {@render field("engine", t.engine)}
+    {#if session}<div class="wide">{@render session()}</div>{/if}
     {#if draft.engine !== null}
       {#if options.model.length > 1 || draft.model !== "" || host === undefined}
         {@render field("model", t.model)}
@@ -111,7 +124,7 @@
       {#if choice.readable !== null}
         <span></span><ModelReading {reads} {choice} {disabled} />
       {/if}
-      {#if options.effort.length > 1 || draft.effort !== "" || host === undefined}
+      {#if !(resuming && draft.engine === "muse") && (options.effort.length > 1 || draft.effort !== "" || host === undefined)}
         {@render field("effort", t.effort)}
       {/if}
       <h3 class="wide">{t.permission}</h3>
@@ -151,7 +164,7 @@
           </strong>
         </p>
       {/if}
-      {#if !choice.isCopy}
+      {#if !choice.isCopy && !resuming}
         <label for="{id}-prompt">{t.prompt}</label>
         <textarea
           id="{id}-prompt"

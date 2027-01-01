@@ -1609,8 +1609,63 @@ describe("nobody at a desk", () => {
     fake.push(names("far", "x"));
     await tick();
     expect(said()).toEqual([]);
-    fake.push(at({ far: "r1" }));
+    fake.push(["agent_deleted", { agent_id: "x" }], at({ far: "r1" }));
     await tick();
     expect(said()).toEqual([nobody]);
+  });
+});
+
+describe("an agent started while the page is open", () => {
+  const directory = (...ids: string[]): [string, unknown] => [
+    "directory",
+    {
+      entries: Object.fromEntries(
+        ids.map((id) => [id, { display_name: id, persona: persona("ao", "Ao") }]),
+      ),
+    },
+  ];
+  const arrives: [string, unknown] = ["envelope", wire("pc.new")];
+  const known = ["pc.a", "pc.off", "far.b"];
+
+  it.each([
+    ["in the waiting room, without a new list", [], en.desks.waitingRoom],
+    ["at a desk, of which the server sends a list first", [rooms({ "pc.new": "r2" })], "Other"],
+  ] as const)("is %s", async (_, list, desk) => {
+    const fake = open("#/", [...EVENTS, directory(...known)]);
+    fake.push(...list, directory(...known, "pc.new"), arrives);
+    await tick();
+    expect(screen.queryByText(en.rooms.unknownRoom)).toBeNull();
+    cleanup();
+    fake.router = new FakeApp("#/agent/pc.new", [], {}).router;
+    render(Root, { app: fake.app });
+    await fireEvent.click(button(en.settings.title));
+    const settings = within(dialog());
+    expect(settings.getByText(en.settings.inRoom(desk))).toBeTruthy();
+    const offered = [...field(en.settings.moveTo).options].map(({ text }) => text);
+    expect(offered).not.toContain(desk);
+    expect(offered).toHaveLength(3);
+  });
+
+  it("waits with the name of the waiting room, if that has one", async () => {
+    const [name, body] = rooms();
+    const [, ...others] = (body as { rooms: Json[] }).rooms;
+    const hall = { ...(body as Json), rooms: [{ id: "lobby", name: "Hall" }, ...others] };
+    const fake = open("#/", [agents(), [name, hall], hosts(), directory(...known, "pc.new")]);
+    const pending_permission = { request_id: "p", tool_name: "Bash", input: {}, ts: "2027-01-01" };
+    fake.push([
+      "envelope",
+      wire("pc.new", { state: "waiting_permission", ext: { pending_permission } }),
+    ]);
+    await tick();
+    const waits = document.querySelector<HTMLElement>("div.waits")!;
+    expect(within(waits).getByText(/Hall/)).toBeTruthy();
+  });
+
+  it("stays at an unknown desk for a viewer, who gets no directory", async () => {
+    const fake = open("#/", EVENTS, false);
+    expect(screen.queryByText(en.rooms.unknownRoom)).toBeNull();
+    fake.push(arrives);
+    await tick();
+    expect(screen.getByText(en.rooms.unknownRoom)).toBeTruthy();
   });
 });

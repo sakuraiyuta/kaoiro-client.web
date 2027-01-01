@@ -13,7 +13,8 @@ related_specs: [state-sheets, team-work, desk, places, look]
 says what is on the screen. The model is the bundled dashboard, which has one list of the reports of all rooms behind
 a button. The operator decided on 2026-12-29 what is different here:
 
-1. the reports of a room stand at its desk; there is no list of all rooms,
+1. the reports of a room stand at its desk. [One window](reports-of-all-desks.md) lists those of all rooms, which
+   withdraws the decision of that day against such a list, which the operator approved on 2027-01-01,
 2. the report of the lead stands large as "Where it stands", with the course as a band, or as a list on a narrow
    window,
 3. the reports of the others are added to the rows of [team work](team-work.md),
@@ -23,8 +24,7 @@ As in the dashboard, an agent that has left the room is marked, it is said that 
 operators see it, and no report changes a number, an order or a mark of what waits.
 
 Only the reports of the present sheet of this room are at the desk, and only while it is
-[*ready*](state-sheets.md#what-is-kept). The waiting room has no desk, so its reports are not shown, though they are
-kept. A room that was deleted has no desk either; the last reports of its matters can be read in the list of all closed
+[*ready*](state-sheets.md#what-is-kept). The waiting room has no desk, so its reports are only in the [list of all desks](reports-of-all-desks.md). A room that was deleted has no desk either; the last reports of its matters can be read in the list of all closed
 matters.
 
 A report and a status line are two texts of an agent that can be of different times and say different things. Each has its own time.
@@ -287,7 +287,7 @@ even when none of the report rows are good.
   events until the answer; for as long as the connection is lost; for 5 seconds of a live connection in all, also with a
   second loss between them; a paper that only an agent without a seat had; not at another desk; not when the matters
   become unavailable, also while the reports are read.
-- A report in the waiting room is not shown.
+- A report in the waiting room is not shown there.
 - A report that changes while the page is open; a new matter; the loss of the connection and the next one.
 - The status line and the report of one agent with different times and a different next step:
   open the line to read both. "Read all of it" leaves the report as it is.
@@ -311,7 +311,8 @@ even when none of the report rows are good.
 
 ## Not included
 
-- A list of the reports of all rooms, reports on the list of desks, and those of the waiting room.
+- Reports on the list of desks. Those of all rooms, also of the waiting room, are in
+  [a window of their own](reports-of-all-desks.md).
 - Marks of what changed since the last look, changes of direction, concerns, results and evidence.
 - What stops the lead, in red, next to where it stands: it needs a tie between a question and a report, which the
   server does not have.

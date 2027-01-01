@@ -2,7 +2,7 @@
 title: Change how an agent works
 description: Set its model, effort, permission and name, start a new session, and watch its context and limits.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Change how an agent works
@@ -14,7 +14,7 @@ You change an agent from its [conversation](talk-to-an-agent.md). This page is f
 **In short:** open the conversation, select **Settings**, choose what should change and select **Apply**.
 
 ![The settings of an agent: the desk to move to, model, effort, the mode that says what it may do, Cancel and Apply, then
-a new session and the button to end the agent](../images/site-settings-en.png)
+delivery during a turn, and the buttons for the session and for the agent](../images/site-settings-en.png)
 
 ## Model, effort and permission
 
@@ -31,6 +31,14 @@ the agent do everything on the host has a warning. The client cannot tell whethe
 
 **Rename** is next to the name, and in a narrow window under **Settings**. Two agents can have the same name,
 and their ids tell them apart.
+
+## Read session events
+
+Open **Settings** and choose **Session events** to see when the agent compacted its context, disconnected or
+started a new session. A reset can also show who requested it. Select **Refresh** for the latest records.
+
+For a deleted agent, choose **Session events** at the bottom of the page. Enter its full **Agent ID** and select
+**Show**. An empty list does not tell you whether the ID was ever used.
 
 ## New session
 
