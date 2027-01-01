@@ -104,6 +104,7 @@ export const ja: Messages = {
     dismiss: "閉じる",
   },
   notices: {
+    ended: (count) => `${count} 件のターンが終わりました`,
     label: "通知",
     on: "オン",
     off: "オフ",

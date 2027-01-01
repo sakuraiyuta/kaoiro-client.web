@@ -14,7 +14,7 @@ export class Sound {
   #acted = new AbortController();
   #last?: OscillatorNode;
   /** Each ends the wait for one answer of the service worker. */
-  #waits = new Set<() => void>();
+  #waits = new Map<() => void, boolean>();
 
   constructor(private readonly storage: Storage | null) {
     this.#read();
@@ -75,7 +75,7 @@ export class Sound {
   }
 
   /** The port for the answer that a notification was shown, if a sound could be heard now. */
-  ask(stopped: boolean): MessagePort[] {
+  ask(stopped: boolean, completion = false): MessagePort[] {
     if (!this.on || !this.#canPlay) return [];
     const { port1, port2 } = new MessageChannel();
     const asked = performance.now();
@@ -85,7 +85,7 @@ export class Sound {
       this.#waits.delete(end);
     };
     const timer = setTimeout(end, LIMIT_MS);
-    this.#waits.add(end);
+    this.#waits.set(end, completion);
     port1.onmessage = () => {
       end();
       // A page that was paused can get the answer before its timer.
@@ -95,8 +95,8 @@ export class Sound {
   }
 
   /** What was asked for so far makes no sound any more. */
-  drop(): void {
-    for (const end of this.#waits) end();
+  drop(waiting = false): void {
+    for (const [end, completion] of this.#waits) if (!waiting || !completion) end();
   }
 
   async #sound(notes: number[]): Promise<void> {

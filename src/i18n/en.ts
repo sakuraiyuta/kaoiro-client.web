@@ -107,6 +107,7 @@ export const en = {
     dismiss: "Dismiss",
   },
   notices: {
+    ended: (count: number) => `${count} turns ended`,
     label: "Notifications",
     on: "on",
     off: "off",

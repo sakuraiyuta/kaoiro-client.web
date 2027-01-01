@@ -1,11 +1,11 @@
 import { deliveryPolicy, withDeliveryPolicy } from "./delivery-policy";
 import { applyEvent, emptyLobby } from "./lobby";
-import { isRecord } from "./parse";
+import { isRecord, parseEnvelope } from "./parse";
 import { withoutQuestions } from "./questions";
 import { withoutSessionList } from "./sessions";
 import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import { withoutTasks } from "./tasks";
-import type { Json, LobbyState } from "./types";
+import type { Envelope, Json, LobbyState } from "./types";
 import { randomUUID } from "./uuid";
 
 /** Delays before the next attempt, in milliseconds. The last one repeats. */
@@ -126,7 +126,7 @@ export interface ConnectionOptions {
   fetchTicket: (signal: AbortSignal) => Promise<TicketResult>;
   /** Returns true when this ticket must discard the previous login's view. */
   onTicket?: (result: Extract<TicketResult, { kind: "ticket" }>) => boolean;
-  onChange: (view: ConnectionView) => void;
+  onChange: (view: ConnectionView, live?: Envelope) => void;
   onUnauthorized: () => void;
   onDemotion?: () => void;
   random?: () => number;
@@ -337,8 +337,11 @@ export class Connection {
     if (name === "snapshot" && attempt.lobby.agents !== before.agents) {
       attempt.hasSnapshot = true;
     }
-    if (attempt.liveSince !== null) this.#show(attempt);
-    else this.#settle(attempt);
+    if (attempt.liveSince !== null) {
+      // History may not have arrived yet, so a live result need not be in the transcript.
+      const live = name === "envelope" ? parseEnvelope(payload) : null;
+      this.#show(attempt, {}, live ?? undefined);
+    } else this.#settle(attempt);
   }
 
   /** Goes live with the whole start, so that the page changes once, or without what does not come. */
@@ -370,7 +373,7 @@ export class Connection {
    * Publishes the state of a live attempt, and asks for the sheets of the rooms that have
    * come to be asked for; see "Asking" in docs/specs/state-sheets.md.
    */
-  #show(attempt: Attempt, change: Partial<ConnectionView> = {}): void {
+  #show(attempt: Attempt, change: Partial<ConnectionView> = {}, live?: Envelope): void {
     // Without the capability nothing of the questions is kept, also from before the join.
     if (attempt.capabilities.operator_questions !== "v1") {
       attempt.lobby = withoutQuestions(attempt.lobby);
@@ -386,7 +389,7 @@ export class Connection {
       : // Without sheets nothing of them is kept, also what came before the join.
         { lobby: withoutSheets(attempt.lobby), reads: [] };
     attempt.lobby = lobby;
-    this.#publish({ ...change, lobby });
+    this.#publish({ ...change, lobby }, live);
     for (const read of reads) void this.#readSheet(attempt, read);
   }
 
@@ -427,8 +430,8 @@ export class Connection {
     }
   }
 
-  #publish(change: Partial<ConnectionView>): void {
+  #publish(change: Partial<ConnectionView>, live?: Envelope): void {
     this.#view = { ...this.#view, ...change };
-    this.#options.onChange(this.#view);
+    this.#options.onChange(this.#view, live);
   }
 }

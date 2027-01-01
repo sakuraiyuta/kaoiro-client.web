@@ -319,9 +319,9 @@ it("closes what the page asked for, or all of them", async () => {
 describe("the answer on which a page plays its sound", () => {
   let now: number;
   let heard: string[];
-  const loud = (from: string, tag: string) =>
+  const loud = (from: string, tag: string, type = "show") =>
     fire("message", {
-      data: { type: "show", tag, title: `t-${tag}`, body: "2 waiting" },
+      data: { type, tag, title: `t-${tag}`, body: "2 waiting" },
       source: { id: from },
       ports: [{ postMessage: () => heard.push(`${from} ${tag}`) }],
     });
@@ -348,6 +348,41 @@ describe("the answer on which a page plays its sound", () => {
     expect(tags()).toEqual(["q3"]);
   });
 
+  it.each([true, false])("protects other tags and the next cue, shared: %s", async (shared) => {
+    const end = shared ? "kaoiro:wait" : "end";
+    show("p1", shared ? "error" : "permission");
+    loud("p1", end, "completion");
+    await settle();
+    expect(tags()).toEqual([shared ? "error" : "permission", end]);
+    expect(heard.splice(0)).toEqual(["p1 " + end]);
+    expect(await at(1050, "p2", "permission2")).toEqual(["p2 permission2"]);
+    expect(tags()).toEqual(["permission2"]);
+  });
+  it.each(["separate", "bundle"])(
+    "checks another desk and keeps the shared completion on empty: %s",
+    async (build) => {
+      if (build === "bundle") await startBundle();
+      const focus = (path: string) => Object.assign(page("other", true), { url: server + path });
+      pages = [focus("/web/#/other")];
+      loud("p1", "end", "completion");
+      await settle();
+      expect(tags()).toEqual([]);
+      pages = build === "bundle" ? [focus("/index.html")] : [];
+      show("p1", "kaoiro:wait");
+      loud("p1", "kaoiro:wait", "completion");
+      ask("p1", { type: "close", all: false, waiting: true });
+      await settle();
+      expect(shown).toMatchObject([{ tag: "kaoiro:wait", data: { completion: true } }]);
+      expect(heard).toEqual(["p1 kaoiro:wait"]);
+      loud("p2", "next", "completion");
+      await settle();
+      expect(tags()).toEqual(["next"]);
+      expect(heard).toHaveLength(1);
+      close("p2");
+      await settle();
+      expect(tags()).toEqual([]);
+    },
+  );
   it("is counted from the answer before it, not from the request", async () => {
     let go = () => {};
     held = new Promise((resolve) => (go = resolve));

@@ -24,7 +24,8 @@ export class Notifier {
   #updated?: Promise<unknown>;
   onLoss?: () => void;
   /** Whether this page asked for a notification that it did not ask to close yet. */
-  #hasTold = false;
+  #waiting = false;
+  #completion = false;
 
   constructor(
     storage: Storage | null,
@@ -121,17 +122,25 @@ export class Notifier {
   }
 
   /** With a sound if it can play: of an agent that is stopped, or of something else. */
-  tell(notice: Notice, stopped = false): void {
+  tell(notice: Notice, stopped = false, { completion = false, audible = true } = {}): void {
     this.#look();
     if (this.state !== "on") return;
-    this.#hasTold = true;
-    const message = { type: "show", ...notice };
-    this.#worker!.active!.postMessage(message, this.sound.ask(stopped));
+    if (completion) this.#completion = true;
+    else this.#waiting = true;
+    const message = { type: completion ? "completion" : "show", ...notice };
+    this.#worker!.active!.postMessage(message, audible ? this.sound.ask(stopped, completion) : []);
+  }
+
+  closeWaiting(): void {
+    if (!this.#waiting) return;
+    this.#waiting = false;
+    this.sound.drop(true);
+    this.#worker?.active?.postMessage({ type: "close", all: false, waiting: true });
   }
 
   /** Closes the notification that this page asked for. */
   closeOwn(): void {
-    if (this.#hasTold) this.#close(false);
+    if (this.#waiting || this.#completion) this.#close(false);
   }
 
   closeAll(): void {
@@ -139,7 +148,7 @@ export class Notifier {
   }
 
   #close(all: boolean): void {
-    this.#hasTold = false;
+    this.#waiting = this.#completion = false;
     this.sound.drop();
     this.#worker?.active?.postMessage({ type: "close", all });
   }

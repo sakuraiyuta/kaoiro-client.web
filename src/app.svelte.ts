@@ -118,7 +118,7 @@ export class App extends WorkspaceApp {
     if (lobby.markersIncomplete || !lobby.historyReceived) return;
     const waiting = waitingOf(lobby, this.workspace.seenErrors);
     const [first] = this.#news.look(lobby, waiting);
-    if (waiting.length === 0) this.notifier.closeOwn();
+    if (waiting.length === 0) this.notifier.closeWaiting();
     if (first === undefined || document.hasFocus()) return;
     const notice = noticeOf(lobby, first, waiting.length, this.push.active);
     this.notifier.tell(notice, isStopped(first));

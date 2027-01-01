@@ -611,7 +611,7 @@ it("closes only this page's notice when its waiting count becomes zero", async (
     expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
     its.asked.length = 0;
     transport.event("envelope", wire("agent"));
-    expect(its.asked).toContainEqual({ type: "close", all: false });
+    expect(its.asked).toContainEqual({ type: "close", all: false, waiting: true });
     expect(its.asked).not.toContainEqual({ type: "close", all: true });
   } finally {
     noBrowser();
