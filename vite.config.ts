@@ -58,10 +58,11 @@ async function classicScript(entry: string, define: Record<string, string> = {})
 }
 
 /** Including in development and service worker tests. */
-export const notificationScript = (server: string) =>
+export const notificationScript = (server: string | null) =>
   classicScript("src/notifications.ts", {
     __KAOIRO_SERVER__: JSON.stringify(server),
     __APP_VERSION__: JSON.stringify(version),
+    __BUNDLED__: JSON.stringify(server === null),
   });
 
 /** The development server makes the script when it is asked for. */
@@ -74,7 +75,7 @@ function serve(dev: ViteDevServer, path: string, script: () => Promise<string>):
   });
 }
 
-function notifications(server: string): Plugin {
+function notifications(server: string | null): Plugin {
   const fileName = "notifications.js";
   return {
     name: "notifications",
@@ -193,7 +194,8 @@ export default defineConfig(({ command, mode }) => {
       svelte(),
       head(server),
       appManifest(),
-      server === null ? bundleEntry : notifications(server),
+      ...(bundled ? [bundleEntry] : []),
+      notifications(server),
     ],
     css: { postcss: { plugins: [clientLayer] } },
     define: {
@@ -201,6 +203,8 @@ export default defineConfig(({ command, mode }) => {
       __APP_VERSION__: JSON.stringify(version),
     },
     resolve: mode === "test" ? { conditions: ["browser"] } : {},
+    // As modules, so that a diagram loads only its own kind.
+    worker: { format: "es" },
     build: {
       outDir: bundled ? "dist-bundle" : "dist",
       target: "es2023",

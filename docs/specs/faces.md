@@ -25,9 +25,13 @@ for `waiting_question` (the agent waits for an answer), `sending` or `disconnect
 that needs a person shows it in its face. `sending` and `disconnected` show the `idle` picture.
 The mark and the word say what the state is. A disconnected face is grey.
 
+A request and the [end of a turn](faces-after-a-turn.md) can go before the state's picture, in the
+[order](faces-after-a-turn.md#which-picture-goes-first) of the faces after a turn.
+
 ## Tired
 
-A face uses the `fatigued` picture instead of the state's one while all of this is true:
+A face uses the `fatigued` picture instead of the state's one while nothing
+[goes before it](faces-after-a-turn.md#which-picture-goes-first) and all of this is true:
 
 - the state is `idle` or `waiting_input`;
 - `ext.session_capabilities.supports_context_usage` of the agent's latest state is `true`;
@@ -51,7 +55,7 @@ state. A persona without `fatigued` shows its `idle` picture while the three are
 |---|---|---|---|
 | Waiting for an answer | The `idle` picture | The `waiting_permission` picture | A person who has to answer is seen in the face |
 | Where the tired picture is used | Cards, the head of an agent's window, the strip | Every face that shows an agent's state of now | The same agent is shown in this client's lists |
-| When the picture changes | On cards and heads, each state stays at least 2 seconds, `done` and `error` 3 minutes unless something new happens, and a waiting request keeps its picture | At once with the state | Today's behaviour; this spec does not change it |
+| When the picture changes | On cards and heads, each state stays at least 2 seconds, `done` and `error` 3 minutes unless something new happens, and a waiting request keeps its picture | At once, except that [the end of a turn is kept](faces-after-a-turn.md) | A face that waits for a person is not delayed |
 | A persona without pictures | A drawn face that changes with the state | The initial of the name | Today's behaviour |
 | A broken `session_capabilities` | Ignored as a whole if the attachment or dialog field is not a boolean | Only `supports_context_usage` is read | Differs only for a broken report |
 

@@ -11,6 +11,7 @@
   let { app }: { app: CookieApp } = $props();
   let confirmLogout = $state(false);
   const t = $derived(i18n.t);
+  const notices = $derived(app.notifier.state);
 
   $effect(() => {
     if (!app.signedIn) confirmLogout = false;
@@ -26,7 +27,24 @@
       showConnection={app.signedIn}
       initialOutage={app.initialOutage}
     >
-      {#snippet account()}
+      {#snippet account(id)}
+        {#if app.signedIn && app.operator}
+          <button
+            class="btn"
+            role="switch"
+            aria-checked={notices === "on"}
+            aria-describedby="{id}-notices"
+            disabled={notices === "unavailable"}
+            onclick={() => app.notifier.press()}
+          >
+            {t.notices.label}<span aria-hidden="true">
+              : {notices === "on" ? t.notices.on : t.notices.off}
+            </span>
+          </button>
+          <span id="{id}-notices" role="status">
+            {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
+          </span>
+        {/if}
         <label>
           <span class="unseen">{i18n.t.language}</span>
           <select

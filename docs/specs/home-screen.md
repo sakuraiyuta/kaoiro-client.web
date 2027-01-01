@@ -71,7 +71,7 @@ client by `id`. They share the login and the storage of the origin, as two tabs 
 the dashboard is the whole origin, so an installed dashboard may open a link to this client in its
 own window.
 
-The dashboard is named `kaoiro`; this client is named `kaoiro://agents`. Their icons distinguish
+The dashboard is named `kaoiro`; this client is named kaoiro://agents. Their icons distinguish
 them while the dashboard keeps its present one.
 
 ## On iPhone and iPad
@@ -110,12 +110,12 @@ them while the dashboard keeps its present one.
 
 Files: `public/manifest.webmanifest`, five PNG files in `public/icons/`, `public/icon.svg`,
 `index.html`, `vite.config.ts`, `tsconfig.json`, `src/i18n/en.ts`, `src/i18n/ja.ts`,
-`scripts/package-bundle.mjs`, `test/build-targets.test.ts`, `test/config.test.ts`,
-`test/notices-ui.test.ts` and `test/package-bundle.test.ts`.
+`scripts/package-bundle.mjs`, `test/build-targets.test.ts`, `test/config.test.ts` and
+`test/package-bundle.test.ts`.
 
 Documents that change with it: [deployment](../guides/deployment.md) (header, caching),
 [notifications](notifications.md#the-switch) (the words),
 [closed notifications](closed-notifications.md) (the manifest), [features](../features.md)
-(add to the home screen; the tired face of [faces](faces.md)),
+(add to the home screen),
 [the security notes of connection](connection.md#security) (the manifest in the policy) and
 [server bundle](server-bundle.md) (the files and the directive that a server has to give).

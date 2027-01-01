@@ -35,6 +35,12 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+Mermaid (c) 2014 - 2026 Knut Sveidqvist, under the MIT License, draws the
+diagrams in a conversation. It contains work of others, such as d3-sankey
+and d3-array under the BSD 3-Clause License. The files LICENSE and
+THIRD_PARTY_NOTICES of its packages have the texts. In the archive of the
+server bundle they follow below.
+
 Source: https://developers.google.com/static/identity/images/signin-assets.zip
 Retrieved: 2027-01-01
 Android + Web, PNG @4x, Light, Square, no text

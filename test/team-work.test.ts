@@ -6,7 +6,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { ja } from "../src/i18n/ja";
 import type { Outcome } from "../src/protocol/connection";
 import { applyEvent } from "../src/protocol/lobby";
-import { renderMarkdown } from "../src/ui/markdown";
+import { readMarkdown, renderMarkdown } from "../src/ui/markdown";
 import Root from "../src/ui/Root.svelte";
 import { formOf, partsOf } from "../src/ui/status-parts";
 import { at, permission, wire } from "./envelope";
@@ -15,7 +15,10 @@ import { FakeApp } from "./fake-app.svelte";
 // The reader of the client itself; one test lets it give up on one text.
 vi.mock("../src/ui/markdown", async (original) => {
   const actual = await original<typeof import("../src/ui/markdown")>();
-  return { renderMarkdown: vi.fn(actual.renderMarkdown) };
+  return {
+    readMarkdown: vi.fn(actual.readMarkdown),
+    renderMarkdown: vi.fn(actual.renderMarkdown),
+  };
 });
 
 const request = vi.fn<(event: string, payload: object) => Promise<Outcome>>();
@@ -235,7 +238,7 @@ describe("the rows of the desk", () => {
     ]);
     expect(links(row())).toEqual(["https://example.org/1"]);
     expect(row().querySelector(".said li")?.textContent).toBe("a");
-    expect(within(row()).queryByRole("button")).toBeNull();
+    expect(within(row()).queryByRole("button", { name: en.desk.readAll })).toBeNull();
     // The paper of the lead shows the same parts, without what is "none".
     expect(screen.getByText("page").tagName).toBe("STRONG");
     const lead = screen.getByRole("heading", { name: en.desk.says("A") }).closest("section")!;
@@ -263,13 +266,13 @@ describe("the rows of the desk", () => {
 
   it("does not read a line again that has not changed", async () => {
     const fake = open({ a: line(LINE), b: line(LINE) });
-    const reader = vi.mocked(renderMarkdown);
-    reader.mockClear();
+    const readers = [vi.mocked(readMarkdown), vi.mocked(renderMarkdown)];
+    for (const reader of readers) reader.mockClear();
     const next = { seq: 2, head: "new", truncated: false, updated_at: at(2) };
     const lobby = applyEvent(fake.link.lobby!, "status_line", { agent_id: "b", ...next });
     fake.link = { ...fake.link, lobby };
     await tick();
-    expect(reader.mock.calls).toEqual([["new", false]]);
+    expect(readers.flatMap(({ mock }) => mock.calls)).toEqual([["new", false]]);
   });
 
   it("changes no row, order or number of what waits", () => {

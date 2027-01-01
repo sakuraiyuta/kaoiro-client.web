@@ -5,6 +5,7 @@
   import AgentPanel from "./AgentPanel.svelte";
   import CardDialog from "./CardDialog.svelte";
   import { provideApp } from "./context";
+  import ClearEarlierLogs from "./ClearEarlierLogs.svelte";
   import ClientsDialog from "./ClientsDialog.svelte";
   import DeleteDialog from "./DeleteDialog.svelte";
   import { LOBBY } from "./desks";
@@ -15,10 +16,13 @@
   import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
   import OwnCssDialog from "./OwnCssDialog.svelte";
+  import SessionEvents from "./SessionEvents.svelte";
   import ResetDialog from "./ResetDialog.svelte";
   import QuestionDialog from "./QuestionDialog.svelte";
   import PersonaDetails from "./PersonaDetails.svelte";
   import { watchPress } from "./press";
+  import StatusHistory from "./StatusHistory.svelte";
+  import UsersDialog from "./UsersDialog.svelte";
   import { cardKey } from "./waiting";
 
   let {
@@ -42,15 +46,28 @@
   let styling = $state(false);
   const listsClients = $derived(app.link.capabilities.client_list === "v1");
   let listing = $state(false);
+  let listingUsers = $state(false);
 
   $effect(() => {
     if (!listsClients) listing = false;
   });
 
   $effect(() => {
+    if (!app.operator) listingUsers = false;
+  });
+
+  $effect(() => {
     if (app.operator) return;
-    if (workspace) workspace.card = null;
+    if (workspace) workspace.card = workspace.eventsFor = null;
+    if (app.changes) app.changes.earlierLogs = null;
     if (app.questions?.shown) app.questions.show(null);
+  });
+
+  $effect(() => {
+    const changes = app.changes;
+    const asked = changes?.earlierLogs;
+    if (changes && asked && !asked.result && place.agent !== asked.agentId)
+      changes.earlierLogs = null;
   });
 
   $effect(() => {
@@ -113,15 +130,43 @@
 <!-- Below all that a page has: the bar has no room for one more button. -->
 <footer>
   <button class="link" onclick={() => (styling = true)}>{i18n.t.ownCss.title}</button>
+  {#if signedIn && app.operator && workspace}
+    <button class="link" onclick={() => (workspace.eventsFor = {})}>
+      {i18n.t.sessionEvents.title}
+    </button>
+  {/if}
   {#if listsClients}
     <button class="link" onclick={() => (listing = true)}>{i18n.t.clients.title}</button>
   {/if}
+  {#if app.operator}
+    <button class="link" onclick={() => (listingUsers = true)}>{i18n.t.users.title}</button>
+  {/if}
 </footer>
+<!-- Not with the state of the connection, which a lost role takes away. -->
+{#if signedIn && workspace?.historyOf}
+  {#key workspace.historyOf}
+    <StatusHistory agentId={workspace.historyOf} onclose={() => (workspace.historyOf = null)} />
+  {/key}
+{/if}
+{#if signedIn && app.operator && workspace?.eventsFor}
+  {#key workspace.eventsFor}
+    <SessionEvents
+      agentId={workspace.eventsFor.agentId}
+      onclose={() => (workspace.eventsFor = null)}
+    />
+  {/key}
+{/if}
+{#if signedIn && app.operator}
+  <ClearEarlierLogs changes={app.changes} />
+{/if}
 {#if styling}
   <OwnCssDialog onclose={() => (styling = false)} />
 {/if}
 {#if listing && listsClients}
   <ClientsDialog onclose={() => (listing = false)} />
+{/if}
+{#if listingUsers}
+  <UsersDialog onclose={() => (listingUsers = false)} />
 {/if}
 
 <style>

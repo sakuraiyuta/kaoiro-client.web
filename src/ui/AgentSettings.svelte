@@ -1,6 +1,6 @@
 <script lang="ts">
   import Explanation from "./Explanation.svelte";
-  import { onDestroy, tick, type Snippet } from "svelte";
+  import { onDestroy, tick, untrack, type Snippet } from "svelte";
   import { movedNote } from "../changes.svelte";
   import { i18n } from "../i18n/index.svelte";
   import { REQUEST_TIMEOUT_MS, type Outcome } from "../protocol/connection";
@@ -9,8 +9,10 @@
   import { useApp } from "./context";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
+  import ContinueSession from "./ContinueSession.svelte";
+  import DeliverySetting from "./DeliverySetting.svelte";
   import Dialog from "./Dialog.svelte";
-  import { isPresent, nameOf, personaOf, roomLabel } from "./desks";
+  import { buildWords, deskOf, isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
@@ -18,6 +20,7 @@
   import OfflineActions from "./OfflineActions.svelte";
   import { NOTHING } from "./permission";
   import ResetSession from "./ResetSession.svelte";
+  import RestartAgent from "./RestartAgent.svelte";
   import { previewWords, roomPreview } from "./room-preview.svelte";
   import { narrow } from "./screen";
   import {
@@ -50,15 +53,20 @@
   const t = $derived(i18n.t.settings);
   const id = $props.id();
   const live = $derived(app.link.phase === "live");
+  const clearWords = $derived(i18n.t.clearLogs);
+  const sessionToKeep = $derived(app.changes?.sessionToKeep(agentId));
   const resetting = $derived(isResetting(lobby, agentId));
   const agent = $derived(lobby.agents.get(agentId));
   const present = $derived(agent !== undefined && isPresent(agent) ? agent : null);
   const name = $derived(nameOf(lobby, agentId));
+  const switching = $derived(
+    app.launches?.notes.some((note) => note.agentId === agentId && note.action === "switch"),
+  );
   const known = $derived(personaOf(lobby, agentId) !== null);
 
   // Room
   const rooms = $derived(lobby.rooms);
-  const roomId = $derived(rooms?.memberships.get(agentId) ?? null);
+  const roomId = $derived(deskOf(lobby, agentId));
   const room = $derived(rooms?.rooms.find((other) => other.id === roomId) ?? null);
   const others = $derived(rooms?.rooms.filter((other) => other.id !== roomId) ?? []);
   let target = $state<string | null>(null);
@@ -158,7 +166,16 @@
   const acceptedInBlock = $derived(
     results.some((row) => row.blocked && row.outcome?.kind === "done"),
   );
-  const busy = $derived(sending || permissionBusy);
+  let savingDelivery = $state(false);
+  const busy = $derived(sending || permissionBusy || savingDelivery);
+  const otherBusy = $derived(
+    sending ||
+      permissionBusy ||
+      resetting ||
+      app.changes?.resets.get(agentId)?.state === "sending" ||
+      app.launches?.notes.some((note) => note.agentId === agentId && note.reply === "waiting") ===
+        true,
+  );
   const hold = $derived(!live ? t.offline : resetting ? t.resetHold : null);
   const waitingEffort = $derived(
     effortWanted &&
@@ -342,6 +359,35 @@
     else void showResults();
   }
 
+  /**
+   * When the agent goes, Restore and Delete take the place of End, and what is above them can
+   * shrink. Delete then begins no higher on the screen than End ended: a next press that was meant
+   * for End must not meet it. See docs/specs/agent-settings.md.
+   */
+  let ends = $state<HTMLElement>();
+  $effect.pre(() => {
+    const isGone = present === null;
+    const group = untrack(() => ends);
+    if (!isGone) group?.style.removeProperty("margin-top");
+    const end = isGone && group?.querySelector("[data-end-agent]")?.getBoundingClientRect();
+    if (end) void tick().then(() => keepDeleteBelow(end));
+  });
+  function keepDeleteBelow(end: DOMRect): void {
+    const remove = ends?.querySelector(".agent-actions .gone");
+    const dialog = ends?.closest("dialog");
+    if (!ends || !remove || !dialog) return;
+    // The window is in the middle of the screen, so a margin moves the button by half of it only.
+    for (let i = 0, margin = 0; i < 20; i += 1) {
+      const { top, left } = remove.getBoundingClientRect();
+      const short = end.bottom - top;
+      if (short <= 0 || left >= end.right) return;
+      if (dialog.scrollTop >= 1) dialog.scrollTop -= Math.ceil(short);
+      else ends.style.marginTop = `${(margin += Math.ceil(short))}px`;
+    }
+  }
+
+  const software = $derived(buildWords(lobby.builds.get(agentId)));
+
   // Session
   const modes = $derived(present === null ? [] : resetModes(present));
   const own = $derived(app.changes?.resets.get(agentId));
@@ -382,14 +428,14 @@
 />
 
 {#snippet notices()}
-  <Notes {agentId} />
+  <Notes {agentId} inSettings={open} />
   <LaunchNotes {agentId} />
   <div role="status">
     {#if resetting}
       <p>{t.resetting}</p>
     {:else if own?.state === "accepted"}
       <p>{t.accepted}</p>
-    {:else if lastEnd !== undefined}
+    {:else if lastEnd !== undefined && (lastEnd.failure !== null || !switching)}
       <p>
         {lastEnd.failure === null
           ? t.lastResetDone
@@ -548,9 +594,25 @@
           {t.apply}
         </button>
       </div>
-      <div class="ends">
+    </fieldset>
+    <DeliverySetting
+      {agentId}
+      present={present !== null}
+      {otherBusy}
+      bind:saving={savingDelivery}
+    />
+    <fieldset disabled={busy}>
+      <div class="ends" bind:this={ends}>
+        <p class="label">{t.session}</p>
+        <button
+          class="btn"
+          onclick={() => {
+            if (!busy && app.operator && app.workspace) app.workspace.eventsFor = { agentId };
+          }}
+        >
+          {i18n.t.sessionEvents.title}
+        </button>
         {#if modes.length > 0}
-          <p class="label">{t.session}</p>
           <div class="pick">
             {#each modes as mode (mode)}
               <button
@@ -566,6 +628,21 @@
             <p role="alert"><strong>{i18n.reason(own.reason ?? "")}</strong></p>
           {/if}
         {/if}
+        <div class="clear-logs">
+          <button
+            class="btn gone"
+            disabled={otherBusy || sessionToKeep == null || app.changes?.earlierLogs != null}
+            onclick={() => {
+              if (!busy && !otherBusy && app.operator) app.changes?.askToClearLogs(agentId, name);
+            }}
+          >
+            {clearWords.title}
+          </button>
+          {#if sessionToKeep == null}<p class="sub">{clearWords.wait}</p>{/if}
+        </div>
+        <p class="label">{t.agent}</p>
+        <RestartAgent {lobby} {agentId} />
+        <ContinueSession {lobby} {agentId} />
         <div class="agent-actions">
           <EndAgent {lobby} {agentId} action="stop" />
           {#if known && !present}
@@ -573,6 +650,7 @@
           {/if}
         </div>
       </div>
+      {#if software !== null}<p class="sub version">{t.software(software)}</p>{/if}
     </fieldset>
   </Dialog>
 {:else}
@@ -612,10 +690,16 @@
     border: 1px dashed var(--edge);
     border-radius: 6px;
   }
+  .ends > button {
+    justify-self: start;
+  }
+  .clear-logs {
+    margin-block: 8px;
+  }
   .ends:not(:has(button, p)) {
     display: none;
   }
-  /* Reserve the second column for Delete even while End is the only button. */
+  /* In a wide window the second column is kept for Delete even while End is the only button. */
   .agent-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -633,6 +717,9 @@
   .sub {
     color: var(--sub);
     overflow-wrap: anywhere;
+  }
+  .version {
+    font-size: var(--fs-small);
   }
   .pick {
     display: flex;
@@ -663,6 +750,11 @@
     }
     .fields {
       --current-column: 1;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .agent-actions {
       grid-template-columns: minmax(0, 1fr);
     }
   }

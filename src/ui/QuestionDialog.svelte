@@ -5,7 +5,7 @@
   import { LOBBY, type LobbyState } from "../protocol/types";
   import { ASK_BACK_LIMIT, type Draft, type LaterQuestions } from "../questions.svelte";
   import { useApp } from "./context";
-  import { isTired, nameOf, personaOf } from "./desks";
+  import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { atStart, modal } from "./focus";
   import { matterLine, overWords } from "./later";
@@ -129,7 +129,7 @@
       <Face
         persona={personaOf(lobby, question.agentId)}
         state={lobby.agents.get(question.agentId)?.state ?? "disconnected"}
-        tired={isTired(lobby.agents.get(question.agentId))}
+        agent={lobby.agents.get(question.agentId)}
         height={88}
       />
     </header>

@@ -1,4 +1,5 @@
 /** What can be chosen when an agent is started. See docs/specs/starting-agents.md. */
+import type { Messages } from "../i18n/en";
 import { isRecord } from "../protocol/parse";
 import type { Envelope, Host, Hosts, Json, LaunchEngine, Rooms } from "../protocol/types";
 import { LOBBY } from "./desks";
@@ -165,7 +166,7 @@ export function withdrawn(
 }
 
 /** The request. Only for a draft in which nothing is missing. */
-export function requestOf(draft: Draft): Json {
+export function requestOf(draft: Draft, sessionId: string | null = null): Json {
   const name = draft.name.trim();
   const prompt = draft.prompt.trim();
   const { host, persona, directory, engine, model, effort, mode, sandbox, approval, room } = draft;
@@ -176,13 +177,17 @@ export function requestOf(draft: Draft): Json {
     engine,
     ...(name === "" ? {} : { name }),
     ...(model ? { model } : {}),
-    ...(effort ? { effort } : {}),
+    ...(effort && !(sessionId !== null && engine === "muse") ? { effort } : {}),
     ...(mode === null ? {} : { permission_mode: mode }),
     ...(sandbox === null ? {} : { sandbox }),
     // For the other two levels the network follows from the level.
     ...(sandbox === "workspace-write" ? { network_access: draft.network } : {}),
     ...(approval === null ? {} : { approval }),
-    ...(prompt === "" ? {} : { initial_prompt: prompt }),
+    ...(sessionId !== null
+      ? { resume_session_id: sessionId }
+      : prompt === ""
+        ? {}
+        : { initial_prompt: prompt }),
     ...(room === LOBBY ? {} : { room_id: room }),
   };
 }
@@ -232,11 +237,11 @@ const BEFORE_WRITING = new Set([
 
 export const leavesNothing = (reason: string) => BEFORE_WRITING.has(reason);
 
-/** The host in the id of an agent. */
-export function hostOf(agentId: string): string {
-  const end = agentId.lastIndexOf(".");
-  return end < 0 ? agentId : agentId.slice(0, end);
-}
+export { hostOf } from "../protocol/sessions";
+
+/** Why an agent cannot be restored, restarted or switched now. */
+export const waitWords = (wait: "restore" | "restart" | "switch", t: Messages["launch"]): string =>
+  wait === "restart" ? t.restart.wait : wait === "switch" ? t.switchWait : t.restoreWait;
 
 export type Permission =
   | { mode: string }

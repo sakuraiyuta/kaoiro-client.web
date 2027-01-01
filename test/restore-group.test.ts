@@ -87,6 +87,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("offers one that was started in the lobby and ended before a new list", async () => {
+  const entries = Object.fromEntries(
+    both.map((id) => [id, { display_name: id, persona: { id: "ao", name: "Ao" } }]),
+  );
+  const fake = open(
+    [
+      ["snapshot", { agents: { "pc.a": offline("pc.a"), "pc.b": offline("pc.b") } }],
+      rooms(["pc.a"]),
+      ["directory", { entries }],
+      hosts(),
+    ],
+    false,
+  );
+  await show();
+  expect(check().map((box) => box.getAttribute("aria-disabled"))).toEqual(["false", "false"]);
+  await submit(2);
+  await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.a", "pc.b")));
+});
+
 it("counts known offline ids per desk and across desks, with lobby names last", async () => {
   const listed: Events = [
     ...events(["pc.a"]),
@@ -323,7 +342,7 @@ it.each(["failure then start", "arrival before reply"])(
       fake.push(failure("pc.a"));
       fake.push(["spawn_result", { agent_id: "pc.a", ok: true }]);
     }
-    expect(fake.launches.restoring("pc.a")).toBe(false);
+    expect(fake.launches.waitOf("pc.a")).toBeNull();
     await vi.advanceTimersByTimeAsync(59999);
     expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
     await vi.advanceTimersByTimeAsync(1);
@@ -512,7 +531,7 @@ it("starts at acceptance and keeps the deadline without a note or a connection",
   await ask();
   release(done);
   await first;
-  expect(fake.launches.restoring("pc.a")).toBe(true);
+  expect(fake.launches.waitOf("pc.a")).toBe("restore");
   fake.launches.dismiss(fake.launches.notes[0]!);
   await ask();
   await vi.advanceTimersByTimeAsync(59999);
@@ -541,9 +560,9 @@ it("distinguishes fresh failure from old failure and a started process, per agen
   fake.push(failure("pc.a"));
   await ask();
   await vi.advanceTimersByTimeAsync(50000);
-  expect(fake.launches.restoring("pc.b")).toBe(false);
+  expect(fake.launches.waitOf("pc.b")).toBeNull();
   // The first request's note was dismissed. Its timer still fires now.
-  expect(fake.launches.restoring("pc.a")).toBe(true);
+  expect(fake.launches.waitOf("pc.a")).toBe("restore");
   await ask();
   expect(sent(fake)).toEqual(ids(...both, "pc.a"));
   await vi.advanceTimersByTimeAsync(10000);
@@ -568,7 +587,7 @@ it.each(["arrival", "failure", "deletion"])(
       await first;
       await retry;
       expect(sent(fake)).toEqual(ids("pc.a"));
-      expect(fake.launches.restoring("pc.a")).toBe(false);
+      expect(fake.launches.waitOf("pc.a")).toBeNull();
       if (which !== "deletion") {
         await ask();
         expect(sent(fake)).toEqual(ids("pc.a", "pc.a"));
@@ -588,7 +607,7 @@ it("does not keep a refused restore or carry a dismissed wait into another login
   previous.dismiss(previous.notes[0]!);
   expect(vi.getTimerCount()).toBe(1);
   fake.nextLogin();
-  expect(previous.restoring("pc.a")).toBe(false);
+  expect(previous.waitOf("pc.a")).toBeNull();
   expect(vi.getTimerCount()).toBe(0);
   await ask();
   expect(sent(fake)).toEqual(ids("pc.a", "pc.a", "pc.a"));

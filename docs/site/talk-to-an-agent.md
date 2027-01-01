@@ -28,6 +28,14 @@ The conversation opens at the newest entry. **Show earlier entries** brings olde
 or **Tools and system** to see those too. The head shows the agent's state, model, context use and limits. In a narrow
 window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**.
 
+A diagram that was written in Mermaid is shown as a picture. A wide one scrolls sideways. **Show the text** below it
+shows what was written. If it cannot be drawn, the text stays and a line says so. In one message, only the first 20
+diagrams are shown as pictures. Any after those stay as text.
+
+A mark above a message shows when the server allowed less than the sending agent requested. For example, it might
+have queued a message that the agent wanted delivered during a turn. The mark can appear on just one side of the
+conversation. It does not tell you whether the message arrived.
+
 ## Write to it
 
 1. Write in **Message to …**.
@@ -42,6 +50,11 @@ An unsent draft stays while the page is open. At a desk with a lead, you can als
 Type `/` at the start of an empty field to see the commands of the agent's session. Select one with the arrow keys and
 Tab or Enter, or press it. That only fills in the field; **Send** sends it. Which commands there are depends on the
 agent. `/new`, `/clear` and `/reset` start a new session. They ask first and say what is lost.
+
+To remove display logs of earlier sessions, open **Settings** and choose
+**Clear earlier logs**. The confirmation shows the session known to the page.
+The server keeps display logs for the session current when it acts. Agent
+messages may remain or return, and session events and host logs stay.
 
 ## Send files
 
@@ -64,5 +77,6 @@ and you can go on writing. Look at its state and the conversation to see what ha
 ## Details
 
 - [Conversation](../specs/phone-layout.md#conversation) and [where it opens](../specs/moving-around.md#where-a-conversation-opens)
+- [Diagrams](../specs/diagrams.md)
 - [Attachments](../specs/attachments.md)
 - [Cards in a conversation](../specs/conversation-cards.md)

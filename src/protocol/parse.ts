@@ -1,4 +1,5 @@
 import type {
+  AgentBuild,
   AgentMarkers,
   Delivery,
   DirectoryEntry,
@@ -18,6 +19,8 @@ import type {
   Room,
   SheetRow,
   SheetStep,
+  StatusEntry,
+  StatusLimit,
   StatusLine,
 } from "./types";
 
@@ -248,6 +251,23 @@ export function parseStatusLine(value: unknown): StatusLine | null {
   return { ...base, head: value.head, truncated: value.truncated === true };
 }
 
+export function parseStatusEntry(value: unknown): StatusEntry | null {
+  if (!isRecord(value) || !count(value.seq) || !filled(value.updated_at)) return null;
+  if (!textOrNull(value.text)) return null;
+  return { seq: value.seq, updatedAt: value.updated_at, text: value.text };
+}
+
+export function parseStatusLimit({ retention: number, min, max }: Json): StatusLimit | null {
+  return count(number) && count(min) && count(max) ? { number, min, max } : null;
+}
+
+export function parseBuild(value: unknown): AgentBuild | null {
+  if (!isRecord(value) || !filled(value.build_version) || !filled(value.build_revision))
+    return null;
+  const { build_version: version, build_revision: revision, build_branch: branch } = value;
+  return { version, revision, branch: filled(branch) ? branch : null };
+}
+
 function parseMarker(value: unknown): Marker | null {
   if (!isRecord(value) || !filled(value.id) || !filled(value.reason) || !text(value.updated_at)) {
     return null;
@@ -292,7 +312,7 @@ export function parseDirectoryEntry(value: unknown): DirectoryEntry | null {
 }
 
 /** The engines that kaoiro brings. Any other one has to say itself what it can do. */
-const BUNDLED = new Set(["claude-code", "codex", "antigravity", "grok", "muse"]);
+export const BUNDLED = new Set(["claude-code", "codex", "antigravity", "grok", "muse"]);
 /** Those of them whose models a host can read. */
 const READABLE = new Set(["claude-code", "codex"]);
 
@@ -323,6 +343,9 @@ function parseEngine(id: string, all: readonly Json[]): LaunchEngine | null {
     sandbox: axis(axes.sandbox),
     approval: axis(axes.approval),
     readable: bundled ? READABLE.has(id) : operations.refresh_engine_catalog === true,
+    ...(!bundled && operations.enumerate_sessions === true && operations.resume === true
+      ? { continuesSessions: true }
+      : {}),
   };
 }
 

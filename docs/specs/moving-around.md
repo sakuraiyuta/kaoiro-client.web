@@ -33,8 +33,10 @@ A click beside a dialog closes it if nothing is lost by that.
 | [List of waiting cards in a conversation](conversation-cards.md#placement-and-words) | Yes |
 | [List of agent conversations](agent-conversations.md#opening-and-reading) | Yes |
 | [Connected clients](connected-clients.md) | Yes |
+| [Session events](session-history.md#reading-events) | Yes, even while reading |
+| [History of a status line](status-line-history.md) | Yes |
 | [Restore offline agents](restoring-agents.md#one-confirmation) | Never |
-| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
+| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending or restarting an agent, [the number of status lines kept and erasing them](status-line-history.md#the-two-questions), [resetting a desk](resetting-a-desk.md) | Never |
 
 - "Outside" is the darkened area around the dialog on top. Dialogs below and the page
   take no clicks at that time.

@@ -2,7 +2,7 @@
 title: Restoring agents together
 description: One confirmation for the offline agents of one desk or all desks.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_specs: [starting-agents, places, connection]
 ---
 
@@ -23,7 +23,7 @@ scope, including agents whose hosts are away. Enable it only while live.
 - At a desk count its members. On the list count across desks, including
   the lobby as the last group. No separate button for the lobby.
 - Follow page order, desk by desk, disconnected seats first, then agents
-  known only by name. Require a known room and membership. Count each id
+  known only by name. Require a [known desk](connection.md#state). Count each id
   once. Require `connected(...) === false` for both kinds. Omit deleted
   agents and those missing from a cut state list. Keep the warning about
   incomplete lists. The server decides whether a session can be restored.
@@ -59,6 +59,8 @@ does nothing.
   [the choice to start again](starting-agents.md#after-a-start).
 - Follow `canAsk` while a reply is pending or its outcome is unconfirmed.
   For the latter say that the note must be closed before choosing again.
+- An agent whose [restart](starting-agents.md#the-wait-after-a-restart) was accepted waits in
+  the same way, with the words for a restart.
 - For a restore accepted before this run, follow the
   [same wait and words](starting-agents.md#waiting-for-a-restore)
   as for one agent. Keep the row and its choice, exclude it from the
@@ -90,7 +92,7 @@ Only `restore` with `agent_id` is needed. No conversation query or retry.
 | --- | --- | --- |
 | Agent connects | Disable the row | Skip it and continue |
 | Agent deleted, or moved away in a single-desk run | Disable the row | Skip with the reason and continue |
-| State or membership unknown, host unavailable, or a previous request blocks the row | Disable and explain. Distinguish an absent host from a list missing or cut short | Skip with the reason and continue |
+| State or desk unknown, host unavailable, or a previous request blocks the row | Disable and explain. Distinguish an absent host from a list missing or cut short | Skip with the reason and continue |
 | A row becomes available | Restore its choice | Never add a row to the selection or revisit one skipped |
 | Ordinary refusal such as `no_session`, or host failure | Follow the rules above | Continue with the next agent |
 | Client connection lost or replaced | Keep the dialog and choices. Wait for fresh lists before sending | Stop, even if reconnected before the reply |

@@ -62,10 +62,14 @@ than the page needs breaks the client. With a new build, compare them again.
 An existing host must add `manifest-src 'self'` to its CSP header; until it does,
 only home-screen installation is blocked.
 
+[Diagrams](../specs/diagrams.md) are drawn in a web worker from `assets/`. A worker has the
+policy of its own response, so the headers must be on the scripts too. If you add
+`worker-src`, it has to allow `'self'`.
+
 Files under `assets/` have their hash in the name and can be cached for a year.
-Revalidate `index.html` on every visit. `notifications.js` is the service worker for
-the [notifications](../specs/notifications.md); serve it from the origin root as
-JavaScript with `Cache-Control: no-cache`.
+Revalidate `index.html` on every visit (`Cache-Control: no-cache`). `notifications.js` is
+the service worker for the [notifications](../specs/notifications.md); serve it from the
+origin root as JavaScript with `Cache-Control: no-cache`.
 The [manifest and icons](../specs/home-screen.md) must also be revalidated on every
 visit. Serve the manifest as `application/manifest+json`.
 
@@ -83,7 +87,9 @@ node scripts/package-bundle.mjs v0.1.0 ./release-bundle
 The output directory must be empty or new, with an existing parent. This
 command only creates the local archive and its checksum. See the
 [server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
-for the archive layout and the versioned URL to pin.
+for the archive layout and the versioned URL to pin. Its `THIRD-PARTY-NOTICES.txt`
+has the license of every package in the page and in its workers. The bundle includes
+`/web/notifications.js` for page notifications; closed-tab push is not yet bundled.
 
 On publication day, configure the version-tag ruleset and immutable
 releases with the operator's approval. The operator tags the reviewed

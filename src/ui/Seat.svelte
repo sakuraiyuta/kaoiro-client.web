@@ -2,8 +2,9 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Envelope, LobbyState } from "../protocol/types";
   import { useApp } from "./context";
-  import { contextUse, isTired } from "./desks";
+  import { contextUse } from "./desks";
   import Face from "./Face.svelte";
+  import HistoryButton from "./HistoryButton.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
   import OfflineActions from "./OfflineActions.svelte";
   import { placeLink } from "./router.svelte";
@@ -51,7 +52,7 @@
     aria-label={t.agent.openTalk(agent.displayName)}
     title={agent.agentId}
   >
-    <Face persona={agent.persona} state={agent.state} tired={isTired(agent)} height={128} />
+    <Face persona={agent.persona} state={agent.state} {agent} height={128} />
     <span class="plate">
       {#if lead}<small>{t.desk.lead}</small>{/if}
       <b>{agent.displayName}</b>
@@ -71,6 +72,11 @@
       <OfflineActions {lobby} agentId={agent.agentId} />
     </div>
   {/if}
+  {#if lobby && desk === null && lobby.statusLines?.has(agent.agentId)}
+    <div class="past" onclickcapture={remember}>
+      <HistoryButton {lobby} agentId={agent.agentId} seat />
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -80,6 +86,11 @@
     flex-direction: column;
     width: 190px;
     min-width: min-content;
+  }
+  .past {
+    display: flex;
+    justify-content: center;
+    padding-block: 6px;
   }
   .pair {
     display: flex;
