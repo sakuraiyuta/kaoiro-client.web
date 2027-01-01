@@ -47,8 +47,8 @@
       const past = i18n.t.past;
       if (reply === "waiting") return past.pending;
       if (arrived && reply === "passed_on") return past.confirmed;
-      if (reply === "unconfirmed" || note.quiet || note.lost) return past.unknown;
-      return past.passedOn;
+      if (note.report?.ok === false) return past.passedOn;
+      return reply === "unconfirmed" || note.quiet || note.lost ? past.unknown : t.switchWait;
     }
     if (action === "restart") {
       if (reply === "passed_on") return restartWords(note);
@@ -116,12 +116,12 @@
   function problem(note: LaunchNote) {
     if (note.reply === "waiting") return null;
     if (note.gone || note.reply === "refused" || note.reply === "unconfirmed") return words(note);
-    if (note.action === "switch" && (note.quiet || note.lost)) return words(note);
     if (note.action === "restart") {
       if (note.quiet || note.lost) return words(note);
       return note.skip ? t[note.skip] : null;
     }
     if (note.report?.ok === false) return told(note);
+    if (note.action === "switch" && (note.quiet || note.lost)) return words(note);
     if (note.lost) return t.lost;
     if (note.quiet) return note.report ? t.quietStarted : t.quiet;
     return note.skip ? t[note.skip] : null;

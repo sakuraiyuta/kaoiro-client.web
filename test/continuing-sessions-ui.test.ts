@@ -86,14 +86,9 @@ it("opens, reads the recorded scope and confirms a connected choice once", async
   await tick();
   expect(changes(fake)).toEqual([]);
   const asked = confirmation()!;
-  for (const wording of [
-    t.interruption,
-    t.changes,
-    t.terms,
-    t.engine(engine),
-    en.launch.restart.approvals,
-  ])
+  for (const wording of [t.interruption, t.changes, t.terms, en.launch.restart.approvals])
     expect(within(asked).getByText(wording)).toBeTruthy();
+  expect(within(asked).queryByText(t.engine(engine))).toBeNull();
   await fireEvent.click(button(en.matters.cancel, asked));
   expect(confirmation()).toBeNull();
   expect(changes(fake)).toEqual([]);
@@ -169,6 +164,48 @@ it("shows a grouped switch timeout and hides the previous reset success", async 
   ).toBeTruthy();
 });
 
+it("shows a new session's success after a finished switch", async () => {
+  const fake = await open({ state: "disconnected" });
+  await pick(fake);
+  await fireEvent.click(button(t.continue, dialog()));
+  fake.push([
+    "envelope",
+    agent({
+      state: "idle",
+      seq: 2,
+      session_id: "past",
+      ext: {
+        engine,
+        session_capabilities: { supports_session_reset: true, session_reset_modes: ["new"] },
+      },
+    }),
+  ]);
+  await tick();
+  expect(screen.getAllByText(t.confirmed).length).toBeGreaterThan(0);
+
+  await fireEvent.click(button(en.settings.newSession));
+  const reset = screen.getByRole("dialog", { name: en.settings.newHeading("PC.A") });
+  expect(screen.getAllByText(t.confirmed).length).toBeGreaterThan(0);
+  await fireEvent.click(button(en.settings.start, reset));
+  expect(fake.request).toHaveBeenCalledWith("session_reset", { agent_id: a, mode: "new" });
+  await vi.waitFor(() => expect(screen.queryAllByText(t.confirmed)).toHaveLength(0));
+  const run = { agent_id: a, mode: "new", request_id: "after-switch", origin: "operator" };
+  fake.push(["session_reset_started", run], ["session_reset_completed", run]);
+  await tick();
+  expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
+});
+
+it("omits the delay hint from a switch note with a host refusal", async () => {
+  const fake = await open({ state: "disconnected" });
+  await pick(fake);
+  await fireEvent.click(button(t.continue, dialog()));
+  fake.push(["spawn_result", { agent_id: a, ok: false, reason: "already_running" }]);
+  await tick();
+  const [relay] = screen.getAllByText(t.passedOn);
+  expect(relay?.closest(".note")?.textContent).toContain(en.launch.reports.already_running);
+  expect(relay?.closest(".note")?.textContent).not.toContain("after you send the next message");
+});
+
 it("asks for the recorded engine of a disconnected agent and displays the answer", async () => {
   const fake = await open({ state: "disconnected", ext: {} });
   await fireEvent.click(button(t.older));
@@ -176,7 +213,12 @@ it("asks for the recorded engine of a disconnected agent and displays the answer
     ["get_restore_cwd", { agent_id: a }],
     ["enumerate_sessions", { host_id: "pc", agent_id: a }],
   ]);
-  for (const wrong of [{ host_id: "other" }, { cwd: "/else" }, { engine: undefined }]) {
+  for (const wrong of [
+    { host_id: "other" },
+    { cwd: "/else" },
+    { engine: "" },
+    { engine: undefined },
+  ]) {
     fake.push(report(wrong));
     await tick();
     expect(within(dialog()).queryByRole("radio")).toBeNull();

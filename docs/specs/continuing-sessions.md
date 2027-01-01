@@ -58,8 +58,8 @@ Refresh. Changing the target or closing the list clears the previous choice.
 `ok` says only that the server passed the request on. Accept a well-formed `runner_sessions`
 report for the current host, directory and engine, while the list is open on this connection.
 When the request omitted the engine, match host and directory and require the report to name an
-engine. Show that engine in the list and show the selected engine at confirmation. A concurrent
-enumeration on the same host and directory can deliver a different engine's list on this path
+engine. Show that engine in the list. A concurrent enumeration on the same host and directory
+can deliver a different engine's list on this path
 because the broadcast has no request ID. The server still uses the agent's saved engine to resume.
 Show the list's receipt time. If `truncated: true`, display the partial-list note before the choices,
 even if the report has no rows. The host may omit older sessions or some optional details to
@@ -109,7 +109,8 @@ for the notices, wait, Restore and Restart blocking, and `agent_busy` wording. F
 agent, follow [Restore](starting-agents.md#restore). Replace the displayed conversation through
 the existing `history_reset` flow and keep the draft for that agent. On `already_running`,
 a new start shows the session-in-use notice. An existing agent uses the usual host refusal
-wording. Both omit the stop-process action.
+wording without suggesting another message. Both omit the stop-process action.
+Asking for a new session dismisses a finished switch notice for the same agent.
 
 Use switch wording in the confirmation and notes. For an existing agent, the wait ends in
 success only after a new connected report of the selected top-level `session_id`. For a connected
@@ -155,10 +156,10 @@ buttons fit without horizontal scrolling; long text and both languages remain re
 | Changed during confirmation | The state changed. No request was sent. | 状態が変わったので、送っていません。 |
 | Pending switch | Switching to the selected session… | 選んだセッションに切り替えています… |
 | Notice title | Switching the session of {name} | {name} のセッションの切り替え |
-| Passed on | Asked the host to continue this session. Some engines report the session only after you send the next message. | このセッションを続けるようホストに依頼しました。 エンジンによっては、次のメッセージを送るまで報告されません。 |
-| While waiting | Switch requested. You can ask again after a report of the chosen session or after 60 seconds. Some engines report the session only after you send the next message. | 切り替えを依頼しました。選んだセッションが報告されるか、受付から 60 秒経つともう一度依頼できます。 エンジンによっては、次のメッセージを送るまで報告されません。 |
+| Passed on, with a refusal report | Asked the host to continue this session. | このセッションを続けるようホストに依頼しました。 |
+| While waiting | Switch requested. You can ask again after a report of the chosen session or after 60 seconds. Some engines report the session only after you send the next message. | 切り替えを依頼しました。選んだセッションが報告されるか、受付から 60 秒経つともう一度依頼できます。エンジンによっては、次のメッセージを送るまで報告されません。 |
 | Report | The agent reports this session. | エージェントがこのセッションを報告しています。 |
-| Unknown | Not yet confirmed. Check the agent before trying again. Some engines report the session only after you send the next message. | まだ確認できていません。もう一度試す前にエージェントを確認してください。 エンジンによっては、次のメッセージを送るまで報告されません。 |
+| Unknown | Not yet confirmed. Check the agent before trying again. Some engines report the session only after you send the next message. | まだ確認できていません。もう一度試す前にエージェントを確認してください。エンジンによっては、次のメッセージを送るまで報告されません。 |
 
 ## Differences from the bundled dashboard
 

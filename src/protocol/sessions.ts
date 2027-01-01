@@ -34,9 +34,8 @@ export type SessionList = SessionScope & {
 
 export function sessionList(payload: Json): SessionList | null {
   const { host_id: host, cwd: directory, engine, sessions, truncated } = payload;
-  if (typeof host !== "string" || typeof directory !== "string" || typeof engine !== "string") {
-    return null;
-  }
+  if (typeof engine !== "string" || engine === "") return null;
+  if (typeof host !== "string" || typeof directory !== "string") return null;
   const rows: SessionRow[] = [];
   let malformed = !Array.isArray(sessions);
   for (const row of Array.isArray(sessions) ? sessions : []) {
@@ -66,7 +65,7 @@ export function sessionList(payload: Json): SessionList | null {
 export const sameSessionScope = (reported: SessionScope, wanted: SessionScope): boolean =>
   reported.host === wanted.host &&
   reported.directory === wanted.directory &&
-  (wanted.engine === undefined ? !!reported.engine : reported.engine === wanted.engine);
+  (wanted.engine === undefined || reported.engine === wanted.engine);
 
 export const validSession = (id: string): boolean =>
   id.length >= 1 && id.length <= 128 && !/[^A-Za-z0-9-]/.test(id);

@@ -517,7 +517,7 @@ export const en = {
     terms: "The model and effort may return to their starting values.",
     changed: "The state changed. No request was sent.",
     pending: "Switching to the selected session…",
-    passedOn: `Asked the host to continue this session. ${delayedSession}`,
+    passedOn: "Asked the host to continue this session.",
     confirmed: "The agent reports this session.",
     unknown: `Not yet confirmed. Check the agent before trying again. ${delayedSession}`,
   },

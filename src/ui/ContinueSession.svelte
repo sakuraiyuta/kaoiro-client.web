@@ -10,7 +10,6 @@
     sessionOwners,
     validSession,
     type SessionChoice,
-    type SessionScope,
   } from "../protocol/sessions";
   import type { LobbyState } from "../protocol/types";
   import { askingAbout } from "./asking.svelte";
@@ -27,10 +26,8 @@
   const launch = $derived(i18n.t.launch);
   const id = $props.id();
   const host = $derived(hostOf(agentId));
-  const engine = $derived.by(() => {
-    const value = lobby.agents.get(agentId)?.ext.engine;
-    return typeof value === "string" && value ? value : undefined;
-  });
+  const engineField = $derived(lobby.agents.get(agentId)?.ext.engine);
+  const engine = $derived(typeof engineField === "string" && engineField ? engineField : undefined);
   const target = $derived(targetOf(lobby, agentId));
   const live = $derived(app.operator && app.link.phase === "live");
   const wait = $derived(app.launches?.waitOf(agentId) ?? null);
@@ -63,10 +60,7 @@
   let selected = $state.raw<SessionChoice | null>(null);
   let asked = $state<string | null>(null);
   let askedOn = $state.raw<Channel | null>(null);
-  const scope = $derived.by((): SessionScope | null => {
-    if (directory === null) return null;
-    return { host, directory, engine };
-  });
+  const scope = $derived(directory === null ? null : { host, directory, engine });
   const picked = $derived(chosenSession(selected, scope, app.generation));
   const owners = $derived(sessionOwners(lobby, host));
   const ready = $derived(
@@ -168,7 +162,6 @@
   <Dialog title={t.title} band="halt" onclose={question.close}>
     <p>{t.interruption}</p>
     <p>{t.changes}</p>
-    {#if selected}<p>{t.engine(selected.engine)}</p>{/if}
     <p>{launch.restart.approvals}</p>
     <p>{t.terms}</p>
     <div class="actions">
