@@ -3,7 +3,7 @@ title: The last gaps before the bundled dashboard is removed
 description: The status line in the agent view, the first effort of a start, sounds at an address that is not secure, and the words that say why.
 status: draft
 last_updated: 2027-01-02
-related_specs: [team-work, starting-agents, notification-sound, page-notification-choices, notifications, closed-notifications, notification-setup-hint, status-line-history, phone-layout]
+related_specs: [team-work, starting-agents, notification-sound, page-notification-choices, notifications, closed-notifications, notification-setup-hint, status-line-history, phone-layout, home-screen]
 ---
 
 # The last gaps before the bundled dashboard is removed
@@ -13,139 +13,175 @@ related_specs: [team-work, starting-agents, notification-sound, page-notificatio
 dashboard unless a reason is given. The server does not change and no dependency is added.
 
 An **insecure address** below is a page with `window.isSecureContext` false, such as plain HTTP
-on a host other than `localhost`. A page on `localhost` is secure.
+on a host other than `localhost`. A **narrow** window is up to 640 pixels wide, as in
+[phone-layout](phone-layout.md).
 
 ## 1. The status line in the agent view
 
 The agent view (the panel of one agent) gets a section under the usage lines and above the
-Settings and filters row, at every width. At a narrow width the usage lines are in the settings
-dialog, so the section follows the head.
+Settings and filters row. In a narrow window the usage lines are in the settings dialog, so the
+section follows the head. It is shown to operators and viewers, also for an agent that is not
+connected. It holds the line [as at a desk](team-work.md#what-is-shown), with the same component,
+so the text of an agent reaches the page only through the Markdown reader.
 
-It has the heading **Work status / 作業状況**, the time the line was written, the **History**
-button and the line, all as [at a desk](team-work.md#what-is-shown). It uses the same component,
-so the text of an agent reaches the page only through the Markdown reader, and a line that the
-server cut has **Read all**.
+### A narrow window
 
-| Case | What the section shows |
-|------|------------------------|
-| A line whose first line is read in parts | The parts: state, target, for, next |
-| Any other line | The first three lines of the text |
-| More than that | Also **Show all / すべて表示**, then **Show less / 折りたたむ**. Open, the section is at most 40 percent of the window high and scrolls |
-| No line, a line that did not arrive, a list that did not arrive | The words of the desk |
+The section has two states and no second step.
 
-Each opening of the view starts closed. The choice is not stored. A new version of the line
-keeps it open or closed. An old line has no mark of its own: the time says it, with the date
-when it is not today. Viewers see the section, as they see the line at a desk. It is shown for
-an agent that is not connected too.
+- **Closed**, as at first: one line with a fold button **Work status / 作業状況** that looks and
+  works like the folds of the home page, the time written if there is one, and **History** outside
+  the button. No text of the line is shown, also a short one. The time is short: the time of day
+  for today, else the short month and day and the time, without "Written" / 「に記入」, so that the
+  line does not wrap at the standard text size.
+- **Open**: the parts and everything after them, with no Show all. The same button closes it.
+- The field for a message stays on the screen. The long sample at 390 by 844, standard text size
+  and empty field, fits without scrolling. With less room or more text, the text scrolls inside
+  the section and leaves 120 pixels to the transcript and its running work; beyond that the
+  [rule of the whole view](phone-layout.md#measure) applies.
+
+The [measures](phone-layout.md#measure) of a closed section hold: 340 and 300 pixels of log.
+
+### A wider window
+
+The section has the heading **Work status / 作業状況**, the time as at a desk, History and the
+line.
+
+| Line | Closed, as at first |
+|------|---------------------|
+| First line read in parts | The parts: state, target, for, next |
+| Any other line | Its first three lines |
+| More than that | Also **Show all / すべて表示**, then **Show less / 折りたたむ** |
+
+The text alone, without the heading and Show all, is at most 40 percent of the window high,
+open or closed, and scrolls.
+
+### In both widths
+
+It keeps open or closed through updates and resizing; nothing is stored. Hidden text and links
+leave the reading and tab order, the transcript keeps its reading place, and updates are not read
+aloud. **Read all** is separate from opening, and an older answer is ignored. History is there
+for a written or cleared line ([rules](status-line-history.md#where)), for a viewer too where the
+server allows it.
+
+No line, or a list that did not arrive: the words of the desk, at once in a wide window and when
+opened in a narrow one. An old line has no mark of its own: the time says it.
 
 | | Dashboard | Here | Why |
 |---|---|---|---|
-| Closed | Three lines of the text | The parts of the first line | The desk shows parts, and no line is cut in half |
+| Narrow, closed | Three lines and 全文を表示 | One line, no text | The operator asked for fully closed or fully open |
+| Wide, closed | Three lines of the text | The parts | The desk shows parts, and no line is cut in half |
 | No line | 未設定 | The words of the desk | One component |
 | Heading | 状況表示 | 作業状況 | The word this client uses |
 
-Promises:
+Promises, with the checks and what has to make them fail:
 
-1.1. Operators and viewers see in the view the line, its time and History that the desk shows.
-Check: render the view with a line, at both widths. Negative control: without the section the
-test fails.
+1.1. In the agent view, operators and viewers see the line, its time and History of the desk, at
+both widths. Fails if the section is missing; the check does not look at the desk behind it.
 
-1.2. Closed, a line in parts shows the parts and nothing after them, and Show all is there only
-if there is more. Check: a line with more below and a line of one line. Negative control: a
-button that is always there, and closing by height, fail.
+1.2. Wide: closed shows the parts and nothing after them, and Show all only if there is more.
+Narrow: closed shows no text, open shows all with no further button. Check a long first line that
+wraps with a paragraph below, a one-line line and a missing one. Measure closed at 360 by 575,
+idle and working, in English and Japanese with an older line, open at 390 by 844, and resize
+across 640 pixels. Fails with closing by height, text in the closed narrow state, Show all when
+narrow and open, or a wrapped closed line.
 
-1.3. Markup in the line does not become markup of the page except through the Markdown reader.
-Check: a line with HTML and a link. Negative control: writing the head into the page as HTML
-fails.
+1.3. Markup of the line becomes markup of the page only through the Markdown reader. Check a cut
+and a whole line with HTML and an allowed link (its address and host label). Fails if the head
+is written into the page as HTML.
 
-1.4. History opens over the view and closing it returns to the button. Check by keyboard.
-Negative control: closing the view when History opens fails.
+1.4. History opens over the view; Escape returns to that button of the view, with the button of
+the desk behind it present. Fails if focus goes elsewhere or the view closes.
 
 ## 2. The first effort of a start
 
-The server keeps an effort for each persona. The client asks for it with `launch_defaults`
-(the reply is `defaults`: persona id to effort) when the start dialog opens, and again after a
-new connection while it is open. Only an operator asks. Which effort the server keeps is the
-server's rule; the client does not compute it.
+The server keeps an effort for each persona and answers `launch_defaults` with `defaults`
+(persona id to effort). The client asks with the usual request (operators only, version `0`)
+when the start dialog opens, and again after a new connection while it is open. Only the answer
+of the current open dialog's current live operator connection counts. An error, an old server, a
+timeout, a missing or malformed value all mean nothing kept; there is no extra reconnection.
+Start never waits for it.
 
-- The first value of **Effort** is the value kept for the chosen persona, if the chosen model
+- The first value of **Effort** is the kept value of the chosen persona, if the chosen model
   lists it. Else it is **Default of the engine**.
-- A change of persona, model, engine or host sets the first value again. An effort picked
-  before it is dropped, as in the dashboard.
-- A reply that arrives while the dialog is open is applied only if the person has not picked an
-  Effort since the last of those changes.
-- A first value is not an edit: a dialog that only received it is still closed as an untouched
-  one.
-- Continuing a saved session is the same as starting. Muse has no effort there, as now.
-- A copied team keeps the efforts of its source.
-- No value, a failed request, or a value that the model does not list: **Default of the
-  engine**, with no message.
+- A change of persona, model, engine or host starts the choice again, and an earlier pick is
+  dropped, as in the dashboard.
+- A later answer is applied to the current choices only while the person has not picked. A pick,
+  including Default of the engine, stays through a reconnection.
+- Start freezes what is sent. A repeated start's fields are already chosen. Nothing later changes
+  them or clears the reason of a refusal. The rules of an
+  [unlisted choice](starting-agents.md#the-models-of-an-engine) stay.
+- A new Muse start follows the same rule. A resumed Muse session neither shows nor sends an
+  effort, and a hidden value does not block Start. A copied team follows only its own rules.
 
 | | Dashboard | Here | Why |
 |---|---|---|---|
-| No value kept | The default effort of the model | Default of the engine | The dialog already has that choice for "nothing chosen" |
+| Nothing kept | The default effort of the model | Default of the engine | The dialog already has that choice |
+| New Muse start | No preference | As other engines | One rule for choosing |
+| Saved values | Read once for a connection | Read again after a new connection | The dialog may stay open |
 
 Promises:
 
-2.1. With a value kept and listed by the model, Effort starts at it; with one that the model
-does not list, at Default of the engine. Check: both cases. Negative control: applying a value
-that is not listed fails.
+2.1. A kept value that the model lists is selected and sent; one that it does not list leaves
+Default of the engine and sends none. Fails if an unlisted value is applied.
 
-2.2. Changing persona or model drops a picked effort and sets the first value of the new
-choice. Negative control: keeping the pick fails.
+2.2. Changing persona, model, engine or host drops a pick, also one that is still listed and
+differs from the next kept value. Fails if the pick stays.
 
-2.3. A late reply changes Effort only if none was picked. Check: answer after and before a
-pick. Negative control: always applying the reply fails.
+2.3. An answer changes Effort before a pick and not after one, including a pick of Default; also
+after a refusal, a repeated start, an old connection behind a new one, closing and reopening, and
+a lost role. Check the sent field or its absence. Fails if all answers are ignored or all applied.
 
-2.4. A dialog that only received a first value closes without asking. Negative control: counting
-it as an edit fails.
+2.4. Receiving the answer alone changes no field of a fresh dialog, and a press outside still
+closes it; after persona and model are chosen and a value applies, the same press leaves it open.
+Fails if receiving it marks an edit, or applying it makes the other edits count as untouched.
 
 ## 3. Sounds at an insecure address
 
-A browser allows no notification at an insecure address, and it can play sounds. Nothing here
-changes what happens at a secure address.
+A browser allows no notification there, and it can play sounds. Nothing changes at a secure
+address.
 
-**The switch.** The [Sound switch](notification-sound.md#the-switch) in **Notification items**
-is the one switch. At an insecure address it is **off until turned on**: a missing stored value
-means off there. Turning it on by hand plays the sound of a stopped agent once; that press also
-lets the browser play. The stored key is the one of today, and an insecure address has storage
-of its own.
+**The switch.** The [Sound switch](notification-sound.md#the-switch) in Notification items is the
+one switch. There it is **off until turned on**: a missing stored value means off. Turning it on
+by hand plays the sound of a stopped agent once. The stored key is today's; the address has
+storage of its own.
 
-**When it sounds.** While Sound is on, the operator is signed in and the page does not have the
-focus, the page plays the sound itself for:
+**What counts.** While Sound is on and the operator signed in, the page keeps observing, also
+with the focus or muted:
 
-- a waiting entry that is new by [the rule of notifications](notifications.md#what-is-new), and
-- a turn that ended by [the rule of turn ends](page-notification-choices.md#turn-end-handoff).
+- For each look at the waiting list, the first [new entry](notifications.md#what-is-new) whose
+  row has Sound on is one candidate.
+- For each check of [turn ends](page-notification-choices.md#turn-end-handoff) with due ends, one
+  candidate if a row that applies has Sound on, either origin of a carried end included.
+- The Notification boxes are not read; their stored values stay.
+- A candidate is used up at its look or check even when silent, and is never played later.
 
-No notification and no service worker take part. Only the **Sound** box of a row counts; the
-Notification boxes are not read and their stored values stay. As today, one entry of a look is
-chosen, the first enabled one in the order of the list, and the turn ends of one check make one
-sound. The two sounds are the [same](notification-sound.md#the-sounds). A page plays at most one
-sound in three seconds for turn ends and one in three seconds for all other entries; a later one
-is dropped, not queued. Nothing plays after a login ends or the role is lost. Each tab sounds for
-itself. A page that was only loaded stays silent until something is pressed, which the mark
-beside the switch already says.
+A candidate plays if the page does not have the focus, audio is ready, and at least 3000 ms have
+passed since the last automatic start of its group (turn ends; all others) in this tab. A dropped
+one does not move that time. The manual preview is separate. The two
+[sounds](notification-sound.md#the-sounds) are as today. No automatic sound starts before a
+press or key on this page and a ready audio; earlier events are dropped. After waiting for the
+audio the page checks again that it may play, and nothing starts after the login or the role is
+lost. Each tab sounds for itself.
 
-| Address | Notifications switch | Sound | Row: Notification | Row: Sound | Page focused | Notification | Sound |
-|---|---|---|---|---|---|---|---|
-| Secure | On | On | On | On | No | Yes | Yes (with the notification) |
-| Secure | On | On | On | Off | No | Yes | No |
-| Secure | On | Off | On | Any | No | Yes | No |
-| Secure | On | Any | Off | Any | No | No | No |
-| Secure | On | Any | Any | Any | Yes | No | No |
-| Secure | Off, blocked or not available | Any | Any | Any | Any | No | No |
-| Insecure | Not available | Off (first value) | Not read | Any | Any | No | No |
-| Insecure | Not available | On | Not read | On | No | No | Yes (the page) |
-| Insecure | Not available | On | Not read | Off | No | No | No |
-| Insecure | Not available | On | Not read | Any | Yes | No | No |
+The table says whether a candidate is eligible; manual previews and Push are left out.
 
-**The dialog at an insecure address.** The line at the top says why (see part 4). The
-Notification boxes are disabled and clear. The Sound boxes work while Sound is on, whatever the
-Notification boxes held. The line about notifications with tabs closed is not there.
+| Address | Permission, page switch | Sound | Row: Sound | Page focused | Automatic sound |
+|---|---|---|---|---|---|
+| Secure | Allowed and on | Any | Any | Any | As [today](notification-sound.md#when-it-sounds) |
+| Secure | Anything else | Any | Any | Any | No, as today |
+| Insecure | None can be given | Off | Any | Any | No |
+| Insecure | None can be given | On | Off | Any | No |
+| Insecure | None can be given | On | On | Yes | No |
+| Insecure | None can be given | On | On | No | Yes |
 
-**The hint below the bar.** At an insecure address the
-[hint](notification-setup-hint.md) says how to turn on sounds and has no link to the dashboard.
-It goes for good when Sound is turned on there, as it does when notifications are turned on.
+**The dialog there.** The line at the top says why (part 4). The Notification boxes are disabled
+and clear. The Sound boxes work while Sound is on, whatever the Notification boxes held. The line
+about notifications with tabs closed is not there.
+
+**The hint below the bar.** There the [hint](notification-setup-hint.md) says how to turn on
+sounds and has no link to the dashboard. It remains the bundled client's, with its dismissal and
+storage rules. Turning Sound on hides it for good, also after a reload and in other tabs. A Sound
+switch at a secure address does not.
 
 | Use | English | Japanese |
 |---|---|---|
@@ -153,29 +189,34 @@ It goes for good when Sound is turned on there, as it does when notifications ar
 
 | | Dashboard | Here | Why |
 |---|---|---|---|
-| First value of sound | On | Off at an insecure address | It would start to sound without anybody asking |
-| While the person looks at the page | Sounds | Silent | One rule with the notification mode of this client |
+| First value | On | Off there | It would start to sound without anybody asking |
+| While the person looks | Sounds | Silent | One rule with the notification mode |
+| Events | Each event sounds directly | One per look or check, 3 s apart per group and tab | The rules of this client's sounds |
 | Volume | A slider | None | As everywhere in this client |
 
 Promises:
 
-3.1. At an insecure address with no stored choice, nothing sounds and no audio is set up.
-Negative control: a first value of on fails.
+3.1. With no stored choice the switch reads off there, and no audio is made before any press.
+Fails with a first value of on.
 
-3.2. With Sound on, each new entry and each turn end of an enabled row sounds once while the
-page has no focus, and not while it has. Check with every row, and with Notification stored off.
-Negative control: reading the Notification boxes, or ignoring the focus, fails.
+3.2. With Sound on, a fresh event of each row and a due turn end sound once while the page has no
+focus. With the notification stored off a row still sounds; with its sound off it does not.
+Losing focus later replays nothing. Fails if the Notification box is read or the focus is
+ignored.
 
-3.3. At a secure address the page plays nothing by itself, also where notifications are not
-available. Check: the existing tests, and a secure page without service worker. Negative
-control: deciding by "notifications not available" instead of by the address fails.
+3.3. At a secure address the page plays nothing by itself, checked with no service worker, ready
+audio, no focus and a fresh enabled row. Fails if "no notifications" decides in place of the
+address.
 
-3.4. Two entries 2 seconds apart make one sound in a group, 3 seconds apart two. Negative
-control: no spacing fails.
+3.4. In one group, starts at 0 and 3000 ms play and ones at 2000 and 2999 ms do not; the other
+group plays at 2000 ms. Fails with one clock for both, timing from arrival, or keeping a dropped
+candidate.
 
 ## 4. The words that say why
 
-At an insecure address the reason is the address, not the browser.
+At an insecure address the reason is the address, not the browser. It replaces the
+"not available" words in the three places; [the other reasons](closed-notifications.md), their
+order and the removal warning stay.
 
 | Where | English | Japanese |
 |---|---|---|
@@ -183,18 +224,18 @@ At an insecure address the reason is the address, not the browser.
 | Notification items, top line | This address is not https, so notifications are not available. Sounds can be played. | このアドレスは https でないため、通知は使えません。音だけ鳴らせます。 |
 | Notifications with tabs closed | This address is not https, so notifications with tabs closed are not available. | このアドレスは https でないため、タブを閉じた後の通知は使えません。 |
 
-At a secure address where the browser has no notifications or no service worker, the sentence
-about the Home Screen is said only on an iPhone or iPad (the user agent names one, or a Mac
-reports more than one touch point). Elsewhere: "Not available in this browser." /
-「このブラウザでは使えません。」
+At a secure address, also where only `PushManager` is missing, the Home Screen sentence is said
+only on an iPhone or iPad (the user agent names one, or a Mac reports more than one touch point).
+Elsewhere: "Not available in this browser." / 「このブラウザでは使えません。」
 
 Promises:
 
-4.1. At an insecure address the three places give the address as the reason and do not mention
-iPhone or iPad. Negative control: the old text in any of them fails.
+4.1. At an insecure address each place says its reason above, in both languages. Fails with the
+old text or no sentence; the check reads the sentence, not only the absence of iPhone.
 
-4.2. At a secure address the Home Screen sentence appears only on an iPhone or iPad. Negative
-control: showing it everywhere fails.
+4.2. At a secure address the Home Screen sentence is on a matching device and not on another:
+check an iPhone, an iPad that reports as a Mac with touch, and a desktop that lacks only
+`PushManager`. Fails if it is everywhere or nowhere.
 
 ## Small repairs with these
 
@@ -205,31 +246,30 @@ control: showing it everywhere fails.
 ## Not built
 
 A volume; text of a message in a notification; sounds with all tabs closed; one sound for all
-tabs, or silence in a tab because another one has the focus, at an insecure address;
-notifications without https; the status line at every seat; a first value for the permission
-mode; asking for the kept efforts again while a start dialog stays open on one connection.
+tabs, or silence in a tab because another has the focus, at an insecure address; notifications
+in an insecure context; the status line at every seat; a first value for the permission mode.
 
 ## Changes to other specs, made with the code
 
 | Spec | Change |
 |---|---|
-| [team-work](team-work.md) | The agent view shows the line too |
-| [places](places.md), [phone-layout](phone-layout.md#conversation) | Where the section stands at each width |
+| [team-work](team-work.md), [status-line-history](status-line-history.md#where) | The agent view shows the line and is one more way to History |
+| [places](places.md), [phone-layout](phone-layout.md#conversation) | Where the section stands at each width, and the narrow fold |
 | [starting-agents](starting-agents.md#start-an-agent) | "At first" of Effort |
-| [notification-sound](notification-sound.md) | A sound without a notification at an insecure address, the first value there, and the row of the differences table about the permission |
-| [page-notification-choices](page-notification-choices.md) | The two columns at an insecure address |
-| [notifications](notifications.md#the-switch) | The row for an insecure address; the Home Screen sentence |
-| [closed-notifications](closed-notifications.md) | The words at an insecure address |
-| [notification-setup-hint](notification-setup-hint.md) | The text at an insecure address and when it goes |
+| [notification-sound](notification-sound.md), [page-notification-choices](page-notification-choices.md) | Sounds and the two columns at an insecure address |
+| [notifications](notifications.md#the-switch), [closed-notifications](closed-notifications.md), [home-screen](home-screen.md#on-iphone-and-ipad) | The words at each place and on which devices |
+| [notification-setup-hint](notification-setup-hint.md) | The text and when it goes |
 | [features](../features.md) | What is built |
 
 ## Measured
 
-Chrome on Linux, a page served over plain HTTP under a host name that is not `localhost`.
+Chrome on Linux, the built client of 0.1.1 against a real server with simulated agents.
 
 | Premise | Found |
 |---------|-------|
-| `isSecureContext`, notifications, service worker | False; permission `denied`; no `serviceWorker` |
-| Web Audio there | After one press the context is `running` and an oscillator plays to its end |
-| The dashboard there | Plays both of its sounds, and plays them while the page has the focus |
-| This client there (0.1.1) | Plays nothing; the menu and the tabs-closed dialog give the iPhone sentence |
+| Plain HTTP under a host name that is not `localhost` | `isSecureContext` false; permission `denied`; no `serviceWorker` |
+| Web Audio there | After one press the context runs and an oscillator plays to its end |
+| The dashboard there | Plays both sounds, also while the page has the focus |
+| This client there | Plays nothing; menu and tabs-closed dialog give the iPhone sentence |
+| 360 by 575, English and Japanese, log idle / working | 413 / 365 px; with a closed one-line section of 57 px 356 / 308 px |
+| The same with the desk's time words, English, two days old | The line wraps, log 329 / 281 px, below the measures |
