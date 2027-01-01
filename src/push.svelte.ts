@@ -12,6 +12,7 @@ type PushLogin = Pick<StoredLogin, "id" | "user" | "expiresAt"> &
 interface PushSession {
   readonly login: PushLogin | null;
   readonly saved: boolean;
+  readonly narrowStops?: boolean;
   kept(user?: string): boolean;
   end(): void;
   refreshForPush(force: boolean): Promise<boolean>;
@@ -67,6 +68,7 @@ export class Push {
 
   reset() {
     this.#operator = this.ready = this.starting = this.busy = this.#retryOpen = false;
+    this.dashboardWarning = false;
     this.#later = undefined;
     this.#pending = this.state = this.failure = undefined;
     this.#attempt++;
@@ -112,7 +114,12 @@ export class Push {
   }
 
   async retryStops() {
-    for (const stop of [...this.#stops]) await this.#request(stop);
+    for (const stop of [...this.#stops]) {
+      if (this.#session.narrowStops) {
+        this.#stops.delete(stop);
+        await this.#request({ ...stop, mode: "owner" }, null, false, true);
+      } else await this.#request(stop);
+    }
   }
 
   async stop(mode: Stop["mode"]) {
@@ -130,7 +137,7 @@ export class Push {
   }
 
   // R8. Retry the stop without its bearer, or check whoever is now signed in.
-  async #request(message: PushRequest, login?: PushLogin | null, signIn = false) {
+  async #request(message: PushRequest, login?: PushLogin | null, signIn = false, retry = false) {
     const reply = await this.#notifier.ask(message);
     let digest = reply && "digest" in reply ? reply.digest : undefined;
     if (message.type === "stop" || signIn) {
@@ -141,7 +148,7 @@ export class Push {
         else this.#stops.delete(message);
       }
       this.warning = this.#retry || this.#stops.size > 0;
-      if (failed) {
+      if (failed && !retry) {
         const registration = await this.#notifier.registration();
         const sub = await registration?.pushManager?.getSubscription().catch(() => null);
         if (sub) {
@@ -376,7 +383,7 @@ export class Push {
             try {
               await this.#session.afterOn?.();
             } catch {
-              this.dashboardWarning = true;
+              if (current()) this.dashboardWarning = true;
             }
           }
         }

@@ -55,6 +55,7 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | Agent names can appear on the lock screen. Use a private device. | ロック画面にエージェント名が出ることがあります。自分専用の端末で使ってください。 |
 | Notifications stop after about three days unless you reopen this client. | この画面を開かないと、約 3 日で通知が止まります。 |
 | If the dashboard also sends notifications, you may get two. | ダッシュボードでも通知をオンにすると、二重に届くことがあります。 |
+| Dashboard notifications may still be on. | ダッシュボードの通知が残っている可能性があります。 |
 | Also notify when a turn ends | ターン終了も知らせる |
 | Until TIME | TIME まで |
 | Choose “Stay logged in on this browser” when signing in. | ログイン時に「このブラウザでログインしたままにする」を選んでください。 |

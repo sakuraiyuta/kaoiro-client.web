@@ -176,6 +176,46 @@ it("removes dashboard only after the bundle save, and reports a dashboard failur
   expect(push.dashboardWarning).toBe(true);
 });
 
+it.each([true, false])("narrows a failed cookie stop retry (success: %s)", async (success) => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  push = new Push(cookie, notifier);
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.stop("all");
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  cookie.begin("B");
+  answer.mockResolvedValue(success ? { kind: "different" } : { kind: "failed" });
+  await push.retryStops();
+  expect(messages()).toEqual(["all", "owner"]);
+  expect(answer.mock.calls[1]![0]).toMatchObject({ user: "A", mode: "owner" });
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  if (!success) {
+    answer.mockResolvedValue({ kind: "different" });
+    await push.retryStops();
+    expect(messages()).toEqual(["all", "owner", "owner"]);
+  }
+  expect(push.warning).toBe(false);
+});
+
+it("clears the dashboard warning on reset and ignores a late failure", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  let reject!: (error: Error) => void;
+  cookie.afterOn = () => new Promise<void>((_, fail) => (reject = fail));
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.prepare();
+  push.dashboardWarning = true;
+  const job = push.on();
+  await vi.waitFor(() => expect(reject).toBeDefined());
+  push.reset();
+  expect(push.dashboardWarning).toBe(false);
+  reject(Error("late"));
+  await job;
+  expect(push.dashboardWarning).toBe(false);
+});
+
 it("clears shared consent at logout while preserving a known user's choice", async () => {
   const cookie = new CookiePush(vi.fn(), vi.fn());
   cookie.begin();

@@ -73,7 +73,7 @@ export class CookieApp extends WorkspaceApp {
       (event) => {
         if (event.persisted && this.signedIn) {
           this.connection.replace();
-          void this.push.visit("restore");
+          void this.#verifyOwner(() => this.push.visit("restore"));
         }
       },
       { signal: lifetime.signal },
@@ -135,16 +135,26 @@ export class CookieApp extends WorkspaceApp {
 
   async #focus() {
     void this.push.retryStops();
-    if (this.#checkingTicket && !this.signedIn) return;
+    await this.#verifyOwner(() => this.push.visit("focus", false));
+  }
+
+  async confirmPush(): Promise<boolean> {
+    return this.#verifyOwner(() => {});
+  }
+
+  async #verifyOwner(next: () => void): Promise<boolean> {
+    if (!this.signedIn) return false;
     const login = this.#pushSession.login;
     const signal = this.#scope.signal;
     const result = await this.#session.ticket(signal);
-    if (signal.aborted || login !== this.#pushSession.login) return;
-    if (result.kind === "unauthorized") return this.unauthorized();
-    if (result.kind !== "ticket") return;
-    if (!this.signedIn) this.#checkTicket();
-    else if (result.user !== this.#user) this.connection.replace();
-    else void this.push.visit("focus", false);
+    if (signal.aborted || login !== this.#pushSession.login) return false;
+    if (result.kind === "unauthorized") this.unauthorized();
+    else if (result.kind === "ticket" && result.user !== this.#user) this.connection.replace();
+    else if (result.kind === "ticket") {
+      next();
+      return true;
+    }
+    return false;
   }
 
   get initialOutage(): boolean {
@@ -297,7 +307,7 @@ export class CookieApp extends WorkspaceApp {
     if (signal.aborted) return;
     if (response?.status === 401) this.unauthorized();
     else {
-      if (response?.status === 204) void this.push.sync();
+      if (response?.status === 204) void this.#verifyOwner(() => this.push.sync());
       this.#refreshTimer = setTimeout(() => void this.#slide(signal), REFRESH_MS);
     }
   }

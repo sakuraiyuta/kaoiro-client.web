@@ -7,6 +7,7 @@ type Login = { id: string; user: string; expiresAt: number };
 
 export class CookiePush {
   login: Login | null = null;
+  readonly narrowStops = true;
   onStop?: (mode: "all" | "owner") => void;
   onRefresh?: () => void;
 

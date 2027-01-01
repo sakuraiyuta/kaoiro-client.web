@@ -34,6 +34,7 @@ choice even without a subscription; do not unregister the worker. Do not do this
 on automatic re-registration. Failed bundle registration leaves dashboard intact.
 The always-visible duplicate warning covers failure, later dashboard enrollment
 and two open pages; open dashboard state and in-flight work can race.
+The page may unsubscribe after the first failed stop while another login races it.
 
 ## Cookie and ownership
 
