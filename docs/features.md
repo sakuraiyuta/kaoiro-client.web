@@ -7,9 +7,8 @@ last_updated: 2027-01-01
 
 # Features
 
-The server bundle uses the kaoiro login cookie; the separate-origin build
-keeps device login. Both builds provide browser notifications, including
-Web Push with all tabs closed. See
+The separate-origin build uses device login. The build for the server has the
+same features; no released server includes it yet. See
 [bundled notifications](specs/bundled-notifications.md) and
 [notifications with tabs closed](specs/closed-notifications.md).
 
@@ -164,7 +163,7 @@ They work while a page of the client is open.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | See in the title of the page how many things wait | Operator | - | [The title](specs/notifications.md#the-title) |
-| Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) | [Settings](specs/closed-notifications.md#on-this-browser) |
+| Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) from kaoiro v2026.12.28.1 on | [Settings](specs/closed-notifications.md#on-this-browser) |
 | Turn on notifications of the browser for new things that wait | Operator | - | [The switch](specs/notifications.md#the-switch) |
 | Hear a short sound with such a notification, another one when an agent is stopped; turn it off | Operator | - | [Sound of a notification](specs/notification-sound.md) |
 

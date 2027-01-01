@@ -8,7 +8,7 @@ export const en = {
   appName: PRODUCT_NAME,
   login: {
     title: "Log in",
-    intro: "You approve this client in the kaoiro dashboard.",
+    intro: `You approve this client on the approval page of ${PRODUCT_NAME}.`,
     start: "Get a code",
     keep: "Stay logged in on this browser",
     keepNote:
@@ -76,8 +76,8 @@ export const en = {
     title: "Notifications with tabs closed",
     private: "Agent names can appear on the lock screen. Use a private device.",
     expiry: "Notifications stop after about three days unless you reopen this client.",
-    twice: "If the dashboard also sends notifications, you may get two.",
-    dashboardWarning: "Dashboard notifications may still be on.",
+    twice: "If the legacy dashboard also sends notifications, you may get two.",
+    dashboardWarning: "Notifications of the legacy dashboard may still be on.",
     keep: "Choose “Stay logged in on this browser” when signing in.",
     storage: "Cannot save settings in this browser.",
     unavailable:
@@ -107,7 +107,7 @@ export const en = {
       failed: "They could not be set up. Press to try again.",
       blocked: "The settings of the browser block them for this site.",
       unavailable:
-        "Not available in this browser. On an iPhone or iPad, add this standalone client to the Home Screen and open it from there.",
+        "Not available in this browser. On an iPhone or iPad, add this client to the Home Screen and open it from there.",
     },
     sound: "Sound",
     soundNote: "After this page is loaded, sounds can stay silent until you press something on it.",
@@ -618,7 +618,7 @@ export const en = {
     uncertainSplit:
       "The move or deletion may or may not have happened. The list of desks shows what the server has now. Conversations between agents of two desks may have stayed open.",
     nowIn: (agent: string, room: string) => `${agent} is now in ${room}.`,
-    dashboard: "List and close them in the kaoiro dashboard",
+    dashboard: "List and close them in the legacy dashboard",
     dismiss: "Dismiss",
   },
   deliverySetting: {
@@ -1090,7 +1090,7 @@ export const en = {
     license: "License",
     id: "Persona ID",
     sprite_set: "Image set",
-    min_kaoiro_version: "Needs kaoiro",
+    min_kaoiro_version: "Needs server",
     states: "Images for",
     personality: "Personality (personality.md)",
     since: (version: string) => `${version} or later`,
@@ -1225,7 +1225,7 @@ export const en = {
     look: "Look at it",
     talk: "Conversation",
     clear: "Done",
-    dashboard: "Open the dashboard",
+    dashboard: "Open the legacy dashboard",
     notCleared: (reason: string) => `The mark was not cleared. ${reason}`,
     clearUnconfirmed: "No answer. The mark may be cleared or not.",
     stillListed: "The server lists it now.",
@@ -1312,7 +1312,7 @@ export const en = {
     placed: (n: number, total: number) =>
       `${n} of ${total} placed` + (n && n < total ? ` · ${total - n} remaining` : ""),
     notRecorded: "Order not recorded",
-    unsupportedOrder: "This kaoiro server does not take an order as an answer yet.",
+    unsupportedOrder: "This server does not take an order as an answer yet.",
     noOption: "No option",
     comment: "Comment",
     recommendation: "Recommendation",

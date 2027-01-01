@@ -66,7 +66,7 @@ was chosen before.
 | Refused them for this site | Nothing. Next to the switch it says that the settings of the browser block them |
 | Has no notifications or no service worker | It cannot be pressed, with the words "not available in this browser" |
 
-On iPhone and iPad the words explain how to use notifications from the standalone client on the
+On iPhone and iPad the words explain how to use notifications from the client on the
 home screen. See [Add to the home screen](home-screen.md#on-iphone-and-ipad) for the exact
 text.
 

@@ -15,8 +15,8 @@ connected host you cannot start one: ask the person who runs the server.
 **In short:** at a desk, select **Start an agent**, choose a persona, a directory and an engine, check what it may do and
 select **Start**.
 
-![The window Start an agent: persona, name, directory, engine, model, the mode that says what it may do, first message and
-desk](../images/site-start-en.png)
+![The window Start an agent: persona, name, directory, engine, a new or an older session, model, the mode that says what it
+may do, first message and desk](../images/site-start-en.png)
 
 ## Start an agent
 
@@ -44,6 +44,9 @@ plate](../images/site-offline-en.png)
 
 To start a new agent from a saved session, choose **Continue an older session** after selecting
 the host's directory and engine. Choose a session and select **Start**.
+
+![The window Start an agent with Continue an older session chosen: the sessions that the host reported, each with its
+summary and time](../images/site-older-en.png)
 
 For an existing agent, open **Settings** and select **Continue an older session**. Choose a
 session and select **Continue this session**. When the agent is connected, confirm the switch.

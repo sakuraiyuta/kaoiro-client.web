@@ -42,6 +42,9 @@ for every desk and the waiting room in one go.
 3. The window stays until all requests are answered and then says what became of each agent. What came up after the window
    opened is left as it is.
 
+![The window Reset all desks: the numbers of desks, agents and open conversations, the connected agents by desk, each with
+a tick, what a reset does, Cancel and the red button](../images/site-reset-all-en.png)
+
 ## Delete a desk
 
 **Delete the desk** is at the end of the desk and, in a narrow window, under **Actions and order**. The window says how

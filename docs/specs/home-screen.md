@@ -84,7 +84,7 @@ them while the dashboard keeps its present one.
 
 | Use | English | Japanese |
 |-----|---------|----------|
-| Notifications not available | Not available in this browser. On an iPhone or iPad, add this standalone client to the Home Screen and open it from there. | このブラウザでは使えません。iPhone と iPad では、単独配信のクライアントをホーム画面に追加してから開いてください。 |
+| Notifications not available | Not available in this browser. On an iPhone or iPad, add this client to the Home Screen and open it from there. | このブラウザでは使えません。iPhone と iPad では、このクライアントをホーム画面に追加してから開いてください。 |
 
 ## Differences from the bundled dashboard
 

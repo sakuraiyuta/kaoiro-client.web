@@ -14,7 +14,7 @@ You change an agent from its [conversation](talk-to-an-agent.md). This page is f
 **In short:** open the conversation, select **Settings**, choose what should change and select **Apply**.
 
 ![The settings of an agent: the desk to move to, model, effort, the mode that says what it may do, Cancel and Apply, then
-a new session and the button to end the agent](../images/site-settings-en.png)
+delivery during a turn, and the buttons for the session and for the agent](../images/site-settings-en.png)
 
 ## Model, effort and permission
 

@@ -5,18 +5,20 @@ and connects several CLI AI agents. It is built around the work and not
 around the agents: each team has a **desk**, where you see who waits for you,
 where the work stands and who does what.
 
-A compatible server can serve the bundled build at `/web/index.html` with the
-server's same-origin session cookie. A build served from its own origin keeps
-device login. See [the server bundle](docs/specs/server-bundle.md).
+Today you build this client and serve it from an origin of its own, and it
+signs in with the device flow. A build that the server itself serves at
+`/web/index.html`, with the server's session cookie, is prepared here, but no
+released server includes it yet
+([kaoiro issue 2212](https://github.com/sakuraiyuta/kaoiro/issues/2212)). See
+[the server bundle](docs/specs/server-bundle.md).
 
 It is a full dashboard of its own, next to the one that comes with the server
 ([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)). Both can
 be used at the same time with the same server.
 
-> **Status**: This is a public repository. The checklist features for the
-> planned standard-client transition are implemented. No release has been
-> published, and the bundled dashboard remains the standard client. Server
-> settings are still handled
+> **Status**: research prototype, with no guarantees about maintenance or
+> responses to issues. No release has been published, and the dashboard that
+> comes with the server is still the standard client. Server settings are only
 > there; see [Features](docs/features.md).
 
 ![Four agents at a desk; one waits for permission](docs/images/desk.png)
@@ -38,8 +40,7 @@ be used at the same time with the same server.
 - **Teams.** Create desks, start agents, copy a team, move agents, or give a
   whole desk new sessions. [Restore offline agents][restore-agents] at one
   desk or across all desks with one confirmation.
-- **Notifications.** Receive browser notifications with all tabs closed in
-  both the standalone and server-bundled builds.
+- **Notifications.** Receive browser notifications, also with all tabs closed.
 - **Home screen.** Install the client as an app on a phone or computer.
 - **Phone and desktop**, light and dark, English and Japanese.
 
@@ -55,12 +56,11 @@ The pictures show made-up work with kaoiro personas. See the
 
 ## What you need
 
-- A compatible kaoiro server. The bundled build uses its same-origin session
-  cookie. A standalone build uses device login and needs an HTTPS server that
-  allows the client origin.
+- A kaoiro server v2026.12.27.1 or newer, reached over HTTPS, that allows the
+  client's origin. You approve the login on the server's page.
 - An account on that server. An **operator** can do everything; a **viewer**
   only looks.
-- Node 22 or newer to build the client.
+- A current Node 22 (22.22.2 or newer) to build the client.
 
 An operator can let agents run commands on the machines they work on. Treat a
 login like a key to those machines.
@@ -91,8 +91,8 @@ with an origin and headers of its own.
 
 The client is a static page in TypeScript and Svelte 5. See
 [ADR-0006](docs/adr/0006-svelte-5.md).
-The standalone build uses the device flow; the server-bundled build uses the
-server's same-origin session cookie. Both speak the
+The standalone build uses the device flow. The build for the server uses the
+server's session cookie instead. Both speak the
 [server protocol](docs/specs/connection.md) over one WebSocket. The client has
 no server of its own.
 
@@ -110,7 +110,7 @@ licenses and sign-in marks.
 
 ## Documentation
 
-| You want | Read |
+| Topic | Read |
 |---|---|
 | Client features | [Features](docs/features.md) |
 | Build and serve | [Deployment](docs/guides/deployment.md) |

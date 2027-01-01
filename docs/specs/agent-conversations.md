@@ -88,7 +88,7 @@ scrolls in the dialog, and keyboard and touch can reach every control.
 
 | English | Japanese |
 |---------|----------|
-| Agent conversations | エージェントどうしの会話 |
+| Agent conversations | エージェント同士の会話 |
 | Show closed conversations too | 閉じた会話も表示 |
 | N closed conversations hidden | 閉じた会話 N 件を非表示 |
 | No open conversations | 開いている会話はありません |

@@ -207,10 +207,12 @@ text against paper, edges against the wall and disabled text against the wall.
 On the page of a desk that the list does not have, the button to start an agent is below the sentence that says so, at
 every width.
 
-**The last row** is at the end of a desk and below the seats of the lobby, with an edge around it. It begins with
-the name: "Actions for ai-settings". So the name is next to the buttons that end something, also when the head of
-the desk is out of sight. A long name wraps. The buttons to reset and delete are at least 32 pixels away from any
-other. The lobby has no button to copy or delete, as today.
+**The last row** is at the end of a desk and below the seats of the lobby, with
+an edge around it. It begins with the name: "Booking site". So the name is
+next to the buttons that end something, also when the head of the desk is out
+of sight. A long name wraps. The buttons to reset and delete are at least 32
+pixels away from any other. The lobby has no button to copy or delete, as
+today.
 
 ## Folds
 

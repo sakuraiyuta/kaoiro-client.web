@@ -3,12 +3,13 @@
 Follow [the server project's contribution rules][server-contributing] and this
 repository's [development guide](docs/guides/development.md).
 
-Before implementing a behavior change, write or update its spec under
-`docs/specs/`. Do not implement the change until an independent review of the
-spec has no open must-fix findings.
+Open an issue before a larger change. Behaviour is described in `docs/specs/`;
+the maintainer reviews the spec before the implementation starts.
 
 Run `pnpm verify` before proposing a change. It checks formatting, types, tests,
 and the build.
+
+Use a current Node 22 (22.22.2 or newer) to run `pnpm verify`.
 
 Keep repository text, examples, screenshots and logs free of operator-specific
 environment details, including host names, internal domains, IP addresses,

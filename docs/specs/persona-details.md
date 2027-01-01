@@ -74,7 +74,7 @@ The title is the name of the persona: the one the page has, then the one of the 
 | `license` | License | ライセンス | As it is |
 | `id` | Persona ID | ペルソナ ID | As it is |
 | `sprite_set` | Image set | 画像セット | As it is |
-| `min_kaoiro_version` | Needs kaoiro | 必要な kaoiro | "0.1.0 or later", "0.1.0 以降" |
+| `min_kaoiro_version` | Needs server | サーバー | "0.1.0 or later", "0.1.0 以降" |
 | `states` | Images for | 画像のある状態 | The words of the client for states, else the raw ID |
 | `personality` | Personality (personality.md) | 性格 (personality.md) | Below the table, under a heading |
 
@@ -158,7 +158,7 @@ persona field of [starting agents](starting-agents.md#start-an-agent).
 
 | With | What | Must fail if |
 |------|------|--------------|
-| Chrome at normal text size with a description, both languages, 360 px and up | Keep words intact where they fit today. Keep line breaks at 360 and 390 px, including “Description” on one line at 360 px and “Needs kaoiro” on two at 390 px | Break the last letter of “Description” onto a second line or join the two words of “Needs kaoiro” on one line |
+| Chrome at normal text size with a description, both languages, 360 px and up | Keep words intact where they fit today. Keep line breaks at 360 and 390 px, including “Description” on one line at 360 px and “Needs server” on two at 390 px | Break the last letter of “Description” onto a second line or join the two words of “Needs server” on one line |
 | Chrome at 360 and 390 px, both languages, from a start and a conversation | Double the text size. Check Description, License, Persona ID, the required version and the personality heading | A name crosses into its value, the heading widens the grid or the dialog scrolls sideways |
 | Tests | Operator and viewer in both places; no persona chosen; unknown persona; not connected; role lost while open | A viewer gets a control |
 | Tests | Image set other than the ID; `..`, `a/b` and an empty ID; 200, 404, 403, 503, timeout, broken form, another ID; two failures in a row; close and open before the first answer | The image set is asked for, the ID is not checked, 404 is a failure, the alert stays while reading, or a late answer is shown |

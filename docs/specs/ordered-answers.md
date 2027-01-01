@@ -36,8 +36,8 @@ ordinary answers work as before. The additional join reply capability
 answers. Decide the kind from the row. A server with this capability
 can send ordinary questions too. If an order question arrives without
 exchange support, keep the inputs editable but disable Send, even for a comment alone.
-Say "This kaoiro server does not take an order as an answer yet."
-(この kaoiro のサーバーは、順番での回答にまだ対応していません。)
+Say "This server does not take an order as an answer yet."
+(このサーバーは、順番での回答にまだ対応していません。)
 As usual, omit Ask back without that capability.
 
 ## Put all options in order
