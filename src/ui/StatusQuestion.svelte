@@ -19,23 +19,18 @@
   let {
     question,
     canSend,
-    canRepeat,
     send,
     onclose,
   }: {
     question: Question;
     canSend: boolean;
-    /** False once something was seen that the person did not agree to. */
-    canRepeat: boolean;
     send: () => void;
     onclose: () => void;
   } = $props();
 
   const t = $derived(i18n.t.statusHistory);
   const { kind, state } = $derived(question);
-  const isOver = $derived(
-    state === "done" || state === "unconfirmed" || (state === "refused" && !canRepeat),
-  );
+  const isOver = $derived(state !== "ready" && state !== "sending");
 </script>
 
 <Dialog

@@ -499,33 +499,22 @@ describe("erasing", () => {
     expect(inside(t.erase)!.disabled).toBe(false);
   });
 
-  describe.each([false, true])("compares the top row, refused before: %s", (isRefused) => {
-    const two = [row(9), row(8)];
-    const wiped = [row(9, null), row(8)];
-    it.each<[string, unknown[], unknown[], boolean]>([
-      ["the same", two, [row(9)], true],
-      ["a newer one that no event told of", two, [row(10), row(9)], false],
-      ["a broken one", two, [{ ...row(10), text: 42 }, row(9)], false],
-      ["the same and a broken one below", two, [row(9), { ...row(8), text: 42 }], true],
-      ["only the cleared line is left", wiped, [row(9, null)], false],
-      ["nothing is left", two, [], false],
-    ])("%s", async (_what, before, after, canSend) => {
-      const s = await opened(before);
-      await press(t.erase);
-      if (isRefused) {
-        await press(t.line.go, erase()!);
-        await s.answer(1, refused("rate_limited"));
-      }
-      const count = s.sent().length;
-      await s.push(limit(1));
-      expect(inside(t.line.go, erase()!)!.disabled).toBe(true);
-      await s.answer(count + 1, ok(after));
-      expect(erase() !== null).toBe(canSend || isRefused);
-      const go = erase() && inside(t.line.go, erase()!);
-      expect(go !== null).toBe(canSend);
-      if (go) await fireEvent.click(go);
-      expect(s.sent()).toHaveLength(count + Number(canSend));
-    });
+  it.each<[string, unknown[], unknown[], boolean]>([
+    ["the same", [row(9), row(8)], [row(9)], true],
+    ["a newer one that no event told of", [row(9), row(8)], [row(10), row(9)], false],
+    ["a broken one", [row(9), row(8)], [{ ...row(10), text: 42 }, row(9)], false],
+    ["the same and a broken one below", [row(9)], [row(9), { ...row(8), text: 42 }], true],
+    ["only the cleared line is left", [row(9, null), row(8)], [row(9, null)], false],
+    ["nothing is left", [row(9), row(8)], [], false],
+  ])("compares the top row before sending: %s", async (_what, before, after, canSend) => {
+    const s = await opened(before);
+    await press(t.erase);
+    await s.push(limit(1));
+    expect(inside(t.line.go, erase()!)!.disabled).toBe(true);
+    await s.answer(1, ok(after));
+    expect(erase() !== null).toBe(canSend);
+    if (canSend) await press(t.line.go, erase()!);
+    expect(s.sent()).toHaveLength(Number(canSend));
   });
 
   it("waits when the event comes after the read that showed its line", async () => {
@@ -557,35 +546,53 @@ describe("erasing", () => {
 });
 
 describe("the result", () => {
-  it("offers to send again after a refusal, until something changes", async () => {
-    const s = await opened();
-    await press(t.erase);
-    await press(t.line.go, erase()!);
-    await s.answer(1, refused("rate_limited"));
-    expect(within(erase()!).getByRole("alert").textContent).toBe(i18n.reason("rate_limited"));
-    await press(t.line.go, erase()!);
-    await s.answer(2, refused("rate_limited"));
-    expect(s.sent()).toHaveLength(2);
-    await s.push(line(10));
-    expect(inside(t.line.go, erase()!)).toBeNull();
-    await s.answer(3, ok([row(10)]));
-    expect(inside(t.line.go, erase()!)).toBeNull();
-    await press(en.agent.close, erase()!);
-    expect(erase()).toBeNull();
-  });
+  const closeOnly = (where: HTMLElement) =>
+    expect(
+      within(where)
+        .getAllByRole("button")
+        .map((button) => button.textContent.trim()),
+    ).toEqual([en.agent.close]);
 
-  it("does not offer to send again after a read failed, also when the next one answers", async () => {
+  it.each([true, false])(
+    "offers only to close after a refusal, known first: %s",
+    async (isFirst) => {
+      const same = [row(9), row(8)];
+      const s = await opened(same);
+      await press(t.erase);
+      await press(t.line.go, erase()!);
+      const refuse = () => s.answer(1, refused("rate_limited"));
+      if (isFirst) await refuse();
+      // Whatever is read in between, the rows that the person saw come back.
+      const broken = { ...row(9), text: 42 };
+      const answers = [ok([broken, row(8)]), ok(same), ok([]), ok(same), LOST, ok(same)];
+      for (const [at, answer] of answers.entries()) {
+        await s.push(limit(5 + at));
+        await s.answer(2 + at, answer);
+        if (isFirst) closeOnly(erase()!);
+      }
+      if (!isFirst) await refuse();
+      closeOnly(erase()!);
+      expect(within(erase()!).getByRole("alert").textContent).toBe(i18n.reason("rate_limited"));
+      expect(s.sent()).toHaveLength(1);
+      // Closing and asking again is the way.
+      await press(en.agent.close, erase()!);
+      await press(t.erase);
+      await press(t.line.go, erase()!);
+      expect(s.sent()).toHaveLength(2);
+    },
+  );
+
+  it("offers only to close after the number was refused", async () => {
     const s = await opened();
-    await press(t.erase);
-    await press(t.line.go, erase()!);
+    await type("30");
+    await press(save);
+    await press(t.number.go, number(30)!);
     await s.answer(1, refused("rate_limited"));
-    await s.push(limit(5));
-    await s.answer(2, LOST);
-    expect(inside(t.line.go, erase()!)).toBeNull();
-    await press(t.again);
-    await s.answer(3, ok([row(9), row(8)]));
-    expect(inside(t.erase)!.disabled).toBe(false);
-    expect(inside(t.line.go, erase()!)).toBeNull();
+    closeOnly(number(30)!);
+    expect(within(number(30)!).getByRole("alert").textContent).toBe(i18n.reason("rate_limited"));
+    await press(en.agent.close, number(30)!);
+    expect([number(30), field()!.value]).toEqual([null, "30"]);
+    expect(s.sent()).toHaveLength(1);
   });
 
   it("is not known without a reply, and nothing is sent again", async () => {

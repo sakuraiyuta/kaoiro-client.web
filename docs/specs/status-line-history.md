@@ -99,9 +99,9 @@ For operators, below the number: "Erase the history", with a red edge. There is 
 page shows the **top row**, the first one of the answer. It must be readable and not older than the status line that the
 page was told of. A single row that is "Cleared" is nothing to erase. A broken row further down changes nothing.
 
-The question remembers the `(updated_at, seq)` of the top row. **One rule holds for sending, the first time and again
-after a refusal:** there is still something to erase, and the top row is the same. The top row can change without an event
-before it: the server answers a read and tells of a new line on different ways.
+The question remembers the `(updated_at, seq)` of the top row. It can send only while there is still something to
+erase and the top row is the same. The top row can change without an event before it: the server answers a read and tells
+of a new line on different ways.
 
 **Rows that are older than what the page knows are for reading only.** From a newer status line of this agent, from
 `status_line_settings` and from a new connection on, until the newest read has answered, the question to erase cannot be
@@ -133,12 +133,13 @@ The person then looks at what is there now and asks again.
 **Once it was sent**, it stays until the person closes it, as long as the login and the role of an operator last: also when
 the connection is lost, and when the event about the own change comes before the reply. It cannot be sent twice. If the
 role is lost or the login ends, the question and its result go, sent or not, and a late reply does not bring them back.
-A change that has reached the server cannot be taken back. It shows the result:
+A change that has reached the server cannot be taken back. It shows the result, and nothing but Close. Who wants to send
+it after a refusal closes the question, looks at what is there now and asks again:
 
 | Outcome | Said | Then |
 |---------|------|------|
 | Done | It was saved, or erased | Close |
-| Refused | The reason | Close, or send again; once something of the table above was seen, only Close |
+| Refused | The reason | Close |
 | Unconfirmed: no reply, or `status_line_unavailable` | It is not known. Look at the kept number and at the history | Close |
 
 After an unconfirmed result the page [connects again](connection.md#requests) and reads again. **Nothing is sent again by
@@ -196,11 +197,11 @@ Cancel and Close are the words of the other windows.
 | Role | Operator to viewer: rows, number and open rows go; the old reply comes after the change; the new read is refused. A viewer when the number changes: no read | Keep the rows until the new answer |
 | Rows | One and 100 rows, 160 and 161 characters, a link across the cut, an empty first line, cleared, a broken row, a script and an image in the text; an older row that was opened, and the newest, when a newer line comes | Read the cut line as Markdown; render every row in full; know a row by its place |
 | Number | 0, 1, 100, 101, 1.5, empty, the same; higher and lower both ask. Shown 20, set to 50 by somebody else, 30 wanted: the change seen before the question, with it open, and only after sending | Send a higher number without the question; keep the question open after the change |
-| Erasing | Nothing to erase; the top row broken, and a row below it; an answer with a newer top row, with the same one, and with only a cleared row, each before sending and after a refusal; the question open while somebody else erases and the agent then writes; a failed read with the question open; the own event before the reply; a line written after the erase | Compare the agent alone; leave out the top row; leave out whether something is left; close on the own event |
+| Erasing | Nothing to erase; the top row broken, and a row below it; an answer with a newer top row, with the same one, and with only a cleared row; the question open while somebody else erases and the agent then writes; a failed read with the question open; the own event before the reply; a line written after the erase | Compare the agent alone; leave out the top row; leave out whether something is left; close on the own event |
 | Deletion | Sent, the agent deleted, a new connection, the result closed: no window, no row, no read | Look at the deletions of this connection alone |
-| Rows that are out of date | The question to erase closed by a newer line, the read held back: opening it again and sending, also after a refusal, sends nothing until the read has answered | Allow it as soon as the connection is live |
+| Rows that are out of date | The question to erase closed by a newer line, the read held back: opening it again and sending sends nothing until the read has answered | Allow it as soon as the connection is live |
 | After sending | The role lost, or the login ended, before and after the reply: no question and no result, also when the reply comes later. The connection lost with the role kept: the result, or that it is not known | Keep what was sent whatever happens; drop it on every lost connection |
-| Results | Done, refused and sent again, refused and then a change, `status_line_unavailable`, no reply, a second press | Treat `status_line_unavailable` as refused; send again by itself |
+| Results | Done, `status_line_unavailable`, no reply, a second press; refused, for the number and for erasing: only Close, also after each answer to a later read | Treat `status_line_unavailable` as refused; send again by itself; leave the button after a refusal |
 | Page, in Chrome | 360 and 1440 pixels, both languages, a word of 300 characters, keyboard only, the focus after closing, a double press on each button that opens a question, the row of seats with and without the button | Leave out the wrap |
 
 With a real server of kaoiro and two browsers: both operators, for the two examples of a change by somebody else; then one

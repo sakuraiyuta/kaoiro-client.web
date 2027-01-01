@@ -47,8 +47,6 @@
   }
   let list = $state.raw<List | null>(null);
   let isFailed = $state(false);
-  /** Counts the reads that failed: a question does not outlast one. */
-  let failures = $state(0);
   const opened = new SvelteSet<string>();
 
   function keyOf({ updatedAt, seq }: Pick<StatusEntry, "updatedAt" | "seq">): string {
@@ -86,7 +84,6 @@
     } else {
       list = null;
       isFailed = true;
-      failures += 1;
     }
   }
 
@@ -128,7 +125,6 @@
   // The two questions
   interface Asked extends Question {
     at: typeof known;
-    failures: number;
     /** The row that was `erasable`. */
     top: string | null;
   }
@@ -139,12 +135,10 @@
     const { at, kind } = question;
     if (at.generation !== generation || at.operator !== operator) return false;
     if (kind === "number") return at.limit === limit;
-    return erasable === question.top && question.failures === failures;
+    return erasable === question.top;
   });
   const canSend = $derived(
-    isValid &&
-      (question?.state === "ready" || question?.state === "refused") &&
-      (question.kind === "number" || isFresh),
+    isValid && question?.state === "ready" && (question.kind === "number" || isFresh),
   );
 
   $effect(() => {
@@ -161,7 +155,6 @@
       name,
       state: "ready",
       at: known,
-      failures,
       top: erasable,
     };
   };
@@ -266,13 +259,7 @@
   </Dialog>
 {/if}
 {#if question !== null}
-  <StatusQuestion
-    {question}
-    {canSend}
-    canRepeat={isValid}
-    {send}
-    onclose={() => (question = null)}
-  />
+  <StatusQuestion {question} {canSend} {send} onclose={() => (question = null)} />
 {/if}
 
 <style>
