@@ -56,8 +56,8 @@ export class TurnEnds {
     const { agentId: id, state } = entry;
     const left = this.#pending.get(id);
     this.#pending.delete(id);
+    if (left?.own && !document.hasFocus()) this.#carry.add(id);
     if (isWorking(entry)) {
-      if (left?.own && !document.hasFocus()) this.#carry.add(id);
       this.#working.add(id);
     } else if (state !== "done" && state !== "error") {
       if (this.#working.delete(id) && live && state === "waiting_input") {

@@ -380,6 +380,9 @@ describe("live turn ends", () => {
     if (first) envelope(result("a", 1, true));
     state("a", "error", "waiting_input");
     if (!first) envelope(result("a", 1, true));
+    expect(app.link.phase).toBe("live");
+    expect(app.link.lobby!.historyReceived).toBe(false);
+    expect(app.link.lobby!.transcripts.has("a")).toBe(false);
     wait();
     expect(titles()).toEqual([]);
     state("a", "thinking", "error", "thinking", "done", "waiting_input");
@@ -411,6 +414,7 @@ describe("live turn ends", () => {
     end();
     end("a", "peer");
     state("a", "thinking", "waiting_permission", "tool_running", "peer");
+    state("a", "waiting_question", "thinking", "peer");
     wait();
     expect(titles()).toEqual(one);
     end("a", "peer");
