@@ -9,7 +9,7 @@
   const state = $derived(notifier.state);
 </script>
 
-<Dialog title={t.heading} compact light closeAtHeading focusTitle {onclose}>
+<Dialog title={t.heading} light closeAtHeading focusTitle {onclose}>
   {#if state !== "on"}
     <p>{state === "off" || state === "failed" ? t.disabled : t.states[state]}</p>
   {/if}
