@@ -55,12 +55,15 @@ order:
 - the open conversations whose participants are all at this desk;
 - the connected agents of this desk.
 
+An agent that has a state and that the whole list of the desks leaves out was started after that list and sits in the
+waiting room ([connection](connection.md#state)).
+
 There are none, and nothing can be reset, if
 
 - the request is refused or has no answer, or its reply is cut (`conversations_incomplete`);
 - the list of the desks or of the agents is cut, or does not have the desk;
-- the desk of any agent in the list, or of any participant of an open conversation, is not known, or such a
-  conversation names no participant or cannot be read (its id or its participants).
+- the desk of any agent in the list is not in the list of the desks, the desk of any participant of an open conversation
+  is not known, or such a conversation names no participant or cannot be read (its id or its participants).
 
 They are worked out **twice**: when the dialog opens, and again when the person presses "Reset". When it
 opens, the ids of all desks, and the desk of every agent, must also be the same before and after the request;
@@ -162,6 +165,8 @@ desks is no such end: the dialog stays in front, and the run goes on.
   - each reason for having no targets, when the dialog opens and at the second check, and each of the three
     lists that differs between the two, also by an agent that is left out: no `close_conversation` and no
     `session_reset` is sent;
+  - an agent that was started in the waiting room after the list of the desks arrived: a desk can be reset without it,
+    and the waiting room with it, but not while the list is cut or if its move to another desk is heard between the two;
   - between the two, an agent that begins to work, a new name and another order of the desks, and a move between
     two other desks: the run begins;
   - each line of the table, for the first and the last request of its kind, that the next one follows, and the
