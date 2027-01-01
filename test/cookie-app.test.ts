@@ -582,6 +582,18 @@ it("does not stop a newer owner's enrollment when a stale tab gets focus", async
   await flush();
   joined(transports.at(-1)!, "a", true);
   const stopPush = vi.spyOn(a.push, "stop");
+  const record = { owner: "B", consent: true, subscription: true };
+  vi.spyOn(a.notifier, "ask").mockImplementation(async (message) => {
+    if (
+      (message.type === "stop" && (message.mode === "all" || message.user === record.owner)) ||
+      (message.type === "check" && (!message.kept || message.user !== record.owner))
+    ) {
+      record.consent = record.subscription = false;
+    }
+    return message.type === "check"
+      ? { kind: "state", generation: "b", matches: record.subscription }
+      : { kind: "different" };
+  });
   ticket = async () => reply("B");
   start();
   await flush();
@@ -591,6 +603,7 @@ it("does not stop a newer owner's enrollment when a stale tab gets focus", async
   expect(stopPush).toHaveBeenCalledTimes(1);
   expect(stopPush).toHaveBeenCalledWith("owner");
   expect(a.signedIn).toBe(true);
+  expect(record).toEqual({ owner: "B", consent: true, subscription: true });
 });
 
 it.each(["401", "failure"])("stops on logged-out focus only after a ticket %s", async (result) => {

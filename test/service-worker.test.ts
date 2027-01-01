@@ -477,6 +477,13 @@ it("erases shared-token consent during an all-owner stop", async () => {
   expect((await check("~", state)).choices).toBeUndefined();
 });
 
+it("keeps the new owner's subscription and consent on the old owner's stop", async () => {
+  await enroll("B");
+  expect(await call(stop, "A")).toEqual({ kind: "different" });
+  expect(await check("B", state)).toMatchObject({ choices, matches: true });
+  expect(sub).toBe(endpoint);
+});
+
 it("replays failed cleanup before replying and releases the queue only after removal", async () => {
   await enroll();
   remove = async () => false;
