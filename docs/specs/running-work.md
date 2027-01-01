@@ -65,7 +65,8 @@ container as one event and keep the previous set. Apply
 later reports in arrival order on that connection. A server restart follows the same rule.
 Losing the operator role clears the data immediately.
 
-The points stay still, use a neutral colour and leave waiting indicators visible.
+The neutral points move gently up and down in sequence, leaving waiting indicators visible.
+Their space and the count beside them stay fixed. With reduced motion, the points stay still.
 The grouped indicator has one accessible name with the full count. At a seat it follows
 the conversation link in reading order. Individual dots are hidden
 from assistive technology. The fold is a keyboard-operable disclosure and its list has real list
@@ -109,6 +110,7 @@ number beside eight points sits lower without moving the points.
 | Roles and data | Operator, admin, viewer, role loss; mismatched ids, untrusted description and long text | Show retained tasks to a viewer; render description as markup |
 | Shared box, in Chrome | At all four viewport sizes, with an empty or five-line draft and the list open or closed, the heading stays operable and the transcript can scroll to its last line. The box has no scroll range. Compare eight and nine points in the conversation. | Restore the closed transcript's minimum or move the points when the count appears |
 | Page, in Chrome | 0, 1, 8 and 9 roots; both languages; 1440×900, 1280×600, 720×450 and 360×420; composer height, reading position, portrait focus, keyboard and viewer | Restore the portrait replacement, hide the full count, forget the transcript adjustment or let the list push the composer out |
+| Point motion, in Chrome | Seat and conversation at 360 and 1440 px, light and dark, 1, 8 and 9 roots; fixed layout and still dots with reduced motion | Animate with reduced motion |
 
 Estimate: 220–300 lines in `src/` and 220–320 in tests. Implement the task state and lifecycle
 first, then the seat and conversation display; each part is checked before the next.

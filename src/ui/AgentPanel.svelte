@@ -436,6 +436,8 @@
     border-bottom: 7px solid var(--mat-edge);
   }
   .portrait {
+    --point-drop: 1.5px;
+    --point-rise: -3px;
     position: relative;
     align-self: flex-end;
   }

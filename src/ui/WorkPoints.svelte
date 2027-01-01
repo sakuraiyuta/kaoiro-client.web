@@ -7,8 +7,8 @@
 
 {#if count > 0}
   <span class={["points", { compact }]} role="img" aria-label={i18n.t.runningWork.points(count)}>
-    {#each Array(Math.min(cap, count)) as _}
-      <span class="point" aria-hidden="true"></span>
+    {#each Array(Math.min(cap, count)) as _, index}
+      <span class="point" aria-hidden="true" style:--point-index={index}></span>
     {/each}
     {#if count > cap}<span class="number" aria-hidden="true">{count}</span>{/if}
   </span>
@@ -35,11 +35,28 @@
     font-weight: 700;
   }
   .compact {
+    --point-drop: 0.5px;
+    --point-rise: -2px;
     gap: 3px;
     height: 15px;
   }
   .compact .point {
     width: 3px;
     height: 3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .point {
+      animation: drift 3.8s ease-in-out infinite;
+      animation-delay: calc(-0.31s * var(--point-index));
+    }
+  }
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translateY(var(--point-drop, 2px));
+    }
+    50% {
+      transform: translateY(var(--point-rise, -4px));
+    }
   }
 </style>
