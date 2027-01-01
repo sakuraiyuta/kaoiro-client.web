@@ -15,6 +15,7 @@
     initialOutage = false,
     extraStatus,
     accountContent,
+    menuActions,
   }: {
     app: App | CookieApp;
     signedIn: boolean;
@@ -22,6 +23,7 @@
     initialOutage?: boolean;
     extraStatus?: Snippet;
     accountContent: Snippet;
+    menuActions: Snippet;
   } = $props();
   const t = $derived(i18n.t);
   const notices = $derived(app.notifier.state);
@@ -63,6 +65,7 @@
         </button>
       </div>
     {/if}
+    {@render menuActions()}
     <label>
       <span class="unseen">{t.language}</span>
       <select

@@ -34,7 +34,6 @@
       : [],
   );
   const stopped = $derived(waiting.filter(isStopped).length);
-  const folded = $derived(signedIn || narrow.current);
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
   let header = $state<HTMLElement>();
@@ -86,13 +85,7 @@
 </svelte:head>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
-<header
-  class={{ folded }}
-  {onkeydown}
-  onfocusin={stay}
-  bind:this={header}
-  bind:offsetHeight={height}
->
+<header class="folded" {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
   {#snippet logo()}
     <picture>
       <source media="(max-width: 640px)" srcset={brandMark} />
@@ -134,20 +127,16 @@
       </strong>
     </a>
   {/if}
-  {#if folded}
-    <button
-      class="btn toggle"
-      aria-expanded={open}
-      aria-controls={id}
-      bind:this={toggle}
-      onclick={() => (open = !open)}
-    >
-      {t.menu}
-    </button>
-    <div class="menu" data-fold {id} hidden={!open}>{@render account(id)}</div>
-  {:else}
-    {@render account(id)}
-  {/if}
+  <button
+    class="btn toggle"
+    aria-expanded={open}
+    aria-controls={id}
+    bind:this={toggle}
+    onclick={() => (open = !open)}
+  >
+    {t.menu}
+  </button>
+  <div class="menu" data-fold {id} hidden={!open}>{@render account(id)}</div>
   {@render alerts?.()}
 </header>
 

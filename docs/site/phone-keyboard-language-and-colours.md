@@ -21,7 +21,7 @@ scrolls, and below them what waits](../images/site-phone-en.png)
 ## On a phone
 
 **Menu** in the bar has the language, your account and the logout, and for an operator the notification settings. After the
-login it is there at every width, also on a computer. Before the login only a narrow window has it, with the language.
+login it is there at every width, also on a computer. Before login it holds the language and Custom CSS.
 
 In a narrow window, more controls are folded away or moved:
 
@@ -40,11 +40,11 @@ In a narrow window, more controls are folded away or moved:
 
 ## Language
 
-Select **English** or **日本語** at the top, or under **Menu**. What agents wrote stays in their language.
+Select **English** or **日本語** under **Menu**. What agents wrote stays in their language.
 
 ## Colours and your own CSS
 
-Light or dark follows your system. **Custom CSS**, at the bottom of every page, takes CSS of your own for this browser.
+Light or dark follows your system. **Custom CSS** under **Menu** takes CSS of your own for this browser.
 
 ![The window Custom CSS: the field, Apply and Use the default look, notes about updates and other sources, and the address
 that opens the page without your CSS](../images/site-css-en.png)

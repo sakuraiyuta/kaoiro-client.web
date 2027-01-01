@@ -101,16 +101,11 @@ This is for every width, in the conversation and on the desk.
 ## Bar at the top
 
 - It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
-- One row: the application's mark, what waits, and a button "Menu". After the login that holds at every width and in both
-  builds, so that the page does not move when something begins or ceases to wait. The operator decided it on 2027-01-01.
+- One row: the application's mark, what waits, and a button "Menu" at every width, including before login.
   A window wider than 640 pixels shows the full logo in place of the mark. Assistive technology reads the
-  name of the client for both. Menu shows and hides the language, the [notification controls](places.md#bar),
-  the account and the logout. Before the login it has only the language, and only a narrow window has it: a wider one
-  shows the language in the bar. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
-- The bar is folded after the login at every width, and before it in a narrow window. Only a folded bar has the
-  rows described here. Before the login, a wider window has what there is to say among the rest of the bar, and it
-  wraps where it has to.
-  Up to 1,100 pixels the folded bar has a second row, only while there is something to say: the state of the
+  name of the client for both. Menu shows and hides the [notification controls](places.md#bar),
+  the four actions described there, language, account and logout, when each is available.
+- Up to 1,100 pixels the folded bar has a second row, only while there is something to say: the state of the
   connection with the time of what is shown, the button to connect now, and an expiring login. They can all be
   there at once. A wider window has them in the first row, between the logo and what waits, and long words wrap there.
   At every width of the folded bar the second row has the two about notifications.

@@ -8,8 +8,8 @@
 </script>
 
 <WorkspaceRoot {app} signedIn={app.session.kind === "logged_in"}>
-  {#snippet header()}
-    <DeviceBar {app} />
+  {#snippet header(menuActions)}
+    <DeviceBar {app} {menuActions} />
   {/snippet}
   {#snippet login()}
     <Login {app} view={app.session} />

@@ -38,12 +38,10 @@ the server", the server may be unreachable, or it may not allow this client yet:
 ## Find your way
 
 The bar at the top shows whether the client is connected and, for an operator, what waits. Your account, the logout and the choice
-between English and 日本語 are under **Menu** in the bar. Before the login, a wide window shows
-the language in the bar itself. Light or dark follows your system.
+between English and 日本語 are under **Menu** in the bar, also before login. Light or dark follows your system.
 User and server settings are not here: they are in the dashboard of your server.
 
-![The bar with its menu open: the switch for notifications, notifications with tabs closed, the language, the account
-and Log out](../images/site-menu-en.png)
+![The bar with its menu open: notification settings, page and record actions, language, account and Log out](../images/site-menu-en.png)
 
 ## Stay logged in and log out
 

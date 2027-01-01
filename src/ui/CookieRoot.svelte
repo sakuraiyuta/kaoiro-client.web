@@ -22,9 +22,10 @@
   {#snippet hint()}
     <SetupHint {app} />
   {/snippet}
-  {#snippet header()}
+  {#snippet header(menuActions)}
     <NoticeBar
       {app}
+      {menuActions}
       signedIn={app.signedIn}
       showConnection={app.signedIn}
       initialOutage={app.initialOutage}

@@ -571,6 +571,7 @@ describe("the focus", () => {
     const secondary = document.querySelector("main h2");
     expect(secondary).toBeTruthy();
     expect(document.activeElement).not.toBe(secondary);
+    await fireEvent.click(screen.getByRole("button", { name: en.menu }));
     const other = screen.getByRole("button", { name: en.ownCss.title });
     if (next === "elsewhere") other.focus();
     if (next === "login") {

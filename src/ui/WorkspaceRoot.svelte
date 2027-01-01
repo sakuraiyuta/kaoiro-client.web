@@ -34,7 +34,7 @@
   }: {
     app: WorkspaceApp;
     signedIn: boolean;
-    header: Snippet;
+    header: Snippet<[Snippet]>;
     login: Snippet;
     hint?: Snippet;
   } = $props();
@@ -87,7 +87,28 @@
   });
 </script>
 
-{@render header()}
+{#snippet menuActions()}
+  <button class="btn" data-control="own-css" onclick={() => (styling = true)}>
+    {i18n.t.ownCss.title}
+  </button>
+  {#if signedIn && app.operator && workspace}
+    <button class="btn" data-control="session-events" onclick={() => (workspace.eventsFor = {})}>
+      {i18n.t.sessionEvents.title}
+    </button>
+  {/if}
+  {#if listsClients}
+    <button class="btn" data-control="clients" onclick={() => (listing = true)}>
+      {i18n.t.clients.title}
+    </button>
+  {/if}
+  {#if app.operator}
+    <button class="btn" data-control="users" onclick={() => (listingUsers = true)}>
+      {i18n.t.users.title}
+    </button>
+  {/if}
+{/snippet}
+
+{@render header(menuActions)}
 {#if app.ownCss.off && app.ownCss.kept}
   <p class="own-off">{i18n.t.ownCss.off}</p>
 {/if}
@@ -130,21 +151,6 @@
     {/if}
   {/if}
 </main>
-<!-- Below all that a page has: the bar has no room for one more button. -->
-<footer>
-  <button class="link" onclick={() => (styling = true)}>{i18n.t.ownCss.title}</button>
-  {#if signedIn && app.operator && workspace}
-    <button class="link" onclick={() => (workspace.eventsFor = {})}>
-      {i18n.t.sessionEvents.title}
-    </button>
-  {/if}
-  {#if listsClients}
-    <button class="link" onclick={() => (listing = true)}>{i18n.t.clients.title}</button>
-  {/if}
-  {#if app.operator}
-    <button class="link" onclick={() => (listingUsers = true)}>{i18n.t.users.title}</button>
-  {/if}
-</footer>
 <!-- Not with the state of the connection, which a lost role takes away. -->
 {#if signedIn && workspace?.historyOf}
   {#key workspace.historyOf}
@@ -184,16 +190,6 @@
   }
   .own-off {
     padding: 8px 24px 0;
-  }
-  footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 24px;
-    padding: 0 24px 12px;
-  }
-  footer button {
-    min-height: 40px;
   }
   .whole .hint,
   .whole .notes {

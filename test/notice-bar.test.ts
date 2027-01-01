@@ -42,7 +42,7 @@ afterEach(() => {
   noBrowser();
 });
 
-async function setup(mode: "device" | "cookie", signedIn = true) {
+async function setup(mode: "device" | "cookie", signedIn = true, withWorkspace = true) {
   const fake = new FakeApp(
     "#/",
     [
@@ -52,6 +52,7 @@ async function setup(mode: "device" | "cookie", signedIn = true) {
     ],
     {},
   );
+  if (!withWorkspace) Object.defineProperty(fake, "workspace", { value: null });
   const login = new NoticeLogin();
   if (!signedIn) login.end();
   Object.defineProperty(fake, "session", { configurable: true, get: () => login.session });
@@ -112,7 +113,7 @@ it.each(["device", "cookie"] as const)(
 );
 
 it.each(["device", "cookie"] as const)(
-  "%s: a wide window has the controls in the menu after the login, and none before",
+  "%s: a wide window has a menu before and after login",
   async (mode) => {
     changeMedia();
     const { fake, menu } = await setup(mode);
@@ -130,8 +131,10 @@ it.each(["device", "cookie"] as const)(
     expect(find()).not.toContain(null);
     cleanup();
     const before = await setup(mode, false);
-    expect(before.menu).toBeNull();
+    expect(screen.queryByRole("combobox", { name: i18n.t.language })).toBeNull();
+    await showMenu(before.menu);
     expect(screen.getByRole("combobox", { name: i18n.t.language })).toBeDefined();
+    expect(screen.getByRole("button", { name: i18n.t.ownCss.title })).toBeDefined();
   },
 );
 
@@ -273,3 +276,70 @@ it("clears a cookie check failure when retry succeeds", async () => {
   expect(within(dialog).queryByText(i18n.t.notices.states.failed)).toBeNull();
   expect(confirm).toHaveBeenCalledTimes(2);
 });
+
+it.each(["device", "cookie"] as const)(
+  "%s: menu actions follow the existing conditions",
+  async (mode) => {
+    const { fake, menu } = await setup(mode);
+    const actions = () =>
+      [
+        i18n.t.ownCss.title,
+        i18n.t.sessionEvents.title,
+        i18n.t.clients.title,
+        i18n.t.users.title,
+      ].map((name) => screen.queryByRole("button", { name }) !== null);
+    await showMenu(menu);
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+    expect(actions()).toEqual([true, true, false, true]);
+    fake.link = { ...fake.link, capabilities: { client_list: "v1" } };
+    await tick();
+    expect(actions()).toEqual([true, true, true, true]);
+    fake.operator = false;
+    await tick();
+    await showMenu(menu);
+    expect(actions()).toEqual([true, false, true, false]);
+    cleanup();
+    const before = await setup(mode, false);
+    before.fake.operator = false;
+    before.fake.link = { ...before.fake.link, capabilities: { client_list: "v1" } };
+    await tick();
+    await showMenu(before.menu);
+    expect(actions()).toEqual([true, false, true, false]);
+    before.fake.link = { ...before.fake.link, capabilities: {} };
+    await tick();
+    await showMenu(before.menu);
+    expect(actions()).toEqual([true, false, false, false]);
+    cleanup();
+    const withoutWorkspace = await setup(mode, true, false);
+    await showMenu(withoutWorkspace.menu);
+    expect(actions()).toEqual([true, false, false, true]);
+  },
+);
+
+it.each(["device", "cookie"] as const)(
+  "%s: each menu dialog returns focus to Menu",
+  async (mode) => {
+    const { fake, menu } = await setup(mode);
+    fake.link = { ...fake.link, capabilities: { client_list: "v1" } };
+    await tick();
+    for (const name of [
+      i18n.t.ownCss.title,
+      i18n.t.sessionEvents.title,
+      i18n.t.clients.title,
+      i18n.t.users.title,
+    ]) {
+      await showMenu(menu);
+      const button = screen.getByRole("button", { name });
+      button.focus();
+      await fireEvent.click(button);
+      await tick();
+      const dialog = screen.getByRole("dialog", { name });
+      expect(dialog).toBeDefined();
+      (dialog as HTMLDialogElement).close();
+      await tick();
+      await Promise.resolve();
+      expect(menu.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(menu);
+    }
+  },
+);

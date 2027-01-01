@@ -26,10 +26,12 @@ sits next to the [page switch](notifications.md#the-switch). Both are in
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
-[Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
-also before the login; the bar and its menu have none. Beside it operators get
-[Session events](session-history.md#reading-events) and
-[Connected clients](connected-clients.md) if the server offers the list. When the page was opened with the mark that leaves the own style
+[Menu](phone-layout.md#bar-at-the-top) holds [Custom CSS](own-css.md),
+[Session events](session-history.md#reading-events),
+[Connected clients](connected-clients.md) and [Users](users.md), in that order.
+Custom CSS is there for everybody, also before login; Session events requires
+an operator login and a workspace, Connected clients the server capability,
+and Users the operator role. Closing one of these windows returns focus to Menu. When the page was opened with the mark that leaves the own style
 out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
 
 ## The bar at the top

@@ -21,10 +21,9 @@ ending the connection of another client, for which there is no request; and the 
 
 ## Where
 
-"Connected clients" stands at the bottom of every page after [Custom CSS](own-css.md) in
+"Connected clients" stands in Menu after [Custom CSS](own-css.md) and Session events in
 the order of Tab. It is there only while the join reply has `client_list: "v1"`, which only
-operators and admins get. It is rarely needed, and neither the bar nor the controls of the desks
-have room for it. While the connection is lost the button stays, by the reply of the last
+operators and admins get. While the connection is lost the button stays, by the reply of the last
 connection, and the dialog says that there is no connection.
 
 It opens a [wide window](look.md#windows-over-the-page) with the heading, a note, Refresh, the list
@@ -92,7 +91,7 @@ window scrolls, and nothing scrolls sideways.
 
 | | Bundled dashboard | This client | Why |
 |---|---|---|---|
-| Place | A tab of the settings | The bottom of every page | This client has no page of settings |
+| Place | A tab of the settings | Menu in the top bar | This client has no page of settings |
 | During a refresh | The rows go | The rows stay, with their time | As in its other lists |
 
 ## Checked
