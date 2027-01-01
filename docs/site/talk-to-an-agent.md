@@ -14,8 +14,8 @@ who the agent is and its state, but no messages.
 
 **In short:** at a desk, select the agent, write in **Message to …** and select **Send**.
 
-![The conversation with Kuroe: its state and context above, the messages, the button to stop the work, and the field with
-the buttons to attach files and to send](../images/site-talk-en.png)
+![The conversation with Kuroe: its state and context, Work status and History above the messages, the button to stop the
+work, and the field with the buttons to attach files and to send](../images/site-talk-en.png)
 
 ## Open a conversation
 
@@ -26,7 +26,9 @@ link to the conversation. **Close** or Escape takes you back.
 
 The conversation opens at the newest entry. **Show earlier entries** brings older ones. Tick **Messages between agents**
 or **Tools and system** to see those too. The head shows the agent's state, model, context use and limits. In a narrow
-window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**.
+window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**. **Work status**
+shows what the agent wrote about its work; **History** opens its earlier status lines. On a small screen, open the
+fold to read it.
 
 A diagram that was written in Mermaid is shown as a picture. A wide one scrolls sideways. **Show the text** below it
 shows what was written. If it cannot be drawn, the text stays and a line says so. In one message, only the first 20
