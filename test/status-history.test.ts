@@ -232,12 +232,11 @@ describe("reading", () => {
       else await s.push(limit(5));
       s.app.workspace.historyOf = null;
       await tick();
-      const entries = vi.fn(() => [row(9)]);
-      await s.answer(1, {
-        kind: "done",
-        reply: Object.defineProperty({}, "entries", { get: entries }),
-      });
-      expect(entries).not.toHaveBeenCalled();
+      const seen = vi.fn();
+      const reply = Object.defineProperty({}, "entries", { get: seen });
+      const refusal = Object.defineProperty({ kind: "refused" }, "reason", { get: seen });
+      await s.answer(1, isSent ? (refusal as Outcome) : { kind: "done", reply });
+      expect(seen).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
     },
@@ -573,6 +572,20 @@ describe("the result", () => {
     expect(inside(t.line.go, erase()!)).toBeNull();
     await press(en.agent.close, erase()!);
     expect(erase()).toBeNull();
+  });
+
+  it("does not offer to send again after a read failed, also when the next one answers", async () => {
+    const s = await opened();
+    await press(t.erase);
+    await press(t.line.go, erase()!);
+    await s.answer(1, refused("rate_limited"));
+    await s.push(limit(5));
+    await s.answer(2, LOST);
+    expect(inside(t.line.go, erase()!)).toBeNull();
+    await press(t.again);
+    await s.answer(3, ok([row(9), row(8)]));
+    expect(inside(t.erase)!.disabled).toBe(false);
+    expect(inside(t.line.go, erase()!)).toBeNull();
   });
 
   it("is not known without a reply, and nothing is sent again", async () => {
