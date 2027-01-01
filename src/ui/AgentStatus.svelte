@@ -4,7 +4,7 @@
   import FoldButton from "./FoldButton.svelte";
   import HistoryButton from "./HistoryButton.svelte";
   import { PageState } from "./page.svelte";
-  import { narrow } from "./screen";
+  import { cramped } from "./screen";
   import { leavesOut } from "./status-parts";
   import StatusText from "./StatusText.svelte";
 
@@ -16,8 +16,8 @@
   /** Open or closed lasts as long as the view, and is not stored. */
   const page = new PageState();
   const open = $derived(page.isOpen("status"));
-  /** A narrow window shows nothing of the line until it is opened. */
-  const shown = $derived(!narrow.current || open);
+  /** With little room nothing of the line is shown until it is opened. */
+  const shown = $derived(!cramped.current || open);
   const line = $derived(lobby.statusLines?.get(agentId));
   /** Only a written line has a time to say; a cleared one has History alone. */
   const written = $derived(line?.head == null ? null : line.updatedAt);
@@ -26,14 +26,14 @@
 
 <section aria-label={t.workStatus}>
   <div class="row">
-    {#if narrow.current}
+    {#if cramped.current}
       <FoldButton {page} name="status" label={t.workStatus} controls={shown ? id : undefined} />
     {:else}
       <h3>{t.workStatus}</h3>
     {/if}
     {#if written !== null}
       <time datetime={written}>
-        {narrow.current ? i18n.shortMoment(written) : i18n.t.desk.written(i18n.moment(written))}
+        {cramped.current ? i18n.shortMoment(written) : i18n.t.desk.written(i18n.moment(written))}
       </time>
     {/if}
     <HistoryButton {lobby} {agentId} />
@@ -42,7 +42,7 @@
     <div class="text" {id}>
       <StatusText {lobby} {agentId} inParts bare brief={!open} />
     </div>
-    {#if !narrow.current && (open || more)}
+    {#if !cramped.current && (open || more)}
       <button
         class="link more"
         aria-expanded={open}
@@ -56,9 +56,13 @@
 </section>
 
 <style>
+  /*
+   * The text takes what room there is, down to a line, and scrolls, so that the log keeps its 120
+   * pixels and the field stays. Beyond that the section scrolls, then the view.
+   */
   section {
     display: flex;
-    flex: 0 1 auto;
+    flex: none;
     flex-direction: column;
     gap: 4px;
     padding: 8px 20px 10px;
@@ -81,28 +85,26 @@
   .row :global(.opener) {
     margin-left: 0;
   }
+  /* Only a section with its text gives way; a closed one keeps its line. */
+  section:has(> .text) {
+    flex: 0 1 auto;
+    min-height: 5em;
+    overflow-y: auto;
+  }
   .text {
     flex: 0 1 auto;
+    min-height: 1.5em;
     max-height: 40dvh;
     overflow-y: auto;
   }
   .more {
     align-self: flex-start;
   }
-  /*
-   * In a narrow window the text takes what room there is, down to a line, and scrolls, so that the
-   * log keeps its 120 pixels and the field stays. Beyond that the section scrolls, then the view.
-   */
   @media (max-width: 640px) {
     section {
-      overflow-y: auto;
       padding: 6px 14px 8px;
     }
-    section:has(> .text) {
-      min-height: 5em;
-    }
     .text {
-      min-height: 1.5em;
       max-height: none;
     }
   }

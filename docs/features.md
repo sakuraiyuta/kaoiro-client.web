@@ -102,7 +102,7 @@ page.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Open an agent and see its name, state and id | Both | - | [Conversation](specs/phone-layout.md#conversation) |
-| Read the status line of the agent there, closed to its parts or, on a phone, to one line | Both | - | [Work status](specs/dashboard-gaps.md#1-the-status-line-in-the-agent-view) |
+| Read the status line of the agent there, closed to its parts or, in a narrow or low window, to one line | Both | - | [Work status](specs/dashboard-gaps.md#1-the-status-line-in-the-agent-view) |
 | See points for running child tasks at the seat and in the conversation, and open the list of running work | Operator | `task_snapshot`, `task` | [Running work](specs/running-work.md) |
 | Resize the conversation from the left edge of a wide window | Both | - | [Conversation width](specs/moving-around.md#conversation-width) |
 | Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |

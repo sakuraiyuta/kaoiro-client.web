@@ -15,6 +15,7 @@ import { changeMedia } from "./setup";
 /** "The status line in the agent view" in docs/specs/dashboard-gaps.md. */
 const t = en.agent;
 const NARROW = "max-width: 640px";
+const LOW = "max-height: 800px";
 const request = vi.fn<(event: string, payload: Json) => Promise<Outcome>>();
 beforeEach(() => {
   i18n.locale = "en";
@@ -83,14 +84,15 @@ const width = async (narrow: boolean) => {
 
 describe("the section of the line", () => {
   it.each([
-    ["an operator", true, false],
-    ["an operator in a narrow window", true, true],
-    ["a viewer", false, false],
-    ["a viewer in a narrow window", false, true],
-  ])("shows the line, its time and History to %s", async (_, operator, narrow) => {
-    await width(narrow);
+    ["an operator", true, []],
+    ["an operator in a narrow window", true, [NARROW]],
+    ["an operator in a low window", true, [LOW]],
+    ["a viewer", false, []],
+    ["a viewer in a narrow window", false, [NARROW]],
+  ])("shows the line, its time and History to %s", async (_, operator, media) => {
+    changeMedia(...media);
     open({ a: line(PARTS) }, operator);
-    if (narrow) await press(t.workStatus);
+    if (media.length > 0) await press(t.workStatus);
     for (const words of ["Working", "The target", "Sam", "Run the tests"])
       expect(said()).toContain(words);
     expect(section().querySelector("time")!.dateTime).toBe(at(1));
@@ -153,8 +155,11 @@ describe("the section of the line", () => {
     expect(section().querySelector("pre")!.textContent).toBe("one\ntwo\n");
   });
 
-  it("shows no text while closed in a narrow window, and all when open", async () => {
-    await width(true);
+  it.each([
+    ["a narrow window", NARROW],
+    ["a low window", LOW],
+  ])("shows no text while closed in %s, and all when open", async (_, media) => {
+    changeMedia(media);
     open({ a: line(PARTS + REST) });
     for (const words of ["Working", "The target", "one thing done", "Run the tests"])
       expect(said()).not.toContain(words);

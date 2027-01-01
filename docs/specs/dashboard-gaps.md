@@ -24,7 +24,9 @@ section follows the head. It is shown to operators and viewers, also for an agen
 connected. It holds the line [as at a desk](team-work.md#what-is-shown), with the same component,
 so the text of an agent reaches the page only through the Markdown reader.
 
-### A narrow window
+A window has **little room** if it is narrow or at most 800 pixels high, and **room** otherwise.
+
+### Little room
 
 The section has two states and no second step.
 
@@ -34,14 +36,12 @@ The section has two states and no second step.
   for today, else the short month and day and the time, without "Written" / 「に記入」, so that the
   line does not wrap at the standard text size.
 - **Open**: the parts and everything after them, with no Show all. The same button closes it.
-- The field for a message stays on the screen. The long sample at 390 by 844, standard text size
-  and empty field, fits without scrolling. With less room or more text, the text scrolls inside
-  the section and leaves 120 pixels to the transcript and its running work; beyond that the
-  [rule of the whole view](phone-layout.md#measure) applies.
+- The long sample at 390 by 844, standard text size and empty field, fits without scrolling.
 
-The [measures](phone-layout.md#measure) of a closed section hold: 340 and 300 pixels of log.
+The [measures](phone-layout.md#measure) of a closed section hold in a narrow window: 340 and
+300 pixels of log.
 
-### A wider window
+### Room
 
 The section has the heading **Work status / 作業状況**, the time as at a desk, History and the
 line.
@@ -52,10 +52,15 @@ line.
 | Any other line | The first three lines of its source |
 | More than that | Also **Show all / すべて表示**, then **Show less / 折りたたむ** |
 
-The text alone, without the heading and Show all, is at most 40 percent of the window high,
-open or closed, and scrolls.
+In a window that is not narrow the text alone, without the heading and Show all, is at most 40
+percent of the window high, open or closed, and scrolls.
 
-### In both widths
+### In both
+
+The field for a message and the send button stay on the screen also while the section is open:
+the text scrolls inside the section and leaves 120 pixels to the transcript and its running work;
+beyond that the [rule of the whole view](phone-layout.md#measure) applies. A window too low for
+the head, the filters, 120 pixels of log and the field scrolls as a whole.
 
 It keeps open or closed through updates and resizing; nothing is stored. Hidden text and links
 leave the reading and tab order, the transcript keeps its reading place, and updates are not read
@@ -63,13 +68,13 @@ aloud. **Read all** is separate from opening, and an older answer is ignored. Hi
 for a written or cleared line ([rules](status-line-history.md#where)), for a viewer too where the
 server allows it.
 
-No line, or a list that did not arrive: the words of the desk, at once in a wide window and when
-opened in a narrow one. An old line has no mark of its own: the time says it.
+No line, or a list that did not arrive: the words of the desk, at once where there is room and
+when opened where there is little. An old line has no mark of its own: the time says it.
 
 | | Dashboard | Here | Why |
 |---|---|---|---|
-| Narrow, closed | Three lines and 全文を表示 | One line, no text | The operator asked for fully closed or fully open |
-| Wide, closed | Three lines of the text | The parts | The desk shows parts, and no line is cut in half |
+| Little room, closed | Three lines and 全文を表示 | One line, no text | The operator asked for fully closed or fully open |
+| Room, closed | Three lines of the text | The parts | The desk shows parts, and no line is cut in half |
 | No line | 未設定 | The words of the desk | One component |
 | Heading | 状況表示 | 作業状況 | The word this client uses |
 
@@ -78,12 +83,14 @@ Promises, with the checks and what has to make them fail:
 1.1. In the agent view, operators and viewers see the line, its time and History of the desk, at
 both widths. Fails if the section is missing; the check does not look at the desk behind it.
 
-1.2. Wide: closed shows the parts and nothing after them, and Show all only if there is more.
-Narrow: closed shows no text, open shows all with no further button. Check a long first line that
+1.2. Room: closed shows the parts and nothing after them, and Show all only if there is more.
+Little room: closed shows no text, open shows all with no further button. Check a long first line that
 wraps with a paragraph below, a one-line line and a missing one. Measure closed at 360 by 575,
-idle and working, in English and Japanese with an older line, open at 390 by 844, and resize
-across 640 pixels. Fails with closing by height, text in the closed narrow state, Show all when
-narrow and open, or a wrapped closed line.
+idle and working, in English and Japanese with an older line, open at 390 by 844, closed and
+open at 1280 by 720, 1366 by 650 and 1440 by 900, and resize across 640 pixels of width and 800
+of height. Fails with closing by height, text in the closed state with little room, Show all
+there when open, a wrapped closed line, or an open section that pushes the send button off a
+screen that holds it closed.
 
 1.3. Markup of the line becomes markup of the page only through the Markdown reader. Check a cut
 and a whole line with HTML and an allowed link (its address and host label). Fails if the head
