@@ -93,7 +93,7 @@
 {/if}
 <!-- A desk has its wall over the whole width of the window. -->
 <main class={{ whole: place.desk !== null && signedIn && lobby !== null }}>
-  {#if hint}{@render hint()}{/if}
+  {#if hint}<div class="hint">{@render hint()}</div>{/if}
   {#if !signedIn}
     {@render login()}
   {:else if lobby !== null}
@@ -195,6 +195,7 @@
   footer button {
     min-height: 40px;
   }
+  .whole .hint,
   .whole .notes {
     max-width: 1320px;
     margin: 0 auto;
@@ -210,6 +211,7 @@
     main.whole {
       padding: 0 0 14px;
     }
+    .whole .hint,
     .whole .notes {
       padding: 0 14px;
     }

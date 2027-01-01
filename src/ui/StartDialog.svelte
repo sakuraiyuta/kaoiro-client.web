@@ -88,8 +88,6 @@
         if (scope === null) return { text: past.unsupported, shown: true };
         if (picked === null || !validSession(picked))
           return { text: i18n.t.copy.missing(past.list), shown: false };
-        if (sessionOwners(app.link.lobby, scope.host).has(picked))
-          return { text: past.occupiedReport, shown: false };
       }
       if (field in choice.lost) {
         const value = choice.lost[field];

@@ -16,6 +16,7 @@ when opening kaoiro://agents from the server bundle.
 Show a dismissible message just below the top bar, at the start of the
 scrolling workspace, after the connection establishes operator or admin
 access in the server bundle. Only the message text has `role="status"`.
+The empty status region exists before its text is inserted.
 The dismiss button and link sit outside that region. Keep keyboard focus
 and ongoing speech in place. Use the browser profile and origin as its scope.
 A viewer, a signed-out page and the separate-origin build do not show it.

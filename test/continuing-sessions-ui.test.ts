@@ -429,10 +429,17 @@ it("explains an unsupported engine only when choosing an older session with a fu
   const older = fields.getByRole("radio", { name: t.older });
   await fireEvent.click(older);
   expect(fields.queryByText(t.unsupported)).toBeNull();
+  await fireEvent.change(fields.getByLabelText(en.launch.persona), {
+    target: { value: "mio" },
+  });
   await fireEvent.change(fields.getByLabelText(en.launch.directory), {
     target: { value: "/work" },
   });
-  expect(fields.getByText(t.unsupported)).toBeTruthy();
+  const start = button(en.launch.go, screen.getByRole("dialog", { name: en.launch.title }));
+  expect(document.getElementById(start.getAttribute("aria-describedby")!)?.textContent).toBe(
+    t.unsupported,
+  );
+  expect(fields.getAllByText(t.unsupported)).toHaveLength(2);
   await fireEvent.click(fields.getByRole("radio", { name: t.newMode }));
   expect(fields.queryByText(t.unsupported)).toBeNull();
 });
