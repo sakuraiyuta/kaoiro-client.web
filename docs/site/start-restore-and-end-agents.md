@@ -49,9 +49,8 @@ With an engine that supports it, you can start a new agent from a saved session.
 summary and time](../images/site-older-en.png)
 
 For an existing agent, open **Settings**, select **Continue an older session**, choose a session and select **Continue
-this session**. A connected agent asks for a confirmation: the switch interrupts work under way, can lose unsaved
-content and ends approvals for the session. The conversation then shows the selected session and keeps your unsent
-message.
+this session**. If the agent is connected, confirm the switch: it interrupts work under way, can lose unsaved content
+and ends approvals for the session. The conversation then shows the selected session and keeps your unsent message.
 
 ## Restart an agent
 

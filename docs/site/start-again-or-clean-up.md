@@ -39,9 +39,8 @@ window, under **Actions and order**. It does the same for every desk and the wai
 1. The window says how many agents and conversations it is about and lists the connected agents by desk, all ticked.
    Untick those that should keep their session. The conversations are closed all the same.
 2. Select the red button. It says how many agents it resets and how many conversations it closes.
-3. You cannot close the window while requests are in progress. When the run ends or stops early, it says what became of
-   each agent. What came up after the window
-   opened is left as it is.
+3. You cannot close the window while requests are in progress. Afterwards, read what it says about the outcome. What
+   came up after the window opened is left as it is.
 
 ![The window Reset all desks: the numbers of desks, agents and open conversations, the connected agents by desk, each with
 a tick, what a reset does, Cancel and the red button](../images/site-reset-all-en.png)

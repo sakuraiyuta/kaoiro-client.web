@@ -56,7 +56,7 @@ Marks, questions left for later and errors do not arrive this way. Several waits
 
 ## Before you rely on it
 
-- Notifications stop after about three days unless you reopen the client. Some without a name can still come.
+- After about three days without reopening the client, you may still get notifications, but without agent names.
 - The name of the agent can appear on the lock screen. Use a private device.
 - If the legacy dashboard sends notifications too, you may get two.
 - **Log out** (at another address, **End the login saved in this browser**) asks for the notifications to stop too. If

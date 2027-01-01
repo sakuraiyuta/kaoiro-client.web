@@ -43,8 +43,8 @@ that it cannot go on until the settings are applied again.
 
 1. Select **Open permission settings**.
 2. Read the values and warnings, and do the checks that the window asks for. Then select **Reapply the same permission
-   settings**. If that button is not there, choose from the values offered and select **Apply**. Otherwise follow the
-   window.
+   settings**. If that button is not there, choose from the values offered and select **Apply**. If neither is possible,
+   follow the instructions on screen.
 3. Send a cancelled instruction again if you still need it.
 
 ![The settings of an agent that is stopped: the values to reapply and the button to reapply the same permission

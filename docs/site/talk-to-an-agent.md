@@ -49,8 +49,8 @@ An unsent draft stays while the page is open. At a desk with a lead, you can als
 
 Type `/` at the start of an empty field to see the commands of the agent's session. Select one with the arrow keys and
 Tab or Enter, or press it. That only fills in the field; **Send** sends it. Which commands there are depends on the
-agent. `/new` starts a new session and keeps the log on the screen. `/clear` removes it, as does `/reset`, which you have
-to type. They ask first and say what is lost.
+agent. `/new` and `/clear` both start a new session. Only `/new` keeps the log on the screen. Typing `/reset` does the
+same as `/clear`. They ask first and say what is lost.
 
 To remove display logs of earlier sessions, open **Settings** and choose
 **Clear earlier logs**. The confirmation shows the session known to the page.
