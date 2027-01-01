@@ -171,9 +171,9 @@ All but those with all tabs closed work while a page of the client is open.
 |----------|-----|-----------------------|------|
 | See in the title of the page how many things wait | Operator | - | [The title](specs/notifications.md#the-title) |
 | Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) from kaoiro v2026.12.28.1 on | [Settings](specs/closed-notifications.md#on-this-browser) |
-| Turn on notifications of the browser for new things that wait | Operator | - | [The switch](specs/notifications.md#the-switch) |
+| Turn on notifications of the browser for new things that wait and for turn ends | Operator | - | [The switch](specs/notifications.md#the-switch) |
 | Choose which waits and turn ends produce page notifications and sounds | Operator | An unmarked turn counts as your request | [Notification items](specs/page-notification-choices.md) |
-| Find page notification and sound settings in the bundled client | Operator | - | [Setup hint](specs/notification-setup-hint.md) |
+| See a hint about the notification settings, only in the server bundle, until they are on or the hint is dismissed | Operator | - | [Setup hint](specs/notification-setup-hint.md) |
 | Hear a short sound with such a notification, another one when an agent is stopped; turn it off | Operator | - | [Sound of a notification](specs/notification-sound.md) |
 
 ## Everywhere

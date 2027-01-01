@@ -50,11 +50,12 @@ The page shows only what your server offers. Use one of these:
 The bar at the top shows a message while the client connects or has lost the connection and, for an operator, how much
 waits. The language, notifications for an operator and **Log out** are under **Menu** in the bar.
 
-![The bar with its menu open: the switch for notifications, notifications with tabs closed, the language, the link to the
-legacy dashboard, the versions and Log out](../images/site-menu-en.png)
+![The bar with its menu open: the switch for notifications, the notification items, notifications with tabs closed, the
+language, the link to the legacy dashboard, the versions and Log out](../images/site-menu-en.png)
 
 In the server's own client, **Menu** also has the versions and **Open the legacy dashboard**, where you change server
-settings.
+settings. At the top of the page, a hint tells an operator how to turn on
+[notifications](be-told-when-something-waits.md). It goes away when you turn them on or select **Dismiss**.
 
 ## Login expiry and logout in the server's own client
 
