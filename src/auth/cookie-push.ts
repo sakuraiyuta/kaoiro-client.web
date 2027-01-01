@@ -1,4 +1,5 @@
 import { SERVER } from "../config";
+import { randomUUID } from "../protocol/uuid";
 import { digestOf } from "./enrollment";
 import { deletePush, pushStatus } from "./push-cookie";
 
@@ -15,7 +16,7 @@ export class CookiePush {
   ) {}
 
   begin(user?: string) {
-    this.login = { id: crypto.randomUUID(), user: user ?? "~", expiresAt: Infinity };
+    this.login = { id: randomUUID(), user: user ?? "~", expiresAt: Infinity };
   }
 
   stop(mode: "all" | "owner") {
