@@ -111,7 +111,7 @@ Explain each mode before its name here.
 | --- | --- | --- |
 | Heading | Delivery during a turn | 作業中の配達 |
 | Switch | Allow delivery during a turn. | 作業中の配達を許可する |
-| Switch note | Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting. | オフにすると、作業中に新しい便を割り込ませません。『反映』と『キャンセル』では変わりません。 |
+| Switch note | Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting. | オフにすると、作業中に新しい便を割り込ませません。「反映」と「キャンセル」では変わりません。 |
 | Saved | Saved setting: On / Off / Unknown | 保存した設定はオン / オフ / 不明 |
 | State | Applied / Awaiting confirmation / Waiting for connection | 反映済み / 反映の確認待ち / 接続待ち |
 | Limits | Queue only / Cannot switch / Cannot change this setting on this connection. | 順番待ちのみ / 切り替え非対応 / この接続では設定を変えられません |
