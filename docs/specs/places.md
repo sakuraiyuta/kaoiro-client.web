@@ -194,6 +194,7 @@ text against paper, edges against the wall and disabled text against the wall.
 | Reset, delete a desk | End of the last row | Fold of the desk, at the end |
 | [Change the lead](desk-lead.md) | On the lead's paper or in the last row of the lobby | On the lead's paper or in the fold of the lobby |
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
+| [Reset all desks](resetting-all-desks.md#where-and-who) | In a row named "All desks" at the end of the list | Fold of the list, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
 | [Restore offline agents](restoring-agents.md) across all desks | Next to the heading of the desks | Fold of the list |
@@ -219,7 +220,7 @@ other. The lobby has no button to copy or delete, as today.
 | Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
 
 - The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
-  delete come last, after a line and the name of the desk.
+  delete come last, after a line and the name of the desk, or "All desks" in the fold of the list.
 - What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.

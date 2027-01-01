@@ -2,6 +2,8 @@ import { PRODUCT_NAME } from "../product";
 
 const delayedSession = "Some engines report the session only after you send the next message.";
 
+const talks = (count: number) => `${count} ${count === 1 ? "conversation" : "conversations"}`;
+
 export const en = {
   appName: PRODUCT_NAME,
   login: {
@@ -231,6 +233,7 @@ export const en = {
     /** `_unnamed` is for the waiting room without a name of its own, a word of this client. */
     actionsFor: (name: string, _unnamed?: boolean) => `Actions for ${name}`,
     deskFold: "Actions and order",
+    all: "All desks",
     listFold: "Actions and order",
     lobbyFold: "Start, lead and reset",
   },
@@ -931,6 +934,23 @@ export const en = {
   },
   deskReset: {
     open: "Reset this desk",
+    openLobby: "Reset the waiting room",
+    openAll: "Reset all desks",
+    titleAll: "Reset all desks?",
+    amount: (desks: number, agents: number, conversations: number) =>
+      `${desks} ${desks === 1 ? "desk" : "desks"}, ${agents} connected ${agents === 1 ? "agent" : "agents"}, ${talks(conversations)} open between agents`,
+    leftOut: (names: string) => `Left out, because their desk is not known: ${names}`,
+    stay: (count: number) =>
+      `Conversations that stay open, because the desk of somebody in them is not known: ${count}`,
+    alsoLeftOut: (count: number) =>
+      `The ${talks(count)} above ${count === 1 ? "is" : "are"} closed, also if you leave out an agent in ${count === 1 ? "it" : "them"}.`,
+    goAll: (agents: number, conversations: number) => {
+      const reset = `Reset ${agents} ${agents === 1 ? "agent" : "agents"}`;
+      if (agents === 0) return conversations === 0 ? "Reset" : `Close ${talks(conversations)}`;
+      return conversations === 0 ? reset : `${reset}, close ${talks(conversations)}`;
+    },
+    since: (count: number, names: string) =>
+      `Came up after this window opened and left as it is: ${talks(count)}${names === "" ? "" : `; agents: ${names}`}`,
     afterwards: "Then reset this desk",
     title: (desk: string) => `Reset ${desk}`,
     asking: "Getting ready…",
@@ -953,7 +973,7 @@ export const en = {
     stops: {
       connection: "Stopped: the connection ended or changed.",
       role: "Stopped: you may not do this.",
-      desks: "Stopped: the list of the desks is not there any more.",
+      desks: "Stopped: the list of the desks is missing or cut.",
       agents: "Stopped: the list of the agents is cut.",
     },
     unasked: (count: number, names: string) =>
