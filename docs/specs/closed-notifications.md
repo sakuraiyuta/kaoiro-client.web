@@ -153,7 +153,9 @@ Use the returned language when valid, then browser English or Japanese, then Eng
 Show names as text. Push clicks close and open `/`. With push active, ordinary
 page permissions and immediate questions share this format and `kaoiro:wait`
 (name or ID, first 80 code points). Keep [page rules](notifications.md#what-is-told),
-including closing push on focus. Page notices can reveal names. No page turn ends.
+including closing push on focus. Page notices can reveal names. A [page turn end](page-notification-choices.md#display-and-cue)
+also uses this tag if a matching, unexpired registration covers at least
+one of the agents being announced. Page and Push choices are independent.
 Replace silently for null or identical visible title and body under three seconds
 old. Timing, dismissal, text, upgrades, devices and dashboard can cause duplicates.
 
