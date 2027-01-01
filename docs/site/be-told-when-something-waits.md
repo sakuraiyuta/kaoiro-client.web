@@ -2,7 +2,7 @@
 title: Be told when something waits
 description: Turn on notifications of your browser, choose what they tell you, also with all tabs closed.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Be told when something waits
@@ -23,13 +23,13 @@ closed** there.
    that in the settings of the browser.
 3. To choose what to be told, select **Notification items** in the same menu.
 
-Notifications come while you are not looking at the client, as when you use another tab or app. They name the agent or
-say how many turns ended, and never contain the text of a question.
+Notifications come while you are not looking at the client, as when you use another tab or app. They name the agent
+and the kind of thing, or say how many turns ended. They never contain the text of a question.
 
 Use a browser that supports notifications, and open an address that starts with `https://`. On the
-computer that serves the client, `http://localhost` works too. At another `http://` address there are no notifications
-and no sound here. If the server's own client says so, keep the legacy dashboard that it links to open: it can play
-sounds.
+computer that serves the client, `http://localhost` and `http://127.0.0.1` work too. At another `http://` address there
+are no notifications and no sound here. If the server's own client says so, follow its link to the legacy dashboard and
+keep that page open: it can play sounds.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 
@@ -38,32 +38,33 @@ The page has to stay open. A phone can pause a page in the background, and then 
 ![The window Notifications for this page: the switch for the sound, and a table with seven items and a box each for the
 notification and its sound](../images/site-notify-items-en.png)
 
-| Item | It tells you that | At first |
+| Item | It tells you that | Notification and sound at first |
 |---|---|---|
-| **Permission request** | an agent asks for a permission that you can give or deny here | On, with sound |
-| **Question (answer now)** | an agent waits for your answer | On, with sound |
-| **Question for later** | an agent left you a question and does not wait for the answer | On, with sound |
-| **Action needed** | an agent added a mark that asks you to act | On, with sound |
-| **Ended with an error** | the turn of an agent ended with an error | On, with sound |
-| **Turn ended (your request)** | an agent ended its turn and waits for input | On, with sound |
-| **Turn ended (between agents)** | the same, after a turn with nothing but messages between agents | Off |
+| **Permission request** | an agent asks for a permission that you can give or deny here | On |
+| **Question (answer now)** | an agent waits for your answer | On |
+| **Question for later** | an agent left you a question and does not wait for the answer | On |
+| **Action needed** | an agent added a mark that asks you to act | On |
+| **Ended with an error** | the turn of an agent ended with an error | On |
+| **Turn ended (your request)** | an agent ended its turn and waits for input | On |
+| **Turn ended (between agents)** | the same, for a turn that started only from messages between agents | Off |
 
 - Untick **Notification** to leave an item out. Untick only **Sound** to get it without a sound.
-- **Sound: on** above the table turns off all sounds. An agent that cannot go on without you has a sound of its own.
-  After you load the page, sounds can stay silent until you press something on it.
+- **Sound: on** above the table turns off all sounds. An agent that has stopped to wait for a permission or an answer
+  has a sound of its own. After you load the page, sounds can stay silent until you press something on it.
 - The **Action needed** row is only for the marks that agents add. Permission requests and questions have their own rows.
 - If the window says that notifications are off, turn them on in **Menu**. You can choose the items before that.
 - [Notifications with tabs closed](#with-all-tabs-closed) are configured separately.
 
 ### When a turn ends
 
-- The notification comes shortly after the agent goes back to waiting for input. If it starts its next work right away,
-  none comes.
+- When an agent finishes its work and waits for input, the notification comes shortly after. It does not come if you are
+  looking at the client then, or if the agent starts its next work right away.
 - Turns that end close together come as one notification with their number. A later one can replace an earlier one.
 - If the page has been in the background for long and turns end one after another, they can come together, one or two
   minutes late.
-- If messages between agents follow your request right away, you are told after that turn, which can take long. If the
-  connection is lost meanwhile, that notification does not come.
+- If messages between agents follow before that notification comes, and you are still not looking, you are told after
+  that later turn, which can take long. It does not come if you are looking at the client when that turn ends, or if the
+  connection is lost meanwhile.
 
 ## With all tabs closed
 

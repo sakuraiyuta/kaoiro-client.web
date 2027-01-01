@@ -2,7 +2,7 @@
 title: Get started
 description: What you need, how to log in, stay logged in and log out.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Get started
@@ -51,10 +51,10 @@ The bar at the top shows a message while the client connects or has lost the con
 waits. The language, notifications for an operator and **Log out** are under **Menu** in the bar.
 
 ![The bar with its menu open: the switch for notifications, the notification items, notifications with tabs closed, the
-language, the link to the legacy dashboard, the versions and Log out](../images/site-menu-en.png)
+language, Logged in, the link to the legacy dashboard, the versions and Log out](../images/site-menu-en.png)
 
 In the server's own client, **Menu** also has the versions and **Open the legacy dashboard**, where you change server
-settings. At the top of the page, a hint tells an operator how to turn on
+settings. At the top of the page, an operator sees a hint about
 [notifications](be-told-when-something-waits.md). It goes away when you turn them on or select **Dismiss**.
 
 ## Login expiry and logout in the server's own client

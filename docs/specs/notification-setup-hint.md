@@ -69,7 +69,7 @@ copy and verify that the cross-tab dismissal check fails.
 At implementation, add this hint to [Features](../features.md) and to the
 English and Japanese guides **Get started** and **Be told when something
 waits** from [PR 47](https://github.com/sakuraiyuta/kaoiro-client.web/pull/47).
-Capture the bundled workspace with the hint visible in both languages.
+The guides describe the hint in words and have no picture of it.
 The main kaoiro repository's trial manual also updates the first-run steps
 and recaptures those screenshots as part of the trial documentation update.
 
