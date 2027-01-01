@@ -140,7 +140,7 @@ Where things are: [places](../specs/places.md), [phone layout](../specs/phone-la
 - Everything works with the keyboard alone, and the focus can always be seen.
 - State is text, not only colour, place or picture. Pictures of agents have the name next to them.
 - Targets for a finger are at least 40 pixels high.
-- The [running-work points](../specs/running-work.md#where-and-when) are the page's only animation.
+- The client styles animate only the [running-work points](../specs/running-work.md#where-and-when).
   They move without changing the layout and stay still with reduced motion.
 
 ## Before a change of the page lands

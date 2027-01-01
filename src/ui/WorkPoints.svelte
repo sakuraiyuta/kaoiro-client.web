@@ -8,7 +8,14 @@
 {#if count > 0}
   <span class={["points", { compact }]} role="img" aria-label={i18n.t.runningWork.points(count)}>
     {#each Array(Math.min(cap, count)) as _, index}
-      <span class="point" aria-hidden="true" style:--point-index={index}></span>
+      <span
+        class="point"
+        aria-hidden="true"
+        style:--point-index={index}
+        onanimationstart={({ currentTarget }) =>
+          // Later dots join the same wave as those already on screen.
+          currentTarget.getAnimations().forEach((move) => (move.startTime = 0))}
+      ></span>
     {/each}
     {#if count > cap}<span class="number" aria-hidden="true">{count}</span>{/if}
   </span>

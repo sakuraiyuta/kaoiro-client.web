@@ -66,6 +66,7 @@ later reports in arrival order on that connection. A server restart follows the 
 Losing the operator role clears the data immediately.
 
 The neutral points move gently up and down in sequence, leaving waiting indicators visible.
+Points that appear later join the same wave.
 Their space and the count beside them stay fixed. With reduced motion, the points stay still.
 The grouped indicator has one accessible name with the full count. At a seat it follows
 the conversation link in reading order. Individual dots are hidden

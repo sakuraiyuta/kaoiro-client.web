@@ -95,6 +95,20 @@ describe("the one style sheet", () => {
   });
 });
 
+it("moves nothing for a person who wishes reduced motion", () => {
+  const wished = /@media \(prefers-reduced-motion: no-preference\) \{(?:[^{}]*\{[^{}]*\})*\s*\}/g;
+  const styles = [
+    ["base.css", uncommented(sheet)] as const,
+    ...components.map(([name, source]) => [name, styleOf(source)] as const),
+  ];
+  for (const [name, css] of styles) {
+    const moving = declarations(css.replace(wished, "")).filter(({ property }) =>
+      property.startsWith("animation"),
+    );
+    expect([name, moving]).toEqual([name, []]);
+  }
+});
+
 it("keeps the focus ring of an unavailable restore checkbox at full opacity", () => {
   const dimmed = rulesOf(styleOf(read("RestoreDialog.svelte")))
     .filter((rule) => rule.declarations.some((d) => d.property === "opacity"))
