@@ -149,7 +149,7 @@ it("renames one user at a time, and reads again after the reply", async () => {
   expect(save().disabled).toBe(true);
   await fireEvent.input(field()!, { target: { value: "  Alicia  " } });
   expect(save().disabled).toBe(false);
-  await fireEvent.click(save());
+  await fireEvent.submit(save().closest("form")!);
   expect(s.calls.at(-1)).toEqual(["rename_user", { user_id: "alice", display_name: "Alicia" }]);
   await s.answer(1, { kind: "done", reply: { id: "alice", kind: "user", display_name: "Alicia" } });
   expect(status()).toBe(t.saved);
@@ -164,7 +164,7 @@ it("keeps the draft on a refusal and reads again", async () => {
   await s.answer(0, done([ALICE]));
   await fireEvent.click(renames()[0]!);
   await fireEvent.input(field()!, { target: { value: "Alicia" } });
-  await fireEvent.click(save());
+  await fireEvent.submit(save().closest("form")!);
   await s.answer(1, { kind: "refused", reason: "invalid_name" });
   expect(alerts()).toEqual([t.invalid]);
   expect(field()!.value).toBe("Alicia");
@@ -179,7 +179,7 @@ it("says that the user is missing when the refusal is unknown_user", async () =>
   await s.answer(0, done([ALICE]));
   await fireEvent.click(renames()[0]!);
   await fireEvent.input(field()!, { target: { value: "Alicia" } });
-  await fireEvent.click(save());
+  await fireEvent.submit(save().closest("form")!);
   await s.answer(1, { kind: "refused", reason: "unknown_user" });
   expect(alerts()).toEqual([t.missing]);
 });
@@ -190,7 +190,7 @@ it("keeps the unsent name on an unconfirmed save, and never sends it again", asy
   await s.answer(0, done([ALICE]));
   await fireEvent.click(renames()[0]!);
   await fireEvent.input(field()!, { target: { value: "Alicia" } });
-  await fireEvent.click(save());
+  await fireEvent.submit(save().closest("form")!);
   await s.answer(1, { kind: "unconfirmed" });
   expect(field()).toBeNull();
   expect(alerts()).toEqual([t.unconfirmed]);

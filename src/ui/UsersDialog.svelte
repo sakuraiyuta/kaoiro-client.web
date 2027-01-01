@@ -204,6 +204,7 @@
   }
   form {
     flex-direction: column;
+    margin-top: 8px;
   }
   .end,
   .actions {
