@@ -45,7 +45,13 @@ export class News {
           : item.kind === "question" && !isStopped(item)
             ? "later"
             : item.kind;
-      if (row === "recovery" || row === "unreadable" || !notifier.enabled(row, "notice")) continue;
+      if (row === "recovery" || row === "unreadable") continue;
+      if (notifier.insecure) {
+        if (!notifier.enabled(row, "sound")) continue;
+        notifier.sound.local(isStopped(item), false, () => notifier.enabled(row, "sound"));
+        return;
+      }
+      if (!notifier.enabled(row, "notice")) continue;
       notifier.tell(noticeOf(lobby, item, waiting.length, push.active), isStopped(item), {
         audible: notifier.enabled(row, "sound"),
       });

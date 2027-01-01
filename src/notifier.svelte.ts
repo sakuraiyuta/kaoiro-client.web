@@ -17,6 +17,7 @@ export type SwitchState = "unavailable" | "blocked" | "off" | "preparing" | "fai
  * for. See docs/specs/notifications.md.
  */
 export class Notifier {
+  readonly insecure = window.isSecureContext === false;
   readonly sound: Sound;
   #choices = $state<Record<string, boolean>>({});
   #storage: Storage | null;
@@ -38,7 +39,7 @@ export class Notifier {
     private readonly scope = "/",
   ) {
     this.#storage = storage;
-    this.sound = new Sound(storage);
+    this.sound = new Sound(storage, this.insecure);
     this.#readItems(null);
   }
 
@@ -59,6 +60,7 @@ export class Notifier {
   #readItems(changed: string | null) {
     for (const item of items)
       for (const column of columns) {
+        if (this.insecure && column === "notice") continue;
         const key = itemKey(item, column);
         if (changed !== null && changed !== key) continue;
         try {
@@ -72,6 +74,14 @@ export class Notifier {
         }
         delete this.#choices[key];
       }
+  }
+
+  /** The Home Screen advice also applies to an iPad reporting itself as a Mac. */
+  get unavailable() {
+    const { userAgent, maxTouchPoints } = navigator;
+    return /iPhone|iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
+      ? "homeScreen"
+      : "unavailable";
   }
 
   get state(): SwitchState {
@@ -180,7 +190,7 @@ export class Notifier {
 
   /** Closes the notification that this page asked for. */
   closeOwn(): void {
-    if (this.#waiting || this.#completion) this.#close(false);
+    if (this.insecure || this.#waiting || this.#completion) this.#close(false);
   }
 
   closeAll(): void {
@@ -200,7 +210,7 @@ export class Notifier {
   }
 
   #look(): void {
-    const isThere = "Notification" in window && "serviceWorker" in navigator;
+    const isThere = !this.insecure && "Notification" in window && "serviceWorker" in navigator;
     const previous = this.#permission;
     this.#permission = isThere ? Notification.permission : null;
     if (previous !== "granted" || this.#permission === previous) return;

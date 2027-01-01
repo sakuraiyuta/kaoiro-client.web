@@ -40,8 +40,10 @@
     if (app.session.kind !== "logged_in" || !app.session.kept) return t.keep;
     if (app.session.expiresAt <= now() || !push.eligible || !("indexedDB" in window))
       return t.storage;
+    if (app.notifier.insecure) return n.insecure.push;
     const state = app.notifier.state;
-    if (state === "unavailable" || !("PushManager" in window)) return n.states.unavailable;
+    if (state === "unavailable" || !("PushManager" in window))
+      return n.states[app.notifier.unavailable];
     if (state === "blocked") return n.states.blocked;
   });
   let preparing = $state(false);

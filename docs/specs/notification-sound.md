@@ -2,7 +2,7 @@
 title: Sound of a notification
 description: A short sound with a page notification, its switch, and how several tabs share it.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_specs: [notifications, closed-notifications, bundled-notifications, later-questions, standing-explanations]
 ---
 
@@ -10,7 +10,7 @@ related_specs: [notifications, closed-notifications, bundled-notifications, late
 
 **Purpose.** A person who does not look at any screen hears that something waits, and whether an agent is stopped.
 
-It belongs to the [notifications of an open page](notifications.md): a sound comes with one of them and not alone, but for
+At a secure address it belongs to the [notifications of an open page](notifications.md): a sound comes with one of them and not alone, but for
 [trying it](#the-switch). The server takes no part. Only operators have those notifications.
 
 **Not included:** sounds with all tabs closed, where no page can play one; a volume; other sounds or a choice for each
@@ -19,10 +19,10 @@ agent; one sound for each entry.
 ## The switch
 
 "Sound" stands above the [item choices](page-notification-choices.md) in both builds,
-even with page notifications off. It is on at first. The
+even with page notifications off. It starts on in a secure context and off elsewhere. The
 choice is kept in the browser beside the other one, and another tab follows it in the same way.
 
-**Trying it.** Turning it on by hand with page notifications on plays the sound of a stopped agent once in that page, although the person looks at
+**Trying it.** Turning it on by hand with page notifications on or at an insecure address plays the sound of a stopped agent once in that page, although the person looks at
 it. Nothing else plays it: not the start of the page, not notifications that come on again, not the choice of another tab.
 
 **After the page was loaded** a browser can hold sounds back until the person does something in it. The
@@ -44,7 +44,22 @@ of both builds and in that of the server, and every host of the client would hav
 three sine tones one after the other, each dying away. That also leaves no question about the origin of a recording. Between two sounds the page suspends its
 audio, since the browser goes on working for one that only falls silent.
 
+## At an insecure address
+
+When `window.isSecureContext` is false, Sound works independently of browser
+notifications. Turning it on by hand previews the stopped sound. A saved On
+waits for a press or key on this page. Earlier events are consumed silently.
+Only a signed-in operator without focus can get automatic sounds. Recheck
+after audio resumes. Loss of login or role cancels pending playback.
+
+Each tab uses the [item choices](page-notification-choices.md) and keeps two
+intervals, one for turn ends and one for all other entries. Allow at least
+3000 ms between automatic playback starts in each group. A skipped event
+neither moves the clock nor plays later. The preview is independent.
+
 ## When it sounds
+
+The following worker rules apply only at a secure address.
 
 1. The page asks the [service worker](notifications.md#the-service-worker) to show a notification, as now. If its sound and the matching row's sound are
    on and can play at that moment, it sends a port of its own with this request.
@@ -82,6 +97,8 @@ messages of the worker get no such answer. A failure of the sound changes nothin
 | Explanation | After this page is loaded, sounds can stay silent until you press something on it. | ページを読み込んだ後は、何か操作するまで音が鳴らないことがあります。 |
 
 ## Differences from the bundled dashboard
+
+This comparison covers secure addresses. For HTTP see [the sound rules](#at-an-insecure-address).
 
 | | Dashboard | Here | Why |
 |---|---|---|---|

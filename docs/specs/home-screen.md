@@ -2,7 +2,7 @@
 title: Add to the home screen
 description: The web app manifest, its icons and the policy change that let a phone or computer install the client.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_specs: [closed-notifications, notifications, connection, phone-layout]
 ---
 
@@ -80,7 +80,10 @@ them while the dashboard keeps its present one.
 
 - iOS keeps the storage of an app on the home screen apart, so expect to log in once more in it.
 - The app has no bar of a browser, so each page and window has to offer its own way back.
-- The words for a browser that cannot notify get the hint of the dashboard:
+- Show the advice below only in a secure context when the user agent names
+  an iPhone or iPad, or reports a Macintosh with more than one touch point.
+  Other secure devices get only the first sentence. An insecure address
+  has [its own explanation](dashboard-gaps.md#4-the-words-that-say-why).
 
 | Use | English | Japanese |
 |-----|---------|----------|

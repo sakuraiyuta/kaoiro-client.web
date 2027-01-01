@@ -28,8 +28,13 @@
   let settings = $state(false);
   let items = $state(false);
   $effect(() => {
-    if (signedIn && app.operator && notices === "on" && app.notifier.sound.on)
-      app.notifier.sound.open();
+    if (
+      signedIn &&
+      app.operator &&
+      (app.notifier.insecure || notices === "on") &&
+      app.notifier.sound.on
+    )
+      return app.notifier.sound.prepare();
   });
   $effect(() => {
     if (!app.operator || !signedIn) settings = items = false;
@@ -53,7 +58,9 @@
           </span>
         </button>
         <span id="{id}-notices" role="status">
-          {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
+          {#if app.notifier.insecure}{t.notices.insecure.menu}
+          {:else if notices === "unavailable"}{t.notices.states[app.notifier.unavailable]}
+          {:else if notices !== "on" && notices !== "off"}{t.notices.states[notices]}{/if}
         </span>
         <button class="btn" data-control="notice-items" onclick={() => (items = true)}>
           {t.notices.items}

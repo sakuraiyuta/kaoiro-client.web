@@ -330,15 +330,40 @@ it.each([
   await flush();
   expect(screen.getByText(i18n.t.setupHint[key])).toBeTruthy();
   if (!secure) {
-    const link = screen.getByRole("link", { name: i18n.t.setupHint.legacy });
-    expect(link.getAttribute("href")).toBe("/index.html");
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    const hint = screen.getByText(i18n.t.setupHint.insecure);
+    expect(hint.textContent).toContain("open Menu, then Notification items, and turn on Sound.");
+    expect(hint.parentElement!.querySelector("a")).toBeNull();
+    expect(hint.getAttribute("role")).toBe("status");
   }
   await fireEvent.click(screen.getByRole("button", { name: i18n.t.setupHint.dismiss }));
   expect(localStorage.getItem("kaoiro-client-ng.notification-setup-hint")).toBe("done");
   noBrowser();
 });
+
+it.each([true, false])(
+  "dismisses for Sound in another tab only on HTTP, secure %s",
+  async (secure) => {
+    vi.stubGlobal("isSecureContext", secure);
+    const key = "kaoiro-client-ng.sound";
+    localStorage.setItem(key, "off");
+    ticket = async () => reply("A");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports.at(-1)!, "agent", true);
+    await flush();
+    const hint = () => screen.queryByRole("button", { name: i18n.t.setupHint.dismiss });
+    expect(hint()).not.toBeNull();
+    for (const value of ["on", "off"]) {
+      localStorage.setItem(key, value);
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+      await flush();
+      expect(hint() === null).toBe(!secure);
+      expect(new SetupHint(localStorage).done).toBe(!secure);
+    }
+    localStorage.removeItem(key);
+  },
+);
 
 it("keeps a dismissal in this document when storage fails", () => {
   const storage = {

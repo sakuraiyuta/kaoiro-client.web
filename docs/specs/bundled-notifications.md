@@ -2,7 +2,7 @@
 title: Notifications in the server bundle
 description: Cookie-specific differences for the two existing notifications.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [7]
 related_specs: [notifications, closed-notifications, notification-sound, server-bundle]
 ---
@@ -95,10 +95,10 @@ Recreate `News` on logout, 401, privilege loss and user change.
 
 ## Availability, limitations and packaging
 
-Keep the existing unavailable-browser text on insecure HTTP and unsupported
-browsers; the page waiting count remains. In trial mode with no push key use the
-existing push-unavailable text. Capable iPhone/iPad requires a Home Screen app
-and user gesture; otherwise use the same unavailable text. Android and iPhone/iPad
+Use the [address and device explanations](dashboard-gaps.md#4-the-words-that-say-why).
+The page waiting count remains. [Sound](notification-sound.md#at-an-insecure-address)
+can work on plain HTTP. In trial mode with no push key use the existing
+push-unavailable text. Android and iPhone/iPad
 real-device behavior is unmeasured. Browser support does not promise delivery.
 Dashboard refresh can extend a bundled server lease even when `/web/` is closed;
 the worker's stored expiry still limits named lookup until this client refreshes.

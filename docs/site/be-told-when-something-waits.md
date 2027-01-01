@@ -2,7 +2,7 @@
 title: Be told when something waits
 description: Turn on notifications of your browser, also for the time when all tabs are closed.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Be told when something waits
@@ -28,8 +28,14 @@ While you are not looking at the client, as when you use another tab or app, the
 of new questions, permission requests that you can answer here, raised marks and errors in **Waiting for you**. The
 notification names the agent and what kind of thing it is. It never contains the text of a question.
 
-A short sound comes with a notification. It is a different one when an agent cannot go on without you. **Sound: on** beside
-the other button turns it off. After you load the page, the sound can stay silent until you press something on it.
+A short sound comes with a notification. It is different when an agent cannot go on without you.
+Open **Menu**, then **Notification items** to choose sounds. After loading
+the page, you may need to press something on it before sounds can play.
+
+If the page says the address is not https, notifications are unavailable.
+Turn **Sound** on in **Notification items** to hear a sample. After each
+reload, press something on the page before leaving the tab. Each tab can
+sound while you look elsewhere.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 
