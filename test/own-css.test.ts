@@ -35,7 +35,13 @@ function load(session?: object) {
   render(Root, { app: fake.app });
   return fake;
 }
-const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const press = async (name: string) => {
+  if (name === "Custom CSS") {
+    const menu = screen.getByRole("button", { name: "Menu" });
+    if (menu.getAttribute("aria-expanded") !== "true") await fireEvent.click(menu);
+  }
+  await fireEvent.click(screen.getByRole("button", { name }));
+};
 const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: /CSS for this/ });
 const write = (value: string) => fireEvent.input(field(), { target: { value } });
 const said = () => within(screen.getByRole("dialog")).getByRole("status").textContent.trim();
@@ -302,38 +308,37 @@ describe("the script in the head", () => {
   });
 });
 
-describe("the button at the bottom of the page", () => {
-  const atTheBottom = () =>
-    within(screen.getByRole("contentinfo")).getByRole("button", { name: "Custom CSS" });
-
-  it("stands after all that the page has, and not in the bar or its menu", async () => {
+describe("the button in the menu", () => {
+  it("is in the menu and leaves no footer", async () => {
     load();
-    const footer = screen.getByRole("contentinfo");
-    const main = screen.getByRole("main");
-    expect(main.compareDocumentPosition(footer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(atTheBottom()).toBeTruthy();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(
-      within(screen.getByRole("banner")).queryByRole("button", { name: "Custom CSS" }),
-    ).toBeNull();
+      within(screen.getByRole("banner")).getByRole("button", { name: "Custom CSS" }),
+    ).toBeTruthy();
   });
 
   it("is there before the login", async () => {
     load({ kind: "logged_out", ended: false, onlyHere: false, failure: null });
-    await fireEvent.click(atTheBottom());
+    await press("Custom CSS");
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it.each([
     ["wide", []],
     ["narrow", ["max-width: 640px"]],
-  ])("gets the focus back from the dialog in a %s window", async (_, queries) => {
+  ])("returns focus to the menu in a %s window", async (_, queries) => {
     for (const query of queries) matching.add(query);
     load();
-    const button = atTheBottom();
+    const menu = screen.getByRole("button", { name: "Menu" });
+    await fireEvent.click(menu);
+    const button = screen.getByRole("button", { name: "Custom CSS" });
     button.focus();
     await fireEvent.click(button);
     await closed();
-    expect(document.activeElement).toBe(button);
+    await Promise.resolve();
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(menu);
   });
 
   it("does not remove the kept text at a logout", () => {

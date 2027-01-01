@@ -35,13 +35,25 @@ export class LaunchChoice {
   /** What it began with. */
   readonly first: Draft;
   #lists: () => Offers;
+  /** Whether a session that ran before is to go on. */
+  #resumes: () => boolean;
+  /** The effort of each persona that the server keeps. A copy does not ask for them. */
+  #kept = $state.raw<ReadonlyMap<string, string>>(new Map());
+  /** The person picked the effort, or it was sent: no kept value takes its place. */
+  #effortStays = false;
   /** The lists as they were when it was sent. */
   #held = $state.raw<Offers | null>(null);
 
-  constructor(first: Draft, offers: () => Offers, isCopy = false) {
+  constructor(
+    first: Draft,
+    offers: () => Offers,
+    isCopy = false,
+    resumes: () => boolean = () => false,
+  ) {
     this.first = first;
     this.#lists = offers;
     this.isCopy = isCopy;
+    this.#resumes = resumes;
     this.draft = { ...first };
   }
 
@@ -58,7 +70,19 @@ export class LaunchChoice {
       this.isCopy ? [this.first.room ?? LOBBY] : (this.#rooms?.rooms ?? []).map(({ id }) => id),
     ),
   );
-  readonly holes = $derived.by(() => missing(this.draft, this.options));
+  /** A resumed session of Muse has no effort: it has no field and nothing of it is sent. */
+  readonly hidesEffort = $derived.by(() => this.#resumes() && this.draft.engine === "muse");
+  readonly holes = $derived.by(() => {
+    const holes = missing(this.draft, this.options);
+    if (!this.hidesEffort) return holes;
+    return { ...holes, gone: holes.gone.filter((field) => field !== "effort") };
+  });
+  /** The kept effort of the persona, if the model lists it. */
+  readonly #keptHere = $derived.by(() => {
+    const persona = this.draft.persona;
+    const value = persona === null ? undefined : this.#kept.get(persona);
+    return value !== undefined && this.options.effort.includes(value) ? value : null;
+  });
   readonly host = $derived.by(() =>
     this.draft.host === null ? undefined : this.hosts?.hosts.get(this.draft.host),
   );
@@ -116,11 +140,27 @@ export class LaunchChoice {
     this.#held = isSent ? this.#lists() : null;
   }
 
+  /** Takes in what the server keeps. What was picked or sent stays. */
+  keep(kept: ReadonlyMap<string, string>): void {
+    this.#kept = kept;
+    // Back to the default of the engine first, for a value that is no longer kept.
+    if (!this.#effortStays) this.draft.effort = "";
+  }
+
+  /** The effort stays as it is, until something that it depends on is chosen anew. */
+  holdEffort(): void {
+    this.#effortStays = true;
+  }
+
   /** Takes in new lists. Nothing takes the place of a choice that is gone. */
   observe(): void {
     const gone = this.#gone;
     const open = this.holes.open.filter((field) => field === "sandbox" || field === "approval");
+    const kept = this.#keptHere;
+    const effort = this.draft.effort;
     untrack(() => {
+      // The first value of the effort. A list that arrives later can bring it.
+      if (!this.#effortStays && kept !== null && effort !== kept) this.draft.effort = kept;
       if (gone.length > 0) {
         const taken = Object.fromEntries(gone.map((field) => [field, this.draft[field]]));
         this.lost = { ...this.lost, ...taken };
@@ -136,6 +176,8 @@ export class LaunchChoice {
 
   choose(field: Choice, value: string): void {
     const change = chosen(this.draft, field, value, this.hosts, this.isCopy);
+    if (field === "effort") this.#effortStays = true;
+    else if ("effort" in change) this.#effortStays = false;
     Object.assign(this.draft, change);
     this.touched.add(field);
     this.settle(Object.keys(change));

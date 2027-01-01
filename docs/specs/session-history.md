@@ -27,8 +27,7 @@ question, and late replies cannot bring it back.
 ## Reading events
 
 Keep the [dashboard's second entrance](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/docs/reference/protocol/channels.md#L151-L170) for deleted
-agents. From Settings open that agent's list. Session events at the foot
-of the page opens the same wide Dialog with an agent id field and Show.
+agents. From Settings open that agent's list. Session events in Menu opens the same wide Dialog with an agent id field and Show.
 The field starts empty each time.
 Place the [explanation](standing-explanations.md) beside Agent ID.
 No directory or erase action here. Focus the heading. Wrap names and ids

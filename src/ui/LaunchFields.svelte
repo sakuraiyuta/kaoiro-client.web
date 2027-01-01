@@ -124,7 +124,7 @@
       {#if choice.readable !== null}
         <span></span><ModelReading {reads} {choice} {disabled} />
       {/if}
-      {#if !(resuming && draft.engine === "muse") && (options.effort.length > 1 || draft.effort !== "" || host === undefined)}
+      {#if !choice.hidesEffort && (options.effort.length > 1 || draft.effort !== "" || host === undefined)}
         {@render field("effort", t.effort)}
       {/if}
       <h3 class="wide">{t.permission}</h3>

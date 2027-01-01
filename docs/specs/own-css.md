@@ -37,13 +37,12 @@ The server does not change.
 
 ## The place to write
 
-- One button "Custom CSS" at the very bottom of every page, below all that the page has, for everybody, also before
-  the login. It has the form of a link and is at least 40 pixels high. The bar and its menu have none.
+- One button "Custom CSS" in Menu on every page, for everybody, also before login. It is at least 40 pixels high.
 - It opens a dialog with a field for the CSS, "Apply", "Use the default look" and Close, the notes below, and the
   address that opens the page without the style.
 - The field shows what was written on this page and not applied, or else the kept text. Escape, Close or a
   [click outside](moving-around.md#closing-by-a-click-outside) loses nothing.
-- The focus afterwards goes back to that button, by
+- The focus afterwards goes back to the Menu button, by
   [where the focus goes](moving-around.md#where-the-focus-goes).
 - **Apply** keeps the text and applies it. An empty text keeps nothing.
 - **Use the default look** removes the kept text and takes the style off. The text stays in the field and counts from
@@ -85,7 +84,7 @@ The server does not change.
 
 | Where | English | Japanese |
 |-------|---------|----------|
-| Button at the bottom of the page and title | Custom CSS | カスタム CSS |
+| Button in Menu and title | Custom CSS | カスタム CSS |
 | Field | CSS for this browser | このブラウザの CSS |
 | Buttons | Apply / Use the default look | 適用 / 元の見た目に戻す |
 | Note | An update of this client may change names and structure, and your CSS may stop working. | このクライアントを更新すると名前や構造が変わり、書いた CSS が効かなくなる事があります。 |
@@ -108,9 +107,6 @@ The server does not change.
   client, and only custom properties on `:root` take effect.
 - **Only before the `#`**: a change after the `#` does not load the page again, so a mark added there to the page in
   front of the person would do nothing.
-- **At the bottom of the page**: the bar had no room for one more button when this was decided. At 1440 pixels, in English
-  and with a kept login, it fell into a second row and pushed the desks down. The controls of the bar were not yet
-  in its menu then.
 - **100,000**: a browser keeps about 5 million characters for one origin, and the login is kept there too.
 
 ## Checks
@@ -133,8 +129,8 @@ The server does not change.
 | Broken declarations among good ones in one text | The good ones apply | Throw, report or refuse the text |
 | An unapplied text, then a login, a logout, a new connection and a reload | It stays until the reload; the kept text stays after all of them | — |
 | Another tab applies while the dialog is open | The field is not replaced; this tab keeps its look until it is loaded again | — |
-| Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages; before the login, and separately as a viewer | The focus is on "Custom CSS" at the bottom of the page; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
-| A person who writes no CSS, beside the client without this function, at 360 and 1440 pixels, light and dark, both languages, also with a kept login; a reload at the end of the list and of a desk; a conversation opened and closed | All above the footer is where it was, the bar as high as before, and the reload comes back as before; the footer text has a contrast of 4.5 to 1 | Move anything that was there |
+| Close with Escape, outside and "Close", also after a change of width; 360 and 1440 pixels, both languages; before the login, and separately as a viewer | The focus is on Menu; the text is there on opening again; nothing overflows sideways | Lose the text or the focus |
+| Open Menu at 360 and 1440 pixels in both languages | Custom CSS is available; the bar does not overflow sideways | Lose the action |
 
 Size of the implementation: 234 net added lines in `src/`, of which 38 are words, and 38 in `vite.config.ts` for the
 layer and the script in the head.

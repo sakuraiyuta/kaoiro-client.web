@@ -37,7 +37,7 @@ and their ids tell them apart.
 Open **Settings** and choose **Session events** to see when the agent compacted its context, disconnected or
 started a new session. A reset can also show who requested it. Select **Refresh** for the latest records.
 
-For a deleted agent, choose **Session events** at the bottom of the page. Enter its full **Agent ID** and select
+For a deleted agent, choose **Session events** in **Menu**. Enter its full **Agent ID** and select
 **Show**. An empty list does not tell you whether the ID was ever used.
 
 ## New session

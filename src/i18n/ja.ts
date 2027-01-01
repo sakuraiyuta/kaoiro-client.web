@@ -452,6 +452,9 @@ export const ja: Messages = {
     unknown: "このエージェントの情報は、ここにはありません。",
     stateUnknown: "状態不明",
     noImage: "画像なし",
+    workStatus: "作業状況",
+    showAll: "すべて表示",
+    showLess: "折りたたむ",
   },
   talk: {
     newest: "最新へ",

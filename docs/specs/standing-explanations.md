@@ -70,7 +70,7 @@ each of its current conditions.
 | `permission.canBeBehind`, `permission.canAsk`, `permission.modeNotTold` | One mark by the settings permission heading. Use the words for the current mode or reported axes. Include `canAsk` when choices are present. | 権限 / the permission |
 | `copy.note` | After the visible `copy.asOf` in the copy dialog. The whole timestamp string stays visible. | 引き継ぐ設定 / the copied settings |
 | `deliverySetting.help` | Beside the heading in [Delivery during a turn](delivery-policy.md). | 作業中の配達 / delivery during a turn |
-| `sessionEvents.note` | Beside Agent ID in the [session event lookup](session-history.md#reading-events) at the foot of the page. | セッションの出来事 / session events |
+| `sessionEvents.note` | Beside Agent ID in the [session event lookup](session-history.md#reading-events) in Menu. | セッションの出来事 / session events |
 | `notices.soundNote` | To the right of the switch of the [sound](notification-sound.md) in the [Notification items dialog](page-notification-choices.md), as the sibling of the box around that switch. | 通知音 / the sound |
 | `talk.delivery.note` | To the right of the [messages filter](delivery-results.md) as its sibling, only while checked. | 配達の印 / delivery marks |
 

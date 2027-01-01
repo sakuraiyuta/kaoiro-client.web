@@ -457,6 +457,10 @@ export const en = {
     unknown: "This agent is not known here.",
     stateUnknown: "State not known",
     noImage: "No image",
+    /** The status line in the view of an agent. */
+    workStatus: "Work status",
+    showAll: "Show all",
+    showLess: "Show less",
   },
   talk: {
     newest: "To the newest",

@@ -109,6 +109,7 @@ page.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Open an agent and see its name, state and id | Both | - | [Conversation](specs/phone-layout.md#conversation) |
+| Read the status line of the agent there, closed to its parts or, in a narrow or low window, to one line | Both | - | [Work status](specs/dashboard-gaps.md#1-the-status-line-in-the-agent-view) |
 | See points for running child tasks at the seat and in the conversation, and open the list of running work | Operator | `task_snapshot`, `task` | [Running work](specs/running-work.md) |
 | Resize the conversation from the left edge of a wide window | Both | - | [Conversation width](specs/moving-around.md#conversation-width) |
 | Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |
@@ -121,7 +122,7 @@ page.
 | Put the last instruction back into the field after a turn that ended with an error | Operator | - | [Putting it back](specs/putting-an-instruction-back.md) |
 | Attach files by choosing, pasting or dropping, cancel the upload, and get files back that were not taken | Operator | - | [Attachments](specs/attachments.md) |
 | Stop the current work of the agent | Operator | - | [Requests](specs/connection.md#requests) |
-| See its model, permission, use of the context and usage limits | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |
+| See its model, permission, use of the context and usage limits; in a narrow or low window the use and the limits are in Settings | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |
 
 ## Managing an agent
 
@@ -131,7 +132,7 @@ in order. Session and stop actions have their own confirmations.
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
-| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent), [unavailable Start](specs/start-disabled-reason.md) |
+| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission; the effort begins with the one kept for the persona | Operator | - | [Start](specs/starting-agents.md#start-an-agent), [kept effort](specs/dashboard-gaps.md#2-the-first-effort-of-a-start), [unavailable Start](specs/start-disabled-reason.md) |
 | Read the persona's details from a start, a copy row or the conversation | Operator | - | [Persona details](specs/persona-details.md) |
 | Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |

@@ -14,8 +14,8 @@ It gives no access, changes no role and does not [rename an agent](changing-agen
 
 ## Where
 
-Put Users after [Connected clients](connected-clients.md) at the foot of
-each signed-in page, wrapping at 360 px. The dashboard puts it in Settings.
+Put Users after [Connected clients](connected-clients.md) in Menu,
+wrapping at 360 px. The dashboard puts it in Settings.
 This client has no general settings page and both lists are rarely needed.
 Use the same wide Dialog at 1440 and 360 px. Focus its heading. Show Refresh,
 the time of the last successful read, the list and Close. One row per user,

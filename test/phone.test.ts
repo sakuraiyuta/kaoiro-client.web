@@ -202,7 +202,7 @@ describe("the menu", () => {
     for (const target of [
       within(bar).getByRole("button", { name: en.connection.retry }),
       // A press inside a link counts for the link.
-      within(bar).getByRole("link").querySelector("strong")!,
+      bar.querySelector("a.waits strong")!,
       screen.getByRole("main"),
     ]) {
       await fireEvent.click(toggle());
@@ -219,12 +219,14 @@ describe("the menu", () => {
     expect(screen.getByRole("button", { name: en.account.logOut })).toBeTruthy();
   });
 
-  it("is not needed in a wide window before the login", async () => {
+  it("is present in a wide window before the login", async () => {
     matching.clear();
     const app = Object.assign(new FakeApp("#/", EVENTS, {}), { session: LOGGED_OUT });
     render(Root, { app: app.app });
-    expect(screen.queryByRole("button", { name: en.menu })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: en.language })).toBeNull();
+    await fireEvent.click(toggle());
     expect(screen.getByLabelText(en.language)).toBeTruthy();
+    expect(screen.getByRole("button", { name: en.ownCss.title })).toBeTruthy();
   });
 
   it("leaves the state of the connection and the retry on the page", async () => {

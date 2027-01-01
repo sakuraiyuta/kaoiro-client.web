@@ -48,10 +48,11 @@ The page shows only what your server offers. Use one of these:
 ## Find your way
 
 The bar at the top shows a message while the client connects or has lost the connection and, for an operator, how much
-waits. The language, notifications for an operator and **Log out** are under **Menu** in the bar.
+waits. The language, notifications for an operator and **Log out** are under **Menu** in the bar. Before login, Menu is
+available at every width and holds the language and **Custom CSS**.
 
-![The bar with its menu open: the switch for notifications, the notification items, notifications with tabs closed, the
-language, Logged in, the link to the legacy dashboard, the versions and Log out](../images/site-menu-en.png)
+![The bar with its menu open: notification settings, page and record actions, language, Logged in, the link to the
+legacy dashboard, the versions and Log out](../images/site-menu-en.png)
 
 In the server's own client, **Menu** also has the versions and **Open the legacy dashboard**, where you change server
 settings. At the top of the page, an operator sees a hint about

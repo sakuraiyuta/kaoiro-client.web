@@ -2,7 +2,7 @@
 title: Places
 description: Where things are on the pages, which controls fold away and at which width, how the bar at the top stays, and what a reload comes back to.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [look, desk, moving-around, phone-layout, resetting-a-desk]
 ---
@@ -26,10 +26,12 @@ sits next to the [page switch](notifications.md#the-switch). Both are in
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
-[Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
-also before the login; the bar and its menu have none. Beside it operators get
-[Session events](session-history.md#reading-events) and
-[Connected clients](connected-clients.md) if the server offers the list. When the page was opened with the mark that leaves the own style
+[Menu](phone-layout.md#bar-at-the-top) holds [Custom CSS](own-css.md),
+[Session events](session-history.md#reading-events),
+[Connected clients](connected-clients.md) and [Users](users.md), in that order.
+Custom CSS is there for everybody, also before login; Session events requires
+an operator login and a workspace, Connected clients the server capability,
+and Users the operator role. Closing one of these windows returns focus to Menu. When the page was opened with the mark that leaves the own style
 out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
 
 ## The bar at the top
@@ -54,8 +56,9 @@ The operator asked on 2026-12-29 for the bar to stay at the top of the window wh
   ([where the focus goes](moving-around.md#where-the-focus-goes)), does not move the page, so the bar may cover what
   has the focus then.
 - Going to another desk still starts at its top.
-- The number of what waits takes the person to the top of the list of desks, also from a scrolled place or a desk, and
-  "back" then returns to the place that was left. A focus that comes into the bar leaves the page where it is.
+- The number of what waits and, after the login, the logo take the person to the top of the list of desks, also from a
+  scrolled place or a desk, and "back" then returns to the place that was left. A focus that comes into the bar leaves
+  the page where it is.
 
 ## Pages
 
@@ -109,9 +112,11 @@ take the height of three. A seat is wide enough for "Context 91%" and "5 hours: 
 The empty seat is drawn as an outline with a plus and its words. If it cannot be pressed, its words and outline are
 grey.
 
-**A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
-other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
+**A conversation.** In a window with room the use of the context and the limits are below the head, two beside each
+other; in one with [little](dashboard-gaps.md#little-room) they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
 [Agent settings](agent-settings.md) open in a dialog above the conversation.
+Below those limits, above the Settings button and the filters, stands the
+[work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view); where the limits are not there it follows the head.
 
 ## Buttons under a name plate
 

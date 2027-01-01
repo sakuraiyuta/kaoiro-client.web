@@ -91,6 +91,8 @@ For an agent whose line has the form:
   version, or none comes, the parts stay, and the page says that the text could not be read; it can be asked for again.
   A newer line, or that the line was cleared, ends the open text, and an answer that comes later changes nothing.
 
+The view of one agent reads a line the same way, see [its section there](dashboard-gaps.md#1-the-status-line-in-the-agent-view).
+
 ## The lead's status line
 
 While [the lead's report](desk-sheet.md#the-lead) is on the desk, press
