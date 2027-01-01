@@ -101,7 +101,7 @@ it("offers one that was started in the lobby and ended before a new list", async
     false,
   );
   await show();
-  expect(check().map((box) => box.disabled)).toEqual([false, false]);
+  expect(check().map((box) => box.getAttribute("aria-disabled"))).toEqual(["false", "false"]);
   await submit(2);
   await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.a", "pc.b")));
 });

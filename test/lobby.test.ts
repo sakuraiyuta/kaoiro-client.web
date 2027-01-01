@@ -371,10 +371,20 @@ describe("views that arrive on their own", () => {
       ["directory", { entries: { a: { persona: { id: "gone" } } } }],
     ]);
     expect(state.rooms?.memberships).toEqual(new Map([["a", "r1"]]));
-    // It says no more that whoever is not on it was left out.
-    expect(state.rooms?.incomplete).toBe(true);
     expect(state.dropped).toBe(2);
     expect(state.directory?.get("a")?.displayName).toBe("gone");
+  });
+
+  const team = { id: "r1", name: "R" };
+  it.each([
+    { rooms: [team, { id: "r2", name: 7 }], memberships: { a: "r1" } },
+    { rooms: [team], memberships: { a: "r1", b: 7 } },
+    { rooms: [team], memberships: { a: "r1", b: "" } },
+  ])("takes a list of rooms with one row it cannot read for incomplete: %j", (payload) => {
+    const { rooms, dropped } = run([["rooms_snapshot", payload]]);
+    expect(rooms?.memberships).toEqual(new Map([["a", "r1"]]));
+    expect(rooms?.incomplete).toBe(true);
+    expect(dropped).toBe(1);
   });
 
   it("reads marks and requests and leaves out kinds it does not know", () => {

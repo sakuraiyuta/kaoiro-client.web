@@ -303,17 +303,18 @@ const REDUCERS: Record<string, Reducer> = {
     if (!Array.isArray(payload.rooms) || !isRecord(payload.memberships)) return null;
     const rooms = payload.rooms.flatMap((row) => parseRoom(row) ?? []);
     const { rows: memberships, dropped } = parseMap(payload.memberships, (roomId) =>
-      typeof roomId === "string" ? roomId : null,
+      typeof roomId === "string" && roomId !== "" ? roomId : null,
     );
+    const unread = dropped + payload.rooms.length - rooms.length;
     return {
       ...state,
-      // An agent whose row cannot be read is not one that the list leaves out.
+      // With a row that cannot be read, the list does not tell whom it leaves out.
       rooms: {
         rooms,
         memberships,
-        incomplete: payload.snapshot_incomplete === true || dropped > 0,
+        incomplete: payload.snapshot_incomplete === true || unread > 0,
       },
-      dropped: state.dropped + dropped + payload.rooms.length - rooms.length,
+      dropped: state.dropped + unread,
     };
   },
 
