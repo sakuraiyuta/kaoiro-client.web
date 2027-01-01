@@ -183,12 +183,7 @@ They work while a page of the client is open.
 
 | Function | More |
 |----------|------|
-<<<<<<< HEAD
-| User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
-=======
 | Server settings | [First release](specs/first-release.md#not-in-the-first-release) |
-| Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
->>>>>>> origin/develop
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
 
 **Planned or described, and not built.**
