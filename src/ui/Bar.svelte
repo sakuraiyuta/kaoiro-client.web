@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import type { WorkspaceApp } from "../workspace-app.svelte";
   import { i18n } from "../i18n/index.svelte";
+  import brandLogo from "./brand-logo.svg";
   import brandMark from "./brand-mark.svg";
   import { isOpenList } from "./focus";
   import { placeLink } from "./router.svelte";
@@ -89,8 +90,10 @@
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
 <header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
   <h1>
-    <span class="brand-name">{t.appName}</span>
-    <img class="brand-mark" src={brandMark} alt="" />
+    <picture>
+      <source media="(max-width: 640px)" srcset={brandMark} />
+      <img src={brandLogo} alt={t.appName} />
+    </picture>
   </h1>
   <div class="status" role="status">
     {#if showConnection && app.link.phase === "connecting"}
@@ -146,26 +149,9 @@
     padding: 8px 24px;
     background: var(--mat-edge);
   }
-  h1 {
-    font-size: var(--fs-text);
-    white-space: nowrap;
-  }
-  .brand-mark {
-    display: none;
-  }
-  @media (width < 640px) {
-    .brand-name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    .brand-mark {
-      display: block;
-      width: 28px;
-      height: 28px;
-    }
+  h1 img {
+    display: block;
+    height: 22px;
   }
   .menu {
     display: flex;
@@ -209,6 +195,9 @@
     }
     h1 {
       margin-right: auto;
+    }
+    h1 img {
+      height: 28px;
     }
     /* One row: what waits needs less room around its words. */
     a.waits {

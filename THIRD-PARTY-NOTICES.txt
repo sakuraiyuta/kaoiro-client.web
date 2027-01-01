@@ -41,6 +41,10 @@ and d3-array under the BSD 3-Clause License. The files LICENSE and
 THIRD_PARTY_NOTICES of its packages have the texts. In the archive of the
 server bundle they follow below.
 
+The letters of src/ui/brand-logo.svg are drawn from outlines of Nunito.
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito),
+under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+
 Source: https://developers.google.com/static/identity/images/signin-assets.zip
 Retrieved: 2027-01-01
 Android + Web, PNG @4x, Light, Square, no text

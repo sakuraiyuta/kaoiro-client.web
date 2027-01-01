@@ -170,6 +170,15 @@ describe("the menu", () => {
     expect(isOpen()).toBe(false);
   });
 
+  it("shows the logo in the bar, and only the mark on a narrow window", () => {
+    open("#/");
+    const name = within(screen.getByRole("banner")).getByRole("heading", { name: en.appName });
+    const mark = name.querySelector("source")!;
+    expect(name.querySelector("img")!.getAttribute("src")).toContain("brand-logo");
+    expect(mark.getAttribute("srcset")).toContain("brand-mark");
+    expect(mark.media).toBe("(max-width: 640px)");
+  });
+
   it("stays open on a press of the bar that is on no control", async () => {
     open("#/", { link: { phase: "waiting", staleSince: 0 } });
     await fireEvent.click(toggle());
