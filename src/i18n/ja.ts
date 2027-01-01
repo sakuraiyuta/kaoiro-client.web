@@ -7,7 +7,7 @@ export const ja: Messages = {
   appName: PRODUCT_NAME,
   login: {
     title: "ログイン",
-    intro: "kaoiro のダッシュボードで、このクライアントを承認します。",
+    intro: `${PRODUCT_NAME} の承認画面で、このクライアントを承認します。`,
     start: "コードを取得",
     keep: "このブラウザでログインしたままにする",
     keepNote:
@@ -104,7 +104,7 @@ export const ja: Messages = {
       failed: "準備できませんでした。もう一度押すとやり直します。",
       blocked: "ブラウザの設定で、このサイトの通知がブロックされています。",
       unavailable:
-        "このブラウザでは使えません。iPhone と iPad では、単独配信のクライアントをホーム画面に追加してから開いてください。",
+        "このブラウザでは使えません。iPhone と iPad では、このクライアントをホーム画面に追加してから開いてください。",
     },
     sound: "通知音",
     soundNote: "ページを読み込んだ後は、何か操作するまで音が鳴らないことがあります。",
@@ -608,7 +608,7 @@ export const ja: Messages = {
     uncertainSplit:
       "移動や削除が行われたかどうか分かりません。机の一覧が、現在サーバーにある内容です。別の机のエージェント同士の会話が開いたままになっている場合があります。",
     nowIn: (agent, room) => `${agent} は今、${room} にいます。`,
-    dashboard: "kaoiro のダッシュボードで確認して閉じる",
+    dashboard: "従来のダッシュボードで確認して閉じる",
     dismiss: "閉じる",
   },
   deliverySetting: {
@@ -977,7 +977,7 @@ export const ja: Messages = {
     close: "閉じる",
   },
   agentConversations: {
-    title: "エージェントどうしの会話",
+    title: "エージェント同士の会話",
     refresh: "更新",
     loading: "会話の一覧を取得しています…",
     showClosed: "閉じた会話も表示",
