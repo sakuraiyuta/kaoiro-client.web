@@ -75,5 +75,6 @@ it("lists every window with its kind, and no other", () => {
     "StatusHistory.svelte: wide",
     'StatusQuestion.svelte: band="gone"',
     "TitleForm.svelte: compact={goal === null}",
+    "UsersDialog.svelte: wide",
   ]);
 });
