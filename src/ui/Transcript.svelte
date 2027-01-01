@@ -22,6 +22,7 @@
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
   const t = $derived(i18n.t.talk);
+  const delivery = $derived(t.delivery);
   let messages = $state(false);
   let tools = $state(false);
   /** The first entry shown while the end is not followed. */
@@ -194,6 +195,7 @@
       {narrow.current ? t.toolsShort : t.tools}
     </label>
   </div>
+  {#if messages}<small class="meaning">{delivery.note}</small>{/if}
 </div>
 <!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -268,6 +270,18 @@
         {:else if item.kind === "message"}
           <li data-row class="bubble peer">
             <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
+            {#if item.delivery}
+              {const d = $derived(item.delivery)}
+              {const reasons = $derived(delivery.reasons)}
+              {const code = $derived(d.reason ?? delivery.unknown)}
+              <b class="mark" data-level="attention">
+                {delivery.mark(delivery[d.requested], delivery[d.granted])}
+              </b>
+              <small>{delivery.reason(Object.hasOwn(reasons, code) ? reasons[code]! : code)}</small>
+              {#if d.requested === "yield"}
+                <small>{delivery.work(d.work ?? delivery.unknown)}</small>
+              {/if}
+            {/if}
             <Markdown text={item.error ?? item.text} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
@@ -304,6 +318,10 @@
     align-items: center;
     min-height: 28px;
   }
+  .meaning {
+    padding: 0 20px 4px;
+    line-height: 1.4;
+  }
   .log {
     flex: 1 0 120px;
     min-height: 120px;
@@ -336,6 +354,7 @@
     background: var(--mine);
   }
   .peer {
+    overflow-wrap: anywhere;
     border-left: 4px solid var(--line);
     background: none;
   }
@@ -384,6 +403,9 @@
       display: flex;
       flex-wrap: wrap;
       padding: 0 14px;
+    }
+    .meaning {
+      padding-inline: 0;
     }
     .filter {
       flex: 1 0 auto;

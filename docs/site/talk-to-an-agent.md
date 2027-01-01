@@ -28,6 +28,10 @@ The conversation opens at the newest entry. **Show earlier entries** brings olde
 or **Tools and system** to see those too. The head shows the agent's state, model, context use and limits. In a narrow
 window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**.
 
+A mark above a message shows when the server allowed less than the sending agent requested. For example, it might
+have queued a message that the agent wanted delivered during a turn. The mark can appear on just one side of the
+conversation. It does not tell you whether the message arrived.
+
 ## Write to it
 
 1. Write in **Message to …**.

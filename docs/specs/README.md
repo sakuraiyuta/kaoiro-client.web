@@ -38,6 +38,7 @@ built, or that it is not built or not reviewed yet.
 | [copying-a-team](copying-a-team.md) | accepted | A new desk with agents like those of another one |
 | [slash-commands](slash-commands.md) | accepted | Completing the commands of a session in the message field, and starting a session from there |
 | [putting-an-instruction-back](putting-an-instruction-back.md) | accepted | Putting the last instruction back into the message field after a failed turn |
+| [delivery-results](delivery-results.md) | accepted | A mark when the server grants a lesser delivery mode |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
