@@ -47,8 +47,8 @@
     return target.host === true ? null : target.host === false ? launch.noHost : launch.hostUnknown;
   });
   const unavailable = $derived.by(() => {
-    if (hold !== null) return hold;
-    if (engine === undefined) return present === false ? null : t.noEngine;
+    if (engine === undefined && present !== false) return t.noEngine;
+    if (hold !== null || engine === undefined) return hold;
     const engines = lobby.hosts?.hosts.get(host)?.engines;
     return BUNDLED.has(engine) ||
       engines?.some((offered) => offered.id === engine && offered.continuesSessions)

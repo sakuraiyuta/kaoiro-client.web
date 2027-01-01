@@ -63,7 +63,6 @@ export function sessionList(payload: Json): SessionList | null {
   };
 }
 
-/** A detail request can leave the engine for the server to resolve. */
 export const sameSessionScope = (reported: SessionScope, wanted: SessionScope): boolean =>
   reported.host === wanted.host &&
   reported.directory === wanted.directory &&
