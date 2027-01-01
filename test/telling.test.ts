@@ -631,6 +631,38 @@ describe("sound without a worker", () => {
     expect(await played(4000)).toEqual([]);
   });
 
+  it.each(["logout", "switch", "unchanged"])("rechecks a preview after resume: %s", async (why) => {
+    await start();
+    const sound = app.notifier.sound;
+    await sound.press();
+    // Let the readiness check finish and hold the resume for playback.
+    const original = AudioContext.prototype.resume;
+    const resume = vi
+      .spyOn(AudioContext.prototype, "resume")
+      .mockImplementationOnce(original)
+      .mockImplementationOnce(async function (this: AudioContext) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await original.call(this);
+      });
+    const preview = sound.press();
+    await flush();
+    expect(resume).toHaveBeenCalledTimes(2);
+    if (why === "logout") app.logOut();
+    if (why === "switch") await sound.press();
+    expect(await played(100)).toEqual(why === "unchanged" ? [stopped] : []);
+    await preview;
+  });
+
+  it("skips playback if resume resolves while audio is suspended", async () => {
+    await start();
+    heard.stuck = true;
+    envelope(question("a", "first"));
+    expect(await played()).toEqual([]);
+    heard.stuck = false;
+    envelope(question("a", "next"));
+    expect(await played()).toEqual([stopped]);
+  });
+
   it("times from the first tone after resume", async () => {
     await start();
     const original = AudioContext.prototype.resume;

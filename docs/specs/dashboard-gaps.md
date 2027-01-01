@@ -185,7 +185,7 @@ switch at a secure address does not.
 
 | Use | English | Japanese |
 |---|---|---|
-| Hint | This address is not https, so notifications are not available. Sounds are: open Menu, then Notification items, and turn on Sound. | このアドレスは https でないため、通知は使えません。音は鳴らせます。メニューの「通知項目」で「通知音」をオンにしてください。 |
+| Hint | This address is not https, so notifications are not available. You can still turn on sounds: open Menu, then Notification items, and turn on Sound. | このアドレスは https でないため、通知は使えません。音は鳴らせます。メニューの「通知項目」で「通知音」をオンにしてください。 |
 
 | | Dashboard | Here | Why |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 title: Server bundle and cookie login
 description: Co-hosted login, the build boundary and the server integration contract.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [7, 9]
 ---
 
@@ -199,8 +199,6 @@ Separate-origin kaoiro-client.web notifications stay as deployed.
 
 ### When the legacy dashboard is retired
 
-- Update the notification setup hint for insecure addresses and its link.
-  The hint then points to HTTPS.
 - Provide other ways to act on requests that the waiting list cannot show
   (`WaitingList.svelte`) and to reapply permissions (`AgentPermission.svelte`)
   before removing their legacy links.

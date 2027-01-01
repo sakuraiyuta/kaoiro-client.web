@@ -345,6 +345,30 @@ it.each(["cookie", "device"] as const)(
   },
 );
 
+it.each(["iPhone", "Desktop"])(
+  "shows the menu and item advice without notifications on %s",
+  async (ua) => {
+    vi.stubGlobal("isSecureContext", true);
+    Reflect.deleteProperty(window, "Notification");
+    const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+    try {
+      const { menu } = await setup("cookie");
+      const t = i18n.t.notices;
+      const expected = ua === "iPhone" ? t.states.homeScreen : t.states.unavailable;
+      await showMenu(menu);
+      const toggle = screen.getByRole("switch", { name: t.label });
+      expect(
+        document.getElementById(toggle.getAttribute("aria-describedby")!)!.textContent.trim(),
+      ).toBe(expected);
+      await fireEvent.click(screen.getByRole("button", { name: t.items }));
+      const dialog = within(screen.getByRole("dialog", { name: t.heading }));
+      expect(dialog.getByRole("status").textContent.trim()).toBe(expected);
+    } finally {
+      agent.mockRestore();
+    }
+  },
+);
+
 it.each([
   ["iPhone", 0, true],
   ["iPad", 0, true],

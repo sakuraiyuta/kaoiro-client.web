@@ -32,7 +32,7 @@ for it to settle before showing the hint.
 |---|---|---|
 | Page notifications are off or need setup to be retried | To get notifications while this page is open, open Menu and turn on Notifications. Open Notification items to choose when to receive a notification and sound. | この画面を開いている間に通知を受け取るには、メニューで通知をオンにしてください。通知項目で、通知と音を出す項目を選べます。 |
 | The browser denied notifications | This browser blocks notifications for this site. Open Menu for details. | ブラウザーがこのサイトの通知をブロックしています。メニューで説明を確認してください。 |
-| The page is outside a secure context | This address is not https, so notifications are not available. Sounds are: open Menu, then Notification items, and turn on Sound. | このアドレスは https でないため、通知は使えません。音は鳴らせます。メニューの「通知項目」で「通知音」をオンにしてください。 |
+| The page is outside a secure context | This address is not https, so notifications are not available. You can still turn on sounds: open Menu, then Notification items, and turn on Sound. | このアドレスは https でないため、通知は使えません。音は鳴らせます。メニューの「通知項目」で「通知音」をオンにしてください。 |
 | Secure context with no notification or worker API | Open Menu for notification availability on this browser. | このブラウザーで通知が使えるか、メニューで確認してください。 |
 
 The insecure-context branch takes precedence over browser permission.

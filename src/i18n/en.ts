@@ -102,7 +102,7 @@ export const en = {
     off: "To get notifications while this page is open, open Menu and turn on Notifications. Open Notification items to choose when to receive a notification and sound.",
     blocked: "This browser blocks notifications for this site. Open Menu for details.",
     insecure:
-      "This address is not https, so notifications are not available. Sounds are: open Menu, then Notification items, and turn on Sound.",
+      "This address is not https, so notifications are not available. You can still turn on sounds: open Menu, then Notification items, and turn on Sound.",
     unavailable: "Open Menu for notification availability on this browser.",
     dismiss: "Dismiss",
   },
