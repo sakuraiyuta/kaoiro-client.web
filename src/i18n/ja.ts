@@ -7,7 +7,7 @@ export const ja: Messages = {
   appName: PRODUCT_NAME,
   login: {
     title: "ログイン",
-    intro: "kaoiro のダッシュボードで、このクライアントを承認します。",
+    intro: `${PRODUCT_NAME} の承認画面で、このクライアントを承認します。`,
     start: "コードを取得",
     keep: "このブラウザでログインしたままにする",
     keepNote:
@@ -74,8 +74,8 @@ export const ja: Messages = {
     title: "タブを閉じた後の通知",
     private: "ロック画面にエージェント名が出ることがあります。自分専用の端末で使ってください。",
     expiry: "この画面を開かないと、約 3 日で通知が止まります。",
-    twice: "ダッシュボードでも通知をオンにすると、二重に届くことがあります。",
-    dashboardWarning: "ダッシュボードの通知が残っている可能性があります。",
+    twice: "従来のダッシュボードでも通知をオンにすると、二重に届くことがあります。",
+    dashboardWarning: "従来のダッシュボードの通知が残っている可能性があります。",
     keep: "ログイン時に「このブラウザでログインしたままにする」を選んでください。",
     storage: "このブラウザに設定を保存できません。",
     unavailable:
@@ -104,7 +104,7 @@ export const ja: Messages = {
       failed: "準備できませんでした。もう一度押すとやり直します。",
       blocked: "ブラウザの設定で、このサイトの通知がブロックされています。",
       unavailable:
-        "このブラウザでは使えません。iPhone と iPad では、単独配信のクライアントをホーム画面に追加してから開いてください。",
+        "このブラウザでは使えません。iPhone と iPad では、このクライアントをホーム画面に追加してから開いてください。",
     },
     sound: "通知音",
     soundNote: "ページを読み込んだ後は、何か操作するまで音が鳴らないことがあります。",
@@ -608,7 +608,7 @@ export const ja: Messages = {
     uncertainSplit:
       "移動や削除が行われたかどうか分かりません。机の一覧が、現在サーバーにある内容です。別の机のエージェント同士の会話が開いたままになっている場合があります。",
     nowIn: (agent, room) => `${agent} は今、${room} にいます。`,
-    dashboard: "kaoiro のダッシュボードで確認して閉じる",
+    dashboard: "従来のダッシュボードで確認して閉じる",
     dismiss: "閉じる",
   },
   deliverySetting: {
@@ -977,7 +977,7 @@ export const ja: Messages = {
     close: "閉じる",
   },
   agentConversations: {
-    title: "エージェントどうしの会話",
+    title: "エージェント同士の会話",
     refresh: "更新",
     loading: "会話の一覧を取得しています…",
     showClosed: "閉じた会話も表示",
@@ -1069,7 +1069,7 @@ export const ja: Messages = {
     license: "ライセンス",
     id: "ペルソナ ID",
     sprite_set: "画像セット",
-    min_kaoiro_version: "必要な kaoiro",
+    min_kaoiro_version: "サーバー",
     states: "画像のある状態",
     personality: "性格 (personality.md)",
     since: (version: string) => `${version} 以降`,
@@ -1205,7 +1205,7 @@ export const ja: Messages = {
     look: "詳細を見る",
     talk: "会話を開く",
     clear: "対応済みにする",
-    dashboard: "ダッシュボードを開く",
+    dashboard: "従来のダッシュボードを開く",
     notCleared: (reason) => `対応済みにできませんでした。${reason}`,
     clearUnconfirmed: "応答がありません。対応済みになったかどうかは分かりません。",
     stillListed: "現在、サーバーの一覧にあります。",
@@ -1290,7 +1290,7 @@ export const ja: Messages = {
     placed: (n: number, total: number) =>
       `${total} 件中 ${n} 件を選択` + (n && n < total ? ` · 残り ${total - n} 件` : ""),
     notRecorded: "確定しなかった順番",
-    unsupportedOrder: "この kaoiro のサーバーは、順番での回答にまだ対応していません。",
+    unsupportedOrder: "このサーバーは、順番での回答にまだ対応していません。",
     noOption: "選択しない",
     comment: "コメント",
     recommendation: "推奨",
