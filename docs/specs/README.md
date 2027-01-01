@@ -14,6 +14,7 @@ built, or that it is not built or not reviewed yet.
 | [desk](desk.md) | draft | The main screen for one matter, and direct conversations |
 | [desk-lead](desk-lead.md) | accepted | One shared choice of lead, including the lobby |
 | [team-work](team-work.md) | accepted | What each agent of a desk works on, read from its status line |
+| [status-line-history](status-line-history.md) | accepted | Earlier status lines of an agent, how many are kept, and erasing them |
 | [state-sheets](state-sheets.md) | accepted | The reports of agents about their work: how they are received and kept |
 | [desk-sheet](desk-sheet.md) | accepted | What a desk and a closed matter show of the reports of agents |
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |

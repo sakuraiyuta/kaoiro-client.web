@@ -62,6 +62,9 @@ const ROOM_WRITES = new Set([
   "set_room_representative",
 ]);
 
+/** The server gives the same reason when it failed half way. */
+const STATUS_WRITES = new Set(["clear_status_line", "set_status_line_retention"]);
+
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
   "forbidden",
@@ -228,6 +231,7 @@ export class Connection {
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
       (reason === "rooms_unavailable" && ROOM_WRITES.has(event)) ||
       (event === "set_permission" && reason === "persistence_failed") ||
+      (reason === "status_line_unavailable" && STATUS_WRITES.has(event)) ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
       (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };

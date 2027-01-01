@@ -10,6 +10,7 @@ import {
   parseMatter,
   parseReport,
   parseRoom,
+  parseStatusLimit,
   parseStatusLine,
 } from "./parse";
 import { QUESTION_REDUCERS } from "./questions";
@@ -58,6 +59,7 @@ export function emptyLobby(): LobbyState {
     sheets: noSheets(),
     statusLines: null,
     statusLinesIncomplete: true,
+    statusLimit: null,
     builds: new Map(),
     markers: null,
     markersIncomplete: true,
@@ -371,6 +373,11 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, statusLines };
   },
 
+  status_line_settings(state, payload) {
+    const statusLimit = parseStatusLimit(payload);
+    return statusLimit && { ...state, statusLimit };
+  },
+
   /** The whole list, or a change of one agent. */
   wrapper_build_info(state, payload) {
     if (isRecord(payload.builds)) {
@@ -594,11 +601,14 @@ function own(value: Json, key: string): unknown {
 
 function putNewer(lines: Map<string, StatusLine>, agentId: string, line: StatusLine): void {
   const held = lines.get(agentId);
-  const newer =
-    held === undefined ||
-    line.updatedAt > held.updatedAt ||
-    (line.updatedAt === held.updatedAt && line.seq > held.seq);
-  if (newer) lines.set(agentId, line);
+  if (held === undefined || isNewer(line, held)) lines.set(agentId, line);
+}
+
+type Written = Pick<StatusLine, "updatedAt" | "seq">;
+export function isNewer(line: Written, held: Written): boolean {
+  return (
+    line.updatedAt > held.updatedAt || (line.updatedAt === held.updatedAt && line.seq > held.seq)
+  );
 }
 
 function raise(watermarks: Map<string, string>, agentId: string, ts: string): void {

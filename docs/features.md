@@ -62,6 +62,8 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
 | Go to the desk before or after this one, by a link or a swipe | Both | - | [From desk to desk](specs/moving-around.md#from-desk-to-desk) |
 | Read status lines in parts or in full, opening the paper for the other agents | Both | - | [Team work](specs/team-work.md) |
+| Read the earlier status lines of an agent, also in the waiting room | Both | - | [History of a status line](specs/status-line-history.md) |
+| Choose how many status lines are kept of each agent, and erase those of one | Operator | - | [History of a status line](specs/status-line-history.md#how-many-are-kept) |
 | Open standing explanations with the mark beside their subject | Both | - | [Standing explanations](specs/standing-explanations.md) |
 | See the lead and their status line, choose or clear the lead for all devices, including in the lobby | Operator | Lead field | [One lead per room](specs/desk-lead.md#what-the-room-says) |
 | Write to the lead, with files | Operator | Lead field | [Attachments at a desk](specs/attachments.md#at-a-desk) |
