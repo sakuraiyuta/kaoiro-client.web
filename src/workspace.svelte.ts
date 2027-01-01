@@ -65,6 +65,7 @@ export class Workspace {
   personaDetails = $state.raw<{ id: string; name: string } | null>(null);
   /** The agent whose earlier status lines are open. It outlasts the role, not the login. */
   historyOf = $state<string | null>(null);
+  eventsFor = $state.raw<{ agentId?: string } | null>(null);
   /** The open card. It keeps the request that it was opened for. */
   card = $state.raw<Card | null>(null);
   /** Unsent answers to questions by card. */
@@ -279,6 +280,7 @@ export class Workspace {
 
   /** The role was taken back. Drafts and chosen files stay in case it comes back. */
   revoke(): void {
+    this.eventsFor = null;
     this.permissionFocus = null;
     this.attachments.revoke();
   }

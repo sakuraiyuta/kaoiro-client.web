@@ -15,6 +15,7 @@
   import MarkNotes from "./MarkNotes.svelte";
   import Notes from "./Notes.svelte";
   import OwnCssDialog from "./OwnCssDialog.svelte";
+  import SessionEvents from "./SessionEvents.svelte";
   import ResetDialog from "./ResetDialog.svelte";
   import QuestionDialog from "./QuestionDialog.svelte";
   import PersonaDetails from "./PersonaDetails.svelte";
@@ -56,7 +57,7 @@
 
   $effect(() => {
     if (app.operator) return;
-    if (workspace) workspace.card = null;
+    if (workspace) workspace.card = workspace.eventsFor = null;
     if (app.questions?.shown) app.questions.show(null);
   });
 
@@ -120,6 +121,11 @@
 <!-- Below all that a page has: the bar has no room for one more button. -->
 <footer>
   <button class="link" onclick={() => (styling = true)}>{i18n.t.ownCss.title}</button>
+  {#if signedIn && app.operator && workspace}
+    <button class="link" onclick={() => (workspace.eventsFor = {})}>
+      {i18n.t.sessionEvents.title}
+    </button>
+  {/if}
   {#if listsClients}
     <button class="link" onclick={() => (listing = true)}>{i18n.t.clients.title}</button>
   {/if}
@@ -131,6 +137,14 @@
 {#if signedIn && workspace?.historyOf}
   {#key workspace.historyOf}
     <StatusHistory agentId={workspace.historyOf} onclose={() => (workspace.historyOf = null)} />
+  {/key}
+{/if}
+{#if signedIn && app.operator && workspace?.eventsFor}
+  {#key workspace.eventsFor}
+    <SessionEvents
+      agentId={workspace.eventsFor.agentId}
+      onclose={() => (workspace.eventsFor = null)}
+    />
   {/key}
 {/if}
 {#if styling}

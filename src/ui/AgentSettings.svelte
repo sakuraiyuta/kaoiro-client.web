@@ -601,8 +601,16 @@
     />
     <fieldset disabled={busy}>
       <div class="ends" bind:this={ends}>
+        <p class="label">{t.session}</p>
+        <button
+          class="btn"
+          onclick={() => {
+            if (!busy && app.operator && app.workspace) app.workspace.eventsFor = { agentId };
+          }}
+        >
+          {i18n.t.sessionEvents.title}
+        </button>
         {#if modes.length > 0}
-          <p class="label">{t.session}</p>
           <div class="pick">
             {#each modes as mode (mode)}
               <button
