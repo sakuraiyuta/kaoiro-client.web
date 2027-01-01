@@ -532,6 +532,20 @@ it("checks for an old registration when the first ticket returns 401", async () 
   expect(visit).toHaveBeenCalledWith("open");
 });
 
+it.each(["pending", "network failure"])("does not check enrollment on ticket %s", async (phase) => {
+  const pending = deferred<Response>();
+  ticket = phase === "pending" ? () => pending.promise : async () => empty(503);
+  const app = start();
+  const ask = vi.spyOn(app.notifier, "ask");
+  await flush();
+  expect(ask).not.toHaveBeenCalled();
+  if (phase === "pending") {
+    pending.resolve(empty(401));
+    await flush();
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ type: "check", user: "" }));
+  }
+});
+
 it("keeps a removal warning visible on the login screen", async () => {
   const app = start();
   app.push.warning = true;
