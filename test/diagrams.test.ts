@@ -391,13 +391,24 @@ describe("what is kept", () => {
     await tick();
     fake.link = { ...fake.link, phase: "connecting" };
     await tick();
-    expect(pictures()).toEqual([image]);
+    expect(pictures()[0]).toBe(image);
     fake.reconnected(past([said(0, fence("a")), said(1, fence("bad")), said(30, "more")]));
     await tick();
-    expect(pictures()).toEqual([image]);
+    // The very same element, so nothing was taken away and put back.
+    expect(pictures()[0]).toBe(image);
     expect(screen.getAllByText(words.failed)).toHaveLength(1);
     expect(workers).toHaveLength(2);
     expect(back).toEqual([]);
+  });
+
+  it("keeps the address of each picture on the page, also of more than 50", async () => {
+    await open(...Array.from({ length: 52 }, (_, i) => fence(`d${i}`)));
+    for (let i = 0; i < 52; i += 1) await picture();
+    expect(new Set(addresses()).size).toBe(52);
+    expect(back).toEqual([]);
+    cleanup();
+    await tick();
+    expect(back.toSorted()).toEqual(given.toSorted());
   });
 
   /** The queue alone, and blocks that hold their picture as long as they are there. */
