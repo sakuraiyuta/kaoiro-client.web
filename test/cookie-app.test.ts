@@ -297,6 +297,7 @@ it("announces the setup hint once and dismisses it across tabs", async () => {
   joined(transports.at(-1)!, "agent", true);
   await flush();
   expect(screen.getByText(i18n.t.setupHint.off)).toBe(status);
+  expect(changes).toEqual([i18n.t.setupHint.off]);
   const before = changes.length;
   app.reconnect();
   await flush();

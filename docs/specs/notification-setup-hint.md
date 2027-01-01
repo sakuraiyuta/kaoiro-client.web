@@ -29,7 +29,7 @@ for it to settle before showing the hint.
 
 | Condition | English | Japanese |
 |---|---|---|
-| Page notifications are off or need setup to be retried | To get notifications and sound while this page is open, open Menu, turn on Notifications and check Sound. | この画面を開いている間に通知と音を使うには、メニューで通知をオンにし、通知音を確認してください。 |
+| Page notifications are off or need setup to be retried | To get notifications while this page is open, open Menu and turn on Notifications. Open Notification items to choose when to receive a notification and sound. | この画面を開いている間に通知を受け取るには、メニューで通知をオンにしてください。通知項目で、通知と音を出す項目を選べます。 |
 | The browser denied notifications | This browser blocks notifications for this site. Open Menu for details. | ブラウザーがこのサイトの通知をブロックしています。メニューで説明を確認してください。 |
 | The page is outside a secure context | Notifications and sound are unavailable at this address. For sound only, keep the legacy dashboard open. | このアドレスでは新しい画面の通知と音は使えません。音だけなら従来のダッシュボードを開いておくと鳴ります。 |
 | Secure context with no notification or worker API | Open Menu for notification availability on this browser. | このブラウザーで通知が使えるか、メニューで確認してください。 |

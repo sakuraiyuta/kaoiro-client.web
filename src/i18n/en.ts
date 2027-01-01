@@ -99,7 +99,7 @@ export const en = {
     check: "Check notification settings",
   },
   setupHint: {
-    off: "To get notifications and sound while this page is open, open Menu, turn on Notifications and check Sound.",
+    off: "To get notifications while this page is open, open Menu and turn on Notifications. Open Notification items to choose when to receive a notification and sound.",
     blocked: "This browser blocks notifications for this site. Open Menu for details.",
     insecure: "Notifications and sound are unavailable at this address.",
     legacy: "For sound only, keep the legacy dashboard open.",
