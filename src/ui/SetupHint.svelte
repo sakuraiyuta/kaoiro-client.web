@@ -34,7 +34,9 @@
 <div class={{ visible }}>
   <p role="status">{message}</p>
   {#if visible}
-    {#if insecure}<a href="/index.html">{t.legacy}</a>{/if}
+    {#if insecure}<a href="/index.html" target="_blank" rel="noopener noreferrer">
+        {t.legacy}
+      </a>{/if}
     <button class="btn" type="button" onclick={() => app.setupHint.dismiss()}>{t.dismiss}</button>
   {/if}
 </div>
@@ -45,6 +47,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 12px 24px;
+    padding: 12px 0;
+  }
+  a {
+    color: inherit;
   }
 </style>

@@ -34,6 +34,7 @@ built, or that it is not built or not reviewed yet.
 | [places](places.md) | accepted | Where things are on the pages, what folds away and at which width, and what a reload comes back to |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
+| [start-disabled-reason](start-disabled-reason.md) | accepted | The first reason Start is unavailable |
 | [starting-agents](starting-agents.md) | accepted | Starting, stopping, restarting and restoring one agent |
 | [continuing-sessions](continuing-sessions.md) | accepted | Choosing a saved session at start or for an existing agent |
 | [running-work](running-work.md) | draft | Child tasks reported on the seat and in the conversation |
@@ -57,6 +58,7 @@ built, or that it is not built or not reviewed yet.
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
+| [notification-setup-hint](notification-setup-hint.md) | accepted | A one-time hint for page notification setup |
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
 | [home-screen](home-screen.md) | draft | Install on a home screen or computer |
 | [closed-notifications](closed-notifications.md) | accepted | Receiving a wait with all tabs closed |

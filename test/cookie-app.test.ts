@@ -134,7 +134,7 @@ afterEach(() => {
   for (const end of stop.splice(0)) end();
   LogoutChannel.all.clear();
   calls.mockReset();
-  vi.unstubAllGlobals();
+  noBrowser();
   vi.useRealTimers();
 });
 
@@ -298,6 +298,8 @@ it("announces the setup hint once and dismisses it across tabs", async () => {
   await flush();
   expect(screen.getByText(i18n.t.setupHint.off)).toBe(status);
   const before = changes.length;
+  expect(before).toBe(1);
+  expect(status.querySelector("button, a")).toBeNull();
   app.reconnect();
   await flush();
   joined(transports.at(-1)!, "agent", true);
@@ -317,7 +319,7 @@ it.each([
   ["denied", true, "blocked"],
   ["default", false, "insecure"],
 ] as const)("shows the %s setup hint", async (permission, secure, key) => {
-  browser(permission);
+  if (secure) browser(permission);
   vi.stubGlobal("isSecureContext", secure);
   ticket = async () => reply("A");
   const app = start();
@@ -326,10 +328,12 @@ it.each([
   joined(transports.at(-1)!, "agent", true);
   await flush();
   expect(screen.getByText(i18n.t.setupHint[key])).toBeTruthy();
-  if (!secure)
-    expect(screen.getByRole("link", { name: i18n.t.setupHint.legacy }).getAttribute("href")).toBe(
-      "/index.html",
-    );
+  if (!secure) {
+    const link = screen.getByRole("link", { name: i18n.t.setupHint.legacy });
+    expect(link.getAttribute("href")).toBe("/index.html");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  }
   await fireEvent.click(screen.getByRole("button", { name: i18n.t.setupHint.dismiss }));
   expect(localStorage.getItem("kaoiro-client-ng.notification-setup-hint")).toBe("done");
   noBrowser();

@@ -38,7 +38,9 @@ second announcement of the same reason. When sending, keep the existing
 progress label. When ready, clear the disabled reason. Keep the native
 disabled behavior and the existing readiness guard, defaults and
 requests. An engine is still unselected when more than one is offered.
-Both builds use this dialog.
+Both builds use this dialog. When no saved session is selected, name that
+field; the session list itself explains an empty list, a pending read or a
+failed read.
 
 ## Checks and documentation
 
