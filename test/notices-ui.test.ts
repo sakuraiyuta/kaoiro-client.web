@@ -123,6 +123,7 @@ it("keeps sound choices while disabled, and previews only with notifications on"
   await fireEvent.click(sound());
   expect([cue.checked, cue.disabled]).toEqual([true, true]);
   await fireEvent.click(sound());
+  expect(heard.contexts).toBe(0);
   expect(heard.played).toEqual([]);
   await fake.notifier.press();
   await tick();

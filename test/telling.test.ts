@@ -337,6 +337,7 @@ describe("live turn ends", () => {
     wait();
     state("a", "thinking");
     parts.snapshot(wire("a", { state: "waiting_input" }));
+    wait();
     envelope(result("a", 1, false));
     for (const request of ["waiting_permission", "waiting_question"])
       state("a", "thinking", request, "waiting_input");
