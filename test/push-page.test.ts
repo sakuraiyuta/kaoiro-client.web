@@ -153,6 +153,9 @@ it("clears shared consent at logout while preserving a known user's choice", asy
     }),
   );
   answer.mockClear();
+  await push.stop("owner");
+  expect(answer).toHaveBeenCalledWith({ type: "stop", server, user: "~", mode: "owner" });
+  answer.mockClear();
   cookie.begin("known");
   await push.stop("all");
   expect(answer).toHaveBeenCalledWith({ type: "stop", server, user: "known", mode: "all" });

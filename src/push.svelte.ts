@@ -118,7 +118,7 @@ export class Push {
     this.#pending = this.#later = undefined;
     this.starting = this.busy = false;
     const { user } = login;
-    const erase = user === "~" ? { erase: true } : {};
+    const erase = user === "~" && mode === "all" ? { erase: true } : {};
     const reply = await this.#request({ type: "stop", server, user, mode, ...erase }, login);
     if (reply && reply.kind !== "failed" && this.#session.login?.id === login.id)
       await this.#read();
