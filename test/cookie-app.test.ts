@@ -83,6 +83,12 @@ const taken = (path: string) => calls.mock.calls.filter(([url]) => url === path)
 
 beforeEach(() => {
   vi.useFakeTimers();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   changeMedia();
   directories.forget();
   vi.stubGlobal("BroadcastChannel", LogoutChannel);
@@ -799,8 +805,61 @@ it.each(["focus", "restore", "dialog", "refresh"])(
   },
 );
 
-it("checks the cookie when opening the dialog even with a saved state", async () => {
-  browser("default");
+it.each(["503", "pending", "200"])(
+  "opens the notification dialog immediately and allows Off with ticket %s",
+  async (result) => {
+    browser("granted");
+    vi.stubGlobal("indexedDB", {});
+    vi.stubGlobal("PushManager", class {});
+    try {
+      ticket = async () => reply("A");
+      const app = start();
+      render(CookieRoot, { app });
+      await flush();
+      joined(transports.at(-1)!, "a", true);
+      await flush();
+      app.push.state = {
+        kind: "state",
+        generation: "a",
+        matches: true,
+        choices: { language: "en", turn_ends: true, excluded: [] },
+      };
+      const pending = deferred<Response>();
+      ticket =
+        result === "pending"
+          ? () => pending.promise
+          : async () => (result === "200" ? reply("A") : empty(503));
+      const check = vi.spyOn(app.notifier, "ask");
+      const stopPush = vi.spyOn(app.push, "stop").mockResolvedValue();
+      const prepare = vi.spyOn(app.push, "prepare").mockResolvedValue(undefined);
+      const ticketCount = taken("/session/ticket").length;
+      await fireEvent.click(screen.getByText("Menu"));
+      await fireEvent.click(screen.getByText("Notifications with tabs closed"));
+      await flush();
+      const dialog = screen.getByRole("dialog", { name: "Notifications with tabs closed" });
+      expect(dialog).toBeDefined();
+      expect(taken("/session/ticket")).toHaveLength(ticketCount + 1);
+      if (result !== "200") {
+        expect(check).not.toHaveBeenCalledWith(expect.objectContaining({ type: "check" }));
+        expect(prepare).not.toHaveBeenCalled();
+      } else expect(prepare).toHaveBeenCalledOnce();
+      if (result === "503") {
+        expect(within(dialog).getByText(i18n.t.notices.states.failed)).toBeDefined();
+        expect(within(dialog).getByRole("button", { name: i18n.t.push.retry })).toBeDefined();
+      }
+      await fireEvent.click(within(dialog).getByRole("switch"));
+      expect(stopPush).toHaveBeenCalledWith("off");
+      pending.resolve(reply("A"));
+    } finally {
+      noBrowser();
+    }
+  },
+);
+
+it("checks the cookie before preparing an open dialog for a different user", async () => {
+  browser("granted");
+  vi.stubGlobal("indexedDB", {});
+  vi.stubGlobal("PushManager", class {});
   try {
     ticket = async () => reply("A");
     const app = start();
@@ -810,12 +869,40 @@ it("checks the cookie when opening the dialog even with a saved state", async ()
     await flush();
     app.push.state = { kind: "state", generation: "a", matches: true };
     const confirm = vi.spyOn(app, "confirmPush");
+    const prepare = vi.spyOn(app.push, "prepare");
     ticket = async () => reply("B");
     await fireEvent.click(screen.getByText("Menu"));
     await fireEvent.click(screen.getByText("Notifications with tabs closed"));
     await flush();
     expect(confirm).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("dialog", { name: "Notifications with tabs closed" })).toBeNull();
+    expect(prepare).not.toHaveBeenCalled();
+  } finally {
+    noBrowser();
+  }
+});
+
+it("checks the cookie again when permission returns while the dialog is open", async () => {
+  const its = browser("granted");
+  vi.stubGlobal("indexedDB", {});
+  vi.stubGlobal("PushManager", class {});
+  try {
+    ticket = async () => reply("A");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports.at(-1)!, "a", true);
+    await flush();
+    const confirm = vi.spyOn(app, "confirmPush");
+    vi.spyOn(app.push, "prepare").mockResolvedValue(undefined);
+    await fireEvent.click(screen.getByText("Menu"));
+    await fireEvent.click(screen.getByText("Notifications with tabs closed"));
+    await flush();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    its.change("denied");
+    await flush();
+    its.change("granted");
+    await flush();
+    expect(confirm).toHaveBeenCalledTimes(2);
   } finally {
     noBrowser();
   }

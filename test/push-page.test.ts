@@ -208,6 +208,30 @@ it.each([true, false])("narrows a failed cookie stop retry (success: %s)", async
   expect(push.warning).toBe(false);
 });
 
+it.each(["off", "shared logout"])("erases consent on retry after %s", async (cause) => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin(cause === "off" ? "A" : undefined);
+  push = new Push(cookie, notifier);
+  let choicesLeft = true;
+  let first = true;
+  answer.mockImplementation(async (message) => {
+    if (message.type === "stop") {
+      if (first) {
+        first = false;
+        return { kind: "failed" };
+      }
+      if (message.mode === "off" || message.erase) choicesLeft = false;
+      return { kind: "stopped" };
+    }
+    return { ...view(), choices: choicesLeft ? { ...choices, excluded: [] } : undefined };
+  });
+  await push.stop(cause === "off" ? "off" : "all");
+  await push.visit("focus");
+  expect(choicesLeft).toBe(false);
+  const retried = answer.mock.calls.filter(([m]) => m.type === "stop").at(-1)![0];
+  expect(retried).toMatchObject(cause === "off" ? { mode: "off" } : { mode: "owner", erase: true });
+});
+
 it("clears the dashboard warning on reset and ignores a late failure", async () => {
   const cookie = new CookiePush(vi.fn(), vi.fn());
   cookie.begin("A");
@@ -217,9 +241,9 @@ it("clears the dashboard warning on reset and ignores a late failure", async () 
   push = new Push(cookie, notifier);
   push.joined(true);
   await push.prepare();
-  push.dashboardWarning = true;
   const job = push.on();
   await vi.waitFor(() => expect(reject).toBeDefined());
+  push.dashboardWarning = true;
   push.reset();
   expect(push.dashboardWarning).toBe(false);
   reject(Error("late"));

@@ -47,14 +47,7 @@
           <span id="{id}-notices" role="status">
             {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
           </span>
-          <button
-            class="btn"
-            onclick={async () => {
-              if (await app.confirmPush()) pushSettings = true;
-            }}
-          >
-            {t.push.title}
-          </button>
+          <button class="btn" onclick={() => (pushSettings = true)}>{t.push.title}</button>
         {/if}
         <label>
           <span class="unseen">{i18n.t.language}</span>

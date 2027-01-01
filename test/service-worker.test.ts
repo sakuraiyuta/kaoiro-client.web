@@ -477,6 +477,22 @@ it("erases shared-token consent during an all-owner stop", async () => {
   expect((await check("~", state)).choices).toBeUndefined();
 });
 
+it.each(["off", "shared logout"])("erases consent after a failed %s", async (cause) => {
+  const user = cause === "off" ? "A" : "~";
+  await enroll(user);
+  remove = async () => false;
+  const first = cause === "off" ? off : { ...stop, mode: "all", erase: true };
+  expect(await call(first, user)).toEqual({ kind: "failed" });
+  remove = async () => {
+    sub = null;
+    return true;
+  };
+  const retry = cause === "off" ? off : { ...stop, erase: true };
+  expect(await call(retry, user)).toMatchObject({ kind: "stopped" });
+  expect((await check(user, state)).choices).toBeUndefined();
+  expect(sub).toBeNull();
+});
+
 it("keeps the new owner's subscription and consent on the old owner's stop", async () => {
   await enroll("B");
   expect(await call(stop, "A")).toEqual({ kind: "different" });
