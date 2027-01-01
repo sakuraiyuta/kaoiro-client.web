@@ -256,6 +256,8 @@ there, which alone says what each of them means.
 | Name of an agent | Saved | The directory, and the state of the agent |
 | Deletion of an agent | Deleted | `agent_deleted` |
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
+| [Clearing earlier logs](session-history.md#clearing-earlier-logs) (`clear_history`) | Earlier display logs cleared, keeping those of the session current when the server acts | The confirmation shows completion. The transcript follows `history_cleared` |
+| [Changing delivery during a turn](delivery-policy.md#saving) (`set_delivery_policy`) | The new choice was saved and can still be awaiting application | The saved choice and application state come from `delivery_policy_changed` and `get_delivery_policy` |
 | [Closing a conversation between agents](agent-conversations.md#closing-one) | Closed | The list of the conversations, which is read again. The confirmation itself shows a refusal or an unconfirmed result |
 | Matter, room, mark | Saved | The next snapshot |
 | Erasing status lines, how many are kept | Saved | `status_line`, `status_line_settings`. The [question](status-line-history.md#the-two-questions) shows that it was done |

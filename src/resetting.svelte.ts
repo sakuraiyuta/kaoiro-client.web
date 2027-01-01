@@ -152,6 +152,7 @@ export interface ResetPorts {
 export class DeskReset {
   phase = $state.raw<"asking" | "none" | "ready" | "running" | "over">("asking");
   targets = $state.raw<Targets | null>(null);
+  deskCount = $state(0);
   rows = $state.raw<readonly ResetRow[]>([]);
   closed = $state(0);
   unconfirmed = $state(0);
@@ -307,7 +308,11 @@ export class DeskReset {
   async #targets(): Promise<Targets | null> {
     const outcome = await this.#request("list_conversations", { scope: "room_cleanup" });
     const { lobby } = this.#ports.link();
-    return outcome.kind === "done" ? targetsOf(this.#roomId, lobby, outcome.reply) : null;
+    const targets = outcome.kind === "done" ? targetsOf(this.#roomId, lobby, outcome.reply) : null;
+    if (this.#roomId === null && this.targets === null && targets !== null) {
+      this.deskCount = lobby?.rooms?.rooms.filter(({ id }) => id !== LOBBY).length ?? 0;
+    }
+    return targets;
   }
 
   async #close(id: string): Promise<Outcome> {

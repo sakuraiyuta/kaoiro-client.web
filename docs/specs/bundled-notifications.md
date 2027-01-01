@@ -16,6 +16,7 @@ are normative except for the differences below. The [sound](notification-sound.m
 page notification is the same in both builds. Previews are out of scope.
 The cookie-login baseline is commit `16a85c7974a7743be7d1b5891dfdc98ea2b92d16`.
 Unit A delivers page notifications; unit B delivers closed-tab push.
+In the bundle, both notification controls are in Menu at every width.
 
 ## Worker and dashboard
 
@@ -58,7 +59,7 @@ of digest and expiry, not a PushWait token. Never store credentials in the worke
 
 | Rule | Cookie-mode treatment |
 | --- | --- |
-| R1 | Before a signed-in focus, restore, dialog check or refresh sync, verify the current owner by ticket. A signed-out focus only retries stops; restore does nothing. Startup 401 permits an ownerless check. Failed checks leave enrollment alone. |
+| R1 | On signed-in focus or restore, and before a dialog check or refresh sync, verify the current owner by ticket. A signed-out focus only retries stops; restore does nothing. Startup 401 permits an ownerless check. Failed checks leave enrollment alone. |
 | R1a | A different owner or empty record stops and clears consent and choices. Preserve consent for a returning known `user`. |
 | R1b | A 401 means no login; check and stop as specified. |
 | R1c | Not applicable: cookie mode has no tab-only login. |
@@ -69,7 +70,7 @@ of digest and expiry, not a PushWait token. Never store credentials in the worke
 | R5 | Keep lost-binding detection and the new-press requirement. |
 | R6 | Keep read and generation checks. After each successful session refresh, read and save the server's actual expiry for the current binding; never renew from a closed worker. |
 | R7 | Keep ordering and invalidate old attempts on stop, logout or a new login. |
-| R8 | Retry stops on focus, narrowing only `all` to `owner` and never directly unsubscribing on retry. Keep fallback unsubscribe on the first failure and the existing warning, including on the login screen. Never retain a credential for retry. |
+| R8 | Retry stops on focus, narrowing only `all` to `owner` and never directly unsubscribing on retry. Keep fallback unsubscribe on the first failure and the warning as a fault mark in the bar, including on the login screen. Never retain a credential for retry. |
 | R9 | Finish pending removal before new work; failed cleanup still shows generic push text. |
 | R10 | Keep generation, digest, expiry and deadline checks, one display and generic fallback; look up with cookie and digest. |
 
