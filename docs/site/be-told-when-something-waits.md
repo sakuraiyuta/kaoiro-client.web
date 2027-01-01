@@ -38,7 +38,7 @@ The page has to stay open. A phone can pause a page in the background, and then 
 ![The window Notifications for this page: the switch for the sound, and a table with seven items and a box each for the
 notification and its sound](../images/site-notify-items-en.png)
 
-| Item | It tells you that | Notification and sound at first |
+| Item | It tells you that | Both boxes at first |
 |---|---|---|
 | **Permission request** | an agent asks for a permission that you can give or deny here | On |
 | **Question (answer now)** | an agent waits for your answer | On |
