@@ -45,9 +45,13 @@ function server(capabilities: Json = { client_list: "v1" }) {
     },
   };
 }
-const opener = () => screen.queryByRole("button", { name: t.title });
+const opener = () => document.querySelector<HTMLButtonElement>('button[data-control="clients"]');
 const dialog = () => screen.queryByRole("dialog", { name: t.title });
-const open = () => fireEvent.click(opener()!);
+const open = async () => {
+  const menu = screen.getByRole("button", { name: en.menu });
+  if (menu.getAttribute("aria-expanded") !== "true") await fireEvent.click(menu);
+  await fireEvent.click(opener()!);
+};
 const button = (name: string) => within(dialog()!).getByRole<HTMLButtonElement>("button", { name });
 const rows = () =>
   within(dialog()!)

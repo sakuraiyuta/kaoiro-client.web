@@ -37,8 +37,13 @@ const done = (events: unknown, extra: Json = {}): Outcome => ({
 });
 const row = event("resume_fired");
 const windowOf = () => screen.getByRole("dialog", { name: t.title });
-const click = (name: string, parent = document.body) =>
-  fireEvent.click(within(parent).getByRole("button", { name }));
+const click = async (name: string, parent = document.body) => {
+  if (name === t.title && parent === document.body) {
+    const menu = screen.getByRole("button", { name: en.menu });
+    if (menu.getAttribute("aria-expanded") !== "true") await fireEvent.click(menu);
+  }
+  await fireEvent.click(within(parent).getByRole("button", { name }));
+};
 const change = (id: string) =>
   fireEvent.input(screen.getByLabelText(t.id), { target: { value: id } });
 const refresh = () => click(en.agentConversations.refresh, windowOf());
