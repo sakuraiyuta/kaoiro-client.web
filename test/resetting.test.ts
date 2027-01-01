@@ -1157,6 +1157,41 @@ describe("all desks", () => {
   };
   const go = () => within(dialog()).getAllByRole<HTMLButtonElement>("button").at(-1)!;
 
+  it("shows every row when room labels collide", async () => {
+    const events: Events = [
+      agents({ a: "idle", b: "idle", c: "idle" }),
+      [
+        "rooms_snapshot",
+        {
+          rooms: [
+            { id: "first000", name: "First" },
+            { id: "second00", name: "First" },
+            { id: "third000", name: "First (first000)" },
+          ],
+          memberships: { a: "first000", b: "second00", c: "third000" },
+        },
+      ],
+    ];
+    await openAll([], events);
+    expect(within(dialog()).getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    expect(boxes()).toHaveLength(3);
+    const choices = within(dialog()).getAllByRole<HTMLInputElement>("checkbox");
+    expect(choices.map(({ checked }) => checked)).toEqual([true, true, true]);
+    expect(go().disabled).toBe(false);
+  });
+
+  it("keeps the desk count from the first targets", async () => {
+    const server = await openAll();
+    const amount = "2 desks, 5 connected agents, 4 conversations open between agents";
+    expect(text()).toContain(amount);
+    server.fake.push([
+      "rooms_snapshot",
+      { rooms: [...ROOMS, { id: "r3", name: "New" }], memberships: AT },
+    ]);
+    await tick();
+    expect(text()).toContain(amount);
+  });
+
   it("says how much, who is left out and what it will ask for", async () => {
     await openAll();
     expect(within(dialog()).getByRole("heading", { level: 2 }).textContent).toBe(t.titleAll);

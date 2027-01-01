@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { DeskReset, type ResetRow } from "../resetting.svelte";
   import { useApp } from "./context";
-  import { LOBBY, leadOf, nameOf, roomLabel } from "./desks";
+  import { leadOf, nameOf, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
   import { stateLevel } from "./levels";
@@ -116,13 +116,13 @@
     {#if of !== null && reset.phase !== "over"}
       <p>{t.conversations(count)}</p>
     {:else if reset.phase === "ready"}
-      <p>{t.amount(rooms.filter(({ id }) => id !== LOBBY).length, reset.rows.length, count)}</p>
+      <p>{t.amount(reset.deskCount, reset.rows.length, count)}</p>
       {#if leftOut !== ""}<p>{t.leftOut(leftOut)}</p>{/if}
       {#if stay > 0}<p>{t.stay(stay)}</p>{/if}
     {:else if reset.phase === "running"}
       <p>{t.closed(reset.closed)}</p>
     {/if}
-    {#each groups as group (group.name)}
+    {#each groups as group (of === null ? group.rows[0]?.roomId : "single")}
       {#if group.name !== null}<h3>{group.name}</h3>{/if}
       <ul class="rows">
         {#each group.rows as row (row.agentId)}
