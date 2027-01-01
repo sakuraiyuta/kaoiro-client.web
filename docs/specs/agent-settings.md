@@ -137,6 +137,9 @@ or [Reapply](permission-recovery.md#reapplying), block dismissal and other
 actions. Keep the permission revision by the same recovery rule for both
 operations.
 
+[Session events](session-history.md#reading-events) opens above the session
+actions, even if neither action is available. It leaves the draft in place.
+
 Keep new session and clear session with their confirmations in a separate
 group below the draft. Their two buttons stand
 [one to a row](look.md#inside-a-wide-window). The interrupt button stays above the composer. On a

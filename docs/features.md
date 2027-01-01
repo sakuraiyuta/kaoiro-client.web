@@ -135,6 +135,7 @@ in order. Session and stop actions have their own confirmations.
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
 | Change its model and its effort | Operator | - | [Requests](specs/connection.md#requests) |
 | Ask for another permission | Operator | - | [Agent permissions](specs/agent-permissions.md) |
+| Read session events in Settings or by agent id, even after deletion | Operator | - | [Session events](specs/session-history.md#reading-events) |
 | Start a new session, with or without clearing the screen | Operator | - | [Session reset](specs/first-release.md#rules-for-the-parts) |
 
 ## Managing desks and teams

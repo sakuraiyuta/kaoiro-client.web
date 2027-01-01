@@ -28,6 +28,7 @@ so the link to waiting requests has room.
 
 [Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
 also before the login; the bar and its menu have none. Beside it operators get
+[Session events](session-history.md#reading-events) and
 [Connected clients](connected-clients.md) if the server offers the list. When the page was opened with the mark that leaves the own style
 out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
 
