@@ -115,7 +115,7 @@ page.
 | Put the last instruction back into the field after a turn that ended with an error | Operator | - | [Putting it back](specs/putting-an-instruction-back.md) |
 | Attach files by choosing, pasting or dropping, cancel the upload, and get files back that were not taken | Operator | - | [Attachments](specs/attachments.md) |
 | Stop the current work of the agent | Operator | - | [Requests](specs/connection.md#requests) |
-| See its model, permission, use of the context and usage limits | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |
+| See its model, permission, use of the context and usage limits; in a narrow or low window the use and the limits are in Settings | Operator | - | [Usage limits](specs/usage-limits.md), [permission](specs/starting-agents.md#permission) |
 
 ## Managing an agent
 

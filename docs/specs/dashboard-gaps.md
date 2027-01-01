@@ -19,14 +19,19 @@ on a host other than `localhost`. A **narrow** window is up to 640 pixels wide, 
 ## 1. The status line in the agent view
 
 The agent view (the panel of one agent) gets a section under the usage lines and above the
-Settings and filters row. In a narrow window the usage lines are in the settings dialog, so the
-section follows the head. It is shown to operators and viewers, also for an agent that is not
+Settings and filters row. Where there is little room (below) the usage lines are in the settings
+dialog, so the section follows the head. It is shown to operators and viewers, also for an agent that is not
 connected. It holds the line [as at a desk](team-work.md#what-is-shown), with the same component,
 so the text of an agent reaches the page only through the Markdown reader.
 
 A window has **little room** if it is narrow or at most 800 pixels high, and **room** otherwise.
 
 ### Little room
+
+The use of the context and the [limits](usage-limits.md) are in the
+[settings dialog](agent-settings.md), as on a phone, and the head has the marks of the seat. A
+viewer has no settings, so reads the context below the name in the head. The usage is in one of
+these places at a time, also when the window changes while the dialog is open.
 
 The section has two states and no second step.
 
@@ -39,7 +44,7 @@ The section has two states and no second step.
 - The long sample at 390 by 844, standard text size and empty field, fits without scrolling.
 
 The [measures](phone-layout.md#measure) of a closed section hold in a narrow window: 340 and
-300 pixels of log.
+300 pixels of log. A wide window of 620 pixels height or more holds the send button on screen.
 
 ### Room
 
@@ -90,7 +95,7 @@ idle and working, in English and Japanese with an older line, open at 390 by 844
 open at 1280 by 720, 1366 by 650 and 1440 by 900, and resize across 640 pixels of width and 800
 of height. Fails with closing by height, text in the closed state with little room, Show all
 there when open, a wrapped closed line, or an open section that pushes the send button off a
-screen that holds it closed.
+screen that holds it closed, and if the usage is in two places or in none.
 
 1.3. Markup of the line becomes markup of the page only through the Markdown reader. Check a cut
 and a whole line with HTML and an allowed link (its address and host label). Fails if the head

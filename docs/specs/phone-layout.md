@@ -67,6 +67,9 @@ to keep both actions legible.
   the head, without the limits.
 - **Work status.** Below the head, [folded to one line](dashboard-gaps.md#1-the-status-line-in-the-agent-view)
   until it is opened.
+- **A low window of any width**, at most 800 pixels high, has the use of the context and the
+  limits in the settings dialog too, and the folded work status
+  ([little room](dashboard-gaps.md#little-room)).
 - **Settings and filters.** The Settings button and two short filter labels share
   a row where they fit. The [help for delivery marks](delivery-results.md)
   sits beside Messages when that box is checked. Opening Settings leaves the

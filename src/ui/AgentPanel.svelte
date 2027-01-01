@@ -33,7 +33,7 @@
   import RenameAgent from "./RenameAgent.svelte";
   import RunningWork from "./RunningWork.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
-  import { narrow, pageFocus } from "./screen";
+  import { cramped, narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
   import UsageLines from "./UsageLines.svelte";
   import { seatMark } from "./usage-words";
@@ -293,11 +293,11 @@
             <span class="mark" data-level={stateLevel(agent.state)}>
               {t.states[agent.state] ?? agent.state}
             </span>
-            {#if narrow.current && context !== null && context >= CONTEXT_WARNING}
+            {#if cramped.current && context !== null && context >= CONTEXT_WARNING}
               <span class="unseen">{" · "}</span>
               <span class="mark" data-level="attention">{t.agent.context(context)}</span>
             {/if}
-            {#if narrow.current && limit !== null}
+            {#if cramped.current && limit !== null}
               <span class="unseen">{" · "}</span>
               <span class="mark" data-level={limit.level}>{limit.words}</span>
             {/if}
@@ -312,7 +312,8 @@
           </p>
         {/if}
         {#if !narrow.current}
-          <AgentFacts {lobby} {agentId} limits={false} use={false} />
+          <!-- A viewer has no settings, so reads the context here when the lines have no room. -->
+          <AgentFacts {lobby} {agentId} limits={false} use={cramped.current && !app.operator} />
         {:else if !app.operator}
           <AgentFacts {lobby} {agentId} />
         {/if}
@@ -321,7 +322,7 @@
         <button class="btn" bind:this={closer}>{t.agent.close}</button>
       </form>
     </header>
-    {#if !narrow.current && agent !== undefined && (context !== null || limited)}
+    {#if !cramped.current && agent !== undefined && (context !== null || limited)}
       <div class="use">
         <UsageLines {agent} limits={limited} context={context ?? null} beside />
       </div>

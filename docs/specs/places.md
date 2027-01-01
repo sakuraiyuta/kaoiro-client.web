@@ -109,11 +109,11 @@ take the height of three. A seat is wide enough for "Context 91%" and "5 hours: 
 The empty seat is drawn as an outline with a plus and its words. If it cannot be pressed, its words and outline are
 grey.
 
-**A conversation.** In a wide window the use of the context and the limits are below the head, two beside each
-other; in a narrow one they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
+**A conversation.** In a window with room the use of the context and the limits are below the head, two beside each
+other; in one with [little](dashboard-gaps.md#little-room) they are where [usage limits](usage-limits.md) and [phone layout](phone-layout.md) put them.
 [Agent settings](agent-settings.md) open in a dialog above the conversation.
 Below those limits, above the Settings button and the filters, stands the
-[work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view); in a narrow window it follows the head.
+[work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view); where the limits are not there it follows the head.
 
 ## Buttons under a name plate
 

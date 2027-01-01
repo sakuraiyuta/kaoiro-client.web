@@ -22,7 +22,7 @@
   import ResetSession from "./ResetSession.svelte";
   import RestartAgent from "./RestartAgent.svelte";
   import { previewWords, roomPreview } from "./room-preview.svelte";
-  import { narrow } from "./screen";
+  import { cramped, narrow } from "./screen";
   import {
     currentEffort,
     effortChoices,
@@ -496,10 +496,11 @@
   >
     <fieldset disabled={busy}>
       {@render notices()}
-      {#if narrow.current}
+      {#if cramped.current}
         <div class="sub"><AgentFacts {lobby} {agentId} /></div>
-        {@render renameButton()}
       {/if}
+      <!-- A narrow window has it here; a wider one beside the name. -->
+      {#if narrow.current}{@render renameButton()}{/if}
       <div class="fields">
         {#if (rooms !== null && known) || target !== null}
           {@render pick(

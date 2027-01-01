@@ -11,7 +11,7 @@ import { parsePlace } from "../src/ui/router.svelte";
 import Root from "../src/ui/Root.svelte";
 import { wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
-import { matching } from "./setup";
+import { changeMedia, matching } from "./setup";
 
 const { transports } = vi.hoisted(() => ({
   transports: [] as { on: TransportHandlers }[],
@@ -25,6 +25,8 @@ vi.mock("../src/protocol/channel", () => ({
 }));
 
 const NARROW = "max-width: 640px";
+/** A wide window that has no room for the usage lines below the head. */
+const LOW = "max-height: 800px";
 const NOW = new Date(2026, 11, 28, 12, 0, 0).getTime();
 const MINUTE = 60_000;
 
@@ -48,9 +50,9 @@ const nearly = (utilization: number, reset: number) => ({
   resets_at: (NOW + reset) / 1000,
 });
 
-function open(hash: string, agents: Json[], operator = true, phone = false) {
+function open(hash: string, agents: Json[], operator = true, phone: boolean | string = false) {
   matching.clear();
-  if (phone) matching.add(NARROW);
+  if (phone) matching.add(phone === true ? NARROW : phone);
   const fake = new FakeApp(hash, events(...agents), {});
   fake.operator = operator;
   render(Root, {
@@ -143,8 +145,11 @@ describe("the lines of the page of an agent", () => {
     expect(bars()).toEqual(["100%", undefined, "40%", "0%"]);
   });
 
-  it("are inside the settings on a phone, and not in the head", async () => {
-    open(AGENT, [agent("a", {})], true, true);
+  it.each([
+    ["a phone", NARROW],
+    ["a low wide window", LOW],
+  ])("are inside the settings on %s, and not in the head", async (_, media) => {
+    open(AGENT, [agent("a", {})], true, media);
     await tick();
     await settings();
     const [list] = lists();
@@ -276,13 +281,45 @@ describe("who sees them", () => {
   });
 });
 
+describe("a low wide window", () => {
+  const context = () =>
+    agent("a", {}, { ext: { rate_limits: {}, context: { used_percentage: 40 } } });
+
+  it("keeps a use of the context in sight for a viewer, who has no settings", async () => {
+    open(AGENT, [context()], false, LOW);
+    await tick();
+    expect(lists()).toEqual([]);
+    expect(text(document.querySelector("dialog header")!)).toContain(en.agent.context(40));
+    expect(screen.queryByRole("button", { name: en.settings.title })).toBeNull();
+  });
+
+  it("says the usage in one place, also across the height with the settings open", async () => {
+    const value = context();
+    open(AGENT, [value], true, LOW);
+    await tick();
+    await settings();
+    const places = () => [
+      lists().length,
+      document.body.textContent!.split(en.agent.context(40)).length - 1,
+    ];
+    for (const media of [[LOW], [], [LOW], []]) {
+      changeMedia(...media);
+      await tick();
+      expect(places(), media.join()).toEqual([1, 1]);
+    }
+  });
+});
+
 describe("the mark", () => {
-  it("is on the seat below the other words, and in the head of a phone", async () => {
+  it.each([
+    ["a phone", NARROW],
+    ["a low wide window", LOW],
+  ])("is on the seat below the other words, and in the head of %s", async (_, media) => {
     const ext = {
       context: { used_percentage: 85 },
       rate_limits: { five_hour: { status: "rejected" } },
     };
-    open(AGENT, [wire("a", { ext })], true, true);
+    open(AGENT, [wire("a", { ext })], true, media);
     await tick();
     expect(marks()).toEqual([en.agent.context(85), "5 hours: used up"]);
     expect(head()).toBe(`Idle · ${en.agent.context(85)} · 5 hours: used up`);
