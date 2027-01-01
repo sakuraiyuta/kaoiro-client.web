@@ -98,6 +98,14 @@ export const en = {
     paused: "Notifications are paused.",
     check: "Check notification settings",
   },
+  setupHint: {
+    off: "To get notifications and sound while this page is open, open Menu, turn on Notifications and check Sound.",
+    blocked: "This browser blocks notifications for this site. Open Menu for details.",
+    insecure: "Notifications and sound are unavailable at this address.",
+    legacy: "For sound only, keep the legacy dashboard open.",
+    unavailable: "Open Menu for notification availability on this browser.",
+    dismiss: "Dismiss",
+  },
   notices: {
     label: "Notifications",
     on: "on",

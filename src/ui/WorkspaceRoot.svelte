@@ -30,11 +30,13 @@
     signedIn,
     header,
     login,
+    hint,
   }: {
     app: WorkspaceApp;
     signedIn: boolean;
     header: Snippet;
     login: Snippet;
+    hint?: Snippet;
   } = $props();
 
   // The app is made once and never replaced.
@@ -91,6 +93,7 @@
 {/if}
 <!-- A desk has its wall over the whole width of the window. -->
 <main class={{ whole: place.desk !== null && signedIn && lobby !== null }}>
+  {#if hint}{@render hint()}{/if}
   {#if !signedIn}
     {@render login()}
   {:else if lobby !== null}

@@ -1,6 +1,7 @@
 import { CookieSession, takeLoginError, type CookieProvider } from "./auth/cookie-session";
 import { CookiePush } from "./auth/cookie-push";
 import { SERVER } from "./config";
+import { SetupHint } from "./setup-hint.svelte";
 import { Notifier } from "./notifier.svelte";
 import { cookieSpritePath } from "./personas.svelte";
 import { Push } from "./push.svelte";
@@ -19,6 +20,7 @@ export class CookieApp extends WorkspaceApp {
   login = $state.raw<CookieLoginView>({ kind: "checking" });
   signedIn = $state(false);
   serverVersion = $state<string>();
+  readonly setupHint = new SetupHint(storage("localStorage"));
   readonly notifier = new Notifier(storage("localStorage"), "/web/");
   #pushSession = new CookiePush(
     () => this.unauthorized(),
@@ -65,9 +67,16 @@ export class CookieApp extends WorkspaceApp {
     this.startWorkspaceListeners(lifetime.signal);
     this.notifier.start(lifetime.signal);
     window.addEventListener("focus", () => void this.#focus(), { signal: lifetime.signal });
-    window.addEventListener("storage", (event) => this.notifier.onStorage(event), {
-      signal: lifetime.signal,
-    });
+    window.addEventListener(
+      "storage",
+      (event) => {
+        this.notifier.onStorage(event);
+        this.setupHint.onStorage(event);
+      },
+      {
+        signal: lifetime.signal,
+      },
+    );
     window.addEventListener(
       "pageshow",
       (event) => {

@@ -286,6 +286,7 @@ describe("small rules", () => {
 describe("the dialog", () => {
   it("explains the first missing choice and clears it when ready", async () => {
     const fake = open();
+    expect(screen.queryByText(en.setupHint.off)).toBeNull();
     await fireEvent.click(button(t.open));
     const start = button(t.go, dialog());
     const reason = () => document.getElementById(start.getAttribute("aria-describedby")!);

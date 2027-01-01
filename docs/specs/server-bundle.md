@@ -197,6 +197,23 @@ warning appears in the bar, including on the login page.
 [Bundled notifications](bundled-notifications.md) specifies the differences.
 Separate-origin kaoiro-client.web notifications stay as deployed.
 
+### When the legacy dashboard is retired
+
+- Update the notification setup hint for insecure addresses and its link.
+  The hint then points to HTTPS.
+- Provide other ways to act on requests that the waiting list cannot show
+  (`WaitingList.svelte`) and to reapply permissions (`AgentPermission.svelte`)
+  before removing their legacy links.
+- Remove the legacy-dashboard links from the menu and login screen. Update
+  the legacy link in the notice for an unconfirmed move (`Notes.svelte`).
+- Update the two Push messages about duplicate notifications and about
+  legacy-dashboard notifications that may still be on.
+- Update **Left to the bundled dashboard** in [Features](../features.md)
+  and both **Get started** guides, including separate-origin login
+  approval and user and server settings.
+- Keep the dashboard subscription cleanup in `cookie-push.ts` for a
+  transition period after retirement.
+
 ## What a server that ships this client provides
 
 This contract is shared with
