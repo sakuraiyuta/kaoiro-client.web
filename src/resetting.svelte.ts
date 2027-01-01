@@ -81,7 +81,7 @@ export function targetsOf(
     agents: present.filter(isHere).sort(),
   };
   if (roomId !== null) return targets;
-  const leftOut = present.filter((id) => !isPlaced(id) && !lobby.deleted.has(id)).sort();
+  const leftOut = present.filter((id) => !isPlaced(id)).sort();
   return { ...targets, leftOut, stay: open.length - sure.length };
 }
 

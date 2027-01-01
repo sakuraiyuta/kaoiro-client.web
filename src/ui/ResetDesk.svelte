@@ -1,7 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import { useApp } from "./context";
-  import { LOBBY } from "./desks";
 
   /**
    * The button that resets a desk, or with null all of them. Its dialog belongs to the page,
@@ -11,7 +10,7 @@
 
   const app = useApp();
   const listed = $derived(
-    app.link.lobby?.rooms?.rooms.some(({ id }) => (roomId === null ? id !== LOBBY : id === roomId)),
+    roomId === null || app.link.lobby?.rooms?.rooms.some(({ id }) => id === roomId),
   );
 </script>
 
