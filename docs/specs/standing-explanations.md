@@ -12,7 +12,7 @@ beside what they explain.
 
 ## Scope
 
-One shared component and the ten keys in group 1 below are in scope. Keep their wording in
+One shared component and all keys in the group 1 table are in scope. Keep their wording in
 both locales and add only the mark labels and the short source label in the table. The layout of the top bar, folding the other agents' work, notification choices,
 and existing control tips stay with their respective features. Requests, stored settings and
 permissions keep their current meaning.
@@ -115,7 +115,7 @@ languages. The 1 px mark outline on paper had 15.25:1 light and 11.04:1 dark con
 | Copy and other dialogs opened by mouse or keyboard | Focus starts at the previous control or title, and in Copy at the desk name. Only Tab or Shift+Tab into help opens it by focus. |
 | Normal or busy modal with help open | The first outside press or Escape dismisses help alone. Escape repeats leave the modal open. Check a second press, a different mark, and a newly opened dialog. |
 | Same lead updates; report arrives or goes; other-agent fold opens for operator and viewer | Stable marks keep focus and open state. Moving the lead mark may close help. The fold's mark is present only while expanded. |
-| Exact set of words behind marks | Across both languages and all placements, compare the rendered help keys with the ten-key set above. Including any group 2 or 3 key fails the check. |
+| Exact set of words behind marks | Across both languages and all placements, compare the rendered help keys with all keys in the group 1 table. Including any group 2 or 3 key fails the check. |
 
 Budget at most 230 net source lines. On implementation update `docs/features.md`
 and these specs: `desk-sheet.md`, `panels.md`, `team-work.md`, `agent-permissions.md`,

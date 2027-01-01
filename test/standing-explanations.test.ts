@@ -43,7 +43,7 @@ describe("standing explanations", () => {
     expect(edge(counts)).toBe("");
   });
 
-  it("puts exactly the approved ten keys behind a mark in both languages", () => {
+  it("puts exactly the keys in the group 1 table behind a mark in both languages", () => {
     const expected = [
       "copy.note",
       "desk.ownWords",
