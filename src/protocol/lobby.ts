@@ -306,14 +306,11 @@ const REDUCERS: Record<string, Reducer> = {
       typeof roomId === "string" && roomId !== "" ? roomId : null,
     );
     const unread = dropped + payload.rooms.length - rooms.length;
+    // With a row that cannot be read, the list does not tell whom it leaves out.
+    const incomplete = payload.snapshot_incomplete === true || unread > 0;
     return {
       ...state,
-      // With a row that cannot be read, the list does not tell whom it leaves out.
-      rooms: {
-        rooms,
-        memberships,
-        incomplete: payload.snapshot_incomplete === true || unread > 0,
-      },
+      rooms: { rooms, memberships, incomplete },
       dropped: state.dropped + unread,
     };
   },
