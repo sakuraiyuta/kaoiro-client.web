@@ -87,6 +87,7 @@
     flex-shrink: 0;
   }
   details[open] {
+    flex-shrink: 100;
     min-height: 97px;
   }
   summary {

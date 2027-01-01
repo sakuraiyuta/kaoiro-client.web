@@ -480,11 +480,12 @@
     gap: 2px 8px;
     align-items: center;
   }
-  .portrait > :global(.points:has(.number)) {
-    top: 0;
-    height: auto;
+  .portrait > :global(.points .number) {
+    position: absolute;
+    left: calc(100% + 3px);
+    top: 4px;
   }
-  :global(.reading:has(> .running-work[open])) .grip {
+  :global(.reading:has(> .running-work)) .grip {
     top: 0;
     margin-top: 0;
     margin-bottom: calc(0px - var(--grip-height, 0px));

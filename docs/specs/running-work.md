@@ -71,14 +71,17 @@ the conversation link in reading order. Individual dots are hidden
 from assistive technology. The fold is a keyboard-operable disclosure and its list has real list
 semantics. Changes do not repeatedly read the entire list aloud. The list shares the
 space above the message field with the transcript. The open list keeps at least 97 px,
-enough for the heading and a short row at standard text size. Scroll inside the list
-to read more of a long row or reach later rows. The transcript may shrink to zero
-while the list is open, and keeps its usual 120 px minimum while the list is closed.
+enough for the heading and a short row at standard text size. The open list gives up
+its extra height before the transcript. Their shared box keeps a 120 px minimum and
+does not scroll. The transcript may shrink to zero with the list open or closed, and
+keeps its own 120 px minimum when there is no list. Scroll in the open list or the
+transcript to reach the rest of its contents.
 Opening, closing or replacing the list
 keeps the reading position in the transcript while the reader is away from the end.
 At 360 px rows wrap without
 horizontal scrolling and the points do not overlap the controls; at 1440 px the same content and
-count remain available. Keep the full count inside the conversation header.
+count remain available. Keep the full count inside the conversation header. The
+number beside eight points sits lower without moving the points.
 
 ## Words
 
@@ -104,6 +107,7 @@ count remain available. Keep the full count inside the conversation header.
 | State | Start, update, complete, duplicate start, two agents with the same task id, disconnected parent, reconnect, server restart, old connection event, no snapshot, malformed container and malformed rows among valid rows | Keep the old set across connections, let a task replace the parent state, or discard the whole snapshot for one bad row |
 | Selection | Every excluded type, unknown type, `skip_transcript`, retired pair; commands at 9.999 s and 10 s with unchanged input; updated snapshot rows, future or unreadable starts | Count `local_bash`, hide an unknown type, omit the duration from the start, or remove the recheck |
 | Roles and data | Operator, admin, viewer, role loss; mismatched ids, untrusted description and long text | Show retained tasks to a viewer; render description as markup |
+| Shared box, in Chrome | At all four viewport sizes, with an empty or five-line draft and the list open or closed, the heading stays operable and the transcript can scroll to its last line. The box has no scroll range. Compare eight and nine points in the conversation. | Restore the closed transcript's minimum or move the points when the count appears |
 | Page, in Chrome | 0, 1, 8 and 9 roots; both languages; 1440×900, 1280×600, 720×450 and 360×420; composer height, reading position, portrait focus, keyboard and viewer | Restore the portrait replacement, hide the full count, forget the transcript adjustment or let the list push the composer out |
 
 Estimate: 220–300 lines in `src/` and 220–320 in tests. Implement the task state and lifecycle

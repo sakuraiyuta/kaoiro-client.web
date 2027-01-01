@@ -319,14 +319,14 @@
     flex: 1 1 0;
     flex-direction: column;
     min-height: 120px;
-    overflow-y: auto;
+    overflow: clip;
   }
-  .reading:has(> :global(.running-work[open])) .log {
+  .reading:has(> :global(.running-work)) .log {
     flex-shrink: 1;
     min-height: 0;
     padding-block: 0;
   }
-  .reading:has(> :global(.running-work[open])) .entries {
+  .reading:has(> :global(.running-work)) .entries {
     padding-block: 14px;
   }
   .tools {
@@ -438,7 +438,7 @@
     .log {
       padding: 10px 14px;
     }
-    .reading:has(> :global(.running-work[open])) .entries {
+    .reading:has(> :global(.running-work)) .entries {
       padding-block: 10px;
     }
   }
