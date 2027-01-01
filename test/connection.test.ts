@@ -7,7 +7,7 @@ import {
   type TransportHandlers,
 } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
-import { wire } from "./envelope";
+import { child, wire } from "./envelope";
 
 class FakeTransport {
   closed = false;
@@ -726,6 +726,46 @@ describe("saving a lead", () => {
     expect(connection.view.lobby).not.toBeNull();
     await flush();
     expect(transports).toHaveLength(2);
+  });
+});
+
+describe("running work on the channel", () => {
+  it("drops work on disconnect and ignores old events on a new connection", async () => {
+    const connection = await live();
+    const old = last();
+    old.on.event("task_snapshot", { tasks: { a: { old: child("a", "old") } } });
+    expect(connection.view.lobby?.tasks?.get("a")?.has("old")).toBe(true);
+
+    old.on.ended();
+    expect(connection.view.lobby?.tasks).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const current = last();
+    current.goLive();
+    old.on.event("task_snapshot", { tasks: { a: { stale: child("a", "stale") } } });
+    expect(connection.view.lobby?.tasks).toBeNull();
+    current.on.event("envelope", child("a", "before-snapshot"));
+    expect(connection.view.lobby?.tasks).toBeNull();
+    current.on.event("task_snapshot", { tasks: {} });
+    current.on.event("envelope", child("a", "fresh"));
+    expect([...connection.view.lobby!.tasks!.get("a")!.keys()]).toEqual(["fresh"]);
+    connection.stop();
+  });
+
+  it("does not retain work before or after a viewer join", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.event("task_snapshot", { tasks: { a: { hidden: child("a", "hidden") } } });
+    last().on.joined({});
+    last().on.event("snapshot", { agents: { a: wire("a") } });
+    last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+    expect(connection.view.phase).toBe("live");
+    expect(connection.view.lobby?.tasks).toBeNull();
+
+    last().on.event("task_snapshot", { tasks: { a: { hidden: child("a", "hidden") } } });
+    last().on.event("envelope", child("a", "also hidden"));
+    expect(connection.view.lobby?.tasks).toBeNull();
+    connection.stop();
   });
 });
 

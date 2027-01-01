@@ -192,6 +192,9 @@ stateDiagram-v2
 - A status line is replaced only by one with a newer `(updated_at, seq)`; a cleared
   line is such a line too.
 
+[Running work](running-work.md) is scoped to the current operator connection.
+Its snapshot and live task reports leave the agent's state and session unchanged.
+
 ### Transcripts
 
 There is one transcript for each agent, as in the server's `history`.

@@ -17,6 +17,7 @@ import {
 import { QUESTION_REDUCERS } from "./questions";
 import { sessionList } from "./sessions";
 import { noSheets, SHEET_REDUCERS } from "./sheets";
+import { readTasks, taskEvent } from "./tasks";
 import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
 /** The newest entries kept for each agent. The server keeps 200. */
@@ -51,6 +52,7 @@ const TRANSCRIPT_TYPES = new Set([
 export function emptyLobby(): LobbyState {
   return {
     agents: new Map(),
+    tasks: null,
     ends: new Map(),
     agentsIncomplete: false,
     directory: null,
@@ -107,6 +109,7 @@ function withoutPassedEnds(state: LobbyState): LobbyState {
 
 const BY_AGENT = [
   "agents",
+  "tasks",
   "ends",
   "directory",
   "statusLines",
@@ -159,9 +162,16 @@ const REDUCERS: Record<string, Reducer> = {
     };
   },
 
+  task_snapshot(state, payload) {
+    const report = readTasks(state, payload.tasks);
+    if (report === null) return null;
+    return { ...state, tasks: report.tasks, dropped: state.dropped + report.dropped };
+  },
+
   envelope(state, payload) {
     const envelope = parseEnvelope(payload);
     if (envelope === null) return null;
+    if (envelope.type === "task") return taskEvent(state, envelope);
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
       next = reported(next, envelope);
@@ -474,6 +484,7 @@ function reported(state: LobbyState, envelope: Envelope): LobbyState {
   // A replay that the agent did not finish before it went away cannot end any more.
   if (envelope.state === "disconnected") {
     next = { ...next, replays: without(next.replays, agentId) };
+    if (next.tasks?.has(agentId)) next = { ...next, tasks: without(next.tasks, agentId) };
   }
   const said = namedTakes(envelope);
   if (said !== undefined) return { ...next, takes: new Map(next.takes).set(agentId, said) };

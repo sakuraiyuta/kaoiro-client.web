@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { taskCount, tasksFor } from "../protocol/tasks";
   import type { Envelope, LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { contextUse } from "./desks";
@@ -8,6 +9,7 @@
   import { CONTEXT_WARNING, stateLevel } from "./levels";
   import OfflineActions from "./OfflineActions.svelte";
   import { placeLink } from "./router.svelte";
+  import WorkPoints from "./WorkPoints.svelte";
   import { seatMark } from "./usage-words";
 
   let {
@@ -67,6 +69,7 @@
       {/if}
     </span>
   </a>
+  <WorkPoints count={taskCount(tasksFor(app.link, app.operator, agent.agentId))} />
   {#if lobby && app.operator && agent.state === "disconnected"}
     <div class="pair" onclickcapture={remember}>
       <OfflineActions {lobby} agentId={agent.agentId} />
@@ -86,6 +89,13 @@
     flex-direction: column;
     width: 190px;
     min-width: min-content;
+    --seat-points-height: 20px;
+  }
+  :global(:has(> .place > .points)) > .place:not(:has(> :global(.points))) {
+    padding-top: var(--seat-points-height);
+  }
+  .place > :global(.points) {
+    order: -1;
   }
   .past {
     display: flex;

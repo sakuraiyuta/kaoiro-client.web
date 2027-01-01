@@ -394,6 +394,17 @@ export const en = {
     none: "There are no reports for this matter.",
     failed: "The reports could not be read.",
   },
+  runningWork: {
+    points: (n: number) => `${n} child ${n === 1 ? "task" : "tasks"} reported running`,
+    list: (n: number) => `Running work (${n})`,
+    subagent: "Subagent",
+    workflow: "Workflow",
+    command: "Command",
+    other: "Other",
+    missing: "No description",
+    seconds: (n: number) => `${n} s`,
+    minutes: (n: number) => `${n} min`,
+  },
   agent: {
     openTalk: (name: string) => `Talk to ${name}`,
     close: "Close",

@@ -389,6 +389,17 @@ export const ja: Messages = {
     none: "この案件の報告はありません。",
     failed: "報告を読み込めませんでした。",
   },
+  runningWork: {
+    points: (n: number) => `実行中と報告された子タスク ${n} 件`,
+    list: (n: number) => `実行中の作業 (${n})`,
+    subagent: "サブエージェント",
+    workflow: "ワークフロー",
+    command: "コマンド",
+    other: "その他",
+    missing: "説明なし",
+    seconds: (n: number) => `${n} 秒`,
+    minutes: (n: number) => `${n} 分`,
+  },
   agent: {
     openTalk: (name) => `${name} と話す`,
     close: "閉じる",

@@ -585,7 +585,9 @@ describe("what is read stays in place", () => {
   const [VIEW, LINE, CODE, PICTURE, WORDS] = [300, 10, 50, 140, 100];
   /** A narrow conversation breaks the lines of the code. */
   let width: number;
+  let edgeTop: number;
   let observers: ((entries: never[]) => void)[];
+  const viewHeight = () => VIEW - edgeTop;
 
   const heightOf = (node: Element): number => {
     if (node.matches("li")) {
@@ -609,6 +611,7 @@ describe("what is read stays in place", () => {
 
   beforeEach(() => {
     width = 500;
+    edgeTop = 0;
     observers = [];
     vi.stubGlobal(
       "ResizeObserver",
@@ -626,10 +629,10 @@ describe("what is read stays in place", () => {
       this: Element,
     ) {
       if (this.matches("[role=log] :is(li, pre, figure)"))
-        return new DOMRect(0, topOf(this), width, heightOf(this));
+        return new DOMRect(0, edgeTop + topOf(this), width, heightOf(this));
       if (this.matches("[role=log] > div") && this.querySelector("ol"))
-        return new DOMRect(0, -screen.getByRole("log").scrollTop, width, total());
-      if (this.matches("[role=log]")) return new DOMRect(0, 0, width, VIEW);
+        return new DOMRect(0, edgeTop - screen.getByRole("log").scrollTop, width, total());
+      if (this.matches("[role=log]")) return new DOMRect(0, edgeTop, width, viewHeight());
       return real.call(this);
     });
   });
@@ -642,11 +645,11 @@ describe("what is read stays in place", () => {
     const box = screen.getByRole("log");
     let top = 0;
     Object.defineProperties(box, {
-      clientHeight: { value: VIEW },
+      clientHeight: { get: viewHeight },
       scrollHeight: { get: total },
       scrollTop: {
         get: () => top,
-        set: (to: number) => (top = Math.max(0, Math.min(to, total() - VIEW))),
+        set: (to: number) => (top = Math.max(0, Math.min(to, total() - viewHeight()))),
       },
     });
     const observed = () => observers.forEach((tell) => tell([]));
@@ -675,6 +678,21 @@ describe("what is read stays in place", () => {
     observed();
     await fireEvent.scroll(box);
     expect(box.scrollTop - before).toBe(by);
+  });
+
+  it("keeps the reading position when the work panel grows over a diagram", async () => {
+    const { until, observed } = await read();
+    await until(20);
+    const growth = 60;
+    const row = rows().find((node) => topOf(node) >= growth)!;
+    const before = topOf(row);
+    // The panel covers the end of the code before the size observer runs.
+    edgeTop = growth;
+    await picture();
+    expect(pictures()).toHaveLength(1);
+    expect(edgeTop + topOf(row)).toBe(before);
+    observed();
+    expect(edgeTop + topOf(row)).toBe(before);
   });
 
   it("does not move for what is below", async () => {

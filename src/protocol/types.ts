@@ -254,6 +254,18 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+export interface RunningTask {
+  type: string;
+  description: string;
+  name: string;
+  lastTool: string;
+  start: number;
+  /** The earliest time the row is shown. Zero means immediately. */
+  showAt: number;
+}
+
+export type TaskGroups = ReadonlyMap<string, ReadonlyMap<string, RunningTask>>;
+
 /** An earlier status line of an agent. */
 export interface StatusEntry {
   seq: number;
@@ -283,6 +295,8 @@ export interface KeptEnd {
 }
 
 export interface LobbyState {
+  /** The running work on this connection, or null before the snapshot. */
+  tasks: TaskGroups | null;
   agents: ReadonlyMap<string, Envelope>;
   /** By agent; see docs/specs/faces-after-a-turn.md. A new connection starts with none. */
   ends: ReadonlyMap<string, KeptEnd>;
