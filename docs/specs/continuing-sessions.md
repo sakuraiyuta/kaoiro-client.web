@@ -165,4 +165,3 @@ buttons fit without horizontal scrolling; long text and both languages remain re
 | Actions | Start with selected id and no first message. All connected states, disconnect and session becoming occupied during confirmation, blocked waits, double press, both `already_running` messages | Send on selection, after cancel, during a wait or after the session becomes occupied; send twice |
 | Outcome | `ok`, failure, no reply, reconnection with a stale, absent or different session id, the 60-second limit, history replacement with the draft retained | Call `ok` or reconnection alone completion; end the wait on a host refusal with no match to the request |
 | Page, in Chrome | 360 and 1440 px, both languages, keyboard only, reader, long row, confirmation and focus after close | Let a long id widen the dialog |
-
