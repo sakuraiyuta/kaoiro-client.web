@@ -139,6 +139,43 @@ it("requires another press after shared-cookie status has null expiry", async ()
   expect(methods()).toContain("PUT");
 });
 
+it("keeps dashboard registration on automatic renewal", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  cookie.afterOn = vi.fn(async () => {});
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.visit("open");
+  await vi.waitFor(() => expect(push.active && !push.busy).toBe(true));
+  expect(methods()).toContain("PUT");
+  expect(cookie.afterOn).not.toHaveBeenCalled();
+});
+
+it("removes dashboard only after the bundle save, and reports a dashboard failure", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  cookie.afterOn = vi.fn(async () => {
+    throw Error("failed");
+  });
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.prepare();
+  let finish!: (reply: PushReply) => void;
+  const saving = new Promise<PushReply>((resolve) => (finish = resolve));
+  answer.mockImplementation(async (m) => (m.type === "save" ? saving : view()));
+  const job = push.on();
+  await vi.waitFor(() => expect(messages()).toContain("save"));
+  expect(cookie.afterOn).not.toHaveBeenCalled();
+  finish({ kind: "saved" });
+  await job;
+  expect(cookie.afterOn).toHaveBeenCalledOnce();
+  expect(push.active).toBe(true);
+  expect(push.failure).toBeUndefined();
+  expect(push.dashboardWarning).toBe(true);
+});
+
 it("clears shared consent at logout while preserving a known user's choice", async () => {
   const cookie = new CookiePush(vi.fn(), vi.fn());
   cookie.begin();

@@ -35,6 +35,7 @@ export class Push {
   busy = $state(false);
   starting = $state(false);
   warning = $state(false);
+  dashboardWarning = $state(false);
   ready = $state(false);
   #session: PushSession;
   #notifier: Notifier;
@@ -84,10 +85,10 @@ export class Push {
     if (state.choices) void this.#register(state, "start");
   }
 
-  async visit(reason: "open" | "login" | "focus" | "restore" | "dialog") {
+  async visit(reason: "open" | "login" | "focus" | "restore" | "dialog", retry = true) {
     const attempt = this.#attempt;
-    if (reason === "focus") {
-      for (const stop of [...this.#stops]) await this.#request(stop);
+    if (reason === "focus" && retry) {
+      await this.retryStops();
       if (attempt !== this.#attempt) return;
     }
     const login = this.#session.login;
@@ -108,6 +109,10 @@ export class Push {
       this.#pending = this.state;
       this.#resume();
     }
+  }
+
+  async retryStops() {
+    for (const stop of [...this.#stops]) await this.#request(stop);
   }
 
   async stop(mode: Stop["mode"]) {
@@ -366,7 +371,14 @@ export class Push {
         if (saved?.kind !== "saved") this.failure = "uncertain";
         else {
           this.state = { kind: "state", choices, generation, matches: true, expiresAt };
-          if (mode === "on") await this.#session.afterOn?.();
+          if (mode === "on") {
+            this.dashboardWarning = false;
+            try {
+              await this.#session.afterOn?.();
+            } catch {
+              this.dashboardWarning = true;
+            }
+          }
         }
         return;
       }

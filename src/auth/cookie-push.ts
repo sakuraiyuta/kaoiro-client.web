@@ -68,12 +68,15 @@ export class CookiePush {
     if (!sub || login !== this.login) return;
     const digest = await digestOf(sub.endpoint);
     if (login !== this.login) return;
+    let failed = false;
     try {
       const result = await deletePush(SERVER, "", digest);
       if (this.login === login && result.kind === "unauthorized") this.end();
       if (this.login === login && result.kind === "forbidden") this.loseRole();
+      failed = result.kind !== "ok";
     } finally {
-      await sub.unsubscribe();
+      if (!(await sub.unsubscribe())) failed = true;
     }
+    if (failed) throw Error("Dashboard removal failed");
   }
 }

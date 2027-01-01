@@ -113,6 +113,7 @@
   <p>{t.private}</p>
   <p>{t.expiry}</p>
   <p>{t.twice}</p>
+  {#if push.dashboardWarning}<p role="status">{t.dashboardWarning}</p>{/if}
   <button
     class="btn"
     role="switch"

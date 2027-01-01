@@ -34,6 +34,7 @@ export class CookieApp extends WorkspaceApp {
   #user?: string;
   #firstCheck = true;
   #checkingTicket = false;
+  #switchingUser = false;
   #failure: CookieLoginFailure | undefined;
   #methodsPending = false;
   #methodsFailures = 0;
@@ -63,14 +64,7 @@ export class CookieApp extends WorkspaceApp {
     }
     this.startWorkspaceListeners(lifetime.signal);
     this.notifier.start(lifetime.signal);
-    window.addEventListener(
-      "focus",
-      () => {
-        if (this.signedIn || (!this.#firstCheck && !this.#checkingTicket))
-          void this.push.visit("focus");
-      },
-      { signal: lifetime.signal },
-    );
+    window.addEventListener("focus", () => void this.#focus(), { signal: lifetime.signal });
     window.addEventListener("storage", (event) => this.notifier.onStorage(event), {
       signal: lifetime.signal,
     });
@@ -107,7 +101,8 @@ export class CookieApp extends WorkspaceApp {
     const changed = this.signedIn && this.#user !== user;
     if (this.signedIn && !changed) return false;
     if (changed) {
-      this.#pushSession.stop("all");
+      this.#switchingUser = true;
+      this.#pushSession.stop("owner");
       this.push.reset();
       this.#clearNotices();
       this.#resetRequests();
@@ -138,6 +133,20 @@ export class CookieApp extends WorkspaceApp {
     this.#signedOut(this.signedIn ? "ended" : this.#failure);
   }
 
+  async #focus() {
+    void this.push.retryStops();
+    if (this.#checkingTicket && !this.signedIn) return;
+    const login = this.#pushSession.login;
+    const signal = this.#scope.signal;
+    const result = await this.#session.ticket(signal);
+    if (signal.aborted || login !== this.#pushSession.login) return;
+    if (result.kind === "unauthorized") return this.unauthorized();
+    if (result.kind !== "ticket") return;
+    if (!this.signedIn) this.#checkTicket();
+    else if (result.user !== this.#user) this.connection.replace();
+    else void this.push.visit("focus", false);
+  }
+
   get initialOutage(): boolean {
     return !this.#everLive;
   }
@@ -155,7 +164,8 @@ export class CookieApp extends WorkspaceApp {
 
   protected override linkChanged(becameLive: boolean, revoked: boolean): void {
     if (revoked) this.notifier.closeAll();
-    if (revoked) this.push.joined(false);
+    if (revoked && !this.#switchingUser) this.push.joined(false);
+    this.#switchingUser = false;
     this.#tell();
     if (becameLive) {
       this.push.joined(this.operator);

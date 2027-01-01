@@ -152,6 +152,15 @@ function settings(kept = true, loggedIn = true, agents = { a: wire("a") }) {
   return { push, fake };
 }
 
+it("reports only the dashboard when its removal fails after registration", async () => {
+  const { push } = settings();
+  push.state = { ...initial, choices: saved, matches: true, expiresAt: Date.now() + 60000 };
+  push.dashboardWarning = true;
+  await fireEvent.click(entry());
+  expect(screen.getByText(en.push.dashboardWarning)).toBeDefined();
+  expect(screen.queryByText(en.notices.states.failed)).toBeNull();
+});
+
 it("keeps the two switches independent and sends unchecked IDs even with turn ends off", async () => {
   const { push } = settings();
   await fireEvent.click(entry());

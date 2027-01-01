@@ -129,7 +129,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet", async () => {
+it("checks the cookie on entry, retries failure and rechecks on focus", async () => {
   ticket = async () => empty(503);
   const app = start();
   render(CookieRoot, { app });
@@ -166,7 +166,7 @@ it("checks the cookie on entry, retries failure and keeps signed-out tabs quiet"
   window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
   window.dispatchEvent(new Event("focus"));
   await vi.advanceTimersByTimeAsync(30_000);
-  expect(taken("/session/ticket")).toHaveLength(3);
+  expect(taken("/session/ticket")).toHaveLength(4);
 });
 
 it("scrubs navigation credentials and submits a typed token only as a same-origin JSON request", async () => {
@@ -551,6 +551,76 @@ it.each(["pending", "network failure"])("does not check enrollment on ticket %s"
   }
 });
 
+it("checks the shared cookie before a logged-out tab touches another tab's enrollment", async () => {
+  const a = start();
+  await flush();
+  const ask = vi.spyOn(a.notifier, "ask").mockResolvedValue({
+    kind: "state",
+    generation: "b",
+    choices: { language: "en", turn_ends: true, excluded: [] },
+    matches: true,
+    expiresAt: Date.now() + 60000,
+  });
+  const stopPush = vi.spyOn(a.push, "stop");
+  ticket = async () => reply("B");
+  start();
+  await flush();
+  joined(transports.at(-1)!, "b", true);
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+  expect(a.signedIn).toBe(true);
+  expect(stopPush).not.toHaveBeenCalled();
+  expect(ask).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "check", user: "B", kept: true }),
+  );
+  expect(ask).not.toHaveBeenCalledWith(expect.objectContaining({ type: "check", kept: false }));
+});
+
+it("does not stop a newer owner's enrollment when a stale tab gets focus", async () => {
+  ticket = async () => reply("A");
+  const a = start();
+  await flush();
+  joined(transports.at(-1)!, "a", true);
+  const stopPush = vi.spyOn(a.push, "stop");
+  ticket = async () => reply("B");
+  start();
+  await flush();
+  joined(transports.at(-1)!, "b", true);
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+  expect(stopPush).toHaveBeenCalledTimes(1);
+  expect(stopPush).toHaveBeenCalledWith("owner");
+  expect(a.signedIn).toBe(true);
+});
+
+it.each(["401", "failure"])("stops on logged-out focus only after a ticket %s", async (result) => {
+  const app = start();
+  await flush();
+  const ask = vi.spyOn(app.notifier, "ask");
+  ticket = async () => empty(result === "401" ? 401 : 503);
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+  if (result === "401")
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ type: "check", kept: false }));
+  else expect(ask).not.toHaveBeenCalled();
+});
+
+it("retries a failed stop on focus even when the ticket read fails", async () => {
+  ticket = async () => reply("A");
+  const app = start();
+  await flush();
+  const ask = vi
+    .spyOn(app.notifier, "ask")
+    .mockResolvedValueOnce({ kind: "failed" })
+    .mockResolvedValue({ kind: "stopped" });
+  await app.push.stop("owner");
+  ticket = async () => empty(503);
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+  expect(ask.mock.calls.filter(([m]) => m.type === "stop")).toHaveLength(2);
+  expect(ask.mock.calls.filter(([m]) => m.type === "check")).toHaveLength(0);
+});
+
 it("keeps a removal warning visible on the login screen", async () => {
   const app = start();
   app.push.warning = true;
@@ -570,6 +640,41 @@ it("closes page notices on role loss", async () => {
   close.mockClear();
   joined(transports.at(-1)!, "agent", false);
   expect(close).toHaveBeenCalled();
+});
+
+it.each(["logout", "401"])("stops closed push on %s", async (cause) => {
+  ticket = async () => reply("A");
+  const app = start();
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  const stopped = vi.spyOn(app.push, "stop");
+  if (cause === "logout") await app.logOut();
+  else {
+    ticket = async () => empty(401);
+    app.reconnect();
+    await flush();
+  }
+  expect(stopped).toHaveBeenCalledWith("all");
+});
+
+it("stops the old owner's push on a change of user", async () => {
+  ticket = async () => reply("A");
+  const app = start();
+  await flush();
+  const stopped = vi.spyOn(app.push, "stop");
+  ticket = async () => reply("B");
+  app.reconnect();
+  await flush();
+  expect(stopped).toHaveBeenCalledWith("owner");
+});
+
+it("stops push when a join loses privilege before a lobby exists", async () => {
+  ticket = async () => reply("A");
+  const app = start();
+  await flush();
+  const stopped = vi.spyOn(app.push, "stop");
+  transports.at(-1)!.joined({});
+  expect(stopped).toHaveBeenCalledWith("owner");
 });
 
 it("ignores delayed cookie results after another tab signs out or a new login starts", async () => {
@@ -644,11 +749,14 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
 it("refreshes every twelve hours and revalidates a signed-in restored page", async () => {
   ticket = async () => reply();
   const app = start();
+  const sync = vi.spyOn(app.push, "sync");
   await flush();
   joined(transports[0]!, "agent");
   expect(taken("/session/refresh")).toHaveLength(1);
+  expect(sync).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1_000);
   expect(taken("/session/refresh")).toHaveLength(2);
+  expect(sync).toHaveBeenCalledTimes(2);
   window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
   await flush();
   expect(taken("/session/ticket")).toHaveLength(2);

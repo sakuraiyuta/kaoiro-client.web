@@ -75,6 +75,7 @@ export const en = {
     private: "Agent names can appear on the lock screen. Use a private device.",
     expiry: "Notifications stop after about three days unless you reopen this client.",
     twice: "If the dashboard also sends notifications, you may get two.",
+    dashboardWarning: "Dashboard notifications may still be on.",
     keep: "Choose “Stay logged in on this browser” when signing in.",
     storage: "Cannot save settings in this browser.",
     unavailable:

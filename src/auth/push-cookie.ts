@@ -12,6 +12,7 @@ async function request(
   path: string,
   device?: string,
   body?: string,
+  timeout = 10_000,
 ) {
   const headers: Record<string, string> = {};
   if (device) headers["X-Push-Device"] = device;
@@ -22,7 +23,7 @@ async function request(
       method,
       headers,
       body,
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeout),
     });
     if (response.status === 401) return { kind: "unauthorized" } as const;
     if (response.status === 403) return { kind: "forbidden" } as const;
@@ -100,7 +101,7 @@ export function deletePush(server: string, _token: string, device: string) {
 }
 
 export async function lookupWait(server: string, digest: string) {
-  const result = await request("GET", server + "/api/push/wait", digest);
+  const result = await request("GET", server + "/api/push/wait", digest, undefined, 2_000);
   if (result.kind !== "ok" || !result.data) return null;
   const { language, wait } = result.data;
   if (language !== "en" && language !== "ja") return null;

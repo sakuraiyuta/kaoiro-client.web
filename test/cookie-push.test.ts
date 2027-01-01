@@ -77,7 +77,7 @@ it("removes dashboard consent and unsubscribes even if the delete fails", async 
   });
   vi.stubGlobal("fetch", fetcher);
   localStorage.setItem("kaoiro:push-consent:v1", "on");
-  await push.afterOn();
+  await expect(push.afterOn()).rejects.toThrow("Dashboard removal failed");
   expect(localStorage.getItem("kaoiro:push-consent:v1")).toBeNull();
   expect(getRegistration).toHaveBeenCalledWith("/notification-worker/");
   expect(fetcher).toHaveBeenCalledOnce();
@@ -140,7 +140,7 @@ it("does not let a dashboard DELETE's late 401 end a newer login", async () => {
   await vi.waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
   push.begin("second");
   finish(new Response("{}", { status: 401 }));
-  await removal;
+  await expect(removal).rejects.toThrow("Dashboard removal failed");
   expect(end).not.toHaveBeenCalled();
   expect(unsubscribe).toHaveBeenCalledOnce();
 });

@@ -80,6 +80,13 @@ it("distinguishes null expiry from refusal, disabled and failed reads", async ()
   expect((await pushStatus(server)).kind).toBe("uncertain");
 });
 
+it("limits a cookie lookup to two seconds", async () => {
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  reply(200, { language: "en", wait: null });
+  await lookupWait(server, "a".repeat(64));
+  expect(timeout).toHaveBeenCalledWith(2000);
+});
+
 it("does not call a PUT successful when its status read has no expiry", async () => {
   reply(204, null);
   reply(200, { public_key, expires_at: null });
