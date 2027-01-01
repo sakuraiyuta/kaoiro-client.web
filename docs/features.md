@@ -125,7 +125,7 @@ in order. Session and stop actions have their own confirmations.
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
-| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission | Operator | - | [Start](specs/starting-agents.md#start-an-agent), [unavailable Start](specs/start-disabled-reason.md) |
+| Start an agent at a desk or in the waiting room, with its persona, directory, engine, model and permission; the effort begins with the one kept for the persona | Operator | - | [Start](specs/starting-agents.md#start-an-agent), [kept effort](specs/dashboard-gaps.md#2-the-first-effort-of-a-start), [unavailable Start](specs/start-disabled-reason.md) |
 | Read the persona's details from a start, a copy row or the conversation | Operator | - | [Persona details](specs/persona-details.md) |
 | Have the host read the models of Claude Code or Codex, by itself and by a button, in the dialogs of a start and of a copy; other engines only if they offer it | Operator | - | [Models](specs/starting-agents.md#the-models-of-an-engine) |
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |

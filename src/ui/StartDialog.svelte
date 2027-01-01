@@ -13,7 +13,14 @@
   import { LaunchChoice } from "./choice.svelte";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
-  import { directories, firstDraft, leavesNothing, type Choice, type Draft } from "./launch";
+  import {
+    directories,
+    firstDraft,
+    keptEfforts,
+    leavesNothing,
+    type Choice,
+    type Draft,
+  } from "./launch";
   import LaunchFields from "./LaunchFields.svelte";
   import SessionPicker from "./SessionPicker.svelte";
 
@@ -32,13 +39,20 @@
   const live = $derived(app.link.phase === "live");
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));
-  const choice = new LaunchChoice(first, () => ({ hosts, rooms }));
+  let resuming = $state(untrack(() => older));
+  const choice = new LaunchChoice(
+    first,
+    () => ({ hosts, rooms }),
+    false,
+    () => resuming,
+  );
+  // A start that is made once more has its effort already.
+  if (untrack(() => from) !== null) choice.holdEffort();
   const reads = new ModelReads(untrack(() => app));
   let sending = $state(false);
   let refused = $state<string | null>(null);
   const past = $derived(i18n.t.past);
   const mode = $props.id();
-  let resuming = $state(untrack(() => older));
   let selected = $state.raw<SessionChoice | null>(null);
   const hostLost = $derived(
     "host" in choice.lost || (choice.draft.host !== null && choice.host === undefined),
@@ -121,6 +135,17 @@
   });
 
   $effect(() => choice.observe());
+  // Once on each connection that is live. A refusal or no reply means that nothing is kept.
+  $effect(() => {
+    void app.generation;
+    if (!live) return;
+    untrack(() => {
+      const channel = app.channel();
+      void channel?.request("launch_defaults", {}).then((outcome) => {
+        if (channel.current()) choice.keep(keptEfforts(outcome));
+      });
+    });
+  });
   $effect(() => reads.observe(choice.readable === null ? [] : [choice.readable]));
   onDestroy(() => reads.end());
   // What was refused is not what is chosen now.
@@ -134,6 +159,7 @@
     if (!ready) return;
     refused = null;
     sending = true;
+    choice.holdEffort();
     const outcome = await app.launches?.start(
       $state.snapshot(choice.draft),
       resuming ? picked : null,

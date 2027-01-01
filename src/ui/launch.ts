@@ -1,5 +1,6 @@
 /** What can be chosen when an agent is started. See docs/specs/starting-agents.md. */
 import type { Messages } from "../i18n/en";
+import type { Outcome } from "../protocol/connection";
 import { isRecord } from "../protocol/parse";
 import type { Envelope, Host, Hosts, Json, LaunchEngine, Rooms } from "../protocol/types";
 import { LOBBY } from "./desks";
@@ -103,6 +104,8 @@ export function chosen(
   if (field === "engine") {
     below = { ...engineValues(host?.engines.find(({ id }) => id === value)), ...open };
   }
+  // The kept effort is the persona's. A copy asks for none and keeps what it read.
+  if (field === "persona" && !isCopy) below = { effort: "" };
   if (field === "model") below = { effort: "" };
   if (field === "sandbox") below = { network: isCopy ? null : false };
   return { ...below, [field]: value };
@@ -163,6 +166,16 @@ export function withdrawn(
   const listed = hosts?.hosts.has(draft.host ?? "") === true;
   const hostsTell = listed || hosts?.incomplete === false;
   return gone.filter((field) => (field === "room" ? rooms?.incomplete === false : hostsTell));
+}
+
+/**
+ * The effort that the server keeps for each persona, by the reply to `launch_defaults`.
+ * Whatever is not that means that nothing is kept.
+ */
+export function keptEfforts(outcome: Outcome): ReadonlyMap<string, string> {
+  const defaults = outcome.kind === "done" ? outcome.reply.defaults : null;
+  const rows = isRecord(defaults) ? Object.entries(defaults) : [];
+  return new Map(rows.filter((row): row is [string, string] => typeof row[1] === "string"));
 }
 
 /** The request. Only for a draft in which nothing is missing. */

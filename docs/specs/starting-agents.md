@@ -46,7 +46,8 @@ An agent starts with the host's default for [delivery during a turn](delivery-po
 | Name | Free text | Empty: the name of the persona |
 | Directory | Those the host allows | The one remembered last in this browser for this host, if it is still allowed, or the only one; else none |
 | Engine | Those the host can start | The only one, else none |
-| Model, effort | Those the host lists for the engine and the model | "Default of the engine" |
+| Model | Those the host lists for the engine | "Default of the engine" |
+| Effort | Those the host lists for the model | The [kept one](dashboard-gaps.md#2-the-first-effort-of-a-start) of the persona if the model lists it, else "Default of the engine" |
 | Permission | See below | See below |
 | First message | Free text | Empty: the agent waits |
 | Desk | All desks and the waiting room | Where the dialog was opened |
@@ -57,7 +58,7 @@ The Details button beside the chosen persona opens [its details](persona-details
   [can be sent](#the-models-of-an-engine), the connection is live and the host is connected.
 - An engine that this client does not know is offered only if the host lists it as one it can
   run and with version 1 of the operations that says it can be started.
-- **A choice never changes to another one by itself.** If the person changes a field, those that
+- **A choice never changes to another one by itself**, but for the [kept effort](dashboard-gaps.md#2-the-first-effort-of-a-start) that arrives while the person has not picked one. If the person changes a field, those that
   depend on it start again with their first value, in sight. If a new list from the server
   no longer has what was chosen, that field becomes empty with a word about it, and has to be
   chosen again before anything can be sent. This goes for the permission as well. If it cannot
