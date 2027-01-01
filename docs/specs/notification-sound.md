@@ -99,7 +99,7 @@ Chrome 157 on Linux, a page with the policy of the client, started so that sound
 | A file plays under the policy | No: refused by `media-src`. Without the policy the same file plays |
 | Web Audio plays under the policy | Yes, with a level above 0 at its output |
 | Audio that is left running after a sound | It costs 3.3 to 4.3% of a processor for all of the browser, also 35 to 50 seconds later. Suspended, as without any audio: below 0.5% |
-| Hidden pages play, and one of two | In both builds one of two hidden tabs of a login played, 19 to 176 ms after the event of the server. Without the 3 seconds both did |
+| Hidden pages play, and one of two | In both builds one of two hidden tabs of a login played, 19 to 176 ms after the event of the server. With the 3 seconds taken out, two tabs of the bundle without the focus both played |
 | A page that was only loaded can play | No: suspended, also after asking to go on. After one press it runs. After a reload it is suspended again |
 
 Chrome as people have it, Firefox, Safari, a phone, and a page that is hidden for long were not measured.
