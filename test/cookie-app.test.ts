@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CookieApp } from "../src/cookie-app.svelte";
 import { i18n } from "../src/i18n/index.svelte";
+import { Notifier } from "../src/notifier.svelte";
 import type { OpenTransport, TransportHandlers } from "../src/protocol/connection";
 import { PRODUCT_NAME } from "../src/product";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
@@ -312,10 +313,8 @@ it("tells a new wait and closes it on logout", async () => {
     transports.at(-1)!.event("envelope", question("agent", "new"));
     expect(its.asked).toEqual([expect.objectContaining({ type: "show" })]);
     await app.logOut();
-    expect(its.asked).toEqual([
-      expect.objectContaining({ type: "show" }),
-      expect.objectContaining({ type: "close", all: false }),
-    ]);
+    expect(its.asked).toContainEqual({ type: "close", all: true });
+    expect(its.asked).not.toContainEqual({ type: "close", all: false });
   } finally {
     noBrowser();
     localStorage.removeItem("kaoiro-client-ng.notifications");
@@ -333,10 +332,75 @@ it("closes it on logout even before a lobby is joined", async () => {
     its.asked.length = 0;
     app.notifier.tell({ tag: "q", title: "notice", body: "waiting" });
     await app.logOut();
-    expect(its.asked).toEqual([
-      expect.objectContaining({ type: "show" }),
-      expect.objectContaining({ type: "close", all: false }),
-    ]);
+    expect(its.asked).toContainEqual({ type: "close", all: true });
+    expect(its.asked).not.toContainEqual({ type: "close", all: false });
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
+it.each(["logout", "401", "role", "user", "revoked"])(
+  "closes another page's notices on %s",
+  async (event) => {
+    const its = browser();
+    its.focus(false);
+    its.found = its.registration;
+    localStorage.setItem("kaoiro-client-ng.notifications", "on");
+    const other = new Notifier(localStorage, "/web/");
+    const lifetime = new AbortController();
+    try {
+      ticket = async () => reply("first");
+      const app = start();
+      other.start(lifetime.signal);
+      await flush();
+      const transport = transports.at(-1)!;
+      transport.joined({ action_marker: "v1", client_list: "v1" });
+      transport.event("snapshot", { agents: { agent: wire("agent") } });
+      transport.event("rooms_snapshot", { rooms: [], memberships: {} });
+      transport.event("history", { agents: {} });
+      await flush();
+      other.tell({ tag: "q", title: "another page", body: "waiting" });
+      expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
+      its.asked.length = 0;
+      if (event === "logout") await app.logOut();
+      else {
+        if (event === "401") ticket = async () => empty(401);
+        if (event === "user") ticket = async () => reply("second");
+        app.reconnect();
+        await flush();
+        if (event === "role") joined(transports.at(-1)!, "agent", false);
+        if (event === "revoked") transports.at(-1)!.joined({ action_marker: "v1" });
+      }
+      await flush();
+      expect(its.asked).toContainEqual({ type: "close", all: true });
+      if (event === "revoked") expect(app.link.lobby).toBeNull();
+    } finally {
+      lifetime.abort();
+      noBrowser();
+      localStorage.removeItem("kaoiro-client-ng.notifications");
+    }
+  },
+);
+
+it("closes only this page's notice when its waiting count becomes zero", async () => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    const transport = transports.at(-1)!;
+    joined(transport, "agent", true);
+    transport.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    transport.event("envelope", question("agent", "new"));
+    expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
+    its.asked.length = 0;
+    transport.event("envelope", wire("agent"));
+    expect(its.asked).toContainEqual({ type: "close", all: false });
+    expect(its.asked).not.toContainEqual({ type: "close", all: true });
   } finally {
     noBrowser();
     localStorage.removeItem("kaoiro-client-ng.notifications");
@@ -403,7 +467,7 @@ it("shows the trial launcher without offering token entry and distinguishes toke
 it("replaces the visible workspace only when a reconnect identifies a different user", async () => {
   ticket = async () => reply("first");
   const app = start();
-  const close = vi.spyOn(app.notifier, "closeOwn");
+  const close = vi.spyOn(app.notifier, "closeAll");
   await flush();
   joined(transports.at(-1)!, "first-agent", true);
   await flush();
@@ -441,7 +505,7 @@ it("replaces the visible workspace only when a reconnect identifies a different 
 it("clears a token workspace on 401 even if the next ticket also has no user", async () => {
   ticket = async () => reply();
   const app = start();
-  const close = vi.spyOn(app.notifier, "closeOwn");
+  const close = vi.spyOn(app.notifier, "closeAll");
   await flush();
   joined(transports.at(-1)!, "agent");
   const old = app.workspace!;
@@ -464,7 +528,7 @@ it("clears a token workspace on 401 even if the next ticket also has no user", a
 it("closes page notices on role loss", async () => {
   ticket = async () => reply("first");
   const app = start();
-  const close = vi.spyOn(app.notifier, "closeOwn");
+  const close = vi.spyOn(app.notifier, "closeAll");
   await flush();
   joined(transports.at(-1)!, "agent", true);
   app.reconnect();
@@ -507,7 +571,7 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
   ticket = async () => reply();
   const first = start();
   const other = start();
-  const close = vi.spyOn(other.notifier, "closeOwn");
+  const close = vi.spyOn(other.notifier, "closeAll");
   await flush();
   joined(transports[0]!, "first");
   joined(transports[1]!, "other");

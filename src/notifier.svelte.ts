@@ -127,6 +127,10 @@ export class Notifier {
     if (this.#hasTold) this.#close(false);
   }
 
+  closeAll(): void {
+    this.#close(true);
+  }
+
   #close(all: boolean): void {
     this.#hasTold = false;
     this.#worker?.active?.postMessage({ type: "close", all });
