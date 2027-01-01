@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
+import { AuthApi } from "../src/auth/api";
 import { en } from "../src/i18n/en";
 import { Launches } from "../src/launches.svelte";
 import type { Outcome, PushReply, TransportHandlers } from "../src/protocol/connection";
@@ -139,6 +140,49 @@ it("leaves no notes and drafts after a logout", async () => {
   expect(app.workspace).toBeNull();
   expect(before.notes).toEqual([]);
   expect(app.link.phase).toBe("stopped");
+});
+
+it("leaves session events closed after logout, another login and a late reply", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  render(Root, { app });
+  const dialog = () => screen.queryByRole("dialog", { name: en.sessionEvents.title });
+  app.workspace!.eventsFor = { agentId: "a" };
+  await flush();
+  const pending = last().pushes.at(-1)!;
+  expect(pending.event).toBe("list_session_events");
+  await fireEvent.click(screen.getByRole("button", { name: en.agentConversations.refresh }));
+  const reply = { events: [{ at: wire("a").ts, kind: "resume_fired" }] };
+  const latest = last().pushes.at(-1)!;
+  expect(latest).not.toBe(pending);
+  latest.answer({ kind: "ok", reply });
+  await flush();
+  expect(dialog()?.textContent).toContain("Resume note queued");
+  app.logOut();
+  expect(app.session.kind).toBe("logged_out");
+  await flush();
+  expect(dialog()).toBeNull();
+
+  vi.spyOn(AuthApi.prototype, "requestCode").mockResolvedValueOnce({
+    kind: "code",
+    code: { deviceCode: "d", userCode: "u", link: "/", expiresInMs: 1000, intervalMs: 1 },
+  });
+  vi.spyOn(AuthApi.prototype, "poll").mockResolvedValueOnce({
+    kind: "login",
+    login: { ...login("2"), expiresInMs: 86_400_000 },
+  });
+  app.logIn(false);
+  await vi.advanceTimersByTimeAsync(2);
+  goLive();
+  await flush();
+  expect(app.session.kind).toBe("logged_in");
+  expect(app.operator).toBe(true);
+  expect(dialog()).toBeNull();
+  pending.answer({ kind: "ok", reply });
+  await flush();
+  expect(dialog()).toBeNull();
+  expect(screen.queryByText(/Resume note queued/)).toBeNull();
 });
 
 it("ends an upload as soon as the state says that something changed", async () => {

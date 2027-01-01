@@ -101,6 +101,26 @@ it("opens over Settings without applying the draft and closes even during a read
   expect(screen.getByText(t.empty)).toBeTruthy();
 });
 
+it("cannot open session events while Settings sends a move", async () => {
+  const { app, calls } = server("#/agent/a");
+  await click(en.settings.title);
+  const settings = screen.getByRole("dialog", { name: en.settings.heading("A") });
+  app.request.mockResolvedValueOnce({
+    kind: "done",
+    reply: { member_count: 1, closing_count: 0 },
+  });
+  const move = within(settings).getByLabelText(en.settings.moveTo);
+  await fireEvent.change(move, { target: { value: "r2" } });
+  app.request.mockImplementationOnce(() => new Promise(() => {}));
+  await click(en.settings.apply, settings);
+  expect(calls.at(-1)?.[0]).toBe("move_agent");
+  const button = within(settings).getByRole("button", { name: t.title });
+  expect(button.matches(":disabled")).toBe(true);
+  await fireEvent.click(button);
+  expect(screen.queryByRole("dialog", { name: t.title })).toBeNull();
+  expect(calls.some(([name]) => name === "list_session_events")).toBe(false);
+});
+
 it("reads deleted and unknown ids, keeping only the latest submitted query", async () => {
   const { app, calls, reply } = server();
   app.push(["agent_deleted", { agent_id: "gone" }]);
@@ -281,6 +301,22 @@ it("attributes only the six valid disconnect pairs", async () => {
   await reply(0, done(pairs.map((pair) => event("disconnected", pair))));
   for (const [i, pair] of pairs.entries())
     expect(rows()[i]).toContain(valid.includes(pair.label) ? pair.label : t.unreadable);
+});
+
+it("shows a requester and a work title equal to their ids only once", async () => {
+  const { app, reply } = server();
+  app.push(["envelope", wire("b", { display_name: "b" })]);
+  expect(app.link.lobby!.agents.get("b")?.displayName).toBe("b");
+  await click(t.title);
+  await show();
+  const requested = event("session_reset_started", {
+    origin: "director",
+    requested_by: { kind: "agent", id: "b" },
+    work_id: "job",
+    work_title: "job",
+  });
+  await reply(0, done([requested]));
+  expect(rows()[0]).toMatch(/Requested by b for job$/);
 });
 
 it("shows requester and work ids, keeping malformed and unknown rows as plain text", async () => {

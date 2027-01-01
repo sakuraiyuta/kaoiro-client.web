@@ -19,8 +19,8 @@ starts, restores or resets a session or sends a Settings draft.
 At 1440 px open [Settings](agent-settings.md) beside Rename. At 360 px it
 is beside the filters. Under Session put Session events above the session
 actions and Clear earlier logs on its own row below them, spaced apart
-with a red edge. Each opens a Dialog. Keep the draft and restore focus
-on close. Block both during a Settings operation. Require the current
+with a red edge. Each opens a Dialog. Keep the Settings draft and restore
+focus on close. Block both during a Settings operation. Require the current
 [operator role](connection.md#roles-and-capabilities) for both windows
 and check again at dispatch. A viewer gets neither. All requests carry
 `version: "0"`. Logout or loss of the role drops everything, even a sent
@@ -31,6 +31,7 @@ question, and late replies cannot bring it back.
 Keep the [dashboard's second entrance](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/docs/reference/protocol/channels.md#L151-L170) for deleted
 agents. From Settings open that agent's list. Session events at the foot
 of the page opens the same wide Dialog with an agent id field and Show.
+The field starts empty each time.
 Place the [explanation](standing-explanations.md) beside Agent ID.
 No directory or erase action here. Focus the heading. Wrap names and ids
 and stack controls at 360 px. Closing the list during a read discards its reply.
@@ -42,6 +43,8 @@ and stack controls at 360 px. Closing the list during a read discards its reply.
   the results by full id. Clear old rows when changing targets or reading.
   A reset notification can precede recording. Other changes require
   Refresh. No polling or claim of a complete live feed.
+  A completion appears only when the server records it. Do not infer the
+  current state from a missing completion.
 - The [query](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/server/lib/kaoiro_server_web/channels/agents_channel.ex#L1710-L1731) checks [format only](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/server/lib/kaoiro_server_web/channels/agents_channel.ex#L4507-L4518).
   A deleted id can have rows. A valid unknown id can have none.
   [The reply](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/docs/reference/protocol/channels.md#L134) needs an `events` array and, if present,
