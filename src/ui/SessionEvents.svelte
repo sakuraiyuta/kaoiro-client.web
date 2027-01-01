@@ -19,19 +19,19 @@
   let result = $state.raw<{ rows: unknown[]; partial: boolean } | null>();
 
   // Only a start or completion adds a new, non-failed run to this agent's list.
-  const runs = $derived(lobby?.resetRuns.get(query.target));
-  const reset = $derived.by((before?: readonly ResetRun[]) =>
-    runs?.some((run) => run.end?.failure == null && !before?.includes(run)) ? runs : before,
-  );
-
+  let seen: readonly ResetRun[] = [];
+  const reset = $derived.by(() => {
+    const runs = lobby?.resetRuns.get(query.target);
+    if (runs?.some((run) => run.end?.failure == null && !seen.includes(run))) seen = runs;
+    return seen;
+  });
   $effect(() => {
     const { target } = query;
     void reset;
     void app.generation;
     result = undefined;
-    if (!target || !live) return;
     const channel = untrack(() => app.channel());
-    if (!channel) return;
+    if (!target || !live || !channel) return;
     let current = true;
     void channel.request("list_session_events", { agent_id: target }).then((outcome) => {
       if (!current || !channel.current() || !live) return;

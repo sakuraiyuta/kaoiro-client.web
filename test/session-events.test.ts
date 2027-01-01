@@ -150,6 +150,9 @@ it("re-reads on this agent's reset and reconnect and forgets rows on loss of acc
   expect(screen.queryByText(t.empty)).toBeNull();
   await reply(2, done([row]));
   await reply(0, done([]));
+  app.push(["session_reset_failed", { ...reset, request_id: "another" }]);
+  await tick();
+  expect(calls).toHaveLength(3);
   expect(rows()).toHaveLength(1);
   await refresh();
   app.link = { ...app.link, phase: "waiting" };
@@ -179,11 +182,16 @@ it("drops visible rows offline and re-reads even on a reconnect in one tick", as
   await click(t.title);
   await show();
   await reply(0, done([event("compact_boundary", null, "toString")]));
-  expect(rows()[0]).toContain("toString");
+  expect(rows()[0]).toMatch(/ · toString$/);
   app.reconnected(start);
   await tick();
   expect(rows()).toEqual([]);
   await reply(1, done([row]));
+  expect(rows()).toHaveLength(1);
+  app.generation += 1;
+  await tick();
+  expect(rows()).toEqual([]);
+  await reply(2, done([row]));
   expect(rows()).toHaveLength(1);
   app.link = { ...app.link, phase: "waiting" };
   await tick();
@@ -191,7 +199,7 @@ it("drops visible rows offline and re-reads even on a reconnect in one tick", as
   const buttons = within(windowOf()).getAllByRole<HTMLButtonElement>("button");
   for (const name of [t.show, en.agentConversations.refresh])
     expect(buttons.find((button) => button.textContent?.trim() === name)?.disabled).toBe(true);
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
   app.workspace.revoke();
   await tick();
   expect(screen.queryByRole("dialog", { name: t.title })).toBeNull();

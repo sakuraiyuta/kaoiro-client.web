@@ -71,6 +71,7 @@ it("lists every window with its kind, and no other", () => {
     'ResetSession.svelte: band="gone"',
     'RestartAgent.svelte: band="halt"',
     "RestoreDialog.svelte: wide",
+    "SessionEvents.svelte: wide",
     "StartDialog.svelte: wide",
     "StatusHistory.svelte: wide",
     'StatusQuestion.svelte: band="gone"',
