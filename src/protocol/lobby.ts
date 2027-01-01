@@ -2,6 +2,7 @@ import { namedTakes } from "./attach";
 import {
   isRecord,
   list,
+  parseBuild,
   parseDirectoryEntry,
   parseEnvelope,
   parseHost,
@@ -58,6 +59,7 @@ export function emptyLobby(): LobbyState {
     statusLines: null,
     statusLinesIncomplete: true,
     statusLimit: null,
+    builds: new Map(),
     markers: null,
     markersIncomplete: true,
     transcripts: new Map(),
@@ -90,6 +92,7 @@ const BY_AGENT = [
   "agents",
   "directory",
   "statusLines",
+  "builds",
   "markers",
   "transcripts",
   "clearWatermarks",
@@ -350,6 +353,19 @@ const REDUCERS: Record<string, Reducer> = {
   status_line_settings(state, payload) {
     const statusLimit = parseStatusLimit(payload);
     return statusLimit && { ...state, statusLimit };
+  },
+
+  /** The whole list, or a change of one agent. */
+  wrapper_build_info(state, payload) {
+    if (isRecord(payload.builds)) {
+      const { rows: builds, dropped } = parseMap(payload.builds, parseBuild);
+      return { ...state, builds, dropped: state.dropped + dropped };
+    }
+    const agentId = payload.agent_id;
+    if (typeof agentId !== "string") return null;
+    if (payload.cleared === true) return { ...state, builds: without(state.builds, agentId) };
+    const build = parseBuild(payload);
+    return build && { ...state, builds: new Map(state.builds).set(agentId, build) };
   },
 
   action_marker_snapshot(state, payload) {

@@ -890,6 +890,7 @@ export const en = {
     agent: "Agent",
     title: "Settings",
     heading: (name: string) => `Settings for ${name}`,
+    software: (version: string) => `Agent software: ${version}`,
     noChange: "No change",
     current: (value: string) => `Current: ${value}`,
     inRoom: (name: string) => `Current: ${name}`,

@@ -264,6 +264,13 @@ export interface StatusLimit {
   max: number;
 }
 
+/** Which build of kaoiro runs an agent, as its host told it. */
+export interface AgentBuild {
+  version: string;
+  branch: string | null;
+  revision: string;
+}
+
 export interface LobbyState {
   agents: ReadonlyMap<string, Envelope>;
   agentsIncomplete: boolean;
@@ -281,6 +288,8 @@ export interface LobbyState {
   statusLinesIncomplete: boolean;
   /** Only for operators. Each event brings a new object, also one with the same number. */
   statusLimit: StatusLimit | null;
+  /** Only for operators, and only of agents that are connected. */
+  builds: ReadonlyMap<string, AgentBuild>;
   markers: ReadonlyMap<string, AgentMarkers> | null;
   /** The whole list has not arrived; an agent without a row may have marks. */
   markersIncomplete: boolean;

@@ -1,4 +1,5 @@
 import type {
+  AgentBuild,
   AgentMarkers,
   Delivery,
   DirectoryEntry,
@@ -258,6 +259,13 @@ export function parseStatusEntry(value: unknown): StatusEntry | null {
 
 export function parseStatusLimit({ retention: number, min, max }: Json): StatusLimit | null {
   return count(number) && count(min) && count(max) ? { number, min, max } : null;
+}
+
+export function parseBuild(value: unknown): AgentBuild | null {
+  if (!isRecord(value) || !filled(value.build_version) || !filled(value.build_revision))
+    return null;
+  const { build_version: version, build_revision: revision, build_branch: branch } = value;
+  return { version, revision, branch: filled(branch) ? branch : null };
 }
 
 function parseMarker(value: unknown): Marker | null {
