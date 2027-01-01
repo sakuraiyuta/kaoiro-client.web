@@ -103,7 +103,8 @@ export const ja: Messages = {
       preparing: "準備中です…",
       failed: "準備できませんでした。もう一度押すとやり直します。",
       blocked: "ブラウザの設定で、このサイトの通知がブロックされています。",
-      unavailable: "このブラウザでは使えません。",
+      unavailable:
+        "このブラウザでは使えません。iPhone と iPad では、単独配信のクライアントをホーム画面に追加してから開いてください。",
     },
     title: (name, what) => `${name}: ${what}`,
     body: (count) => `対応待ち: ${count} 件`,

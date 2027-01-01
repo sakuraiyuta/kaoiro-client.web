@@ -106,7 +106,8 @@ export const en = {
       preparing: "Being set up…",
       failed: "They could not be set up. Press to try again.",
       blocked: "The settings of the browser block them for this site.",
-      unavailable: "Not available in this browser",
+      unavailable:
+        "Not available in this browser. On an iPhone or iPad, add this standalone client to the Home Screen and open it from there.",
     },
     title: (name: string, what: string) => `${name}: ${what}`,
     body: (count: number) => `${count} waiting for you`,

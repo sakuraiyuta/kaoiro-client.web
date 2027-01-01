@@ -285,9 +285,9 @@ released, keeps nothing. The first image of a face can still come after the init
 ## Security
 
 - The build writes a content security policy into the page: nothing by default,
-  own scripts, styles and icon, `blob:` images, and connections to the exact `https:` and
-  `wss:` origin of the kaoiro server. The host sends the same policy as a header, with
-  `frame-ancestors 'none'` added.
+  own scripts, styles, icon, manifest and icons, `blob:` images, and connections
+  to the exact `https:` and `wss:` origin of the kaoiro server. The host sends the
+  same policy as a header, with `frame-ancestors 'none'` added.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised. No image,
   frame, form, style or script comes from such a text, and its links follow the rules
   below. The links that the client makes itself are not concerned. A

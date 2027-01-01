@@ -24,6 +24,13 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const tag = `v${version}`;
 const archiveName = `kaoiro-client.web-${version}.tar.gz`;
 const noticesName = "THIRD-PARTY-NOTICES.txt";
+const expectedIcons = [
+  "apple-touch-icon.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+];
 let temp: string;
 let target: string;
 
@@ -98,6 +105,11 @@ it("packages the real bundle with the checkout identity and license texts", asyn
       noticesName,
     ].sort(),
   );
+  const expectedPublicFiles = [
+    "manifest.webmanifest",
+    ...expectedIcons.map((name) => `icons/${name}`),
+  ];
+  expect(members).toEqual(expect.arrayContaining(expectedPublicFiles));
   expect(members.some((path) => /^assets\/.+\.js$/.test(path))).toBe(true);
   expect(members).toContain("notifications.js");
   const listing = execFileSync("tar", ["-tvzf", archive], { encoding: "utf8" }).trim();
@@ -199,16 +211,19 @@ it("refuses a shipped dependency with no license", () => {
 }, 30_000);
 
 it.each([
-  ["missing", "Missing built input: icon.svg"],
+  ["missing", "Missing public input: icon.svg"],
   ["unexpected", "Unexpected public input: assets"],
+  ["unexpected icon", "Unexpected public input: icons/extra.png"],
 ])(
   "refuses a build with a %s public file",
   (kind, message) => {
     const dir = fixture();
     if (kind === "missing") rmSync(join(dir, "public/icon.svg"));
-    else {
+    else if (kind === "unexpected") {
       mkdirSync(join(dir, "public/assets"));
       writeFileSync(join(dir, "public/assets/extra.txt"), "fixture");
+    } else {
+      writeFileSync(join(dir, "public/icons/extra.png"), "fixture");
     }
     const result = run(tag, dir);
     expect(result.status).toBe(1);
@@ -217,3 +232,21 @@ it.each([
   },
   30_000,
 );
+
+it("refuses a missing public manifest before building", () => {
+  const dir = fixture();
+  rmSync(join(dir, "public/manifest.webmanifest"));
+  const result = run(tag, dir);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Missing public input: manifest.webmanifest");
+  expect(readdirSync(temp)).toEqual(["repo"]);
+});
+
+it("refuses a missing public icon before building", () => {
+  const dir = fixture();
+  rmSync(join(dir, "public/icons/icon-maskable-512.png"));
+  const result = run(tag, dir);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Missing public input: icons/icon-maskable-512.png");
+  expect(readdirSync(temp)).toEqual(["repo"]);
+});

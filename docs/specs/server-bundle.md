@@ -206,8 +206,10 @@ This contract is shared with
 1. Use one architecture-independent `kaoiro-client.web-<version>.tar.gz`
    from `v<version>`. The companion release asset
    `kaoiro-client.web-<version>.tar.gz.sha256` gives its SHA-256. The archive
-   contains `index.html`, `icon.svg`, `notifications.js`, `assets/`, `build-info.json`,
-   `LICENSE` and `THIRD-PARTY-NOTICES.txt` at its root.
+   contains `index.html`, `manifest.webmanifest`, `icon.svg`, `notifications.js`,
+   the five icon files under `icons/`, `assets/`, `build-info.json`, `LICENSE`
+   and `THIRD-PARTY-NOTICES.txt` at its root. The packager accepts only these
+   public inputs.
    `build-info.json` has `version` without `v` and a 40-character Git
    `revision`. kaoiro-client.web declares its baked version at channel
    join. The main repository pins the versioned asset URL and archive
@@ -217,11 +219,12 @@ This contract is shared with
    for preparing and approving the draft release.
 2. The canonical entry is `/web/index.html`. `/web` and `/web/` redirect
    there with no query. Serve the bundle bytes as built, with immutable
-   caching for hashed `/web/assets/` and revalidation for the entry, icon
-   and worker. Only those files are served under the bundle path. Missing
-   assets return 404. The dashboard retains `/index.html`, `/assets/`
-   and `/notification-worker/`. With static delivery disabled, neither
-   client is served and `/` is 404.
+   caching for hashed `/web/assets/` and revalidation for the entry, manifest,
+   icons, tab icon and worker. Serve the manifest as
+   `application/manifest+json`. Only those files are served under the bundle
+   path. Missing assets return 404. The dashboard retains `/index.html`,
+   `/assets/` and `/notification-worker/`. With static delivery disabled,
+   neither client is served and `/` is 404.
    The API, channels and `/device` retain their own routes.
 3. Apply this CSP at the server before static delivery for the `/web`
    route and the exact `/web/` prefix.
