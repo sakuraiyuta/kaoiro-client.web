@@ -142,6 +142,7 @@
   }
   h2 {
     font-size: var(--fs-subject);
+    word-break: auto-phrase;
     overflow-wrap: anywhere;
   }
   .band {

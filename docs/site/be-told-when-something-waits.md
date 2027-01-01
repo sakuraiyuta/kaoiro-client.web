@@ -27,9 +27,16 @@ Notifications come while you are not looking at the client, as when you use anot
 and the kind of thing, or say how many turns ended. They never contain the text of a question.
 
 Use a browser that supports notifications, and open an address that starts with `https://`. On the
-computer that serves the client, `http://localhost` and `http://127.0.0.1` work too. At another `http://` address there
-are no notifications and no sound here. If the server's own client says so, follow its link to the legacy dashboard and
-keep that page open: it can play sounds.
+computer that serves the client, `http://localhost` and `http://127.0.0.1` work too.
+
+A short sound comes with a notification. It is different when an agent cannot go on without you.
+Open **Menu**, then **Notification items** to choose sounds. After loading
+the page, you may need to press something on it before sounds can play.
+
+If the page says the address is not https, notifications are unavailable.
+Turn **Sound** on in **Notification items** to hear a sample. After each
+reload, press something on the page before leaving the tab. Each tab can
+sound while you look elsewhere.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 

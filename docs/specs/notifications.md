@@ -2,7 +2,7 @@
 title: Notifications
 description: How the client tells a person who looks elsewhere that something new waits for them.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [7]
 related_specs: [first-release, connection, phone-layout, notification-sound]
 ---
@@ -66,7 +66,9 @@ was chosen before.
 | Refused them for this site | Nothing. Next to the switch it says that the settings of the browser block them |
 | Has no notifications or no service worker | It cannot be pressed, with the words "not available in this browser" |
 
-On iPhone and iPad the words explain how to use notifications from the client on the
+At an insecure address the switch is disabled. Its [explanation](dashboard-gaps.md#4-the-words-that-say-why)
+points to [Sound](notification-sound.md#at-an-insecure-address), which works independently.
+At a secure address on iPhone and iPad the words explain how to use notifications from the client on the
 home screen. See [Add to the home screen](home-screen.md#on-iphone-and-ipad) for the exact
 text.
 

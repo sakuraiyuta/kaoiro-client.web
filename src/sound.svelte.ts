@@ -16,7 +16,14 @@ export class Sound {
   /** Each ends the wait for one answer of the service worker. */
   #waits = new Map<() => void, boolean>();
 
-  constructor(private readonly storage: Storage | null) {
+  #epoch = 0;
+  #starts = new Map<boolean, number>();
+
+  constructor(
+    private readonly storage: Storage | null,
+    private readonly insecure: boolean,
+  ) {
+    this.on = !insecure;
     this.#read();
   }
 
@@ -27,7 +34,8 @@ export class Sound {
 
   #read(): void {
     try {
-      this.on = this.storage?.getItem(KEY) !== "off";
+      const saved = this.storage?.getItem(KEY);
+      this.on = this.insecure ? saved === "on" : saved !== "off";
     } catch {
       // Unreadable means that nothing was chosen.
     }
@@ -44,10 +52,27 @@ export class Sound {
     if (!this.on) return this.drop();
     if (!preview) return;
     const pressed = performance.now();
+    const epoch = this.#epoch;
     this.open();
     await this.#free();
     if (this.on && this.#canPlay && performance.now() - pressed < LIMIT_MS)
-      await this.#sound(STOPPED);
+      await this.#sound(
+        STOPPED,
+        this.insecure ? () => epoch === this.#epoch && this.on : undefined,
+      );
+  }
+
+  /** A saved choice on HTTP still needs a local action on this page. */
+  prepare() {
+    if (!this.insecure || this.#audio) return this.open();
+    const wait = new AbortController();
+    const act = () => {
+      wait.abort();
+      if (this.on) this.open();
+    };
+    for (const type of ["click", "keydown"])
+      window.addEventListener(type, act, { signal: wait.signal });
+    return () => wait.abort();
   }
 
   /** Gets ready to play, now or as soon as somebody acts in the page. */
@@ -97,13 +122,31 @@ export class Sound {
 
   /** What was asked for so far makes no sound any more. */
   drop(waiting = false): void {
+    if (!waiting) this.#epoch++;
     for (const [end, completion] of this.#waits) if (!waiting || !completion) end();
   }
 
-  async #sound(notes: number[]): Promise<void> {
+  /** HTTP has no worker to space the starts. A suppressed cue is never queued. */
+  local(stopped: boolean, completion: boolean, enabled: () => boolean) {
+    const epoch = this.#epoch;
+    const canStart = () =>
+      this.on &&
+      epoch === this.#epoch &&
+      !document.hasFocus() &&
+      enabled() &&
+      performance.now() - (this.#starts.get(completion) ?? -Infinity) >= 3000;
+    if (this.insecure && this.#canPlay && canStart())
+      void this.#sound(stopped ? STOPPED : OTHER, canStart, completion);
+  }
+
+  async #sound(notes: number[], canStart?: () => boolean, group?: boolean): Promise<void> {
     try {
       const audio = this.#audio!;
       await audio.resume();
+      if (canStart && (!canStart() || audio.state !== "running")) {
+        if (!this.#last) await audio.suspend();
+        return;
+      }
       for (const [at, note] of notes.entries()) {
         const start = audio.currentTime + at * 0.15;
         const level = new GainNode(audio, { gain: 0 });
@@ -112,12 +155,15 @@ export class Sound {
         const tone = new OscillatorNode(audio, { frequency: note });
         tone.connect(level).connect(audio.destination);
         tone.start(start);
+        if (at === 0 && group !== undefined) this.#starts.set(group, performance.now());
         tone.stop(start + 0.7);
         this.#last = tone;
       }
       const last = this.#last!;
       last.onended = () => {
-        if (last === this.#last) void audio.suspend().catch(() => {});
+        if (last !== this.#last) return;
+        this.#last = undefined;
+        void audio.suspend().catch(() => {});
       };
     } catch {
       // A sound that fails changes nothing else.

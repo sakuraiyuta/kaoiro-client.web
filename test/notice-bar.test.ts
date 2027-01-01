@@ -273,3 +273,128 @@ it("clears a cookie check failure when retry succeeds", async () => {
   expect(within(dialog).queryByText(i18n.t.notices.states.failed)).toBeNull();
   expect(confirm).toHaveBeenCalledTimes(2);
 });
+
+it.each(["en", "ja"] as const)(
+  "explains HTTP in all three places and previews once in %s",
+  async (locale) => {
+    vi.stubGlobal("isSecureContext", false);
+    i18n.locale = locale;
+    const heard = audio();
+    const key = "kaoiro-client-ng.notifications.question.notice";
+    localStorage.setItem(key, "off");
+    const read = vi.spyOn(Storage.prototype, "getItem");
+    const { menu, push } = await setup("cookie");
+    const t = i18n.t.notices;
+    const words = t.insecure;
+    for (const line of Object.values(words))
+      expect(line).toContain(locale === "ja" ? "https でないため" : "not https");
+    expect(heard.contexts).toBe(0);
+    await showMenu(menu);
+    const toggle = screen.getByRole<HTMLButtonElement>("switch", { name: t.label });
+    expect(toggle.disabled).toBe(true);
+    expect(
+      document.getElementById(toggle.getAttribute("aria-describedby")!)!.textContent.trim(),
+    ).toBe(words.menu);
+    await fireEvent.click(screen.getByRole("button", { name: t.items }));
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    expect(within(dialog).getByText(words.items)).toBeDefined();
+    expect(within(dialog).queryByText(t.separate)).toBeNull();
+    const sound = within(dialog).getByRole("switch", { name: t.sound });
+    expect(sound.getAttribute("aria-checked")).toBe("false");
+    const boxes = within(dialog).getAllByRole<HTMLInputElement>("checkbox");
+    expect(boxes).toHaveLength(14);
+    expect(boxes.every((b) => b.disabled)).toBe(true);
+    await fireEvent.click(sound);
+    await vi.waitFor(() => expect(heard.played).toEqual([[1047, 1319, 1568]]));
+    for (const [i, b] of boxes.entries()) {
+      expect(b.disabled).toBe(i % 2 === 0);
+      if (i % 2 === 0) expect(b.checked).toBe(false);
+    }
+    await fireEvent.click(boxes[3]!);
+    expect(boxes[3]!.checked).toBe(false);
+    expect(read).not.toHaveBeenCalledWith(key);
+    read.mockRestore();
+    expect(localStorage.getItem(key)).toBe("off");
+    expect(localStorage.getItem("kaoiro-client-ng.notification-setup-hint")).toBe("done");
+    dialog.close();
+    await tick();
+    await showMenu(menu);
+    await fireEvent.click(screen.getByRole("button", { name: i18n.t.push.title }));
+    const scope = within(screen.getByRole("dialog"));
+    expect(scope.getByRole("status").textContent.trim()).toBe(words.push);
+    push.warning = true;
+    await tick();
+    expect(scope.getByText(i18n.t.push.warning)).toBeDefined();
+    expect(scope.queryByText(words.push)).toBeNull();
+  },
+);
+
+it.each(["cookie", "device"] as const)(
+  "waits for a local action with saved HTTP sound in %s",
+  async (mode) => {
+    vi.stubGlobal("isSecureContext", false);
+    localStorage.setItem("kaoiro-client-ng.sound", "on");
+    const heard = audio();
+    const { fake } = await setup(mode);
+    expect(fake.notifier.sound.on).toBe(true);
+    expect(heard.contexts).toBe(0);
+    expect(screen.queryByText(i18n.t.setupHint.insecure)).toBeNull();
+    await fireEvent.keyDown(window, { key: "Tab" });
+    expect(heard.contexts).toBe(1);
+    expect(heard.played).toEqual([]);
+  },
+);
+
+it.each(["iPhone", "Desktop"])(
+  "shows the menu and item advice without notifications on %s",
+  async (ua) => {
+    vi.stubGlobal("isSecureContext", true);
+    Reflect.deleteProperty(window, "Notification");
+    const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+    try {
+      const { menu } = await setup("cookie");
+      const t = i18n.t.notices;
+      const expected = ua === "iPhone" ? t.states.homeScreen : t.states.unavailable;
+      await showMenu(menu);
+      const toggle = screen.getByRole("switch", { name: t.label });
+      expect(
+        document.getElementById(toggle.getAttribute("aria-describedby")!)!.textContent.trim(),
+      ).toBe(expected);
+      await fireEvent.click(screen.getByRole("button", { name: t.items }));
+      const dialog = within(screen.getByRole("dialog", { name: t.heading }));
+      expect(dialog.getByRole("status").textContent.trim()).toBe(expected);
+    } finally {
+      agent.mockRestore();
+    }
+  },
+);
+
+it.each([
+  ["iPhone", 0, true],
+  ["iPad", 0, true],
+  ["Macintosh", 5, true],
+  ["Macintosh", 1, false],
+  ["Desktop", 0, false],
+] as const)(
+  "limits Home Screen advice when only PushManager is missing on %s with %i touches",
+  async (ua, touches, advice) => {
+    vi.stubGlobal("isSecureContext", true);
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+    Object.defineProperty(navigator, "maxTouchPoints", { value: touches, configurable: true });
+    try {
+      const { menu, fake } = await setup("cookie");
+      expect(fake.notifier.state).toBe("off");
+      Reflect.deleteProperty(window, "PushManager");
+      await showMenu(menu);
+      await fireEvent.click(screen.getByRole("button", { name: i18n.t.push.title }));
+      const words = within(screen.getByRole("dialog")).getByRole("status").textContent.trim();
+      expect(words).toBe(
+        advice ? i18n.t.notices.states.homeScreen : "Not available in this browser.",
+      );
+      expect(words.includes("Home Screen")).toBe(advice);
+    } finally {
+      Reflect.deleteProperty(navigator, "maxTouchPoints");
+      vi.restoreAllMocks();
+    }
+  },
+);

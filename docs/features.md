@@ -2,7 +2,7 @@
 title: Features
 description: What a person can do with the client today, who can do it, what it needs from the server, and which spec has the details.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Features
@@ -174,7 +174,7 @@ All but those with all tabs closed work while a page of the client is open.
 | Turn on notifications of the browser for new things that wait and for turn ends | Operator | - | [The switch](specs/notifications.md#the-switch) |
 | Choose which waits and turn ends produce page notifications and sounds | Operator | An unmarked turn counts as your request | [Notification items](specs/page-notification-choices.md) |
 | See a hint about the notification settings, only in the server bundle, until they are on or the hint is dismissed | Operator | - | [Setup hint](specs/notification-setup-hint.md) |
-| Hear a short sound with such a notification, another one when an agent is stopped; turn it off | Operator | - | [Sound of a notification](specs/notification-sound.md) |
+| Hear a short sound with such a notification, another one when an agent is stopped; on plain HTTP, turn on sounds alone | Operator | - | [Sound of a notification](specs/notification-sound.md) |
 
 ## Everywhere
 

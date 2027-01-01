@@ -101,12 +101,17 @@ export const en = {
   setupHint: {
     off: "To get notifications while this page is open, open Menu and turn on Notifications. Open Notification items to choose when to receive a notification and sound.",
     blocked: "This browser blocks notifications for this site. Open Menu for details.",
-    insecure: "Notifications and sound are unavailable at this address.",
-    legacy: "For sound only, keep the legacy dashboard open.",
+    insecure:
+      "This address is not https, so notifications are not available. You can still turn on sounds: open Menu, then Notification items, and turn on Sound.",
     unavailable: "Open Menu for notification availability on this browser.",
     dismiss: "Dismiss",
   },
   notices: {
+    insecure: {
+      menu: "This address is not https, so notifications are not available. Turn on sounds in Notification items.",
+      items: "This address is not https, so notifications are not available. Sounds can be played.",
+      push: "This address is not https, so notifications with tabs closed are not available.",
+    },
     items: "Notification items",
     heading: "Notifications for this page",
     disabled: "Notifications are off. Turn them on in Menu to get them.",
@@ -130,7 +135,8 @@ export const en = {
       preparing: "Being set up…",
       failed: "They could not be set up. Press to try again.",
       blocked: "The settings of the browser block them for this site.",
-      unavailable:
+      unavailable: "Not available in this browser.",
+      homeScreen:
         "Not available in this browser. On an iPhone or iPad, add this client to the Home Screen and open it from there.",
     },
     sound: "Sound",

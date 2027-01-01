@@ -2,7 +2,7 @@
 title: Page notification choices
 description: Which waits and turn ends to show and sound while a page is open.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_specs: [notifications, notification-sound, closed-notifications]
 ---
 
@@ -23,14 +23,14 @@ its row and column.
 | Item | 項目 | Initial notification / sound |
 | --- | --- | --- |
 | Permission request | 許可の依頼 | On / On |
-| Question (answer now) | 質問（その場で回答） | On / On |
+| Question (answer now) | 質問 (その場で回答) | On / On |
 | Question for later | 後で答える質問 | On / On |
 | Action needed | 対応依頼 | On / On |
 | Ended with an error | エラーで終了 | On / On |
-| Turn ended (your request) | ターン終了（自分の依頼） | On / On |
-| Turn ended (between agents) | ターン終了（エージェント間） | Off / Off |
+| Turn ended (your request) | ターン終了 (自分の依頼) | On / On |
+| Turn ended (between agents) | ターン終了 (エージェント間) | Off / Off |
 
-The main switch enables page notifications. When it is off, show
+At a secure address the main switch enables page notifications. When it is off, show
 “Notifications are off. Turn them on in Menu to get them.” /
 「通知はオフです。メニューでオンにすると届きます。」 at the top of the
 dialog. For a failed setup, show the same message. While preparing,
@@ -50,9 +50,20 @@ write defaults. A failed write lasts only for that page. Observe even
 disabled items so enabling them does not bring back old notices.
 
 Keep **Notifications with tabs closed / タブを閉じた後の通知** in Menu.
-Show “Notifications with tabs closed are configured separately.” /
+At a secure address show “Notifications with tabs closed are configured separately.” /
 「タブを閉じた後の通知は別設定です。」 Reuse dialog scrolling and focus
 return. Close the dialog on role or login loss.
+
+## At an insecure address
+
+Show the [address explanation](dashboard-gaps.md#4-the-words-that-say-why)
+in place of the switch status. Leave out the separate-settings line.
+Show clear, disabled Notification boxes without reading or changing their
+stored choices. Sound starts off. When on, all Sound boxes can be changed.
+The first fresh wait with its sound enabled in one look and each due batch
+with any matching sound enabled (including either origin of a carried end)
+each give one [candidate](notification-sound.md#at-an-insecure-address).
+Observation and the turn checks below continue even while focused or muted.
 
 ## Waiting notifications
 

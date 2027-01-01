@@ -92,6 +92,17 @@ export class TurnEnds {
       push,
     } = this.app;
     if (!lobby || phase !== "live" || !operator || document.hasFocus()) return;
+    if (notifier.insecure) {
+      if (due.length)
+        notifier.sound.local(false, true, () =>
+          due.some(
+            ({ own, peer }) =>
+              (own && notifier.enabled("own", "sound")) ||
+              (peer && notifier.enabled("peer", "sound")),
+          ),
+        );
+      return;
+    }
     let audible = false;
     const entries: Envelope[] = [];
     for (const { entry, own, peer } of due) {

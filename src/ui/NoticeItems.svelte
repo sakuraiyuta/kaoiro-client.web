@@ -10,10 +10,14 @@
 </script>
 
 <Dialog title={t.heading} light closeAtHeading focusTitle {onclose}>
-  {#if state !== "on"}
+  {#if notifier.insecure}
+    <p role="status">{t.insecure.items}</p>
+  {:else if state === "unavailable"}
+    <p role="status">{t.states[notifier.unavailable]}</p>
+  {:else if state !== "on"}
     <p role="status">{state === "off" || state === "failed" ? t.disabled : t.states[state]}</p>
   {/if}
-  <SoundSwitch sound={notifier.sound} preview={state === "on"} />
+  <SoundSwitch sound={notifier.sound} preview={notifier.insecure || state === "on"} />
   <table>
     <thead>
       <tr>
@@ -31,9 +35,12 @@
                 <input
                   type="checkbox"
                   aria-label="{t.rows[item]} {t.columns[column]}"
-                  checked={notifier.enabled(item, column)}
-                  disabled={column === "sound" &&
-                    (!notifier.sound.on || !notifier.enabled(item, "notice"))}
+                  checked={!(notifier.insecure && column === "notice") &&
+                    notifier.enabled(item, column)}
+                  disabled={column === "notice"
+                    ? notifier.insecure
+                    : !notifier.sound.on ||
+                      (!notifier.insecure && !notifier.enabled(item, "notice"))}
                   onchange={(event) => notifier.choose(item, column, event.currentTarget.checked)}
                 />
               </label>
@@ -43,7 +50,7 @@
       {/each}
     </tbody>
   </table>
-  <p>{t.separate}</p>
+  {#if !notifier.insecure}<p>{t.separate}</p>{/if}
 </Dialog>
 
 <style>

@@ -510,3 +510,206 @@ describe("live turn ends", () => {
     expect(shown()).toEqual([]);
   });
 });
+
+describe("sound without a worker", () => {
+  const stopped = [1047, 1319, 1568];
+  const other = [1319, 1568, 2093];
+  let heard: ReturnType<typeof audio>;
+  const played = async (ms = 0) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    return heard.played.splice(0);
+  };
+  const end = (id: string, origin = "own") => {
+    envelope(wire(id, { state: "thinking" }));
+    envelope(wire(id, { state: "waiting_input", ext: { turn_origin: origin } }));
+  };
+  async function start(secure = false) {
+    stop();
+    its.asked.length = 0;
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    vi.stubGlobal("isSecureContext", secure);
+    heard = audio();
+    localStorage.setItem("kaoiro-client-ng.sound", "on");
+    app = new App();
+    stop = app.start();
+    await flush();
+    goLive([wire("a")], { ...OPERATOR, operator_questions: "v1" });
+    on().event("operator_questions_snapshot", { questions: [] });
+    expect(app.notifier.state).toBe("unavailable");
+    app.notifier.sound.prepare();
+    if (!secure) {
+      envelope(question("a", "before"));
+      expect(await played()).toEqual([]);
+      expect(heard.contexts).toBe(0);
+    }
+    heard.act();
+    await flush();
+    expect(heard.contexts).toBe(1);
+    parts.marks();
+    expect(await played()).toEqual([]);
+  }
+
+  it.each([true, false])(
+    "distinguishes an address from a missing worker, secure %s",
+    async (secure) => {
+      await start(secure);
+      envelope(question("a", "q"));
+      expect(await played()).toEqual(secure ? [] : [stopped]);
+      expect(its.asked).toEqual([]);
+    },
+  );
+
+  it.each(["permission", "question", "later", "mark", "error", "own", "peer"] as const)(
+    "checks only the sound choice for %s",
+    async (row) => {
+      await start();
+      const emit = (n: number) => {
+        const id = String(n);
+        if (row === "permission") envelope(permission("a", id));
+        if (row === "question") envelope(question("a", id));
+        if (row === "later")
+          on().event("operator_question_changed", { question: later(id), removed: [] });
+        if (row === "mark")
+          on().event("action_marker_changed", {
+            agent_id: "a",
+            markers: [{ id, reason: "x", updated_at: at(n) }],
+            requests: [],
+          });
+        if (row === "error") envelope(result("a", n, true));
+        if (row === "own" || row === "peer") end("a", row);
+      };
+      const n = app.notifier;
+      n.choose(row, "notice", false);
+      n.choose(row, "sound", true);
+      emit(1);
+      expect(await played(3000)).toEqual([
+        row === "permission" || row === "question" ? stopped : other,
+      ]);
+      n.choose(row, "notice", true);
+      n.choose(row, "sound", false);
+      emit(2);
+      expect(await played(5000)).toEqual([]);
+      n.choose(row, "sound", true);
+      its.focus(true);
+      emit(3);
+      expect(await played(3000)).toEqual([]);
+      its.focus(false);
+      parts.history();
+      expect(await played(3000)).toEqual([]);
+      expect(its.asked).toEqual([]);
+    },
+  );
+
+  it("observes while off and skips the muted first wait in a look", async () => {
+    await start();
+    await app.notifier.sound.press();
+    envelope(question("a", "old"));
+    expect(await played()).toEqual([]);
+    await app.notifier.sound.press();
+    expect(await played()).toEqual([stopped]);
+    parts.history();
+    expect(await played()).toEqual([]);
+    app.notifier.choose("question", "sound", false);
+    parts.snapshot(question("a", "new"), permission("b", "p"));
+    expect(await played()).toEqual([stopped]);
+  });
+
+  it("keeps independent clocks, consumes early waits and includes the exact boundary", async () => {
+    await start();
+    envelope(question("a", "1"));
+    end("b");
+    expect(await played()).toEqual([stopped]);
+    expect(await played(1999)).toEqual([]);
+    expect(await played(1)).toEqual([other]);
+    envelope(question("a", "2"));
+    expect(await played(999)).toEqual([]);
+    envelope(question("a", "3"));
+    expect(await played(1)).toEqual([]);
+    envelope(question("a", "4"));
+    expect(await played()).toEqual([stopped]);
+    envelope(question("a", "5"));
+    expect(await played(4000)).toEqual([]);
+  });
+
+  it.each(["logout", "switch", "unchanged"])("rechecks a preview after resume: %s", async (why) => {
+    await start();
+    const sound = app.notifier.sound;
+    await sound.press();
+    // Let the readiness check finish and hold the resume for playback.
+    const original = AudioContext.prototype.resume;
+    const resume = vi
+      .spyOn(AudioContext.prototype, "resume")
+      .mockImplementationOnce(original)
+      .mockImplementationOnce(async function (this: AudioContext) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await original.call(this);
+      });
+    const preview = sound.press();
+    await flush();
+    expect(resume).toHaveBeenCalledTimes(2);
+    if (why === "logout") app.logOut();
+    if (why === "switch") await sound.press();
+    expect(await played(100)).toEqual(why === "unchanged" ? [stopped] : []);
+    await preview;
+  });
+
+  it("skips playback if resume resolves while audio is suspended", async () => {
+    await start();
+    heard.stuck = true;
+    envelope(question("a", "first"));
+    expect(await played()).toEqual([]);
+    heard.stuck = false;
+    envelope(question("a", "next"));
+    expect(await played()).toEqual([stopped]);
+  });
+
+  it("times from the first tone after resume", async () => {
+    await start();
+    const original = AudioContext.prototype.resume;
+    const resume = vi.spyOn(AudioContext.prototype, "resume");
+    resume.mockImplementationOnce(async function (this: AudioContext) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await original.call(this);
+    });
+    envelope(question("a", "1"));
+    expect(await played(199)).toEqual([]);
+    expect(await played(1)).toEqual([stopped]);
+    await vi.advanceTimersByTimeAsync(2800);
+    envelope(question("a", "2"));
+    expect(await played(200)).toEqual([]);
+    envelope(question("a", "3"));
+    expect(await played()).toEqual([stopped]);
+  });
+
+  it("times turn groups at their checks and consumes a carried end once", async () => {
+    await start();
+    end("a");
+    expect(await played(2000)).toEqual([other]);
+    await vi.advanceTimersByTimeAsync(500);
+    end("c");
+    await vi.advanceTimersByTimeAsync(600);
+    end("b");
+    await vi.advanceTimersByTimeAsync(100);
+    envelope(wire("c", { state: "disconnected" }));
+    expect(await played(1800)).toEqual([]);
+    expect(await played(1000)).toEqual([]);
+    end("a");
+    end("a", "peer");
+    end("b", "peer");
+    expect(await played(2000)).toEqual([other]);
+    end("a", "peer");
+    expect(await played(4000)).toEqual([]);
+  });
+
+  it.each(["logout", "role", "focus", "row", "switch"])("rechecks %s after resume", async (why) => {
+    await start();
+    envelope(question("a", "q"));
+    if (why === "logout") app.logOut();
+    if (why === "role") on().joined({});
+    if (why === "focus") its.focus(true);
+    if (why === "row") app.notifier.choose("question", "sound", false);
+    if (why === "switch") await app.notifier.sound.press();
+    expect(await played()).toEqual([]);
+    expect(heard.running).toBe(0);
+  });
+});

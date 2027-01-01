@@ -37,6 +37,7 @@ built, or that it is not built or not reviewed yet.
 | [start-disabled-reason](start-disabled-reason.md) | accepted | The first reason Start is unavailable |
 | [starting-agents](starting-agents.md) | accepted | Starting, stopping, restarting and restoring one agent |
 | [continuing-sessions](continuing-sessions.md) | accepted | Choosing a saved session at start or for an existing agent |
+| [dashboard-gaps](dashboard-gaps.md) | draft | Status line in the agent view, first effort of a start, sounds at an insecure address |
 | [running-work](running-work.md) | draft | Child tasks reported on the seat and in the conversation |
 | [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
 | [persona-details](persona-details.md) | draft | Reading what a persona is, from a start and from a conversation |

@@ -2,7 +2,7 @@
 title: Notification setup hint
 description: A one-time hint for people who open the bundled client.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_specs: [bundled-notifications, notifications, notification-sound]
 ---
 
@@ -17,7 +17,7 @@ Show a dismissible message just below the top bar, at the start of the
 scrolling workspace, after the connection establishes operator or admin
 access in the server bundle. Only the message text has `role="status"`.
 The empty status region exists before its text is inserted.
-The dismiss button and link sit outside that region. Keep keyboard focus
+The dismiss button sits outside that region. Keep keyboard focus
 and ongoing speech in place. Use the browser profile and origin as its scope.
 A viewer, a signed-out page and the separate-origin build do not show it.
 
@@ -32,12 +32,13 @@ for it to settle before showing the hint.
 |---|---|---|
 | Page notifications are off or need setup to be retried | To get notifications while this page is open, open Menu and turn on Notifications. Open Notification items to choose when to receive a notification and sound. | この画面を開いている間に通知を受け取るには、メニューで通知をオンにしてください。通知項目で、通知と音を出す項目を選べます。 |
 | The browser denied notifications | This browser blocks notifications for this site. Open Menu for details. | ブラウザーがこのサイトの通知をブロックしています。メニューで説明を確認してください。 |
-| The page is outside a secure context | Notifications and sound are unavailable at this address. For sound only, keep the legacy dashboard open. | このアドレスでは新しい画面の通知と音は使えません。音だけなら従来のダッシュボードを開いておくと鳴ります。 |
+| The page is outside a secure context | This address is not https, so notifications are not available. You can still turn on sounds: open Menu, then Notification items, and turn on Sound. | このアドレスは https でないため、通知は使えません。音は鳴らせます。メニューの「通知項目」で「通知音」をオンにしてください。 |
 | Secure context with no notification or worker API | Open Menu for notification availability on this browser. | このブラウザーで通知が使えるか、メニューで確認してください。 |
 
 The insecure-context branch takes precedence over browser permission.
-The sound-only sentence links to the existing same-origin legacy entry,
-`/index.html`, outside the status region.
+It has no link. In this branch Sound takes the place of the notification
+switch for hiding the hint and saving dismissal, including across tabs.
+In a secure context Sound alone never dismisses the hint.
 Reuse the menu's existing availability explanation for browser and
 Home Screen requirements. The hint never asks for browser permission itself.
 

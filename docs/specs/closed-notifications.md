@@ -2,7 +2,7 @@
 title: Notifications with tabs closed
 description: Opting in on one browser, receiving a wait and stopping it.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [7]
 related_specs: [notifications, connection, phone-layout, moving-around]
 ---
@@ -37,6 +37,11 @@ per agent. Test on Chrome for Android and desktop. Allow
 capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 
 ## On this browser
+
+Keep the removal warning, offline, login and storage checks first. For an
+insecure address show the [address explanation](dashboard-gaps.md#4-the-words-that-say-why).
+In a secure context with missing APIs, including only `PushManager` missing,
+use the [device-specific message](home-screen.md#on-iphone-and-ipad).
 
 | Control | Behaviour |
 |---|---|
