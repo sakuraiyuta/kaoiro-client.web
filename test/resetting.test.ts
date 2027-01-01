@@ -1177,7 +1177,7 @@ describe("all desks", () => {
     expect(boxes()).toHaveLength(3);
     const choices = within(dialog()).getAllByRole<HTMLInputElement>("checkbox");
     expect(choices.map(({ checked }) => checked)).toEqual([true, true, true]);
-    expect(go().disabled).toBe(false);
+    expect(button(i18n.t.deskReset.goAll(3, 0), dialog()).disabled).toBe(false);
   });
 
   it("keeps the desk count from the first targets", async () => {
