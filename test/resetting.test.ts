@@ -72,6 +72,8 @@ const rooms = (memberships: Json = AT, more: Json = {}): [string, unknown] => [
   { rooms: ROOMS, memberships, ...more },
 ];
 const EVENTS: Events = [agents(), rooms()];
+/** y was started in the waiting room, after which the server sends no list of the desks. */
+const STARTED = agents({ ...STATES, y: "idle" });
 const CUT_AGENTS = agents(STATES, { snapshot_incomplete: true });
 const CUT_DESKS = rooms(AT, { snapshot_incomplete: true });
 
@@ -112,10 +114,10 @@ function open(fake: FakeApp, desk = "r1") {
   return reset;
 }
 
-async function ready(events: Events = EVENTS) {
+async function ready(events: Events = EVENTS, desk = "r1", reply = listed()) {
   const server = stage(events);
-  const reset = open(server.fake);
-  await server.answer(listed());
+  const reset = open(server.fake, desk);
+  await server.answer(reply);
   return { ...server, reset };
 }
 
@@ -176,7 +178,8 @@ describe("the targets", () => {
         ],
       ],
     },
-    { name: "an agent without a desk", events: [agents({ ...STATES, y: "idle" })] },
+    { name: "a start and a cut list of desks", events: [STARTED, CUT_DESKS] },
+    { name: "a start and a desk that cannot be read", events: [STARTED, rooms({ ...AT, y: 7 })] },
     {
       name: "an agent at an unlisted desk",
       events: [agents({ ...STATES, y: "idle" }), rooms({ ...AT, y: "zz" })],
@@ -236,6 +239,53 @@ describe("the targets", () => {
     void server.reset.run();
     server.fake.push(...events);
     await server.answer(reply ?? listed());
+    expect(server.reset.phase).toBe("none");
+    expect(changes(server.fake)).toEqual([]);
+  });
+
+  it("have an agent that was started since in the waiting room only", async () => {
+    const reply = listed([...TALKS, talk("k5", "a", "y"), talk("k6", "y")]);
+    const desk = await ready([...EVENTS, STARTED], "r1", reply);
+    expect(desk.reset.targets).toEqual({
+      members: ["a", "b", "c", "d"],
+      conversations: ["k1", "k2"],
+      agents: ["a", "b", "c"],
+    });
+    const lobby = await ready([...EVENTS, STARTED], "lobby", reply);
+    const targets = { members: ["y"], conversations: ["k6"], agents: ["y"] };
+    expect(lobby.reset.targets).toEqual(targets);
+    void lobby.reset.run();
+    await lobby.answer(reply);
+    await finish(lobby);
+    expect(changes(lobby.fake)).toEqual(["close k6", "session_reset clear y"]);
+  });
+
+  it("do not have a started agent that was deleted again", async () => {
+    const gone: [string, unknown] = ["agent_deleted", { agent_id: "y" }];
+    const { reset } = await ready([...EVENTS, STARTED, gone], "lobby");
+    expect([reset.phase, reset.targets]).toEqual([
+      "ready",
+      { members: [], conversations: [], agents: [] },
+    ]);
+  });
+
+  it("stay the same at a desk when an agent starts in the waiting room meanwhile", async () => {
+    const server = await ready();
+    void server.reset.run();
+    server.fake.push(STARTED);
+    await server.answer(listed());
+    expect(changes(server.fake)).toEqual(["close k1"]);
+  });
+
+  it.each([
+    ["the waiting room, which it leaves", "lobby"],
+    ["the desk to which it comes", "r1"],
+  ])("differ for %s when a started agent is moved after the dialog opened", async (_, desk) => {
+    const server = await ready([...EVENTS, STARTED], desk);
+    expect(server.reset.phase).toBe("ready");
+    void server.reset.run();
+    server.fake.push(rooms({ ...AT, y: "r1" }));
+    await server.answer(listed());
     expect(server.reset.phase).toBe("none");
     expect(changes(server.fake)).toEqual([]);
   });
