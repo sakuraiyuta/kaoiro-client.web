@@ -829,9 +829,14 @@ it("stops on privilege loss after changing users", async () => {
   ticket = async () => reply("B");
   app.reconnect();
   await flush();
-  joined(transports.at(-1)!, "b", true);
+  const transport = transports.at(-1)!;
+  transport.joined({ action_marker: "v1", client_list: "v1" });
+  transport.event("snapshot", { agents: { b: wire("b") } });
+  transport.event("rooms_snapshot", { rooms: [], memberships: {} });
+  transport.event("history", { agents: {} });
+  await flush();
   const stopPush = vi.spyOn(app.push, "stop");
-  transports.at(-1)!.joined({});
+  transport.joined({ action_marker: "v1" });
   expect(stopPush).toHaveBeenCalledWith("owner");
 });
 
