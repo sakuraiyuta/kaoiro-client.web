@@ -253,6 +253,7 @@ describe("the sound", () => {
 
   it("is that of a stopped agent for a question for later only if the agent waits for it", async () => {
     on().event("operator_questions_snapshot", { questions: [] });
+    app.notifier.choose("later", "notice", false);
     for (const [id, waiting] of [
       ["q1", true],
       ["q2", false],
@@ -261,6 +262,8 @@ describe("the sound", () => {
       const question = { ...row, content: { ...(row.content as Json), waiting } };
       on().event("operator_question_changed", { question, removed: [] });
       expect(await answer()).toEqual([waiting ? STOPPED : OTHER]);
+      app.notifier.choose("question", "notice", false);
+      app.notifier.choose("later", "notice", true);
     }
   });
 
@@ -285,6 +288,16 @@ describe("the sound", () => {
     envelope(wire("b"));
     expect(its.asked.at(-1)).toEqual({ type: "close", all: false, waiting: true });
     expect(await answer()).toEqual([OTHER]);
+  });
+  it("keeps all waits, skips disabled items and observes them while disabled", async () => {
+    app.notifier.choose("question", "notice", false);
+    app.notifier.choose("permission", "sound", false);
+    parts.snapshot(question("a", "q1"), permission("b", "p1"));
+    expect(its.asked).toMatchObject([{ title: "B: permission", body: "2 waiting for you" }]);
+    expect(await answer()).toEqual([]);
+    app.notifier.choose("question", "notice", true);
+    parts.marks();
+    expect(shown()).toEqual(["B: permission"]);
   });
   it("is dropped with the login", async () => {
     envelope(question("a", "q1"));
@@ -436,5 +449,39 @@ describe("live turn ends", () => {
     goLive([wire("a", { state: "waiting_input" })]);
     wait();
     expect(titles()).toEqual([]);
+  });
+
+  it.each(["peer", "waiting_input"])(
+    "uses the current choice and actual origin of a carried %s",
+    (origin) => {
+      goLive([]);
+      end();
+      end("a", origin);
+      app.notifier.choose("own", "notice", false);
+      app.notifier.choose("peer", "notice", true);
+      wait();
+      expect(titles()).toEqual(origin === "peer" ? one : []);
+    },
+  );
+  it("consumes a focused check and a muted check without closing displayed ends", () => {
+    goLive([]);
+    end();
+    its.focus(true);
+    wait();
+    its.focus(false);
+    expect(titles()).toEqual([]);
+    end("a", "peer");
+    wait();
+    expect(titles()).toEqual([]);
+    end();
+    wait();
+    expect(titles()).toEqual(one);
+    app.notifier.choose("own", "notice", false);
+    parts.marks();
+    end();
+    wait();
+    app.notifier.choose("own", "notice", true);
+    wait();
+    expect(shown()).toEqual([]);
   });
 });

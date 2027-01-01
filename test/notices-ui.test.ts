@@ -100,25 +100,43 @@ it("turns the notifications on and off, and says how it stands", async () => {
   expect(control().disabled).toBe(false);
 });
 
-it("has the switch of the sound and its explanation beside it only while it is on", async () => {
+it("keeps sound choices while disabled, and previews only with notifications on", async () => {
   const heard = audio();
-  open();
-  const sound = () => screen.queryByRole("switch", { name: t.sound });
-  const mark = () =>
-    screen.queryByRole("button", { name: en.explanation.about(en.explanation.sound) });
+  const fake = open();
+  const sound = () => screen.getByRole("switch", { name: t.sound });
   openMenu();
-  expect([sound(), mark()]).toEqual([null, null]);
-  await fireEvent.click(control());
-  await vi.waitFor(() => expect(sound()?.getAttribute("aria-checked")).toBe("true"));
-  const note = document.getElementById(mark()!.getAttribute("aria-describedby")!)!;
-  expect(note.textContent!.trim()).toBe(t.soundNote);
-  await fireEvent.click(sound()!);
-  expect(sound()!.getAttribute("aria-checked")).toBe("false");
+  const items = () => screen.getByRole("button", { name: t.items });
+  await fireEvent.click(items());
+  expect(screen.getByText(t.disabled)).toBeDefined();
+  expect(screen.getByRole("dialog", { name: t.heading })).toBeDefined();
+  const boxes = screen.getAllByRole<HTMLInputElement>("checkbox");
+  expect(boxes.map((box) => box.checked)).toEqual([...Array(12).fill(true), false, false]);
+  expect(boxes[13]!.disabled).toBe(true);
+  const permission = screen.getByRole<HTMLInputElement>("checkbox", {
+    name: "Permission request Notification",
+  });
+  const cue = boxes[1]!;
+  await fireEvent.click(permission);
+  expect([cue.checked, cue.disabled]).toEqual([true, true]);
+  await fireEvent.click(permission);
+  expect(cue.disabled).toBe(false);
+  await fireEvent.click(sound());
+  expect([cue.checked, cue.disabled]).toEqual([true, true]);
+  await fireEvent.click(sound());
   expect(heard.played).toEqual([]);
-  await fireEvent.click(sound()!);
+  await fake.notifier.press();
+  await tick();
+  expect(screen.queryByText(t.disabled)).toBeNull();
+  const mark = screen.getByRole("button", { name: en.explanation.about(en.explanation.sound) });
+  expect(document.getElementById(mark.getAttribute("aria-describedby")!)!.textContent.trim()).toBe(
+    t.soundNote,
+  );
+  await fireEvent.click(sound());
+  await fireEvent.click(sound());
   await vi.waitFor(() => expect(heard.played).toHaveLength(1));
-  await fireEvent.click(control());
-  expect([sound(), mark()]).toEqual([null, null]);
+  fake.operator = false;
+  await tick();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("says that the browser blocks or lacks them", async () => {

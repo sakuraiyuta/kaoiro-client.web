@@ -92,7 +92,17 @@ export class TurnEnds {
       push,
     } = this.app;
     if (!lobby || phase !== "live" || !operator || document.hasFocus()) return;
-    const entries = due.filter((end) => end.own).map((end) => end.entry);
+    let audible = false;
+    const entries: Envelope[] = [];
+    for (const { entry, own, peer } of due) {
+      const request = own && notifier.enabled("own", "notice");
+      const between = peer && notifier.enabled("peer", "notice");
+      if (!request && !between) continue;
+      entries.push(entry);
+      audible ||=
+        (request && notifier.enabled("own", "sound")) ||
+        (between && notifier.enabled("peer", "sound"));
+    }
     if (!entries.length) return;
     const choices = push.state?.choices;
     const shared =
@@ -109,6 +119,6 @@ export class TurnEnds {
             kind: "waiting_input",
           })
         : { title: i18n.t.notices.ended(entries.length), body: "" };
-    notifier.tell({ tag, ...words }, false, { completion: true });
+    notifier.tell({ tag, ...words }, false, { completion: true, audible });
   }
 }

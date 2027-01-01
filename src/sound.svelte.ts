@@ -34,7 +34,7 @@ export class Sound {
     if (!this.on) this.drop();
   }
 
-  async press(): Promise<void> {
+  async press(preview = true): Promise<void> {
     this.on = !this.on;
     try {
       this.storage?.setItem(KEY, this.on ? "on" : "off");
@@ -42,6 +42,7 @@ export class Sound {
       // The choice lasts for this page.
     }
     if (!this.on) return this.drop();
+    if (!preview) return;
     const pressed = performance.now();
     this.open();
     await this.#free();

@@ -3,6 +3,11 @@ import { Sound } from "./sound.svelte";
 import type { Notice } from "./ui/news";
 
 const KEY = "kaoiro-client-ng.notifications";
+export const items = ["permission", "question", "later", "mark", "error", "own", "peer"] as const;
+export const columns = ["notice", "sound"] as const;
+type Item = (typeof items)[number];
+type Column = (typeof columns)[number];
+const itemKey = (item: Item, column: Column) => `${KEY}.${item}.${column}`;
 const READY_MS = 10_000;
 
 export type SwitchState = "unavailable" | "blocked" | "off" | "preparing" | "failed" | "on";
@@ -13,6 +18,7 @@ export type SwitchState = "unavailable" | "blocked" | "off" | "preparing" | "fai
  */
 export class Notifier {
   readonly sound: Sound;
+  #choices = $state<Record<string, boolean>>({});
   #storage: Storage | null;
   /** What was chosen in this browser, as far as this page knows. */
   #chosen = $state(false);
@@ -33,6 +39,39 @@ export class Notifier {
   ) {
     this.#storage = storage;
     this.sound = new Sound(storage);
+    this.#readItems(null);
+  }
+
+  enabled(item: Item, column: Column): boolean {
+    return this.#choices[itemKey(item, column)] ?? item !== "peer";
+  }
+
+  choose(item: Item, column: Column, value: boolean) {
+    const key = itemKey(item, column);
+    this.#choices[key] = value;
+    try {
+      this.#storage?.setItem(key, value ? "on" : "off");
+    } catch {
+      // This page keeps the choice until reload.
+    }
+  }
+
+  #readItems(changed: string | null) {
+    for (const item of items)
+      for (const column of columns) {
+        const key = itemKey(item, column);
+        if (changed !== null && changed !== key) continue;
+        try {
+          const value = this.#storage?.getItem(key);
+          if (value === "on" || value === "off") {
+            this.#choices[key] = value === "on";
+            continue;
+          }
+        } catch {
+          // Use the same default as for a missing value.
+        }
+        delete this.#choices[key];
+      }
   }
 
   get state(): SwitchState {
@@ -75,6 +114,7 @@ export class Notifier {
   onStorage(event: StorageEvent): void {
     const { key } = event;
     this.sound.onStorage(event);
+    this.#readItems(key);
     if (this.#permission !== null && (key === KEY || key === null)) this.#read();
   }
 

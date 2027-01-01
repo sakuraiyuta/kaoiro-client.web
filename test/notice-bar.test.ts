@@ -119,9 +119,8 @@ it.each(["device", "cookie"] as const)(
     await fake.notifier.press();
     await tick();
     const find = () => [
-      ...[i18n.t.notices.label, i18n.t.notices.sound].map((name) =>
-        screen.queryByRole("switch", { name }),
-      ),
+      screen.queryByRole("switch", { name: i18n.t.notices.label }),
+      screen.queryByRole("button", { name: i18n.t.notices.items }),
       screen.queryByRole("button", { name: i18n.t.push.title }),
       screen.queryByRole("combobox", { name: i18n.t.language }),
       screen.queryByRole("button", { name: /^(Log out|End the login)/ }),
@@ -146,6 +145,7 @@ it.each(["device", "cookie"] as const)(
     expect(find()).toBeNull();
     await fake.notifier.press();
     await tick();
+    await fireEvent.click(screen.getByRole("button", { name: i18n.t.notices.items }));
     const sound = find()!;
     expect(sound.getAttribute("aria-checked")).toBe("true");
     await fireEvent.click(sound);

@@ -484,10 +484,7 @@ it.each(["shown", "logout", "401", "role", "user"])(
       joined(transports.at(-1)!, "agent", true);
       transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
       await flush();
-      await fireEvent.click(screen.getByText("Menu"));
-      expect(screen.getByRole("switch", { name: "Sound" }).getAttribute("aria-checked")).toBe(
-        "true",
-      );
+      expect(screen.queryByRole("dialog")).toBeNull();
       transports.at(-1)!.event("envelope", question("agent", "new"));
       if (event === "logout") await app.logOut();
       if (event === "401") ticket = async () => empty(401);
@@ -1549,4 +1546,35 @@ it("normalises cookie sprite paths before fetching them", async () => {
   expect(taken("/personas/x/idle.png")).toHaveLength(1);
   expect(taken("/session/refresh")).toHaveLength(1);
   expect(calls.mock.calls.filter(([url]) => url.startsWith("/personas/"))).toHaveLength(1);
+});
+
+it.each([true, false])("prepares completion audio without the dialog, saved: %s", async (saved) => {
+  const its = browser();
+  const heard = audio(false);
+  its.focus(false);
+  if (saved) localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    const transport = transports.at(-1)!;
+    joined(transport, "agent", true);
+    await flush();
+    if (!saved) await app.notifier.press();
+    await flush();
+    heard.act();
+    await flush();
+    expect(heard.played).toEqual([]);
+    for (const state of ["thinking", "done", "waiting_input"])
+      transport.event("envelope", wire("agent", { state }));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(its.asked.at(-1)).toMatchObject({ type: "completion", title: "Turn ended - AGENT" });
+    its.ports.at(-1)![0]!.postMessage(null);
+    await flush();
+    expect(heard.played).toEqual([[1319, 1568, 2093]]);
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
 });

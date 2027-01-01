@@ -9,8 +9,7 @@ import type { OpenTransport, TicketResult } from "./protocol/connection";
 import { retryDelay } from "./protocol/connection";
 import type { CookieLoginFailure, CookieLoginView } from "./ui/CookieLogin.svelte";
 import { directories } from "./ui/launch";
-import { News, noticeOf } from "./ui/news";
-import { isStopped, waitingOf } from "./ui/waiting";
+import { News } from "./ui/news";
 import { WorkspaceApp, storage } from "./workspace-app.svelte";
 
 const REFRESH_MS = 12 * 60 * 60 * 1_000;
@@ -185,7 +184,7 @@ export class CookieApp extends WorkspaceApp {
     if (revoked) this.notifier.closeAll();
     if (revoked && !this.#switchingUser) this.push.joined(false);
     this.#switchingUser = false;
-    this.#tell();
+    this.#news.tell(this);
     if (becameLive) {
       this.push.joined(this.operator);
       this.#everLive = true;
@@ -324,17 +323,5 @@ export class CookieApp extends WorkspaceApp {
   #clearNotices(): void {
     this.notifier.closeAll();
     this.#news = new News();
-  }
-
-  #tell(): void {
-    const { lobby } = this.link;
-    if (lobby === null || !this.operator || this.workspace === null) return;
-    if (lobby.markersIncomplete || !lobby.historyReceived) return;
-    const waiting = waitingOf(lobby, this.workspace.seenErrors);
-    const [first] = this.#news.look(lobby, waiting);
-    if (waiting.length === 0) this.notifier.closeWaiting();
-    if (first === undefined || document.hasFocus()) return;
-    const notice = noticeOf(lobby, first, waiting.length, this.push.active);
-    this.notifier.tell(notice, isStopped(first));
   }
 }
