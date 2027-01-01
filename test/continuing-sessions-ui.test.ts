@@ -86,7 +86,13 @@ it("opens, reads the recorded scope and confirms a connected choice once", async
   await tick();
   expect(changes(fake)).toEqual([]);
   const asked = confirmation()!;
-  for (const wording of [t.interruption, t.changes, t.terms, en.launch.restart.approvals])
+  for (const wording of [
+    t.interruption,
+    t.changes,
+    t.terms,
+    t.engine(engine),
+    en.launch.restart.approvals,
+  ])
     expect(within(asked).getByText(wording)).toBeTruthy();
   await fireEvent.click(button(en.matters.cancel, asked));
   expect(confirmation()).toBeNull();
@@ -140,14 +146,79 @@ it("switches a disconnected agent with a known engine without a second dialog", 
   expect(changes(fake)).toEqual([["resume_session", { agent_id: a, session_id: "past" }]]);
 });
 
-it("explains the missing engine with Restore guidance only while it is usable", async () => {
+it("shows a grouped switch timeout and hides the previous reset success", async () => {
+  vi.useFakeTimers();
+  const fake = await open({ state: "disconnected" });
+  const reset = { agent_id: a, mode: "new", request_id: "earlier", origin: "operator" };
+  fake.push(["session_reset_started", reset], ["session_reset_completed", reset]);
+  await tick();
+  expect(screen.getByText(en.settings.lastResetDone)).toBeTruthy();
+
+  await pick(fake);
+  await fireEvent.click(button(t.continue, dialog()));
+  expect(screen.queryByText(en.settings.lastResetDone)).toBeNull();
+  fake.launches.skip(Symbol(), a, "Mio", "previous");
+  vi.advanceTimersByTime(60_000);
+  await tick();
+
+  const group = screen.getByText(en.launch.group).closest(".note")!;
+  expect(
+    within(group).getByText(
+      (text, node) => node?.parentElement === group && text.endsWith(t.unknown),
+    ),
+  ).toBeTruthy();
+});
+
+it("asks for the recorded engine of a disconnected agent and displays the answer", async () => {
   const fake = await open({ state: "disconnected", ext: {} });
-  expect(button(t.older).disabled).toBe(true);
-  expect(screen.getByText(`${t.noEngine} ${t.restoreToChoose}`)).toBeTruthy();
+  await fireEvent.click(button(t.older));
+  expect(fake.request.mock.calls).toEqual([
+    ["get_restore_cwd", { agent_id: a }],
+    ["enumerate_sessions", { host_id: "pc", agent_id: a }],
+  ]);
+  for (const wrong of [{ host_id: "other" }, { cwd: "/else" }, { engine: undefined }]) {
+    fake.push(report(wrong));
+    await tick();
+    expect(within(dialog()).queryByRole("radio")).toBeNull();
+  }
+  fake.push(report());
+  await tick();
+  expect(within(dialog()).getByText(t.engine(engine))).toBeTruthy();
+  await fireEvent.click(within(dialog()).getByRole("radio", { name: "past" }));
+  await fireEvent.click(button(t.continue, dialog()));
+  expect(confirmation()).toBeNull();
+  expect(changes(fake)).toEqual([["resume_session", { agent_id: a, session_id: "past" }]]);
+});
+
+it("gives the missing-host reason even if the disconnected agent has no engine", async () => {
+  const fake = await open({ state: "disconnected", ext: {} });
   fake.push(["hosts", { hosts: {} }]);
   await tick();
-  expect(screen.getByText(t.noEngine)).toBeTruthy();
+  expect(button(t.older).disabled).toBe(true);
+  expect(screen.getAllByText(en.launch.noHost).length).toBeGreaterThan(0);
+  expect(screen.queryByText(t.noEngine)).toBeNull();
   expect(fake.request).not.toHaveBeenCalled();
+});
+
+it("offers full ID disclosure only for the chosen summary", async () => {
+  const fake = await open();
+  await fireEvent.click(button(t.older));
+  fake.push(
+    report({
+      sessions: [
+        { session_id: "first-id", summary: "First saved session" },
+        { session_id: "second-id", summary: "Second saved session" },
+      ],
+    }),
+  );
+  await tick();
+  const list = within(dialog());
+  expect(list.queryByText(t.id)).toBeNull();
+  for (const summary of ["First saved session", "Second saved session"]) {
+    await fireEvent.click(list.getByRole("radio", { name: summary }));
+    const disclosure = list.getByText(t.id);
+    expect(disclosure.closest("li")?.textContent).toContain(summary);
+  }
 });
 
 it("shows no action or report to a viewer", async () => {
@@ -218,6 +289,14 @@ it("starts from the visible choice and invalidates the old choice when the direc
   await tick();
   await fireEvent.click(fields.getByRole("radio", { name: "past" }));
   expect(button(en.launch.go, start).disabled).toBe(false);
+  fake.push(["envelope", wire("pc.other", { session_id: "past" })]);
+  await tick();
+  const occupied = fields.getByRole<HTMLInputElement>("radio", { name: /In use/ });
+  expect([occupied.disabled, occupied.checked, button(en.launch.go, start).disabled]).toEqual([
+    true,
+    false,
+    true,
+  ]);
   await put(en.launch.directory, "/else");
   expect(button(en.launch.go, start).disabled).toBe(true);
   fake.push(report({ cwd: "/else", sessions: [{ session_id: "elsewhere" }] }));
@@ -238,4 +317,70 @@ it("starts from the visible choice and invalidates the old choice when the direc
     ],
   ]);
   expect(changes(fake)[0]?.[1]).not.toHaveProperty("initial_prompt");
+});
+
+it("shows the list failure when the host disappears during a resumed start", async () => {
+  const fake = new FakeApp("#/", events(), {});
+  render(Root, { app: fake.app });
+  await fireEvent.click(button(en.launch.open));
+  const start = screen.getByRole("dialog", { name: en.launch.title });
+  const fields = within(start);
+  await fireEvent.click(fields.getByRole("radio", { name: t.older }));
+  fake.push(["hosts", { hosts: {} }]);
+  await tick();
+  expect(fields.getByText(t.failure)).toBeTruthy();
+  expect(fields.queryByText(t.unsupported)).toBeNull();
+});
+
+it("explains an unsupported engine only when choosing an older session with a full scope", async () => {
+  const fake = new FakeApp("#/", events(), {});
+  fake.push([
+    "hosts",
+    {
+      hosts: {
+        pc: {
+          ...host,
+          capabilities: ["external"],
+          engines: [{ id: "external", operations: { version: 1, spawn: true } }],
+          cwd_allowlist: ["/work", "/else"],
+        },
+      },
+    },
+  ]);
+  render(Root, { app: fake.app });
+  await fireEvent.click(button(en.launch.open));
+  const fields = within(screen.getByRole("dialog", { name: en.launch.title }));
+  const older = fields.getByRole("radio", { name: t.older });
+  await fireEvent.click(older);
+  expect(fields.queryByText(t.unsupported)).toBeNull();
+  await fireEvent.change(fields.getByLabelText(en.launch.directory), {
+    target: { value: "/work" },
+  });
+  expect(fields.getByText(t.unsupported)).toBeTruthy();
+  await fireEvent.click(fields.getByRole("radio", { name: t.newMode }));
+  expect(fields.queryByText(t.unsupported)).toBeNull();
+});
+
+it("keeps a selected session on a click outside an otherwise untouched start", async () => {
+  const fake = new FakeApp("#/", events(), {});
+  render(Root, { app: fake.app });
+  await fireEvent.click(button(en.launch.open));
+  const start = screen.getByRole<HTMLDialogElement>("dialog", { name: en.launch.title });
+  const outside = { isPrimary: true, button: 0, clientX: 800, clientY: 800 };
+  const clickOutside = async () => {
+    await fireEvent.pointerDown(start, outside);
+    await fireEvent.click(start, outside);
+  };
+  start.close = vi.fn();
+  await clickOutside();
+  expect(start.close).toHaveBeenCalledOnce();
+  vi.mocked(start.close).mockClear();
+
+  const fields = within(start);
+  await fireEvent.click(fields.getByRole("radio", { name: t.older }));
+  fake.push(report());
+  await tick();
+  await fireEvent.click(fields.getByRole("radio", { name: "past" }));
+  await clickOutside();
+  expect(start.close).not.toHaveBeenCalled();
 });

@@ -50,8 +50,8 @@ session and select **Continue this session**. When the agent is connected, confi
 The conversation follows the selected session and keeps your unsent message. Sessions in use
 on that host cannot be selected.
 
-If the engine is unknown and **Restore** is available, restore the agent first. You can choose
-a different session after it connects.
+For a disconnected agent whose engine is unknown, the server looks up its saved engine.
+The list shows the engine that the host reported.
 
 ## Restart an agent
 

@@ -40,6 +40,9 @@
   const mode = $props.id();
   let resuming = $state(untrack(() => older));
   let selected = $state.raw<SessionChoice | null>(null);
+  const hostLost = $derived(
+    "host" in choice.lost || (choice.draft.host !== null && choice.host === undefined),
+  );
   const scope = $derived.by((): SessionScope | null => {
     const { host, directory, engine } = choice.draft;
     if (!host || !directory || !engine) return null;
@@ -84,7 +87,7 @@
   }
 </script>
 
-<Dialog title={t.title} busy={sending} light={choice.untouched} {onclose}>
+<Dialog title={t.title} busy={sending} light={choice.untouched && picked === null} {onclose}>
   {#if hosts === null}
     <p role="status">{t.hostsUnknown}</p>
   {:else if hosts.hosts.size === 0 && !hosts.incomplete}
@@ -122,9 +125,12 @@
         </label>
         {#if resuming && scope}
           <SessionPicker {scope} bind:selected disabled={sending} />
-        {:else if resuming}<p role="status">{past.unsupported}</p>{/if}
+        {:else if resuming && choice.host && choice.draft.directory && choice.engine}
+          <p role="status">{past.unsupported}</p>
+        {/if}
       {/snippet}
     </LaunchFields>
+    {#if resuming && hostLost}<p role="status">{past.failure}</p>{/if}
     {#if refused !== null}
       <div role="alert">
         <p>

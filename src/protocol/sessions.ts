@@ -4,10 +4,10 @@ import type { Json, LobbyState } from "./types";
 export interface SessionScope {
   host: string;
   directory: string;
-  engine: string;
+  engine: string | undefined;
 }
 
-export type SessionChoice = SessionScope & { id: string; generation: number };
+export type SessionChoice = SessionScope & { id: string; generation: number; engine: string };
 
 export function chosenSession(
   choice: SessionChoice | null,
@@ -26,6 +26,7 @@ export interface SessionRow {
 }
 
 export type SessionList = SessionScope & {
+  engine: string;
   rows: readonly SessionRow[] | null;
   truncated: boolean;
   at: number;
@@ -62,8 +63,11 @@ export function sessionList(payload: Json): SessionList | null {
   };
 }
 
-export const sameSessionScope = (a: SessionScope, b: SessionScope): boolean =>
-  a.host === b.host && a.directory === b.directory && a.engine === b.engine;
+/** A detail request can leave the engine for the server to resolve. */
+export const sameSessionScope = (reported: SessionScope, wanted: SessionScope): boolean =>
+  reported.host === wanted.host &&
+  reported.directory === wanted.directory &&
+  (wanted.engine === undefined ? !!reported.engine : reported.engine === wanted.engine);
 
 export const validSession = (id: string): boolean =>
   id.length >= 1 && id.length <= 128 && !/[^A-Za-z0-9-]/.test(id);

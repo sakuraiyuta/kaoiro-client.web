@@ -394,7 +394,8 @@ function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbySt
   // That an agent is still not connected says nothing about its process.
   if (note.action === "stop") return isConnected === false;
   // Without a reply it is not known whether it was this request that did it.
-  if (note.action === "restart") return note.arrived && note.reply === "passed_on";
+  if (note.action === "restart" || (note.action === "switch" && note.group))
+    return note.arrived && note.reply === "passed_on";
   if (note.action === "switch") return false;
   if (note.action !== "start") return isConnected === true;
   // It came once and is where it was wanted. It need not be connected at that moment.

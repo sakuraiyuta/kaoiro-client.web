@@ -42,21 +42,26 @@ engine's session store. Muse's runner uses ACP `session/list`; it can return can
 resume does not offer a new effort choice in the bundled dashboard. For an external engine, offer
 listing only when the host's version-1 operations advertise `enumerate_sessions`; permit a start
 or switch only when they also advertise `spawn` and `resume`. A missing capability is not an empty
-list. If the existing agent's engine is unknown, explain why the list is unavailable.
-The server can omit the engine of a disconnected bundled agent. If Restore is available,
-also say that a session can be chosen after the agent connects.
+list. The bundled runner's configured external engines support fresh launches only and are
+outside session enumeration. If the engine of a connected agent is unknown, explain why the
+list is unavailable.
 
 ## Reading a list
 
 At start send `enumerate_sessions` with `host_id`, `cwd` and `engine`. For an existing agent,
 first get its directory with `get_restore_cwd`. If available, send `host_id`, `agent_id` and
-the known `engine`; the server supplies the recorded directory. Otherwise explain why no list
+its `engine`; the server supplies the recorded directory. For a disconnected agent whose engine
+is absent, omit `engine` and let the server use its saved engine. Otherwise explain why no list
 can be read. Ask on opening the list, changing host, directory, engine or agent, or pressing
 Refresh. Changing the target or closing the list clears the previous choice.
 
 `ok` says only that the server passed the request on. Accept a well-formed `runner_sessions`
 report for the current host, directory and engine, while the list is open on this connection.
-Show its receipt time. If `truncated: true`, display the partial-list note before the choices,
+When the request omitted the engine, match host and directory and require the report to name an
+engine. Show that engine in the list and show the selected engine at confirmation. A concurrent
+enumeration on the same host and directory can deliver a different engine's list on this path
+because the broadcast has no request ID. The server still uses the agent's saved engine to resume.
+Show the list's receipt time. If `truncated: true`, display the partial-list note before the choices,
 even if the report has no rows. The host may omit older sessions or some optional details to
 fit the report. Other limits, such as an engine's own limit, still apply.
 
@@ -69,9 +74,10 @@ the list and choice. Preserve the person's other start fields.
 ## The choices
 
 Sort by last-modified time, newest first; rows without a readable time come last. Each row shows
-its summary or session id, and its date if readable. Give the full id on request. An id unsuitable
-for the server cannot be selected. Disable sessions reported in `lobby.sessions` by a connected
-agent, including the current agent's session. Put "In use by {name}" before the summary.
+its summary or session id, and its date if readable. Give the full id on request for the
+selected row. An id unsuitable for the server cannot be selected. Disable sessions reported
+in `lobby.sessions` by a connected agent on the same host, including the current agent's
+session. Put "In use by {name}" before the summary.
 Recheck this at confirmation and immediately before sending either action. The runner verifies
 that the session exists in the agent's directory and refuses an ID it knows another agent on
 the same runner is using or has reserved.
@@ -111,7 +117,11 @@ switch, first require an observed departure after sending, as for Restart. A con
 keeps the wait open. `ok` acknowledges the relay and starts the 60-second wait. Show a runner
 refusal immediately as the host's report. The reply gives the client no ID to tie that report
 to this request, so the report does not end the wait. If the selected session has not been
-confirmed when the wait expires, show an unconfirmed outcome. Leave retrying to the operator.
+confirmed when the wait expires, show an unconfirmed outcome. Antigravity omits the session
+ID while idle before the first message. The wait and timeout explain that some engines report
+the ID only after the next message. A switch grouped with Restore all keeps the same outcome
+rules: a report of the selected session closes the notice, and the timeout shows the switch
+as unconfirmed. Leave retrying to the operator.
 
 Use a dialog and confirmation with their normal focus and Escape rules. The list is a labelled
 single-choice control, the currently selected choice is announced, and the result is one polite
@@ -133,25 +143,28 @@ buttons fit without horizontal scrolling; long text and both languages remain re
 | List failure | The session list could not be read. Refresh to try again. | セッションの一覧を取得できませんでした。再試行するには更新してください。 |
 | No host | This host is not connected. | このホストは接続されていません。 |
 | Unknown engine | The engine is unknown, so the session list cannot be read. | エンジンが分からないため、一覧を取得できません。 |
-| Unknown engine, when Restore is available | Restore the agent to select a session after it connects. | 復元すると、つながった後に選べます。 |
+| Engine in the reply | Engine reported by the host: {engine} | ホストが報告したエンジン: {engine} |
 | Unsupported engine | This host cannot list or resume sessions for this engine. | このホストでは、このエンジンのセッションを取得・再開できません。 |
 | Sensitive text | A summary may contain sensitive text. | 要約には機密情報が含まれる場合があります。 |
 | In use | In use by {name} | {name} が使用中 |
 | Session in use | Another agent is using this session. | 別のエージェントが同じセッションを使用しています。 |
+| Full ID | Show session ID | セッション ID を表示 |
 | Continue | Continue this session | このセッションを続ける |
 | Confirmation title | Switch to the selected session? | 選んだセッションに切り替えますか。 |
 | Confirmation | Current work will be interrupted. Unsaved work may be lost, and completed actions cannot be undone. The conversation changes to the selected session. Approvals remembered for this session end. The model and effort may return to their starting values. | 実行中の作業を中断します。保存されていない内容が失われることがあり、実行済みの操作は元に戻せません。会話の表示は選んだセッションの内容に替わります。このセッションで「次から聞かない」にした許可は、なくなります。モデルと推論レベルが起動時の値に戻る場合があります。 |
 | Changed during confirmation | The state changed. No request was sent. | 状態が変わったので、送っていません。 |
 | Pending switch | Switching to the selected session… | 選んだセッションに切り替えています… |
-| Passed on | Asked the host to continue this session. | このセッションを続けるようホストに依頼しました。 |
+| Notice title | Switching the session of {name} | {name} のセッションの切り替え |
+| Passed on | Asked the host to continue this session. Some engines report the session only after you send the next message. | このセッションを続けるようホストに依頼しました。 エンジンによっては、次のメッセージを送るまで報告されません。 |
+| While waiting | Switch requested. You can ask again after a report of the chosen session or after 60 seconds. Some engines report the session only after you send the next message. | 切り替えを依頼しました。選んだセッションが報告されるか、受付から 60 秒経つともう一度依頼できます。 エンジンによっては、次のメッセージを送るまで報告されません。 |
 | Report | The agent reports this session. | エージェントがこのセッションを報告しています。 |
-| Unknown | Not yet confirmed. Check the agent before trying again. | まだ確認できていません。もう一度試す前にエージェントを確認してください。 |
+| Unknown | Not yet confirmed. Check the agent before trying again. Some engines report the session only after you send the next message. | まだ確認できていません。もう一度試す前にエージェントを確認してください。 エンジンによっては、次のメッセージを送るまで報告されません。 |
 
 ## Differences from the bundled dashboard
 
 | | Bundled dashboard | This client | Why |
 |---|---|---|---|
-| Existing bundled engine | The list request omits the engine; the runner defaults to Claude | Send the known engine; do not guess an unknown one | Read the selected engine's sessions |
+| Existing bundled engine | The list request omits the engine and the server supplies the saved engine | Specify a known engine, or ask the server for the disconnected agent's engine | Match the report to the requested scope |
 | Empty list | Says no sessions | Says a scan failure may also produce it | The runner can turn a failure into an empty list |
 | Outcome | The selection closes after the request | Keep what was reported and what is not confirmed | A relay acknowledgement is not completion |
 | Summary | A single-line option, full text in a tooltip | Bounded text and a full id available by action | A phone has no tooltip; summaries can contain private text |

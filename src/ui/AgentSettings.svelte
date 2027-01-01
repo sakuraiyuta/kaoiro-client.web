@@ -56,6 +56,9 @@
   const agent = $derived(lobby.agents.get(agentId));
   const present = $derived(agent !== undefined && isPresent(agent) ? agent : null);
   const name = $derived(nameOf(lobby, agentId));
+  const switching = $derived(
+    app.launches?.notes.some((note) => note.agentId === agentId && note.action === "switch"),
+  );
   const known = $derived(personaOf(lobby, agentId) !== null);
 
   // Room
@@ -420,7 +423,7 @@
       <p>{t.resetting}</p>
     {:else if own?.state === "accepted"}
       <p>{t.accepted}</p>
-    {:else if lastEnd !== undefined}
+    {:else if lastEnd !== undefined && (lastEnd.failure !== null || !switching)}
       <p>
         {lastEnd.failure === null
           ? t.lastResetDone

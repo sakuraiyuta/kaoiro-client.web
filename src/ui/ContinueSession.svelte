@@ -27,9 +27,11 @@
   const launch = $derived(i18n.t.launch);
   const id = $props.id();
   const host = $derived(hostOf(agentId));
-  const engine = $derived(lobby.agents.get(agentId)?.ext.engine);
+  const engine = $derived.by(() => {
+    const value = lobby.agents.get(agentId)?.ext.engine;
+    return typeof value === "string" && value ? value : undefined;
+  });
   const target = $derived(targetOf(lobby, agentId));
-  const reachable = $derived(target.host === true);
   const live = $derived(app.operator && app.link.phase === "live");
   const wait = $derived(app.launches?.waitOf(agentId) ?? null);
   const present = $derived(connected(lobby, agentId));
@@ -45,9 +47,8 @@
     return target.host === true ? null : target.host === false ? launch.noHost : launch.hostUnknown;
   });
   const unavailable = $derived.by(() => {
-    if (typeof engine !== "string" || engine === "")
-      return present === false && hold === null ? `${t.noEngine} ${t.restoreToChoose}` : t.noEngine;
     if (hold !== null) return hold;
+    if (engine === undefined) return present === false ? null : t.noEngine;
     const engines = lobby.hosts?.hosts.get(host)?.engines;
     return BUNDLED.has(engine) ||
       engines?.some((offered) => offered.id === engine && offered.continuesSessions)
@@ -63,7 +64,7 @@
   let asked = $state<string | null>(null);
   let askedOn = $state.raw<Channel | null>(null);
   const scope = $derived.by((): SessionScope | null => {
-    if (directory === null || typeof engine !== "string") return null;
+    if (directory === null) return null;
     return { host, directory, engine };
   });
   const picked = $derived(chosenSession(selected, scope, app.generation));
@@ -85,11 +86,11 @@
   $effect(() => {
     const agent = agentId;
     void app.generation;
-    const known = typeof engine === "string" && engine !== "";
+    void engine;
     void refreshed;
     directory = selected = null;
     looking = false;
-    if (!open || !live || !known || !reachable) return;
+    if (!open || !live || unavailable !== null) return;
     const channel = untrack(() => app.channel());
     if (!channel) return;
     let current = true;
@@ -107,7 +108,6 @@
 
   $effect(() => {
     if (question.isOpen && !question.isReady) question.end();
-    if (picked !== null && owners.has(picked)) selected = null;
   });
 
   function close(): void {
@@ -168,6 +168,7 @@
   <Dialog title={t.title} band="halt" onclose={question.close}>
     <p>{t.interruption}</p>
     <p>{t.changes}</p>
+    {#if selected}<p>{t.engine(selected.engine)}</p>{/if}
     <p>{launch.restart.approvals}</p>
     <p>{t.terms}</p>
     <div class="actions">

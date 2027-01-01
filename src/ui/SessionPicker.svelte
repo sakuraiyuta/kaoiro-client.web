@@ -37,7 +37,6 @@
   let refreshed = $state(0);
   let read = $state.raw<{
     channel: Channel;
-    scope: SessionScope;
     before: SessionList | null;
     generation: number;
     timer: ReturnType<typeof setTimeout>;
@@ -45,10 +44,9 @@
   let list = $state.raw<(SessionList & { generation: number }) | null>(null);
   let failed = $state(false);
 
-  function refresh(): void {
-    selected = null;
-    refreshed++;
-  }
+  $effect(() => {
+    if (picked !== null && owners.has(picked)) selected = null;
+  });
 
   $effect(() => {
     const wanted = { host, directory, engine };
@@ -68,12 +66,12 @@
       failed = true;
     }
     const before = untrack(() => app.link.lobby?.sessionList ?? null);
-    const pending = { channel, scope: wanted, before, generation, timer: setTimeout(fail, 45_000) };
+    const pending = { channel, before, generation, timer: setTimeout(fail, 45_000) };
     read = pending;
     void channel
       .request("enumerate_sessions", {
         host_id: wanted.host,
-        engine: wanted.engine,
+        ...(wanted.engine === undefined ? {} : { engine: wanted.engine }),
         ...(agent === undefined ? { cwd: wanted.directory } : { agent_id: agent }),
       })
       .then((outcome) => {
@@ -93,8 +91,7 @@
       !pending?.channel.current() ||
       !report ||
       report === pending.before ||
-      !sameSessionScope(report, scope) ||
-      !sameSessionScope(pending.scope, scope)
+      !sameSessionScope(report, scope)
     )
       return;
     clearTimeout(pending.timer);
@@ -106,7 +103,7 @@
 
 <fieldset>
   <legend>{t.list}</legend>
-  <button type="button" class="btn" onclick={refresh} {disabled}>{t.refresh}</button>
+  <button type="button" class="btn" onclick={() => refreshed++} {disabled}>{t.refresh}</button>
   <p role="status">
     {#if read !== null}{t.reading}
     {:else if failed}{t.failure}
@@ -116,6 +113,7 @@
       {:else}{t.received(i18n.time(list.at))}{/if}
     {/if}
   </p>
+  {#if list && engine === undefined}<p>{t.engine(list.engine)}</p>{/if}
   {#if list?.rows?.length === 0 && !list.truncated}
     <p>{t.received(i18n.time(list.at))}</p>
   {/if}
@@ -135,7 +133,13 @@
               disabled={disabled || owner !== undefined || !validSession(row.id)}
               onchange={() => {
                 if (list && sameSessionScope(list, scope))
-                  selected = { host, directory, engine, generation: list.generation, id: row.id };
+                  selected = {
+                    host,
+                    directory,
+                    engine: list.engine,
+                    generation: list.generation,
+                    id: row.id,
+                  };
               }}
             />
             <span>
@@ -144,7 +148,7 @@
               {#if row.modified !== null}<small>{i18n.dayTime(row.modified)}</small>{/if}
             </span>
           </label>
-          {#if row.summary}
+          {#if row.summary && picked === row.id}
             <details><summary>{t.id}</summary><code>{row.id}</code></details>
           {/if}
         </li>

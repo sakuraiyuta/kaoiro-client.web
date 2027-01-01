@@ -116,6 +116,7 @@
   function problem(note: LaunchNote) {
     if (note.reply === "waiting") return null;
     if (note.gone || note.reply === "refused" || note.reply === "unconfirmed") return words(note);
+    if (note.action === "switch" && (note.quiet || note.lost)) return words(note);
     if (note.action === "restart") {
       if (note.quiet || note.lost) return words(note);
       return note.skip ? t[note.skip] : null;

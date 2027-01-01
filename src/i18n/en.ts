@@ -1,5 +1,7 @@
 import { PRODUCT_NAME } from "../product";
 
+const delayedSession = "Some engines report the session only after you send the next message.";
+
 export const en = {
   appName: PRODUCT_NAME,
   login: {
@@ -501,7 +503,7 @@ export const en = {
     empty: "The host returned no sessions; it may also have been unable to read them.",
     failure: "The session list could not be read. Refresh to try again.",
     noEngine: "The engine is unknown, so the session list cannot be read.",
-    restoreToChoose: "Restore the agent to select a session after it connects.",
+    engine: (engine: string) => `Engine reported by the host: ${engine}`,
     interruption:
       "Current work will be interrupted. Unsaved work may be lost, and completed actions cannot be undone.",
     unsupported: "This host cannot list or resume sessions for this engine.",
@@ -515,9 +517,9 @@ export const en = {
     terms: "The model and effort may return to their starting values.",
     changed: "The state changed. No request was sent.",
     pending: "Switching to the selected session…",
-    passedOn: "Asked the host to continue this session.",
+    passedOn: `Asked the host to continue this session. ${delayedSession}`,
     confirmed: "The agent reports this session.",
-    unknown: "Not yet confirmed. Check the agent before trying again.",
+    unknown: `Not yet confirmed. Check the agent before trying again. ${delayedSession}`,
   },
   launch: {
     open: "Start an agent",
@@ -610,8 +612,7 @@ export const en = {
     moved: "No longer at this desk.",
     unsure: "Cannot confirm the desk or connection.",
     previous: "Still waiting for a previous request.",
-    switchWait:
-      "Switch requested. You can ask again after a report of the chosen session or after 60 seconds.",
+    switchWait: `Switch requested. You can ask again after a report of the chosen session or after 60 seconds. ${delayedSession}`,
     restoreWait:
       "Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted.",
     unknownReply:

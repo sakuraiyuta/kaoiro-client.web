@@ -146,3 +146,19 @@ it("unblocks at 60 seconds without a matching session from a disconnected agent"
     vi.useRealTimers();
   }
 });
+
+it("dismisses a grouped switch only when the agent reports its selected session", async () => {
+  const { launches, push } = setup("disconnected");
+  try {
+    await launches.switchSession(id, pc, "past");
+    const group = Symbol();
+    launches.skip(group, id, "Mio", "previous");
+    push("envelope", wireAgent("wrong"));
+    expect(launches.notes[0]).toMatchObject({ group, action: "switch" });
+    push("envelope", wireAgent("past"));
+    expect(launches.notes).toEqual([]);
+    expect(launches.waitOf(id)).toBeNull();
+  } finally {
+    launches.end();
+  }
+});
