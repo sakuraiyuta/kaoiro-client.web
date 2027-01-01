@@ -32,7 +32,7 @@ export class TurnEnds {
         for (const id of prev?.agents.keys() ?? []) if (!lobby.agents.has(id)) this.#forget(id);
         for (const [id, entry] of lobby.agents) {
           if (entry.state === "disconnected") this.#forget(id);
-          else if (entry.state !== prev?.agents.get(id)?.state && !lobby.replays.has(id))
+          else if (entry.state !== prev?.agents.get(id)?.state)
             this.#change(entry, live?.agentId === id);
         }
       }

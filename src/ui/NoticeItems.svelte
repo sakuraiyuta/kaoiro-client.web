@@ -11,7 +11,7 @@
 
 <Dialog title={t.heading} light closeAtHeading focusTitle {onclose}>
   {#if state !== "on"}
-    <p>{state === "off" || state === "failed" ? t.disabled : t.states[state]}</p>
+    <p role="status">{state === "off" || state === "failed" ? t.disabled : t.states[state]}</p>
   {/if}
   <SoundSwitch sound={notifier.sound} preview={state === "on"} />
   <table>
@@ -48,6 +48,7 @@
 
 <style>
   table {
+    max-width: 30em;
     border-collapse: collapse;
     font-size: var(--fs-small);
   }
@@ -57,6 +58,8 @@
     padding: 0;
   }
   th:first-child {
+    padding-left: 0;
+    font-weight: normal;
     text-align: left;
     overflow-wrap: anywhere;
   }

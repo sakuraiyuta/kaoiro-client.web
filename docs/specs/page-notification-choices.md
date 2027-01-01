@@ -72,7 +72,8 @@ thinking or using a tool, optionally followed by done or error, then
 `waiting_input`. A result alone counts for nothing. A direct change from
 permission or question wait to input wait is silent. First sight already
 in input wait, including at open or reconnect, establishes a baseline.
-Repeats, replay and disconnect make no handoff. Input wait followed by
+Repeats, replayed records and disconnect make no handoff. Live state
+changes still count during transcript replay. Input wait followed by
 permission or question still uses the existing waiting notification.
 
 Read and retain `ext.turn_origin` on the first live transition into
@@ -121,10 +122,10 @@ least one of its entries has an enabled notification and sound for a
 matching item. The Sound switch still applies.
 
 Track live state and error results without waiting for history or markers.
-A live error result blocks completion for its work cycle, even after
-input wait. An error state followed by success can still produce a
-completion. Skip history and replay and keep existing notices for errors
-and requests.
+A live error result cancels any pending completion and blocks completion
+until input wait or the start of new work. An error state followed by
+success can still produce a completion. Ignore historical and replayed
+results and keep existing notices for errors and requests.
 
 The current page and worker focus checks still apply. Any focused page of
 this client build suppresses the completion, including a different desk.

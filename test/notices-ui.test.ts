@@ -107,7 +107,7 @@ it("keeps sound choices while disabled, and previews only with notifications on"
   openMenu();
   const items = () => screen.getByRole("button", { name: t.items });
   await fireEvent.click(items());
-  expect(screen.getByText(t.disabled)).toBeDefined();
+  expect(screen.getByText(t.disabled).getAttribute("role")).toBe("status");
   expect(screen.getByRole("dialog", { name: t.heading })).toBeDefined();
   const boxes = screen.getAllByRole<HTMLInputElement>("checkbox");
   expect(boxes.map((box) => box.checked)).toEqual([...Array(12).fill(true), false, false]);

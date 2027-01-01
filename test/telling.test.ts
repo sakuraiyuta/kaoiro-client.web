@@ -390,11 +390,31 @@ describe("live turn ends", () => {
     wait();
     expect(titles()).toEqual(one);
   });
+  const replay = { agent_id: "a", replay_id: "r" };
+  it("tells when live work ends during transcript replay", () => {
+    goLive([]);
+    state("a", "thinking");
+    on().event("history_reset", replay);
+    state("a", "done", "waiting_input");
+    expect(app.link.lobby!.replays.get("a")).toBe(replay.replay_id);
+    wait();
+    expect(titles()).toEqual(one);
+  });
+  it("drops a pending end when live work resumes during transcript replay", () => {
+    goLive([]);
+    end();
+    wait(1000);
+    on().event("history_reset", replay);
+    state("a", "sending", "thinking");
+    expect(app.link.lobby!.replays.get("a")).toBe(replay.replay_id);
+    on().event("history_replay_complete", replay);
+    wait();
+    expect(titles()).toEqual([]);
+  });
   it("ignores replayed errors and late history", () => {
     goLive([]);
     end();
     on().event("history", { agents: { a: [result("a", 1, true)] } });
-    const replay = { agent_id: "a", replay_id: "r" };
     on().event("history_reset", replay);
     envelope(result("a", 2, true));
     on().event("history_replay_complete", replay);
