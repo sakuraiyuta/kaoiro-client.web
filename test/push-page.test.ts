@@ -2,6 +2,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
 import { AuthApi } from "../src/auth/api";
+import { CookiePush } from "../src/auth/cookie-push";
 import { digestOf, type PushReply, type PushRequest } from "../src/auth/enrollment";
 import { Session } from "../src/auth/session";
 import { LoginStore } from "../src/auth/store";
@@ -114,6 +115,81 @@ it("starts with consent only on open or sign-in, waiting for privilege", async (
   expect(methods()).toEqual(["GET", "PUT"]);
   await push.visit("login");
   await vi.waitFor(() => expect(methods()).toEqual(["GET", "PUT", "GET", "PUT"]));
+});
+
+it("requires another press after shared-cookie status has null expiry", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin();
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  cookie.afterOn = vi.fn(async () => {});
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  const public_key = Buffer.from(key).toString("base64url");
+  request.mockImplementation(async (_url, init) => {
+    if ((init?.headers as Record<string, string>)?.["X-Push-Device"])
+      return Response.json({ public_key, expires_at: null });
+    return ok(_url, init);
+  });
+  await push.visit("open");
+  await vi.waitFor(() => expect(push.busy).toBe(false));
+  expect(messages()).toContain("off");
+  expect(methods()).not.toContain("PUT");
+  await push.prepare();
+  await push.on();
+  expect(methods()).toContain("PUT");
+});
+
+it("clears shared consent at logout while preserving a known user's choice", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin();
+  push = new Push(cookie, notifier);
+  await push.stop("all");
+  expect(answer).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: "stop",
+      mode: "all",
+      user: "~",
+      erase: true,
+    }),
+  );
+  answer.mockClear();
+  cookie.begin("known");
+  await push.stop("all");
+  expect(answer).toHaveBeenCalledWith({ type: "stop", server, user: "known", mode: "all" });
+});
+
+it("stores the actual expiry after cookie refresh without issuing a PUT", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("known");
+  const expiry = Date.now() + 120000;
+  vi.spyOn(cookie, "status").mockResolvedValue(expiry);
+  const afterOn = vi.spyOn(cookie, "afterOn");
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.sync();
+  expect(answer).toHaveBeenCalledWith(expect.objectContaining({ type: "save", expiresAt: expiry }));
+  expect(methods()).not.toContain("PUT");
+  expect(afterOn).not.toHaveBeenCalled();
+  expect(push.state?.expiresAt).toBe(expiry);
+  await push.sync();
+  expect(cookie.status).toHaveBeenCalledTimes(2);
+  expect(methods()).not.toContain("PUT");
+});
+
+it.each(["known", "~"])("handles null expiry after refresh for %s", async (user) => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin(user === "~" ? undefined : user);
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  vi.spyOn(cookie, "status").mockResolvedValue(null);
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.sync();
+  if (user === "~") {
+    expect(messages()).toContain("off");
+    expect(methods()).not.toContain("PUT");
+  } else {
+    expect(methods().filter((method) => method === "PUT")).toHaveLength(1);
+  }
 });
 
 it("refreshes an old bearer once and joins a refresh without recursively renewing", async () => {

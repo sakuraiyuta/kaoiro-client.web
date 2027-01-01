@@ -11,7 +11,7 @@ type Settings = { generation: string; choices: PushSettings };
 export type PushRequest = Owner &
   (
     | { type: "check"; kept: boolean; reason: "visit" | "open" | "on"; generation?: string }
-    | { type: "stop"; mode: "owner" | "off" | "all" }
+    | { type: "stop"; mode: "owner" | "off" | "all"; erase?: boolean }
     | { type: "state" }
     | ({ type: "save" } & Settings & Binding)
     | ({ type: "choices" } & Settings)
@@ -36,7 +36,11 @@ export function accepts(m: PushRequest) {
     return m.reason === "visit" || m.reason === "open";
   }
   if (!text(m.user)) return false;
-  if (m.type === "stop") return ["owner", "off", "all"].includes(m.mode);
+  if (m.type === "stop")
+    return (
+      ["owner", "off", "all"].includes(m.mode) &&
+      (m.erase === undefined || typeof m.erase === "boolean")
+    );
   if (m.type === "state") return true;
   if (!text(m.generation) || !m.choices) return false;
   const { language, turn_ends, excluded } = m.choices;
@@ -139,10 +143,10 @@ export async function answer(m: PushRequest): Promise<PushReply> {
   const row = await resume((r) => {
     previous = r;
     if (m.type === "stop" && (same(r) || m.mode === "all"))
-      return stopped(r, r.user, m.mode === "off");
+      return stopped(r, r.user, m.mode === "off" || m.erase === true);
     if (m.type !== "check" || (m.reason === "on" && m.generation !== r.generation)) return;
     if (m.user && !same(r)) return stopped(r, m.user, true);
-    if (!m.kept) return stopped(r, r.user, false);
+    if (!m.kept) return stopped(r, r.user, r.user === "~");
   });
   const { generation, key, choices } = row;
   if (row.pending && previous) {

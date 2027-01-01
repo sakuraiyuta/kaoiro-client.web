@@ -11,8 +11,8 @@ related_specs: [notifications, connection, phone-layout, moving-around]
 
 Tell people when an agent starts waiting for them, even with all tabs closed.
 
-The first [server bundle](server-bundle.md#coexistence) has no Web Push
-controls or registrations. The co-hosted dashboard owns this notification path.
+The [server bundle](server-bundle.md#coexistence) also offers Web Push.
+Its cookie-specific rules are in [bundled notifications](bundled-notifications.md).
 
 ## Scope
 

@@ -6,15 +6,18 @@
   import CookieAccount from "./CookieAccount.svelte";
   import CookieLogin from "./CookieLogin.svelte";
   import Dialog from "./Dialog.svelte";
+  import PushDialog from "./PushDialog.svelte";
   import WorkspaceRoot from "./WorkspaceRoot.svelte";
 
   let { app }: { app: CookieApp } = $props();
   let confirmLogout = $state(false);
+  let pushSettings = $state(false);
   const t = $derived(i18n.t);
   const notices = $derived(app.notifier.state);
 
   $effect(() => {
     if (!app.signedIn) confirmLogout = false;
+    if (!app.signedIn || !app.operator) pushSettings = false;
   });
 </script>
 
@@ -44,12 +47,16 @@
           <span id="{id}-notices" role="status">
             {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
           </span>
+          <button class="btn" onclick={() => (pushSettings = true)}>{t.push.title}</button>
         {/if}
         <label>
           <span class="unseen">{i18n.t.language}</span>
           <select
             value={i18n.locale}
-            onchange={(event) => (i18n.locale = event.currentTarget.value as Locale)}
+            onchange={(event) => {
+              i18n.locale = event.currentTarget.value as Locale;
+              void app.push.update();
+            }}
           >
             <option value="en">English</option>
             <option value="ja">日本語</option>
@@ -75,6 +82,14 @@
     />
   {/snippet}
 </WorkspaceRoot>
+
+{#if app.push.warning}
+  <p role="alert">{t.push.warning}</p>
+{/if}
+
+{#if pushSettings}
+  <PushDialog {app} onclose={() => (pushSettings = false)} />
+{/if}
 
 {#if confirmLogout && app.signedIn}
   <Dialog title={t.account.logOut} compact onclose={() => (confirmLogout = false)}>

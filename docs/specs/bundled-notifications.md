@@ -1,7 +1,7 @@
 ---
 title: Notifications in the server bundle
 description: Cookie-specific differences for the two existing notifications.
-status: proposed
+status: accepted
 last_updated: 2027-01-01
 related_adrs: [7]
 related_specs: [notifications, closed-notifications, server-bundle]

@@ -271,7 +271,7 @@ it("retries only the login methods when their response fails after a 401", async
   expect(taken("/session/ticket")).toHaveLength(1);
 });
 
-it("offers page notifications after login, but no closed-tab push", async () => {
+it("offers page and closed-tab notifications after login", async () => {
   const its = browser("default");
   try {
     ticket = async () => reply("opaque-only");
@@ -283,7 +283,7 @@ it("offers page notifications after login, but no closed-tab push", async () => 
     await fireEvent.click(screen.getByText("Menu"));
     expect(screen.queryByText("opaque-only")).toBeNull();
     const toggle = screen.getByRole("switch", { name: /Notifications/ });
-    expect(screen.queryByText("Notifications with tabs closed")).toBeNull();
+    expect(screen.getByText("Notifications with tabs closed")).toBeDefined();
     expect(its.register).not.toHaveBeenCalled();
     expect(its.Notification.requestPermission).not.toHaveBeenCalled();
     its.Notification.requestPermission.mockImplementation(async () => {
@@ -523,6 +523,21 @@ it("clears a token workspace on 401 even if the next ticket also has no user", a
   await flush();
   expect(app.workspace).not.toBe(old);
   expect(app.workspace!.drafts.size).toBe(0);
+});
+
+it("checks for an old registration when the first ticket returns 401", async () => {
+  const app = start();
+  const visit = vi.spyOn(app.push, "visit");
+  await flush();
+  expect(visit).toHaveBeenCalledWith("open");
+});
+
+it("keeps a removal warning visible on the login screen", async () => {
+  const app = start();
+  app.push.warning = true;
+  render(CookieRoot, { app });
+  await flush();
+  expect(screen.getByRole("alert").textContent).toBe(i18n.t.push.warning);
 });
 
 it("closes page notices on role loss", async () => {

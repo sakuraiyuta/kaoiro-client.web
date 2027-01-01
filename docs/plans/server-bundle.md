@@ -149,8 +149,7 @@ check needs compatible server routing from issue 2212.
   Reuse the direct legacy path for the bundle's reciprocal link.
 - Update `README.md`, `docs/features.md`, `docs/guides/deployment.md`
   and the notification specs for the new hosting option and the first
-  bundle's notification behavior; page notifications are available, while
-  closed-tab push remains a separate unit.
+  bundle's notification behavior; closed-tab push is delivered in unit B.
 
 ### Tests and negative controls
 
@@ -161,7 +160,7 @@ providers and OAuth errors, removal of credential query parameters,
 viewer demotion, and the reciprocal link from both UI locations.
 Exercise initial backoff and manual retry through the connection entry.
 Check the bundle's emitted cookie endpoint and the absence of
-device-flow and closed-tab push through the build tests.
+device-flow through the build tests. Bundle push uses the cookie transport.
 
 | Guarantee under test | Removing this protection must fail the test |
 |---|---|

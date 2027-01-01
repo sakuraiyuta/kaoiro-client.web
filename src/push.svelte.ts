@@ -1,6 +1,5 @@
 import { digestOf, type PushRequest, type PushReply } from "./auth/enrollment";
 import { deletePush, pushBody, pushKey, putPush, type PushSettings } from "./auth/push";
-import type { Session } from "./auth/session";
 import type { StoredLogin } from "./auth/store";
 import { SERVER as server } from "./config";
 import { i18n } from "./i18n/index.svelte";
@@ -8,6 +7,20 @@ import { within, type Notifier } from "./notifier.svelte";
 
 type Stop = Extract<PushRequest, { type: "stop" }>;
 type State = Extract<PushReply, { kind: "state" }>;
+type PushLogin = Pick<StoredLogin, "id" | "user" | "expiresAt"> &
+  Partial<Pick<StoredLogin, "token" | "receivedAt">>;
+interface PushSession {
+  readonly login: PushLogin | null;
+  readonly saved: boolean;
+  kept(user?: string): boolean;
+  end(): void;
+  refreshForPush(force: boolean): Promise<boolean>;
+  onStop?: (mode: "all" | "owner") => void;
+  onRefresh?: () => void;
+  beforeAutomatic?: (digest: string) => Promise<"proceed" | "clear" | "defer">;
+  afterOn?: () => Promise<void>;
+  status?: (digest: string) => Promise<number | null | undefined>;
+}
 type Failure =
   | Exclude<Awaited<ReturnType<typeof putPush>>["kind"], "registered">
   | "unavailable"
@@ -23,7 +36,7 @@ export class Push {
   starting = $state(false);
   warning = $state(false);
   ready = $state(false);
-  #session: Session;
+  #session: PushSession;
   #notifier: Notifier;
   #operator = $state(false);
   #pending?: State;
@@ -33,7 +46,7 @@ export class Push {
   #retryOpen = false;
   #later?: PushSettings | true;
 
-  constructor(session: Session, notifier: Notifier) {
+  constructor(session: PushSession, notifier: Notifier) {
     this.#session = session;
     this.#notifier = notifier;
     notifier.onLoss = () => void this.stop("owner");
@@ -105,13 +118,14 @@ export class Push {
     this.#pending = this.#later = undefined;
     this.starting = this.busy = false;
     const { user } = login;
-    const reply = await this.#request({ type: "stop", server, user, mode }, login);
+    const erase = user === "~" ? { erase: true } : {};
+    const reply = await this.#request({ type: "stop", server, user, mode, ...erase }, login);
     if (reply && reply.kind !== "failed" && this.#session.login?.id === login.id)
       await this.#read();
   }
 
   // R8. Retry the stop without its bearer, or check whoever is now signed in.
-  async #request(message: PushRequest, login?: StoredLogin | null, signIn = false) {
+  async #request(message: PushRequest, login?: PushLogin | null, signIn = false) {
     const reply = await this.#notifier.ask(message);
     let digest = reply && "digest" in reply ? reply.digest : undefined;
     if (message.type === "stop" || signIn) {
@@ -132,11 +146,11 @@ export class Push {
       }
     }
     if (digest && login && login.expiresAt > Date.now())
-      void deletePush(server, login.token, digest).then((r) => this.#refused(login, r.kind));
+      void deletePush(server, login.token ?? "", digest).then((r) => this.#refused(login, r.kind));
     return reply;
   }
 
-  #refused(login: StoredLogin, kind: string) {
+  #refused(login: PushLogin, kind: string) {
     if (login !== this.#session.login) return;
     if (kind === "unauthorized") this.#session.end();
     if (kind === "forbidden") this.joined(false);
@@ -157,8 +171,8 @@ export class Push {
     return this.#observe(reply);
   }
 
-  async #key(login: StoredLogin) {
-    const result = await pushKey(server, login.token);
+  async #key(login: PushLogin) {
+    const result = await pushKey(server, login.token ?? "");
     if (result.kind === "key" && login.id === this.#session.login?.id) return result.key;
     if (login !== this.#session.login || result.kind === "key") return;
     this.failure = result.kind;
@@ -191,6 +205,42 @@ export class Push {
       return;
     }
     await this.#register(undefined, "update", choices);
+  }
+
+  async sync() {
+    const login = this.#session.login;
+    if (!login || !this.#session.status || !this.eligible) return;
+    const attempt = this.#attempt;
+    const state = await this.#read();
+    if (!state?.matches || !state.choices || attempt !== this.#attempt) return;
+    const sub = await (
+      await this.#notifier.registration()
+    )?.pushManager
+      .getSubscription()
+      .catch(() => null);
+    if (!sub || attempt !== this.#attempt) return;
+    const digest = await digestOf(sub.endpoint).catch(() => undefined);
+    if (!digest || attempt !== this.#attempt) return;
+    const expiresAt = await this.#session.status(digest);
+    if (attempt !== this.#attempt || login !== this.#session.login) return;
+    if (expiresAt === undefined) return;
+    if (expiresAt === null) {
+      if (login.user === "~") await this.stop("off");
+      else await this.#register(state, "start");
+      return;
+    }
+    const { generation, choices } = state;
+    const saved = await this.#notifier.ask({
+      type: "save",
+      server,
+      user: login.user,
+      generation,
+      choices,
+      digest,
+      waitToken: digest,
+      expiresAt,
+    });
+    if (attempt === this.#attempt && saved?.kind === "saved") this.state = { ...state, expiresAt };
   }
 
   async #edit(state: State, user: string, choices: PushSettings, current: () => boolean) {
@@ -284,8 +334,20 @@ export class Push {
         const latest = await this.#read();
         if (!current() || latest?.generation !== generation) return;
         if (mode === "update" && !latest.matches) return;
+        if (mode !== "on" && this.#session.beforeAutomatic) {
+          const decision = await this.#session.beforeAutomatic(digest);
+          if (!current()) return;
+          if (decision === "clear") return await this.stop("off");
+          if (decision === "defer") return;
+        }
         const login = this.#session.login!;
-        const result = await putPush(server, login, key, sub, choices);
+        const result = await putPush(
+          server,
+          { token: login.token ?? "", receivedAt: login.receivedAt ?? 0 },
+          key,
+          sub,
+          choices,
+        );
         this.#refused(login, result.kind);
         if (!current() || login.id !== this.#session.login?.id) return;
         if (result.kind === "refresh_required" && !retry) continue;
@@ -302,7 +364,10 @@ export class Push {
         const saved = await this.#notifier.ask({ type: "save", server, user, ...binding });
         if (!current()) return;
         if (saved?.kind !== "saved") this.failure = "uncertain";
-        else this.state = { kind: "state", choices, generation, matches: true, expiresAt };
+        else {
+          this.state = { kind: "state", choices, generation, matches: true, expiresAt };
+          if (mode === "on") await this.#session.afterOn?.();
+        }
         return;
       }
     } catch {

@@ -191,10 +191,11 @@ records. A shared origin gives both clients access to the same cookie
 and storage authority. Path separation keeps their files and worker
 scopes apart.
 
-The bundled page offers its notification switch with `/web/notifications.js`
-and scope `/web/`. Closed-tab push and its controls are not yet available in the
-bundle; the dashboard retains its own `/notification-worker/` registration.
-[bundled notifications](bundled-notifications.md) specifies the next unit.
+The bundled page offers page and closed-tab notifications through
+`/web/notifications.js` and scope `/web/`. The dashboard retains its own
+`/notification-worker/` registration; the first successful push activation
+in the bundle attempts to remove the dashboard subscription.
+[Bundled notifications](bundled-notifications.md) specifies the differences.
 Separate-origin kaoiro-client.web notifications stay as deployed.
 
 ## What a server that ships this client provides

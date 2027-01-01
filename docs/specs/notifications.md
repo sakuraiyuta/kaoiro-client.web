@@ -36,7 +36,7 @@ desks or agents, the end of a turn, a preview of texts, and an arrangement betwe
 tabs about which one tells.
 
 The server accepts Web Push registrations from trusted web clients.
-In the separate-origin build, use [Notifications with tabs closed](closed-notifications.md)
+In either build, use [Notifications with tabs closed](closed-notifications.md)
 beside the page switch to set up Web Push independently.
 
 ## The title

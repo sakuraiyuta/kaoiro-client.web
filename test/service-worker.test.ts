@@ -63,6 +63,7 @@ let beforeOpen: () => void | Promise<void>;
 let beforeRead: () => void | Promise<void>;
 let beforeList: () => void | Promise<void>;
 let beforeShow: () => void;
+let startBundle: () => Promise<void>;
 const skipWaiting = vi.fn(async () => {});
 
 function pause() {
@@ -211,9 +212,35 @@ beforeEach(() => {
     },
   };
   fetchWait.mockReset();
+  startBundle = async () => {
+    const bundle = await notificationScript(null);
+    new Function("self", "indexedDB", "fetch", "navigator", "location", bundle)(
+      self,
+      { open },
+      fetchWait,
+      { languages: ["en"] },
+      { origin: server },
+    );
+  };
   new Function("self", "indexedDB", "fetch", "navigator", code)(self, { open }, fetchWait, {
     languages: ["de", "ja-JP"],
   });
+});
+
+it("uses the cookie and stored digest for the bundled worker's push lookup", async () => {
+  await startBundle();
+  const generation = await enroll("~");
+  expect(await call({ ...save(generation), waitToken: digest }, "~")).toEqual({ kind: "saved" });
+  fetchWait.mockResolvedValueOnce(reply());
+  await push();
+  expect(fetchWait).toHaveBeenCalledWith(
+    server + "/api/push/wait",
+    expect.objectContaining({
+      credentials: "same-origin",
+      headers: { "X-Push-Device": digest },
+    }),
+  );
+  expect(shown).toMatchObject([notice]);
 });
 
 const fire = (name: string, event: object) =>
@@ -435,6 +462,19 @@ it("commits removal before reading, ignores old stamps on stops and never return
   await enroll("B");
   await call({ ...visit, kept: false }, "");
   expect(sub).toBeNull();
+});
+
+it("erases shared-token consent during an all-owner stop", async () => {
+  await enroll("~");
+  expect(await call({ ...stop, mode: "all", erase: true }, "~")).toEqual({
+    kind: "stopped",
+    digest,
+  });
+  expect((await check("~", state)).choices).toBeUndefined();
+  expect(sub).toBeNull();
+  await enroll("~");
+  expect(await call({ ...visit, kept: false }, "")).toEqual({ kind: "stopped", digest: undefined });
+  expect((await check("~", state)).choices).toBeUndefined();
 });
 
 it("replays failed cleanup before replying and releases the queue only after removal", async () => {

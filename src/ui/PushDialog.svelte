@@ -1,13 +1,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { App } from "../app.svelte";
+  import type { CookieApp } from "../cookie-app.svelte";
   import { pushBody, type PushSettings } from "../auth/push";
   import { i18n } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
   import { byName, listedName } from "./desks";
   import Dialog from "./Dialog.svelte";
 
-  let { app, onclose }: { app: App; onclose: () => void } = $props();
+  let { app, onclose }: { app: App | CookieApp; onclose: () => void } = $props();
   const push = $derived(app.push);
   const t = $derived(i18n.t.push);
   const n = $derived(i18n.t.notices);
