@@ -72,6 +72,8 @@ const rooms = (memberships: Json = AT, more: Json = {}): [string, unknown] => [
   { rooms: ROOMS, memberships, ...more },
 ];
 const EVENTS: Events = [agents(), rooms()];
+/** y was started in the waiting room, after which the server sends no list of the desks. */
+const STARTED = agents({ ...STATES, y: "idle" });
 const CUT_AGENTS = agents(STATES, { snapshot_incomplete: true });
 const CUT_DESKS = rooms(AT, { snapshot_incomplete: true });
 
@@ -112,10 +114,10 @@ function open(fake: FakeApp, desk = "r1") {
   return reset;
 }
 
-async function ready(events: Events = EVENTS) {
+async function ready(events: Events = EVENTS, desk = "r1", reply = listed()) {
   const server = stage(events);
-  const reset = open(server.fake);
-  await server.answer(listed());
+  const reset = open(server.fake, desk);
+  await server.answer(reply);
   return { ...server, reset };
 }
 
@@ -176,7 +178,8 @@ describe("the targets", () => {
         ],
       ],
     },
-    { name: "an agent without a desk", events: [agents({ ...STATES, y: "idle" })] },
+    { name: "a start and a cut list of desks", events: [STARTED, CUT_DESKS] },
+    { name: "a start and a desk that cannot be read", events: [STARTED, rooms({ ...AT, y: 7 })] },
     {
       name: "an agent at an unlisted desk",
       events: [agents({ ...STATES, y: "idle" }), rooms({ ...AT, y: "zz" })],
@@ -236,6 +239,53 @@ describe("the targets", () => {
     void server.reset.run();
     server.fake.push(...events);
     await server.answer(reply ?? listed());
+    expect(server.reset.phase).toBe("none");
+    expect(changes(server.fake)).toEqual([]);
+  });
+
+  it("have an agent that was started since in the waiting room only", async () => {
+    const reply = listed([...TALKS, talk("k5", "a", "y"), talk("k6", "y")]);
+    const desk = await ready([...EVENTS, STARTED], "r1", reply);
+    expect(desk.reset.targets).toEqual({
+      members: ["a", "b", "c", "d"],
+      conversations: ["k1", "k2"],
+      agents: ["a", "b", "c"],
+    });
+    const lobby = await ready([...EVENTS, STARTED], "lobby", reply);
+    const targets = { members: ["y"], conversations: ["k6"], agents: ["y"] };
+    expect(lobby.reset.targets).toEqual(targets);
+    void lobby.reset.run();
+    await lobby.answer(reply);
+    await finish(lobby);
+    expect(changes(lobby.fake)).toEqual(["close k6", "session_reset clear y"]);
+  });
+
+  it("do not have a started agent that was deleted again", async () => {
+    const gone: [string, unknown] = ["agent_deleted", { agent_id: "y" }];
+    const { reset } = await ready([...EVENTS, STARTED, gone], "lobby");
+    expect([reset.phase, reset.targets]).toEqual([
+      "ready",
+      { members: [], conversations: [], agents: [] },
+    ]);
+  });
+
+  it("stay the same at a desk when an agent starts in the waiting room meanwhile", async () => {
+    const server = await ready();
+    void server.reset.run();
+    server.fake.push(STARTED);
+    await server.answer(listed());
+    expect(changes(server.fake)).toEqual(["close k1"]);
+  });
+
+  it.each([
+    ["the waiting room, which it leaves", "lobby"],
+    ["the desk to which it comes", "r1"],
+  ])("differ for %s when a started agent is moved after the dialog opened", async (_, desk) => {
+    const server = await ready([...EVENTS, STARTED], desk);
+    expect(server.reset.phase).toBe("ready");
+    void server.reset.run();
+    server.fake.push(rooms({ ...AT, y: "r1" }));
+    await server.answer(listed());
     expect(server.reset.phase).toBe("none");
     expect(changes(server.fake)).toEqual([]);
   });
@@ -447,6 +497,7 @@ describe("the run", () => {
       (f) => (f.link = { ...f.link, lobby: { ...f.link.lobby!, rooms: null } }),
       "desks",
     ],
+    ["the list of the desks is cut", (f) => f.push(CUT_DESKS), "desks"],
     ["the list of the agents is cut", (f) => f.push(CUT_AGENTS), "agents"],
   ];
 
@@ -486,10 +537,10 @@ describe("the run", () => {
     expect([server.reset.stopped, changes(server.fake)]).toEqual(["role", []]);
   });
 
-  it("goes on past a cut list of desks, and one of agents that is whole again", async () => {
+  it("goes on past lists that are cut and whole again", async () => {
     const server = await confirmed();
     server.fake.push(CUT_DESKS, CUT_AGENTS);
-    server.fake.push(agents(STATES));
+    server.fake.push(rooms(), agents());
     await finish(server);
     expect([server.reset.stopped, changes(server.fake).length]).toEqual([null, 5]);
   });
@@ -710,6 +761,30 @@ describe("the dialog", () => {
     expect(checks().map((box) => box.checked)).toEqual([false, true, true]);
   });
 
+  it("retires a finished switch notice when a desk reset reaches its agent", async () => {
+    const server = page("#/desk/r1", [agents({ ...STATES, a: "disconnected" }), rooms()]);
+    const { fake } = server;
+    const switching = fake.launches.switchSession("a", "pc", "past");
+    await reply(server);
+    await switching;
+    fake.push(["envelope", wire("a", { seq: 2, session_id: "past" })]);
+    await tick();
+    expect(fake.launches.notes.map(({ agentId, arrived }) => [agentId, arrived])).toEqual([
+      ["a", true],
+    ]);
+
+    await fireEvent.click(button(t.open));
+    await reply(server, listed([]));
+    for (const name of [/^B/, /^C/])
+      await fireEvent.click(within(dialog()).getByRole("checkbox", { name }));
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed([]));
+    expect(changes(fake)).toEqual(["resume_session undefined a", "session_reset clear a"]);
+    await reply(server);
+    expect(text()).toContain(t.accepted);
+    expect(fake.launches.notes).toEqual([]);
+  });
+
   it("cannot be closed or changed while it runs, and then says what became of it", async () => {
     const server = page();
     await openFromDesk(server);
@@ -867,7 +942,9 @@ describe("the dialog", () => {
 
   it("is at the end of a desk and in the waiting room, for operators", async () => {
     const lobby = page("", [agents(), rooms({ ...AT, x: "lobby" })]);
-    await openFromDesk(lobby);
+    expect(screen.queryByRole("button", { name: t.open })).toBeNull();
+    await fireEvent.click(button(t.openLobby));
+    await reply(lobby, listed());
     expect(within(dialog()).getByRole("heading").textContent).toBe(t.title(en.desks.waitingRoom));
     expect(boxes()).toEqual(["X Idle"]);
     cleanup();
@@ -875,7 +952,7 @@ describe("the dialog", () => {
       const viewer = stage(EVENTS, hash);
       viewer.fake.operator = false;
       render(Root, { app: viewer.fake.app });
-      expect(screen.queryByRole("button", { name: t.open })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Reset/ })).toBeNull();
       cleanup();
     }
   });
@@ -889,6 +966,300 @@ describe("the dialog", () => {
     await fireEvent.click(button(t.open));
     await reply(server, listed([]));
     expect(boxes()).toHaveLength(40);
+  });
+});
+
+describe("all desks", () => {
+  /** a to d at r1, x at r2, y in the waiting room since the list, z at a desk that is gone. */
+  const MORE = { ...STATES, y: "idle", z: "idle" };
+  const FULL: Events = [agents(MORE), rooms({ ...AT, z: "zz" })];
+  const STAY = [talk("k6", "a", "z"), talk("k7", "ghost", "a"), talk("k8")];
+  const ALL = [...TALKS, talk("k5", "x", "y"), ...STAY];
+  const CONVERSATIONS = ["k1", "k2", "k3", "k5"];
+
+  function start(events: Events = FULL) {
+    const server = stage(events, "");
+    const reset = new DeskReset(null, {
+      link: () => server.fake.link,
+      channel: () => server.fake.channel(),
+      operator: () => server.fake.operator,
+      seats: () => ["x", "c", "a", "b", "y"],
+    });
+    stops.push(watch(() => reset.observe()));
+    void reset.load();
+    return { ...server, reset };
+  }
+  async function opened(events: Events = FULL, rows: unknown = ALL) {
+    const server = start(events);
+    await server.answer(listed(rows));
+    return server;
+  }
+  async function second(change: Events, rows: unknown = ALL) {
+    const server = await opened();
+    void server.reset.run();
+    server.fake.push(...change);
+    await server.answer(listed(rows));
+    await finish(server);
+    return server;
+  }
+
+  it("are every known agent and the conversations among them, also between desks", async () => {
+    const { reset } = await opened();
+    expect(reset.phase).toBe("ready");
+    expect(reset.targets).toEqual({
+      members: ["a", "b", "c", "d", "x", "y"],
+      conversations: CONVERSATIONS,
+      agents: ["a", "b", "c", "x", "y"],
+      leftOut: ["z"],
+      stay: ["k6", "k7", "k8"],
+    });
+    expect(reset.rows.map(({ agentId, roomId }) => [agentId, roomId])).toEqual([
+      ["x", "r2"],
+      ["c", "r1"],
+      ["a", "r1"],
+      ["b", "r1"],
+      ["y", "lobby"],
+    ]);
+  });
+
+  it("is one run over all desks: the conversations, then the agents, by id", async () => {
+    const server = await second([]);
+    expect(changes(server.fake)).toEqual([
+      ...CONVERSATIONS.map((id) => `close ${id}`),
+      ...["a", "b", "c", "x", "y"].map((id) => `session_reset clear ${id}`),
+    ]);
+    expect(sent(server.fake).filter((line) => line.startsWith("list"))).toHaveLength(2);
+    expect(server.reset.since).toEqual({ conversations: 0, agents: [] });
+  });
+
+  it("leaves a deleted agent and its conversations alone, and does not name it", async () => {
+    const gone: [string, unknown] = ["agent_deleted", { agent_id: "x" }];
+    const { reset } = await opened([...FULL, gone]);
+    expect(reset.targets!.agents).toEqual(["a", "b", "c", "y"]);
+    expect(reset.targets!.conversations).toEqual(["k1", "k2"]);
+    expect(reset.targets!.leftOut).toEqual(["z"]);
+    expect(reset.targets!.stay).toEqual(["k3", "k5", "k6", "k7", "k8"]);
+  });
+
+  const UNSURE: [string, Events, Outcome][] = [
+    ["a refused request", [], no("forbidden")],
+    ["no answer", [], LOST],
+    ["a cut reply", [], listed(ALL, { conversations_incomplete: true })],
+    ["a cut list of desks", [CUT_DESKS], listed(ALL)],
+    ["a cut list of agents", [CUT_AGENTS], listed(ALL)],
+    ["a conversation without an id", [], listed([...ALL, { participants: ["a"], status: "open" }])],
+  ];
+
+  it.each(UNSURE)("has no targets with %s, at either look", async (_, events, outcome) => {
+    const first = start([...FULL, ...events]);
+    await first.answer(outcome);
+    expect(first.reset.phase).toBe("none");
+    const later = await opened();
+    void later.reset.run();
+    later.fake.push(...events);
+    await later.answer(outcome);
+    expect([later.reset.phase, changes(later.fake)]).toEqual(["none", []]);
+  });
+
+  it("has none while the list of the desks has not arrived", async () => {
+    const { reset } = await opened([agents(MORE)]);
+    expect(reset.phase).toBe("none");
+  });
+
+  it("asks only for what both looks have, and says what came up since", async () => {
+    const server = await second(
+      [agents({ ...MORE, d: "idle", c: "disconnected" }), rooms({ ...AT, a: "r2", z: "zz" })],
+      [...ALL.slice(1), talk("k9", "a", "b"), talk("k10", "d", "a")],
+    );
+    expect(changes(server.fake)).toEqual([
+      ...["k2", "k3", "k5"].map((id) => `close ${id}`),
+      ...["a", "b", "x", "y"].map((id) => `session_reset clear ${id}`),
+    ]);
+    expect(server.reset.since).toEqual({ conversations: 2, agents: ["D"] });
+    expect(row(server.reset, "c").answer).toEqual({ kind: "away" });
+    expect(server.reset.targets!.conversations).toEqual(["k2", "k3", "k5"]);
+  });
+
+  it("says what came up also if its desk is not known", async () => {
+    const server = await second(
+      [agents({ ...MORE, v: "idle" }), rooms({ ...AT, z: "zz", v: "zz" })],
+      [...ALL, talk("k9", "a", "v"), talk("k10", "a", "ghost")],
+    );
+    expect(server.reset.since).toEqual({ conversations: 2, agents: ["V"] });
+    expect(changes(server.fake)).toHaveLength(9);
+  });
+
+  it("does not call new what was left out before and is known now", async () => {
+    const server = await second([rooms({ ...AT, z: "r2" })]);
+    expect(server.reset.since).toEqual({ conversations: 0, agents: [] });
+    expect(changes(server.fake)).not.toContain("close k6");
+    expect(changes(server.fake)).not.toContain("session_reset clear z");
+  });
+
+  it("closes nothing more once the list of the desks is cut", async () => {
+    const server = await opened();
+    void server.reset.run();
+    await server.answer(listed(ALL));
+    server.fake.push(CUT_DESKS);
+    await server.answer();
+    expect(changes(server.fake)).toEqual(["close k1"]);
+    expect([server.reset.phase, server.reset.stopped]).toEqual(["over", "desks"]);
+  });
+
+  it("does not ask an agent that is back after the second look missed it", async () => {
+    const server = await opened();
+    void server.reset.run();
+    server.fake.push(agents({ ...MORE, c: "disconnected" }));
+    await server.answer(listed(ALL));
+    server.fake.push(agents(MORE));
+    await finish(server);
+    expect(changes(server.fake)).not.toContain("session_reset clear c");
+    expect(row(server.reset, "c").answer).toEqual({ kind: "away" });
+  });
+
+  it("does not ask an agent whose desk went away between the looks", async () => {
+    const server = await second([rooms({ ...AT, x: "yy", z: "zz" })]);
+    expect(changes(server.fake)).not.toContain("session_reset clear x");
+    expect(changes(server.fake)).not.toContain("close k3");
+    expect(row(server.reset, "x").answer).toBeNull();
+  });
+
+  it("does not mind a move while it asks first", async () => {
+    const server = start();
+    server.fake.push(rooms({ ...AT, a: "r2", z: "zz" }));
+    await server.answer(listed(ALL));
+    expect(server.reset.phase).toBe("ready");
+  });
+
+  it("goes on after a refusal and a missing answer, and stops with its footing", async () => {
+    const server = await opened();
+    void server.reset.run();
+    await server.answer(listed(ALL));
+    await server.answer(no("conversation_closed"));
+    await server.answer(LOST);
+    await server.answer();
+    await server.answer();
+    await server.answer(no("agent_busy"));
+    server.fake.push(CUT_AGENTS);
+    await server.answer();
+    expect(server.calls).toHaveLength(0);
+    expect(changes(server.fake)).toHaveLength(6);
+    const { closed, unconfirmed, stopped } = server.reset;
+    expect([closed, unconfirmed, stopped]).toEqual([2, 2, "agents"]);
+    expect(row(server.reset, "x").answer).toBeNull();
+  });
+
+  const openAll = async (rows: unknown = ALL, events: Events = FULL) => {
+    const server = page("", events);
+    await fireEvent.click(button(i18n.t.deskReset.openAll));
+    await reply(server, listed(rows));
+    return server;
+  };
+  const go = () => within(dialog()).getAllByRole<HTMLButtonElement>("button").at(-1)!;
+
+  it("says how much, who is left out and what it will ask for", async () => {
+    await openAll();
+    expect(within(dialog()).getByRole("heading", { level: 2 }).textContent).toBe(t.titleAll);
+    expect(text()).toContain("2 desks, 5 connected agents, 4 conversations open between agents");
+    expect(text()).toContain(t.leftOut("Z"));
+    expect(text()).toContain(t.stay(3));
+    for (const note of [t.forgets, t.atWork, t.noWayBack, t.alsoLeftOut(4)]) {
+      expect(text()).toContain(note);
+    }
+    expect(text()).not.toContain(t.checkedOnce);
+    const desks = within(dialog()).getAllByRole("heading", { level: 3 });
+    expect(desks.map((desk) => desk.textContent)).toEqual(["Team", "Other", en.desks.waitingRoom]);
+    expect(boxes()).toEqual(["C · Lead Ready", "A Idle", "B Thinking", "X Idle", "Y Idle"]);
+    expect(go().textContent!.trim()).toBe("Reset 5 agents, close 4 conversations");
+    const checks = within(dialog()).getAllByRole("checkbox");
+    for (const box of checks.slice(1)) await fireEvent.click(box);
+    expect(go().textContent!.trim()).toBe("Reset 1 agent, close 4 conversations");
+    await fireEvent.click(checks[0]!);
+    expect(go().textContent!.trim()).toBe("Close 4 conversations");
+    expect(go().disabled).toBe(false);
+  });
+
+  it("says nothing of closing without a conversation", async () => {
+    await openAll([]);
+    expect(go().textContent!.trim()).toBe("Reset 5 agents");
+    expect(text()).not.toContain(t.alsoLeftOut(0));
+    expect(text()).toContain(t.noWayBack);
+  });
+
+  it("names its button in Japanese by what it will ask for", () => {
+    const { goAll } = ja.deskReset;
+    expect([goAll(5, 2), goAll(5, 0), goAll(0, 2), goAll(0, 0)]).toEqual([
+      "5 人をリセットし、会話 2 件を閉じる",
+      "5 人をリセット",
+      "会話 2 件を閉じる",
+      "リセット",
+    ]);
+  });
+
+  it("never says that no conversation stays open", async () => {
+    await openAll(TALKS, EVENTS);
+    expect(text()).not.toContain("stay open");
+    expect(text()).not.toContain("Left out");
+    cleanup();
+    await openAll([...TALKS, ...STAY.slice(1)], EVENTS);
+    expect(text()).toContain(t.stay(2));
+  });
+
+  it("cannot go with nothing to ask for", async () => {
+    await openAll([]);
+    for (const box of within(dialog()).getAllByRole("checkbox")) await fireEvent.click(box);
+    expect(go().disabled).toBe(true);
+    expect(go().textContent!.trim()).toBe(t.go);
+  });
+
+  it("counts while it runs, stays until the end, and says what came up since", async () => {
+    const server = await openAll();
+    await fireEvent.click(go());
+    await reply(server, listed([...ALL, talk("k9", "a", "b")]));
+    await reply(server);
+    expect(text()).toContain(t.closed(1));
+    expect(button(en.matters.cancel, dialog()).disabled).toBe(true);
+    while (server.calls.length > 0) await reply(server);
+    expect(text()).toContain(t.closed(4));
+    expect(text()).toContain(t.since(1, ""));
+    await fireEvent.click(button(t.close, dialog()));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says nothing of what came up if nothing did", async () => {
+    const server = await openAll();
+    await fireEvent.click(go());
+    await reply(server, listed(ALL));
+    while (server.calls.length > 0) await reply(server);
+    expect(text()).not.toContain("Came up");
+  });
+
+  it("is one at a time with the reset of a desk", async () => {
+    const server = await openAll();
+    server.fake.changes.askToReset("r1");
+    expect(server.fake.changes.deskReset).toEqual({ roomId: null });
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    server.fake.changes.askToReset("r1");
+    server.fake.changes.askToReset(null);
+    expect(server.fake.changes.deskReset).toEqual({ roomId: "r1" });
+  });
+
+  it("is on the list, for an operator, with a desk, and off without a connection", async () => {
+    const server = page("", FULL);
+    const name = { name: t.openAll };
+    expect(screen.getAllByRole("button", name)).toHaveLength(1);
+    server.fake.link = { ...server.fake.link, phase: "connecting" };
+    await tick();
+    expect(button(t.openAll).disabled).toBe(true);
+    server.fake.operator = false;
+    await tick();
+    expect(screen.queryByRole("button", name)).toBeNull();
+    cleanup();
+    page("", [agents(), ["rooms_snapshot", { rooms: [ROOMS[0]], memberships: {} }]]);
+    expect(screen.queryByRole("button", name)).toBeNull();
+    cleanup();
+    page("#/desk/r1", FULL);
+    expect(screen.queryByRole("button", name)).toBeNull();
   });
 });
 

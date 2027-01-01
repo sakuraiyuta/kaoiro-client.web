@@ -1,6 +1,8 @@
+import { deliveryPolicy, withDeliveryPolicy } from "./delivery-policy";
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
 import { withoutQuestions } from "./questions";
+import { withoutSessionList } from "./sessions";
 import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import { withoutTasks } from "./tasks";
 import type { Json, LobbyState } from "./types";
@@ -62,6 +64,9 @@ const ROOM_WRITES = new Set([
   "move_agent",
   "set_room_representative",
 ]);
+
+/** The server gives the same reason when it failed half way. */
+const STATUS_WRITES = new Set(["clear_status_line", "set_status_line_retention"]);
 
 /** After any other refusal of a deletion, parts of the agent may be gone. */
 const DELETION_REFUSALS = new Set([
@@ -194,6 +199,18 @@ export class Connection {
     };
   }
 
+  async readDeliveryPolicy(agentId: string, owns: () => boolean): Promise<boolean> {
+    const attempt = this.#attempt;
+    const outcome = await this.request("get_delivery_policy", { agent_id: agentId });
+    if (attempt === null || attempt !== this.#attempt || !owns()) return false;
+    if (outcome.kind !== "done" || outcome.reply.agent_id !== agentId) return false;
+    const view = deliveryPolicy(outcome.reply.delivery_policy);
+    if (view === null) return false;
+    attempt.lobby = withDeliveryPolicy(attempt.lobby, agentId, view);
+    this.#publish({ lobby: attempt.lobby });
+    return true;
+  }
+
   async request(event: string, payload: Json): Promise<Outcome> {
     const attempt = this.#attempt;
     if (this.#view.phase !== "live" || attempt?.transport == null) {
@@ -229,6 +246,9 @@ export class Connection {
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
       (reason === "rooms_unavailable" && ROOM_WRITES.has(event)) ||
       (event === "set_permission" && reason === "persistence_failed") ||
+      (event === "set_delivery_policy" &&
+        (reason === "policy_unknown" || reason === "persistence_failed")) ||
+      (reason === "status_line_unavailable" && STATUS_WRITES.has(event)) ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
       (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
     return uncertain ? { kind: "unconfirmed" } : { kind: "refused", reason };
@@ -357,6 +377,9 @@ export class Connection {
     }
     if (attempt.capabilities.action_marker !== "v1") {
       attempt.lobby = withoutTasks(attempt.lobby);
+      attempt.lobby = withoutSessionList(attempt.lobby);
+      if (attempt.lobby.deliveryPolicies.size > 0)
+        attempt.lobby = { ...attempt.lobby, deliveryPolicies: new Map() };
     }
     const { lobby, reads } = hasSheets(attempt.capabilities)
       ? askSheets(attempt.lobby, randomUUID)
@@ -396,9 +419,8 @@ export class Connection {
     attempt.abort.abort();
     for (const settle of attempt.pending) settle();
     attempt.transport?.close();
-    // Private sheets and work cannot stay: the server can end the connection on role loss,
-    // and does not say so.
-    attempt.lobby = withoutTasks(withoutSheets(attempt.lobby));
+    // Drop private data: the server can end the connection on role loss without saying so.
+    attempt.lobby = withoutTasks(withoutSessionList(withoutSheets(attempt.lobby)));
     if (attempt.liveSince !== null) {
       // The rest of the state stays on the page with its age.
       this.#view = { ...this.#view, lobby: attempt.lobby, staleSince: Date.now() };

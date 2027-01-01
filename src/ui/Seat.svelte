@@ -5,6 +5,7 @@
   import { useApp } from "./context";
   import { contextUse } from "./desks";
   import Face from "./Face.svelte";
+  import HistoryButton from "./HistoryButton.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
   import OfflineActions from "./OfflineActions.svelte";
   import { placeLink } from "./router.svelte";
@@ -74,6 +75,11 @@
       <OfflineActions {lobby} agentId={agent.agentId} />
     </div>
   {/if}
+  {#if lobby && desk === null && lobby.statusLines?.has(agent.agentId)}
+    <div class="past" onclickcapture={remember}>
+      <HistoryButton {lobby} agentId={agent.agentId} seat />
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -90,6 +96,11 @@
   }
   .place > :global(.points) {
     order: -1;
+  }
+  .past {
+    display: flex;
+    justify-content: center;
+    padding-block: 6px;
   }
   .pair {
     display: flex;

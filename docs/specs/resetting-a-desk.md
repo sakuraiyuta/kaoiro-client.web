@@ -24,7 +24,7 @@ nothing new on the server. Only operators see it.
 
 ## Not included
 
-- All desks at once. The bundled dashboard has that in its settings.
+- All desks at once: see [resetting all desks](resetting-all-desks.md).
 - Interrupting an agent that works. The server refuses its reset.
 - Conversations with an agent that is at another desk when the targets are checked. This does not close them.
 - Agents that are not connected. A session saved for restoring them stays as it is.
@@ -34,7 +34,8 @@ nothing new on the server. Only operators see it.
 ## Where it is
 
 - "Reset this desk" is with the other controls of a desk, at its end. The waiting room has it as
-  well, where an agent can be started in it.
+  well, where an agent can be started in it, with the name "Reset the waiting room" (ロビーをリセット): "Reset all desks"
+  is near.
 - The dialog that closes a matter has the choice "Then reset this desk", off at first. If the server
   said that the matter was closed, the dialog of the reset opens. It asks on its own: closing the
   matter has happened by then, whatever the person does next. The choice is not there for a matter
@@ -55,18 +56,27 @@ order:
 - the open conversations whose participants are all at this desk;
 - the connected agents of this desk.
 
+If neither the list of the agents nor that of the desks is cut, an agent that is in the first and that the second leaves
+out was started since and sits in the waiting room ([connection](connection.md#state)), also as a participant of a
+conversation. An id that only a conversation names is not known.
+
+**Limit.** If the server saved a start at a desk but failed to send the list of the desks for it, that agent is seen in the
+waiting room, here as on the rest of the page, and is a target there. The dialog names every agent, and each can be left
+out.
+
 There are none, and nothing can be reset, if
 
 - the request is refused or has no answer, or its reply is cut (`conversations_incomplete`);
 - the list of the desks or of the agents is cut, or does not have the desk;
-- the desk of any agent in the list, or of any participant of an open conversation, is not known, or such a
-  conversation names no participant or cannot be read (its id or its participants).
+- the desk of any agent in the list is not in the list of the desks, the desk of any participant of an open conversation
+  is not known, or such a conversation names no participant or cannot be read (its id or its participants).
 
 They are worked out **twice**: when the dialog opens, and again when the person presses "Reset". When it
 opens, the ids of all desks, and the desk of every agent, must also be the same before and after the request;
 names and the order of the desks do not count. The second time only the three lists are compared with the first
 ones: if there are targets both times, a change at another desk does not matter, nor does an agent that only begins or ends its work. Leaving
-agents out does not make these lists shorter.
+agents out does not make these lists shorter. All this holds for the lists that have arrived: a move of which this page has
+not heard changes nothing here.
 
 If there are no targets, or the second ones are not the same, no change is requested. The dialog says that the
 targets changed or could not be checked, and that it has to be opened again; it can then only be closed. (The
@@ -96,8 +106,7 @@ be opened again.
 ### When it has no footing any more
 
 That is so if the connection is not the one the dialog was opened on or is not live, if the person is no operator
-any more, if this connection has no list of the desks, or if the list of the agents is cut. A list of the desks
-that is cut is not among these: it only means that there are no targets, at the two times they are worked out.
+any more, if this connection has no list of the desks, or if that list or the one of the agents is cut.
 
 ## What happens
 
@@ -107,8 +116,8 @@ when the one before has its answer or had none in time. Nothing is sent twice. F
 chosen, and the dialog cannot be closed until the last answer.
 
 **The run stops** if it has no footing any more, and at the answer `forbidden`. It sends nothing more then. The
-footing is looked at right before a request is sent and right after its answer, and not in between: a list of
-the agents that is cut and is whole again before the answer does not stop the run. The answer counts first, as the
+footing is looked at right before a request is sent and right after its answer, and not in between: a list
+that is cut and is whole again before the answer does not stop the run. The answer counts first, as the
 table says, and then the run stops. Only the loss of the role [ends the dialog at once](#the-result). Everything
 else lets the run go on:
 
@@ -162,13 +171,15 @@ desks is no such end: the dialog stays in front, and the run goes on.
   - each reason for having no targets, when the dialog opens and at the second check, and each of the three
     lists that differs between the two, also by an agent that is left out: no `close_conversation` and no
     `session_reset` is sent;
+  - an agent that was started in the waiting room after the list of the desks arrived: a desk can be reset without it,
+    and the waiting room with it, but not while the list is cut or if its move to another desk is heard between the two;
   - between the two, an agent that begins to work, a new name and another order of the desks, and a move between
     two other desks: the run begins;
   - each line of the table, for the first and the last request of its kind, that the next one follows, and the
     order of the requests;
   - each way to lose the footing, before the person presses "Reset", before a request, and while one waits and
-    still at its answer: that answer counts, and nothing more is sent. Two do not stop the run: a list of the
-    agents that is whole again before the answer, and a list of the desks that is cut;
+    still at its answer: that answer counts, and nothing more is sent. A list that is cut and whole again before
+    the answer does not stop the run;
   - the loss of the role while a request waits: the dialog closes, there is no result, nothing more is sent, and
     the reset of the desk does not connect again;
   - a second way to open it while one is open, and a late reply after the dialog was closed and opened again;

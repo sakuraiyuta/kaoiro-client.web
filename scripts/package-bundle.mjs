@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { build } from "vite";
 
 const PUBLIC_ENTRIES = ["icon.svg"];
-const BUILT_ENTRIES = ["index.html", "assets", ...PUBLIC_ENTRIES];
+const BUILT_ENTRIES = ["index.html", "notifications.js", "assets", ...PUBLIC_ENTRIES];
 const NOTICES = "THIRD-PARTY-NOTICES.txt";
 const require = createRequire(import.meta.url);
 
@@ -33,7 +33,8 @@ async function packageNotice(dir) {
   const texts = entries
     .filter(
       (entry) =>
-        entry.isFile() && /^(?:(?:third-party-)?licen[cs]e|copying|notice)/i.test(entry.name),
+        entry.isFile() &&
+        /^(?:(?:third-party-)?licen[cs]e|copying|notice|third_party_notices)/i.test(entry.name),
     )
     .map((entry) => entry.name)
     .sort();
@@ -105,13 +106,20 @@ async function packageBundle(tag, target) {
     const artifacts = join(temp, "artifacts");
     await mkdir(artifacts);
     process.env.NODE_ENV = "production";
+    // The output of the page has the files of a worker, but not which modules are in them.
+    const workers = [];
+    const collect = {
+      name: "collect-workers",
+      generateBundle: (_, bundle) => void workers.push(...Object.values(bundle)),
+    };
     const result = await build({
       mode: "bundle",
+      worker: { plugins: () => [collect] },
       build: { outDir: stage, emptyOutDir: true },
     });
     const output = [result].flat().flatMap(({ output }) => output);
     await checkBuiltInputs(stage, output);
-    await writeFile(join(stage, NOTICES), await notices(output));
+    await writeFile(join(stage, NOTICES), await notices([...output, ...workers]));
     await writeFile(join(stage, "LICENSE"), await requiredText("LICENSE"));
     await writeFile(
       join(stage, "build-info.json"),

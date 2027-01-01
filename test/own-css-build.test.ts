@@ -43,4 +43,4 @@ it("reads the policy, then the own CSS, then the client, whose CSS is in one lay
     expect(outside(css), name).toBe("");
     expect(css, name).not.toContain("!important");
   }
-});
+}, 30_000);

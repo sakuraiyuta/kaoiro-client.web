@@ -1,4 +1,5 @@
 import { entryKey } from "../protocol/lobby";
+import { isRecord } from "../protocol/parse";
 import type { Envelope } from "../protocol/types";
 
 interface Base {
@@ -22,6 +23,7 @@ export type Item = Base &
         outgoing: boolean;
         peer: string;
         messageKind: string;
+        delivery: ReturnType<typeof downgrade>;
         text: string;
         error: string | null;
       }
@@ -90,6 +92,7 @@ function itemOf(entry: Envelope, agentId: string): Item | null {
         ...base,
         kind: "message",
         outgoing,
+        delivery: downgrade(entry),
         peer: outgoing ? (textOf(payload.to) ?? "?") : entry.agentId,
         messageKind: textOf(payload.kind) ?? "",
         text: textOf(payload.body) ?? "",
@@ -103,6 +106,32 @@ function itemOf(entry: Envelope, agentId: string): Item | null {
     default:
       return null;
   }
+}
+
+function bounded(value: unknown, limit: number): string | null {
+  return typeof value === "string" && value.length <= limit && value.trim() ? value : null;
+}
+
+// Read only this copy. A replay may lack the grant and the authority may carry a token.
+function downgrade({ agentId, payload }: Envelope) {
+  if (agentId === "server" && payload.turn_number === 0) return null;
+  const authority = payload.delivery_authority;
+  if (!isRecord(authority)) return null;
+  const { requested, granted } = authority;
+  if (
+    !(requested === "early" && granted === "normal") &&
+    !(requested === "yield" && (granted === "normal" || granted === "early"))
+  )
+    return null;
+  return {
+    requested,
+    granted,
+    reason: bounded(authority.downgrade, 64),
+    work:
+      requested === "yield"
+        ? (bounded(authority.work_id, 128) ?? bounded(payload.work_id, 128))
+        : null,
+  } as const;
 }
 
 function logItem({ payload }: Envelope, base: Base): Item | null {

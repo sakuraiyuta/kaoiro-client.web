@@ -60,7 +60,9 @@
     const { changes } = app;
     if (sending || !stillTrue || changes === null) return;
     sending = true;
+    const retire = app.launches?.afterReset(agentId);
     const outcome = await changes.reset(agentId, mode);
+    if (outcome !== null) retire?.();
     onsent?.(outcome);
     if (destroyed) return;
     sending = false;

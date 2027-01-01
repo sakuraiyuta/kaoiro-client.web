@@ -9,7 +9,7 @@ related_specs: [connection, desk, first-release]
 
 # Starting agents
 
-Built, except for [Restart](#restart).
+Built, including [Restart](#restart).
 
 Work on a desk needs its agents. They are started, stopped and restored at the desk, one agent
 at a time, with the requests the server has.
@@ -23,14 +23,16 @@ The contracts are in the kaoiro repository at `c62a6f8d31691d9213b64bcf9fd66f544
 [runner control](https://github.com/sakuraiyuta/kaoiro/blob/c62a6f8d31691d9213b64bcf9fd66f54433ca7db/docs/reference/protocol/runner-control.md).
 Only operators see any of this.
 
+To choose a different session when starting or for an existing agent, see
+[Continuing an older session](continuing-sessions.md).
+An agent starts with the host's default for [delivery during a turn](delivery-policy.md).
+
 ## Not included
 
 - Starting several agents like those of another desk, see [copying a team](copying-a-team.md).
 - [Restoring agents together](restoring-agents.md) after one confirmation.
 - Deleting an agent and renaming it, see [changing agents](changing-agents.md), and changing its
   permission, see [agent permissions](agent-permissions.md).
-- Choosing an older session, for a new agent or an existing one. Restoring continues the last
-  one.
 - How messages are delivered while an agent works. The default of the host applies.
 
 ## Start an agent

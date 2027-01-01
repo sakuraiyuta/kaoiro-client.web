@@ -1,17 +1,39 @@
 <script lang="ts">
-  import { renderMarkdown } from "./markdown";
+  import { mount, unmount } from "svelte";
+  import Diagram from "./Diagram.svelte";
+  import type { Diagrams } from "./diagrams";
+  import { readMarkdown } from "./markdown";
 
-  let { text, wrapped = false }: { text: string; wrapped?: boolean } = $props();
+  type Props = {
+    text: string;
+    wrapped?: boolean;
+    /** What draws the diagrams in the text. Without it they stay code. */
+    diagrams?: Diagrams;
+  };
+  let { text, wrapped = false, diagrams }: Props = $props();
 
-  const html = $derived(renderMarkdown(text, wrapped));
+  // The same text can come again with another entry, as after a new connection.
+  const written = $derived(text);
+  const read = $derived(readMarkdown(written, wrapped));
+
+  function draw(body: HTMLElement) {
+    if (diagrams === undefined || read === null) return;
+    const blocks = body.querySelectorAll("pre");
+    const drawn = read.diagrams.map(({ at, text }) => {
+      const code = blocks[at]!;
+      const place = { target: code.parentElement!, anchor: code.nextSibling ?? undefined };
+      return mount(Diagram, { ...place, props: { code, text, diagrams } });
+    });
+    return () => drawn.forEach((diagram) => void unmount(diagram));
+  }
 </script>
 
-{#if html === null}
+{#if read === null}
   <p class="plain">{text}</p>
 {:else}
-  <div class="md">
+  <div class="md" {@attach draw}>
     <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitised in markdown.ts -->
-    {@html html}
+    {@html read.html}
   </div>
 {/if}
 
@@ -24,7 +46,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .md :global(:is(p, ul, ol, pre, blockquote, table, h1, h2, h3, h4, h5, h6) + *) {
+  .md :global(:is(p, ul, ol, pre, figure, blockquote, table, h1, h2, h3, h4, h5, h6) + *) {
     margin-top: 0.6em;
   }
   .md :global(:is(h1, h2, h3, h4, h5, h6)) {
