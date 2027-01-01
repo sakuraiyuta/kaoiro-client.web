@@ -5,20 +5,16 @@ and connects several CLI AI agents. It is built around the work and not
 around the agents: each team has a **desk**, where you see who waits for you,
 where the work stands and who does what.
 
-Today you build this client and serve it from an origin of its own, and it
-signs in with the device flow. A build that the server itself serves at
-`/web/index.html`, with the server's session cookie, is prepared here, but no
-released server includes it yet
-([kaoiro issue 2212](https://github.com/sakuraiyuta/kaoiro/issues/2212)). See
+The kaoiro server includes this client at `/web/index.html` and opens it by
+default. It uses the server's session cookie. You can also build and serve the
+client at an origin of its own, where it signs in with the device flow. See
 [the server bundle](docs/specs/server-bundle.md).
 
-It is a full dashboard of its own, next to the one that comes with the server
-([ADR-0002](docs/adr/0002-separate-next-generation-dashboard.md)). Both can
-be used at the same time with the same server.
+The legacy dashboard remains available at `/index.html`. Both clients can
+be used with the same server.
 
 > **Status**: research prototype, with no guarantees about maintenance or
-> responses to issues. The dashboard that comes with the server is still the
-> standard client. Server settings are only there; see
+> responses to issues. Server settings are in the legacy dashboard; see
 > [Features](docs/features.md).
 
 ![Four agents at a desk; one waits for permission](docs/images/desk.png)
