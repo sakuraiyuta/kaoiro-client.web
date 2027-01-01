@@ -154,8 +154,8 @@
     sized();
     const below = (end: () => Element) =>
       end().getBoundingClientRect().bottom - log.getBoundingClientRect().top;
-    // The work panel can move the edge without moving what the person was reading.
-    const cut = readingEdge - log.getBoundingClientRect().top;
+    // Count diagrams above the reading edge or newly covered by the work panel.
+    const cut = Math.max(0, readingEdge - log.getBoundingClientRect().top);
     const above = ends.map((end) => ({ end, at: below(end) })).filter(({ at }) => at <= cut);
     const lowest = above.sort((a, b) => b.at - a.at)[0];
     flushSync(change);
