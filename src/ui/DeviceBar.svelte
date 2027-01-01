@@ -5,6 +5,7 @@
   import Bar from "./Bar.svelte";
   import { now } from "./clock.svelte";
   import PushDialog from "./PushDialog.svelte";
+  import SoundSwitch from "./SoundSwitch.svelte";
 
   let { app }: { app: App } = $props();
   const t = $derived(i18n.t);
@@ -37,6 +38,7 @@
         <span id="{id}-notices" role="status">
           {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
         </span>
+        {#if notices === "on"}<SoundSwitch sound={app.notifier.sound} />{/if}
         <button class="btn" data-control="push" onclick={() => (settings = true)}>
           {t.push.title}
         </button>

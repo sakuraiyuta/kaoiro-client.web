@@ -7,6 +7,7 @@
   import CookieLogin from "./CookieLogin.svelte";
   import Dialog from "./Dialog.svelte";
   import PushDialog from "./PushDialog.svelte";
+  import SoundSwitch from "./SoundSwitch.svelte";
   import WorkspaceRoot from "./WorkspaceRoot.svelte";
 
   let { app }: { app: CookieApp } = $props();
@@ -47,6 +48,7 @@
           <span id="{id}-notices" role="status">
             {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
           </span>
+          {#if notices === "on"}<SoundSwitch sound={app.notifier.sound} />{/if}
           <button
             class="btn"
             onclick={async () => {

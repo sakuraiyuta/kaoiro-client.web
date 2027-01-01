@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
 import type { TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
 import { waitingOf } from "../src/ui/waiting";
+import { audio } from "./audio";
 import { browser, noBrowser } from "./browser";
 import { at, permission, question, result, wire } from "./envelope";
 
@@ -220,4 +221,45 @@ it("follows the switch of another tab", async () => {
   expect(shown()).toEqual(["close"]);
   envelope(question("a", "q2"));
   expect(shown()).toEqual([]);
+});
+
+describe("the sound", () => {
+  const STOPPED = [1047, 1319, 1568];
+  const OTHER = [1319, 1568, 2093];
+  const mark = (id: string) => ({ id, reason: "x", created_at: at(1), updated_at: at(1) });
+  let heard: ReturnType<typeof audio>;
+  beforeEach(async () => {
+    heard = audio();
+    app.notifier.sound.open();
+    await flush();
+    goLive([wire("a")]);
+  });
+  const answer = async () => {
+    for (const port of its.ports.splice(0).flat()) port.postMessage(null);
+    await flush();
+    return heard.played.splice(0);
+  };
+
+  it("is another one for an agent that is stopped", async () => {
+    envelope(question("a", "q1"));
+    expect(await answer()).toEqual([STOPPED]);
+    envelope(permission("a", "p1"));
+    expect(await answer()).toEqual([STOPPED]);
+    envelope(result("b", 1, true));
+    expect(await answer()).toEqual([OTHER]);
+    on().event("action_marker_snapshot", { agents: { a: [mark("m1")] }, requests: {} });
+    expect(await answer()).toEqual([OTHER]);
+  });
+
+  it("is dropped with the login", async () => {
+    envelope(question("a", "q1"));
+    app.logOut();
+    expect(await answer()).toEqual([]);
+  });
+
+  it("is dropped with the role", async () => {
+    envelope(question("a", "q1"));
+    on().joined({});
+    expect(await answer()).toEqual([]);
+  });
 });

@@ -6,10 +6,19 @@ export type Asked = { type: string; [name: string]: unknown };
 /** Stands for the notifications and the service worker of a browser, which jsdom lacks. */
 export function browser(permission: NotificationPermission = "granted") {
   const asked: Asked[] = [];
-  const active = { state: "activated", postMessage: (message: Asked) => asked.push(message) };
+  const ports: MessagePort[][] = [];
+  const active = {
+    state: "activated",
+    postMessage(message: Asked, more: MessagePort[] = []): void {
+      asked.push(message);
+      if (message.type === "show") ports.push(more);
+    },
+  };
   const registration = { active, installing: null, waiting: null } as object;
   const its = {
     asked,
+    /** What came with each request to show one. */
+    ports,
     registration,
     Notification: { permission, requestPermission: vi.fn(async () => its.Notification.permission) },
     register: vi.fn(async (_: string): Promise<object> => registration),

@@ -9,6 +9,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { parsePlace } from "../src/ui/router.svelte";
 import { PRODUCT_NAME } from "../src/product";
 import Root from "../src/ui/Root.svelte";
+import { audio } from "./audio";
 import { browser, noBrowser } from "./browser";
 import { question, result, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
@@ -86,6 +87,28 @@ it("turns the notifications on and off, and says how it stands", async () => {
   await fireEvent.click(control());
   await vi.waitFor(() => expect([isOn(), words()]).toEqual(["false", t.states.failed]));
   expect(control().disabled).toBe(false);
+});
+
+it("has the switch of the sound beside it only while it is on, and says when it is held back", async () => {
+  const heard = audio(false);
+  open();
+  const sound = () => screen.queryByRole("switch", { name: t.sound });
+  expect(sound()).toBeNull();
+  await fireEvent.click(control());
+  await vi.waitFor(() => expect(sound()?.getAttribute("aria-checked")).toBe("true"));
+  const told = () =>
+    document.getElementById(sound()!.getAttribute("aria-describedby")!)!.textContent;
+  expect(told()).toBe("");
+  await vi.waitFor(() => expect(told()).toBe(t.soundHeld));
+  heard.act();
+  await vi.waitFor(() => expect(told()).toBe(""));
+  expect(heard.played).toEqual([]);
+  await fireEvent.click(sound()!);
+  expect(sound()!.getAttribute("aria-checked")).toBe("false");
+  await fireEvent.click(sound()!);
+  await vi.waitFor(() => expect(heard.played).toHaveLength(1));
+  await fireEvent.click(control());
+  expect(sound()).toBeNull();
 });
 
 it("says that the browser blocks or lacks them", async () => {

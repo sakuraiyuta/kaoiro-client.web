@@ -108,6 +108,8 @@ export const en = {
       blocked: "The settings of the browser block them for this site.",
       unavailable: "Not available in this browser",
     },
+    sound: "Sound",
+    soundHeld: "To hear the sound, press something on this page.",
     title: (name: string, what: string) => `${name}: ${what}`,
     body: (count: number) => `${count} waiting for you`,
     kinds: {

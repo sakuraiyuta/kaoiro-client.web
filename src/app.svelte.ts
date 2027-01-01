@@ -120,6 +120,7 @@ export class App extends WorkspaceApp {
     const [first] = this.#news.look(lobby, waiting);
     if (waiting.length === 0) this.notifier.closeOwn();
     if (first === undefined || document.hasFocus()) return;
-    this.notifier.tell(noticeOf(lobby, first, waiting.length, this.push.active));
+    const notice = noticeOf(lobby, first, waiting.length, this.push.active);
+    this.notifier.tell(notice, first.kind === "card");
   }
 }

@@ -4,7 +4,7 @@ description: How the client tells a person who looks elsewhere that something ne
 status: accepted
 last_updated: 2027-01-01
 related_adrs: [7]
-related_specs: [first-release, connection, phone-layout]
+related_specs: [first-release, connection, phone-layout, notification-sound]
 ---
 
 # Notifications
@@ -31,7 +31,9 @@ a worker under `/web/`. Its worker checks focus only among `/web/` windows.
    entries of the list.
 3. An error counts as looked at only while its page has the focus, see below.
 
-Outside this page switch: notifications with tabs closed, a sound, a choice of kinds,
+A [sound](notification-sound.md) comes with a notification, with a switch of its own.
+
+Outside this page switch: notifications with tabs closed, a choice of kinds,
 desks or agents, the end of a turn, a preview of texts, and an arrangement between several
 tabs about which one tells.
 

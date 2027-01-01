@@ -105,6 +105,8 @@ export const ja: Messages = {
       blocked: "ブラウザの設定で、このサイトの通知がブロックされています。",
       unavailable: "このブラウザでは使えません。",
     },
+    sound: "通知音",
+    soundHeld: "音を鳴らすには、このページを操作してください。",
     title: (name, what) => `${name}: ${what}`,
     body: (count) => `対応待ち: ${count} 件`,
     kinds: {
