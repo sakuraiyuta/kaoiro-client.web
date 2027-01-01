@@ -10,7 +10,7 @@
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
   import Dialog from "./Dialog.svelte";
-  import { buildWords, isPresent, nameOf, personaOf, roomLabel } from "./desks";
+  import { buildWords, deskOf, isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import { focusOn } from "./focus";
   import LaunchNotes from "./LaunchNotes.svelte";
@@ -59,7 +59,7 @@
 
   // Room
   const rooms = $derived(lobby.rooms);
-  const roomId = $derived(rooms?.memberships.get(agentId) ?? null);
+  const roomId = $derived(deskOf(lobby, agentId));
   const room = $derived(rooms?.rooms.find((other) => other.id === roomId) ?? null);
   const others = $derived(rooms?.rooms.filter((other) => other.id !== roomId) ?? []);
   let target = $state<string | null>(null);

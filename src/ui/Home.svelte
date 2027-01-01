@@ -5,7 +5,7 @@
   import type { LobbyState } from "../protocol/types";
   import AbsentAgents from "./AbsentAgents.svelte";
   import { useApp } from "./context";
-  import { LOBBY, leadOf, nameOf, emptiness, withoutDesk } from "./desks";
+  import { LOBBY, deskOf, leadOf, nameOf, emptiness, withoutDesk } from "./desks";
   import Face from "./Face.svelte";
   import HomeMatters from "./HomeMatters.svelte";
   import OverQuestions from "./OverQuestions.svelte";
@@ -54,9 +54,8 @@
   const first = $derived(
     paper || (app.link.capabilities.matters === "v1" && withoutDesk(lobby).length > 0),
   );
-  const roomOf = (agentId: string) => lobby.rooms?.memberships.get(agentId);
   const roomName = (agentId: string) =>
-    lobby.rooms?.rooms.find(({ id }) => id === roomOf(agentId))?.name ?? null;
+    lobby.rooms?.rooms.find(({ id }) => id === deskOf(lobby, agentId))?.name ?? null;
 </script>
 
 <!-- Two columns in a wide window; the order in the source is that of one column. -->
