@@ -1,3 +1,4 @@
+import { deliveryPolicy, withDeliveryPolicy } from "./delivery-policy";
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
 import { withoutQuestions } from "./questions";
@@ -197,6 +198,18 @@ export class Connection {
     };
   }
 
+  async readDeliveryPolicy(agentId: string, owns: () => boolean): Promise<boolean> {
+    const attempt = this.#attempt;
+    const outcome = await this.request("get_delivery_policy", { agent_id: agentId });
+    if (attempt === null || attempt !== this.#attempt || !owns()) return false;
+    if (outcome.kind !== "done" || outcome.reply.agent_id !== agentId) return false;
+    const view = deliveryPolicy(outcome.reply.delivery_policy);
+    if (view === null) return false;
+    attempt.lobby = withDeliveryPolicy(attempt.lobby, agentId, view);
+    this.#publish({ lobby: attempt.lobby });
+    return true;
+  }
+
   async request(event: string, payload: Json): Promise<Outcome> {
     const attempt = this.#attempt;
     if (this.#view.phase !== "live" || attempt?.transport == null) {
@@ -232,6 +245,8 @@ export class Connection {
       (event !== "spawn" && UNCERTAIN_REASONS.has(reason)) ||
       (reason === "rooms_unavailable" && ROOM_WRITES.has(event)) ||
       (event === "set_permission" && reason === "persistence_failed") ||
+      (event === "set_delivery_policy" &&
+        (reason === "policy_unknown" || reason === "persistence_failed")) ||
       (reason === "status_line_unavailable" && STATUS_WRITES.has(event)) ||
       (event === "clear_action_marker" && reason === "action_marker_unavailable") ||
       (event === "delete_agent" && !DELETION_REFUSALS.has(reason));
@@ -361,6 +376,8 @@ export class Connection {
     }
     if (attempt.capabilities.action_marker !== "v1") {
       attempt.lobby = withoutSessionList(attempt.lobby);
+      if (attempt.lobby.deliveryPolicies.size > 0)
+        attempt.lobby = { ...attempt.lobby, deliveryPolicies: new Map() };
     }
     const { lobby, reads } = hasSheets(attempt.capabilities)
       ? askSheets(attempt.lobby, randomUUID)

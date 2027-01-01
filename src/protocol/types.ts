@@ -1,3 +1,4 @@
+import type { DeliveryView } from "./delivery-policy";
 import type { SessionList } from "./sessions";
 
 /** The parts of the kaoiro protocol this client reads. See docs/specs/connection.md. */
@@ -302,6 +303,7 @@ export interface LobbyState {
   statusLimit: StatusLimit | null;
   /** Only for operators, and only of agents that are connected. */
   builds: ReadonlyMap<string, AgentBuild>;
+  deliveryPolicies: ReadonlyMap<string, DeliveryView | null>;
   markers: ReadonlyMap<string, AgentMarkers> | null;
   /** The whole list has not arrived; an agent without a row may have marks. */
   markersIncomplete: boolean;

@@ -760,6 +760,30 @@ describe("the dialog", () => {
     expect(checks().map((box) => box.checked)).toEqual([false, true, true]);
   });
 
+  it("retires a finished switch notice when a desk reset reaches its agent", async () => {
+    const server = page("#/desk/r1", [agents({ ...STATES, a: "disconnected" }), rooms()]);
+    const { fake } = server;
+    const switching = fake.launches.switchSession("a", "pc", "past");
+    await reply(server);
+    await switching;
+    fake.push(["envelope", wire("a", { seq: 2, session_id: "past" })]);
+    await tick();
+    expect(fake.launches.notes.map(({ agentId, arrived }) => [agentId, arrived])).toEqual([
+      ["a", true],
+    ]);
+
+    await fireEvent.click(button(t.open));
+    await reply(server, listed([]));
+    for (const name of [/^B/, /^C/])
+      await fireEvent.click(within(dialog()).getByRole("checkbox", { name }));
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed([]));
+    expect(changes(fake)).toEqual(["resume_session undefined a", "session_reset clear a"]);
+    await reply(server);
+    expect(text()).toContain(t.accepted);
+    expect(fake.launches.notes).toEqual([]);
+  });
+
   it("cannot be closed or changed while it runs, and then says what became of it", async () => {
     const server = page();
     await openFromDesk(server);

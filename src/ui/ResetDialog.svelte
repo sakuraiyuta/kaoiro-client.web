@@ -42,6 +42,7 @@
     channel: () => app.channel(),
     operator: () => app.operator,
     seats,
+    afterReset: (agentId) => app.launches?.afterReset(agentId),
   });
   $effect(() => reset.observe());
   $effect(() => untrack(() => void reset.load()));

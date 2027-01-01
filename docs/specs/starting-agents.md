@@ -25,6 +25,7 @@ Only operators see any of this.
 
 To choose a different session when starting or for an existing agent, see
 [Continuing an older session](continuing-sessions.md).
+An agent starts with the host's default for [delivery during a turn](delivery-policy.md).
 
 ## Not included
 

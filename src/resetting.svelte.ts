@@ -123,6 +123,7 @@ export interface ResetPorts {
   operator: () => boolean;
   /** The agents of the desk in the order of its seats. */
   seats: () => readonly string[];
+  afterReset?: (agentId: string) => (() => void) | undefined;
 }
 
 /**
@@ -270,7 +271,9 @@ export class DeskReset {
     row.before = new Set(lobby?.resetRuns.get(row.agentId)?.map(({ id }) => id));
     row.answer = { kind: "waiting" };
     const body = { agent_id: row.agentId, mode: "clear" };
+    const retire = this.#ports.afterReset?.(row.agentId);
     const outcome = await this.#request("session_reset", body);
+    retire?.();
     row.answer = answerOf(outcome);
     this.#timedOut ||= outcome.kind === "unconfirmed";
     return outcome;

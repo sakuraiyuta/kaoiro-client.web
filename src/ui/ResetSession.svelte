@@ -60,14 +60,9 @@
     const { changes } = app;
     if (sending || !stillTrue || changes === null) return;
     sending = true;
-    const prior = app.launches?.notes.find(
-      (n) =>
-        n.agentId === agentId &&
-        n.action === "switch" &&
-        (n.reply === "refused" || (n.reply === "passed_on" && (n.arrived || n.quiet))),
-    );
+    const retire = app.launches?.afterReset(agentId);
     const outcome = await changes.reset(agentId, mode);
-    if (outcome !== null && prior) app.launches?.dismiss(prior);
+    if (outcome !== null) retire?.();
     onsent?.(outcome);
     if (destroyed) return;
     sending = false;
