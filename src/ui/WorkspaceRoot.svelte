@@ -139,7 +139,7 @@
 {#if listing && listsClients}
   <ClientsDialog onclose={() => (listing = false)} />
 {/if}
-{#if listingUsers && app.operator}
+{#if listingUsers}
   <UsersDialog onclose={() => (listingUsers = false)} />
 {/if}
 

@@ -1,5 +1,5 @@
 import { isRecord } from "../protocol/parse";
-import { trimmed } from "./limits";
+import { CONTROL, characters, trimmed } from "./limits";
 
 // The server's list of users; see docs/specs/users.md.
 export type Role = "viewer" | "operator" | "admin";
@@ -9,7 +9,6 @@ export type NameProblem = "blank" | "control" | "long";
 
 const ID = /^[A-Za-z0-9._-]{1,256}$/;
 const ROLES: readonly string[] = ["viewer", "operator", "admin"];
-const CONTROL = /[\x00-\x1f\x7f]/;
 
 function userOf(row: unknown): User | null {
   if (!isRecord(row) || row.kind !== "user" || typeof row.display_name !== "string") return null;
@@ -37,5 +36,5 @@ export function nameProblem(typed: string): NameProblem | null {
   const name = trimmed(typed);
   if (name === "") return "blank";
   if (CONTROL.test(name)) return "control";
-  return [...new Intl.Segmenter().segment(name)].length > 64 ? "long" : null;
+  return characters(name) > 64 ? "long" : null;
 }

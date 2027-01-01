@@ -93,6 +93,9 @@ Reuse Refresh, Loading, Save, Cancel, Close, connection and refusal text.
 | Invalid (`invalid_name`) | Use 1 to 64 characters without controls. | 制御文字を除いて 1〜64 文字で入力してください。 |
 | Missing (`unknown_user`) | User not found. | 利用者が見つかりません。 |
 | Result | Saved. / Save not confirmed. Check the list. | 保存しました。 / 保存を確認できません。一覧を確かめてください。 |
+| Current name | Current name: {name} | 現在の名前: {name} |
+| Sent, in the note | Sent: "{name}" for {id}. | 送信した内容: 「{name}」 ({id}) |
+| Dismiss the note | Close this note | このお知らせを閉じる |
 
 ## Checks and landing
 

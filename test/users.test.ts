@@ -21,6 +21,10 @@ const user = (id: string, display_name: string, role = "operator") => ({
   role,
 });
 const done = (users: unknown): Outcome => ({ kind: "done", reply: { users } });
+const saidOk: Outcome = {
+  kind: "done",
+  reply: { id: "alice", kind: "user", display_name: "Alicia" },
+};
 const ALICE = user("alice", "Alice");
 const BOB = user("bob", "Bob", "admin");
 
@@ -69,6 +73,13 @@ const save = () =>
   within(dialog()!).getByRole<HTMLButtonElement>("button", { name: en.matters.save });
 const renames = () =>
   within(dialog()!).getAllByRole<HTMLButtonElement>("button", { name: t.rename });
+/** Opens the editor of the first user and types a name, without sending it. */
+async function typeFor(s: ReturnType<typeof server>, typed: string): Promise<void> {
+  await open();
+  await s.answer(0, done([ALICE]));
+  await fireEvent.click(renames()[0]!);
+  await fireEvent.input(field()!, { target: { value: typed } });
+}
 
 it("is offered to an operator only, and reads nothing before a press", async () => {
   const s = server(false);
@@ -96,6 +107,14 @@ it("drops a copy of a duplicate id, and says so when it is a partial list", asyn
   await s.answer(0, done([ALICE, user("bob", "Other"), BOB]));
   expect(rows()).toEqual(["Alice Operator alice Rename"]);
   expect(status()).toBe(t.partial);
+});
+
+it("shows a name with markup as text", async () => {
+  const s = server();
+  await open();
+  await s.answer(0, done([user("alice", "<b>Bold</b>")]));
+  expect(rows()).toEqual(["<b>Bold</b> Operator alice Rename"]);
+  expect(dialog()!.querySelector("b")).toBeNull();
 });
 
 it.each([
@@ -139,6 +158,15 @@ it("drops the rows with the connection and reads once on the next one", async ()
   expect(rows()).toEqual(["Bob Admin bob Rename"]);
 });
 
+it("drops a late reply to an older read", async () => {
+  const s = server();
+  await open();
+  await fireEvent.click(button(REFRESH));
+  await s.answer(1, done([BOB]));
+  await s.answer(0, done([ALICE]));
+  expect(rows()).toEqual(["Bob Admin bob Rename"]);
+});
+
 it("renames one user at a time, and reads again after the reply", async () => {
   const s = server();
   await open();
@@ -151,19 +179,41 @@ it("renames one user at a time, and reads again after the reply", async () => {
   expect(save().disabled).toBe(false);
   await fireEvent.submit(save().closest("form")!);
   expect(s.calls.at(-1)).toEqual(["rename_user", { user_id: "alice", display_name: "Alicia" }]);
-  await s.answer(1, { kind: "done", reply: { id: "alice", kind: "user", display_name: "Alicia" } });
-  expect(status()).toBe(t.saved);
+  await s.answer(1, saidOk);
+  expect(status()).toBe("");
   expect(s.calls.at(-1)).toEqual(READ);
   await s.answer(2, done([user("alice", "Alicia"), BOB]));
+  expect(status()).toBe(t.saved);
   expect(rows()[0]).toBe("Alicia Operator alice Rename");
+});
+
+it("shows Saved. only while the read after the save works", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  await s.answer(1, saidOk);
+  await s.answer(2, { kind: "unconfirmed" });
+  expect(status()).toBe(t.failed);
+  expect(dialog()!.textContent).not.toContain(t.saved);
+});
+
+it("drops the Saved. line with the connection", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  await s.answer(1, saidOk);
+  s.app.link = { ...s.app.link, phase: "waiting" };
+  await tick();
+  expect(status()).toBe(en.connection.waiting);
+  s.app.reconnected(AGENTS);
+  await tick();
+  await s.answer(s.calls.length - 1, done([user("alice", "Alicia")]));
+  expect(status()).toBe("");
 });
 
 it("keeps the draft on a refusal and reads again", async () => {
   const s = server();
-  await open();
-  await s.answer(0, done([ALICE]));
-  await fireEvent.click(renames()[0]!);
-  await fireEvent.input(field()!, { target: { value: "Alicia" } });
+  await typeFor(s, "Alicia");
   await fireEvent.submit(save().closest("form")!);
   await s.answer(1, { kind: "refused", reason: "invalid_name" });
   expect(alerts()).toEqual([t.invalid]);
@@ -175,10 +225,7 @@ it("keeps the draft on a refusal and reads again", async () => {
 
 it("says that the user is missing when the refusal is unknown_user", async () => {
   const s = server();
-  await open();
-  await s.answer(0, done([ALICE]));
-  await fireEvent.click(renames()[0]!);
-  await fireEvent.input(field()!, { target: { value: "Alicia" } });
+  await typeFor(s, "Alicia");
   await fireEvent.submit(save().closest("form")!);
   await s.answer(1, { kind: "refused", reason: "unknown_user" });
   expect(alerts()).toEqual([t.missing]);
@@ -186,10 +233,7 @@ it("says that the user is missing when the refusal is unknown_user", async () =>
 
 it("keeps the unsent name on an unconfirmed save, and never sends it again", async () => {
   const s = server();
-  await open();
-  await s.answer(0, done([ALICE]));
-  await fireEvent.click(renames()[0]!);
-  await fireEvent.input(field()!, { target: { value: "Alicia" } });
+  await typeFor(s, "Alicia");
   await fireEvent.submit(save().closest("form")!);
   await s.answer(1, { kind: "unconfirmed" });
   expect(field()).toBeNull();
@@ -197,9 +241,37 @@ it("keeps the unsent name on an unconfirmed save, and never sends it again", asy
   expect(dialog()!.textContent).toContain(t.submitted("Alicia", "alice"));
   expect(s.app.reconnect).toHaveBeenCalledTimes(1);
   expect(s.calls.filter(([event]) => event === "rename_user")).toHaveLength(1);
+  expect(renames().every((rename) => rename.disabled)).toBe(true);
+  await fireEvent.click(button(REFRESH));
+  expect(alerts()).toEqual([t.unconfirmed]);
+  await s.answer(s.calls.length - 1, done([ALICE]));
   await fireEvent.click(button(t.dismiss));
   expect(alerts()).toEqual([]);
   expect(renames()[0]!.disabled).toBe(false);
+});
+
+it("waits during a save that loses the connection, and then shows the note", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  s.app.link = { ...s.app.link, phase: "waiting" };
+  await tick();
+  expect(status()).toBe(en.connection.waiting);
+  await s.answer(1, { kind: "unconfirmed" });
+  expect(alerts()).toEqual([t.unconfirmed]);
+  expect(s.calls.filter(([event]) => event === "rename_user")).toHaveLength(1);
+});
+
+it("keeps the window open during a save: Close is off and Escape is refused", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  expect(button(en.agent.close).disabled).toBe(true);
+  const cancel = new Event("cancel", { cancelable: true });
+  dialog()!.dispatchEvent(cancel);
+  expect(cancel.defaultPrevented).toBe(true);
+  await s.answer(1, saidOk);
+  expect(button(en.agent.close).disabled).toBe(false);
 });
 
 it.each([
@@ -210,32 +282,40 @@ it.each([
   ["64 family emoji", "👨‍👩‍👧".repeat(64), null],
 ])("allows a name of %s only when it is right", async (_what, typed, words) => {
   const s = server();
-  await open();
-  await s.answer(0, done([ALICE]));
-  await fireEvent.click(renames()[0]!);
-  await fireEvent.input(field()!, { target: { value: typed } });
+  await typeFor(s, typed);
   expect(save().disabled).toBe(words !== null || typed.trim() === "");
   expect(alerts()).toEqual(words === null ? [] : [words]);
 });
 
-it("does not save a user who has disappeared from the list", async () => {
+it("does not save the same name with spaces around it", async () => {
   const s = server();
-  await open();
-  await s.answer(0, done([ALICE]));
-  await fireEvent.click(renames()[0]!);
-  await fireEvent.input(field()!, { target: { value: "Alicia" } });
+  await typeFor(s, "  Alice  ");
+  expect(save().disabled).toBe(true);
+});
+
+it("does not save while a refresh is in flight", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.click(button(REFRESH));
+  expect(save().disabled).toBe(true);
+  await s.answer(1, done([ALICE]));
+  expect(save().disabled).toBe(false);
+});
+
+it("does not save a user who has disappeared from the list, and keeps the draft", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
   await fireEvent.click(button(REFRESH));
   await s.answer(1, done([BOB]));
   expect(alerts()).toEqual([t.missing]);
+  expect(field()!.value).toBe("Alicia");
+  expect(dialog()!.textContent).toContain(t.warning);
   expect(save().disabled).toBe(true);
 });
 
 it("keeps the draft through a refresh and a reconnect", async () => {
   const s = server();
-  await open();
-  await s.answer(0, done([ALICE]));
-  await fireEvent.click(renames()[0]!);
-  await fireEvent.input(field()!, { target: { value: "Alicia" } });
+  await typeFor(s, "Alicia");
   await fireEvent.click(button(REFRESH));
   await s.answer(1, done([ALICE]));
   expect(field()!.value).toBe("Alicia");
@@ -246,6 +326,43 @@ it("keeps the draft through a refresh and a reconnect", async () => {
   await tick();
   await s.answer(s.calls.length - 1, done([ALICE]));
   expect(field()!.value).toBe("Alicia");
+});
+
+it("reads the other person's new name after a reconnect, and keeps the draft", async () => {
+  const s = server();
+  await typeFor(s, "My draft");
+  s.app.link = { ...s.app.link, phase: "waiting" };
+  await tick();
+  s.app.reconnected(AGENTS);
+  await tick();
+  await s.answer(s.calls.length - 1, done([user("alice", "Someone else's name")]));
+  expect(field()!.value).toBe("My draft");
+  expect(dialog()!.textContent).toContain(t.current("Someone else's name"));
+});
+
+it("moves the focus to the field, and back to the button after a cancel", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  expect(document.activeElement).toBe(field());
+  await fireEvent.click(button(en.matters.cancel));
+  await tick();
+  await tick();
+  expect(document.activeElement).toBe(renames()[0]);
+});
+
+it("closes the window and forgets its draft when the role is lost, and does not reopen it", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  s.app.operator = false;
+  await tick();
+  expect([dialog(), opener()]).toEqual([null, null]);
+  s.app.operator = true;
+  await tick();
+  expect(dialog()).toBeNull();
+  await open();
+  await s.answer(s.calls.length - 1, done([ALICE]));
+  expect(field()).toBeNull();
+  expect(renames()[0]!.disabled).toBe(false);
 });
 
 it("reads the rows and the names as the server sends them, with no byte limit", () => {
