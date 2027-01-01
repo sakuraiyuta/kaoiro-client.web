@@ -63,9 +63,14 @@ export class CookieApp extends WorkspaceApp {
     }
     this.startWorkspaceListeners(lifetime.signal);
     this.notifier.start(lifetime.signal);
-    window.addEventListener("focus", () => void this.push.visit("focus"), {
-      signal: lifetime.signal,
-    });
+    window.addEventListener(
+      "focus",
+      () => {
+        if (this.signedIn || (!this.#firstCheck && !this.#checkingTicket))
+          void this.push.visit("focus");
+      },
+      { signal: lifetime.signal },
+    );
     window.addEventListener("storage", (event) => this.notifier.onStorage(event), {
       signal: lifetime.signal,
     });

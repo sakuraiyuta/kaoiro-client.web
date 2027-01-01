@@ -538,6 +538,8 @@ it.each(["pending", "network failure"])("does not check enrollment on ticket %s"
   const app = start();
   const ask = vi.spyOn(app.notifier, "ask");
   await flush();
+  window.dispatchEvent(new Event("focus"));
+  await flush();
   expect(ask).not.toHaveBeenCalled();
   if (phase === "pending") {
     pending.resolve(empty(401));
