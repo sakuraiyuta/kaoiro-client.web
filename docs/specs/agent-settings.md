@@ -137,6 +137,7 @@ or [Reapply](permission-recovery.md#reapplying), block dismissal and other
 actions. Keep the permission revision by the same recovery rule for both
 operations.
 
+[Delivery during a turn](delivery-policy.md) appears above Session and saves immediately.
 Keep new session and clear session with their confirmations in a separate
 group below the draft. Their two buttons stand
 [one to a row](look.md#inside-a-wide-window). The interrupt button stays above the composer. On a

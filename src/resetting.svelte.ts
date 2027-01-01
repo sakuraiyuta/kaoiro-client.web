@@ -10,6 +10,10 @@ export interface Targets {
   conversations: readonly string[];
   /** Its connected agents. */
   agents: readonly string[];
+  /** Only of all desks: the connected agents whose desk is not known. */
+  leftOut?: readonly string[];
+  /** Only of all desks: the open conversations of the reply that stay open. */
+  stay?: readonly string[];
 }
 
 /**
@@ -43,8 +47,15 @@ const isReadable = (row: unknown): row is OpenRow =>
   Array.isArray(row.participants) &&
   row.participants.every((id) => typeof id === "string");
 
-/** Null if it is not known for sure, as in the room cleanup of the bundled dashboard. */
-export function targetsOf(roomId: string, lobby: LobbyState | null, reply: Json): Targets | null {
+/**
+ * Null if it is not known for sure, as in the room cleanup of the bundled dashboard. Without
+ * a room it is about all desks, and what has no known desk is left out instead.
+ */
+export function targetsOf(
+  roomId: string | null,
+  lobby: LobbyState | null,
+  reply: Json,
+): Targets | null {
   const rooms = lobby?.rooms;
   const { conversations, conversations_incomplete: isCut } = reply;
   if (isCut === true || !Array.isArray(conversations)) return null;
@@ -52,22 +63,27 @@ export function targetsOf(roomId: string, lobby: LobbyState | null, reply: Json)
   const desks = new Set(rooms.rooms.map(({ id }) => id));
   const places = placesOf(lobby);
   const isPlaced = (id: string) => desks.has(places.get(id) ?? "");
-  const isHere = (id: string) => places.get(id) === roomId;
+  const isHere = (id: string) => (roomId === null ? isPlaced(id) : places.get(id) === roomId);
   const open = conversations.filter(isOpen);
   if (!open.every(isReadable)) return null;
-  const isUnsure = open.some(
-    ({ participants }) => participants.length === 0 || !participants.every(isPlaced),
+  const sure = open.filter(
+    (row) => row.participants.length > 0 && row.participants.every(isPlaced),
   );
-  if (!desks.has(roomId) || isUnsure || ![...lobby.agents.keys()].every(isPlaced)) return null;
-  const agents = [...lobby.agents.values()].filter((a) => isPresent(a) && isHere(a.agentId));
-  return {
+  const isSure = sure.length === open.length && [...lobby.agents.keys()].every(isPlaced);
+  if (roomId !== null && (!desks.has(roomId) || !isSure)) return null;
+  const present = [...lobby.agents.values()].filter(isPresent).map(({ agentId }) => agentId);
+  const targets = {
     members: [...places.keys()].filter(isHere).sort(),
-    conversations: open
+    conversations: sure
       .filter(({ participants }) => participants.every(isHere))
       .map((row) => row.conversation_id)
       .sort(),
-    agents: agents.map(({ agentId }) => agentId).sort(),
+    agents: present.filter(isHere).sort(),
   };
+  if (roomId !== null) return targets;
+  const leftOut = present.filter((id) => !isPlaced(id)).sort();
+  const stay = open.filter((row) => !sure.includes(row)).map((row) => row.conversation_id);
+  return { ...targets, leftOut, stay };
 }
 
 /** Why the dialog has no footing any more. */
@@ -101,6 +117,8 @@ function answerOf(outcome: Outcome): Answer {
 /** One connected agent of the desk. */
 export class ResetRow {
   readonly agentId: string;
+  /** Its desk when the dialog opened. */
+  readonly roomId: string;
   readonly name: string;
   readonly persona: Persona | null;
   taken = $state(true);
@@ -112,6 +130,7 @@ export class ResetRow {
 
   constructor(lobby: LobbyState, agentId: string) {
     this.agentId = agentId;
+    this.roomId = placesOf(lobby).get(agentId)!;
     this.name = nameOf(lobby, agentId);
     this.persona = lobby.agents.get(agentId)?.persona ?? null;
   }
@@ -121,12 +140,13 @@ export interface ResetPorts {
   link: () => ConnectionView;
   channel: () => Channel | null;
   operator: () => boolean;
-  /** The agents of the desk in the order of its seats. */
+  /** The agents in the order of the page: of the desk, or desk by desk. */
   seats: () => readonly string[];
+  afterReset?: (agentId: string) => (() => void) | undefined;
 }
 
 /**
- * One reset of a desk: the targets are worked out when the dialog opens and again when the
+ * One reset of a desk, or of all desks (docs/specs/resetting-all-desks.md): the targets are worked out when the dialog opens and again when the
  * person confirms, then one request at a time is made. See docs/specs/resetting-a-desk.md.
  */
 export class DeskReset {
@@ -135,16 +155,19 @@ export class DeskReset {
   rows = $state.raw<readonly ResetRow[]>([]);
   closed = $state(0);
   unconfirmed = $state(0);
+  /** Only of all desks: what came up after the dialog opened, and is left as it is. */
+  since = $state.raw<{ conversations: number; agents: readonly string[] } | null>(null);
   /** Why the run ended before its last request. */
   stopped = $state.raw<Stop | null>(null);
-  readonly #roomId: string;
+  /** Null for all desks. */
+  readonly #roomId: string | null;
   readonly #ports: ResetPorts;
   /** The connection on which the dialog was opened. All requests are bound to it. */
   readonly #channel: Channel | null;
   #timedOut = false;
   #ended = false;
 
-  constructor(roomId: string, ports: ResetPorts) {
+  constructor(roomId: string | null, ports: ResetPorts) {
     this.#roomId = roomId;
     this.#ports = ports;
     this.#channel = ports.channel();
@@ -159,7 +182,7 @@ export class DeskReset {
     const { lobby } = this.#ports.link();
     if (!this.live()) return "connection";
     if (!this.#ports.operator()) return "role";
-    if (lobby?.rooms == null) return "desks";
+    if (lobby?.rooms == null || lobby.rooms.incomplete) return "desks";
     return lobby.agentsIncomplete ? "agents" : null;
   }
 
@@ -175,13 +198,17 @@ export class DeskReset {
     const targets = await this.#targets();
     if (this.#ended) return;
     const { lobby } = this.#ports.link();
-    if (targets === null || lobby === null || desks === null || desks !== desksOf(lobby)) {
+    // Who sits where does not matter for all desks.
+    const isMoved = this.#roomId !== null && (desks === null || desks !== desksOf(lobby));
+    if (targets === null || lobby === null || isMoved) {
       this.phase = "none";
       return;
     }
     const seats = this.#ports.seats();
+    // One that the page has no seat for yet comes last.
+    const at = (id: string) => (seats.includes(id) ? seats.indexOf(id) : seats.length);
     this.rows = [...targets.agents]
-      .sort((a, b) => seats.indexOf(a) - seats.indexOf(b))
+      .sort((a, b) => at(a) - at(b))
       .map((agentId) => new ResetRow(lobby, agentId));
     this.targets = targets;
     this.phase = "ready";
@@ -194,13 +221,17 @@ export class DeskReset {
     const first = this.targets!;
     const second = await this.#targets();
     if (this.#ended) return;
-    if (JSON.stringify(second) !== JSON.stringify(first)) {
+    const isSame = JSON.stringify(second) === JSON.stringify(first);
+    if (second === null || (this.#roomId !== null && !isSame)) {
       this.phase = "none";
       return;
     }
-    const taken = this.rows.filter(({ taken }) => taken);
+    const conversations = this.#inBoth(first, second);
+    const taken = this.rows.filter(
+      ({ taken, agentId }) => taken && second.agents.includes(agentId),
+    );
     const steps = [
-      ...first.conversations.map((id) => () => this.#close(id)),
+      ...conversations.map((id) => () => this.#close(id)),
       ...taken.sort((a, b) => (a.agentId < b.agentId ? -1 : 1)).map((r) => () => this.#reset(r)),
     ];
     for (const step of steps) {
@@ -217,6 +248,32 @@ export class DeskReset {
     // The look that follows the last answer.
     this.stopped ??= this.stop();
     this.phase = "over";
+  }
+
+  /**
+   * Keeps what both looks have, and says of the rest what became of it. For one desk both are
+   * the same.
+   */
+  #inBoth(first: Targets, second: Targets): readonly string[] {
+    const conversations = first.conversations.filter((id) => second.conversations.includes(id));
+    const { lobby } = this.#ports.link();
+    this.targets = { ...first, conversations };
+    for (const row of this.rows) {
+      const isAway = row.taken && !isPresent(lobby?.agents.get(row.agentId));
+      if (isAway) row.answer = { kind: "away" };
+    }
+    if (this.#roomId !== null) return conversations;
+    // Also what would have been left out anyway.
+    const talks = ({ conversations, stay = [] }: Targets) => [...conversations, ...stay];
+    const everybody = ({ agents, leftOut = [] }: Targets) => [...agents, ...leftOut];
+    const isNew = (before: readonly string[]) => (id: string) => !before.includes(id);
+    this.since = {
+      conversations: talks(second).filter(isNew(talks(first))).length,
+      agents: everybody(second)
+        .filter(isNew(everybody(first)))
+        .map((id) => (lobby === null ? id : nameOf(lobby, id))),
+    };
+    return conversations;
   }
 
   /** Follows the resets of the rows for as long as the connection lasts. */
@@ -270,7 +327,9 @@ export class DeskReset {
     row.before = new Set(lobby?.resetRuns.get(row.agentId)?.map(({ id }) => id));
     row.answer = { kind: "waiting" };
     const body = { agent_id: row.agentId, mode: "clear" };
+    const retire = this.#ports.afterReset?.(row.agentId);
     const outcome = await this.#request("session_reset", body);
+    retire?.();
     row.answer = answerOf(outcome);
     this.#timedOut ||= outcome.kind === "unconfirmed";
     return outcome;

@@ -1,4 +1,5 @@
 import { namedTakes } from "./attach";
+import { deliveryPolicy, withDeliveryPolicy } from "./delivery-policy";
 import {
   isRecord,
   list,
@@ -62,6 +63,7 @@ export function emptyLobby(): LobbyState {
     statusLinesIncomplete: true,
     statusLimit: null,
     builds: new Map(),
+    deliveryPolicies: new Map(),
     markers: null,
     markersIncomplete: true,
     transcripts: new Map(),
@@ -109,6 +111,7 @@ const BY_AGENT = [
   "directory",
   "statusLines",
   "builds",
+  "deliveryPolicies",
   "markers",
   "transcripts",
   "clearWatermarks",
@@ -137,6 +140,13 @@ function withoutDeleted(state: LobbyState): LobbyState {
 const REDUCERS: Record<string, Reducer> = {
   ...SHEET_REDUCERS,
   ...QUESTION_REDUCERS,
+
+  delivery_policy_changed(state, payload) {
+    const { agent_id: id } = payload;
+    return typeof id === "string"
+      ? withDeliveryPolicy(state, id, deliveryPolicy(payload.delivery_policy))
+      : null;
+  },
 
   snapshot(state, payload) {
     if (!isRecord(payload.agents)) return null;
@@ -457,7 +467,10 @@ function seen(state: LobbyState, agentId: string, sessionId: string | null): Lob
  */
 function reported(state: LobbyState, envelope: Envelope): LobbyState {
   const { agentId, sessionId, type } = envelope;
+  const seed = envelope.ext.delivery_policy;
   let next = seen(state, agentId, sessionId);
+  if (seed !== undefined && !next.deliveryPolicies.has(agentId))
+    next = withDeliveryPolicy(next, agentId, deliveryPolicy(seed));
   // A replay that the agent did not finish before it went away cannot end any more.
   if (envelope.state === "disconnected") {
     next = { ...next, replays: without(next.replays, agentId) };

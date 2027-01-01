@@ -110,7 +110,8 @@ agent, follow [Restore](starting-agents.md#restore). Replace the displayed conve
 the existing `history_reset` flow and keep the draft for that agent. On `already_running`,
 a new start shows the session-in-use notice. An existing agent uses the usual host refusal
 wording without suggesting another message. Both omit the stop-process action.
-Asking for a new session dismisses a finished switch notice for the same agent.
+Asking for a new session, including when resetting a desk, dismisses a finished
+switch notice for the same agent.
 
 Use switch wording in the confirmation and notes. For an existing agent, the wait ends in
 success only after a new connected report of the selected top-level `session_id`. For a connected
@@ -118,7 +119,8 @@ switch, first require an observed departure after sending, as for Restart. A con
 keeps the wait open. `ok` acknowledges the relay and starts the 60-second wait. Show a runner
 refusal immediately as the host's report. The reply gives the client no ID to tie that report
 to this request, so the report does not end the wait. If the selected session has not been
-confirmed when the wait expires, show an unconfirmed outcome. Antigravity omits the session
+confirmed when the wait expires, show an unconfirmed outcome unless the host reported a
+refusal. Antigravity omits the session
 ID while idle before the first message. The wait and timeout explain that some engines report
 the ID only after the next message. A switch grouped with Restore all keeps the same outcome
 rules: a report of the selected session closes the notice, and the timeout shows the switch

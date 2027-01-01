@@ -45,9 +45,11 @@ built, or that it is not built or not reviewed yet.
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [users](users.md) | accepted | Listing the registered users and changing a display name |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
+| [resetting-all-desks](resetting-all-desks.md) | accepted | The same for all desks in one run |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-settings](agent-settings.md) | draft | Editing and applying the settings of one agent |
+| [delivery-policy](delivery-policy.md) | accepted | Choosing whether an agent can take messages during its turn |
 | [agent-software-version](agent-software-version.md) | accepted | Which version of the kaoiro part runs an agent |
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |

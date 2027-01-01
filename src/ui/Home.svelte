@@ -102,6 +102,12 @@
         <RoomControls {page} action="create" />
         {@render conversations()}
         {@render orders()}
+        {#if app.operator && teams.desks.length > 0}
+          <div class="ends">
+            <p>{t.desks.all}</p>
+            <ResetDesk roomId={null} />
+          </div>
+        {/if}
       </Fold>
     {:else}
       <div class="above">
@@ -251,6 +257,13 @@
     {/if}
     {#if teams.unplaced.length > 0}
       {@render seats(t.rooms.unknownRoom, null, teams.unplaced)}
+    {/if}
+    {#if !narrow.current && app.operator && teams.desks.length > 0}
+      <div class="start">
+        <LastRow name={t.desks.all} plain>
+          {#snippet end()}<ResetDesk roomId={null} />{/snippet}
+        </LastRow>
+      </div>
     {/if}
   </div>
 
