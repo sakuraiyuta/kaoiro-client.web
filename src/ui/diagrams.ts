@@ -5,92 +5,106 @@ const TIME = 10_000;
 const KEPT = 50;
 
 export type Failure = "failed" | "large";
+/** One that the browser has read, for all blocks with the same text and colours. */
 export interface Picture {
-  /** Loaded. Its address is its own. */
-  image: HTMLImageElement;
-  /** Gives the address back. To be called once, when the image goes. */
-  free: () => void;
+  url: string;
+  width: number;
+  height: number;
+  /** Keeps the address until what it returns is called. The last one gives it back. */
+  hold: () => () => void;
 }
 type Drawn = { svg: string; width: number; height: number };
-interface Job {
-  key: string;
-  text: string;
-  dark: boolean;
-  done: (result: Picture | Failure) => void;
-  drop: () => void;
-}
+type Done = (result: Picture | Failure) => void;
+/** What is the last of a block on the page now. */
+type End = () => Element;
+type Job = { key: string; text: string; dark: boolean; end: End; done: Done };
 
 /** Draws the diagrams of one open conversation, one at a time. See docs/specs/diagrams.md. */
 export class Diagrams {
-  /** What became of the last texts, the oldest first. */
-  #kept = new Map<string, Drawn | Failure>();
-  #waiting: Job[] = [];
+  /** What became of the last texts, the oldest first, and how to let go of it. */
+  #kept = new Map<string, { result: Picture | Failure; free: () => void }>();
+  #waiting = new Set<Job>();
   #running: { key: string; stop: () => void } | null = null;
 
-  /** `swap` carries out a change between code and picture, at or below the given element. */
-  constructor(readonly swap: (at: Element, change: () => void) => void) {}
+  /** `swap` carries out a change between code and picture in all of these blocks at once. */
+  constructor(readonly swap: (ends: readonly End[], change: () => void) => void) {}
 
-  /** Tells once, and later, what became of a text, unless the function it returns is called. */
-  ask(text: string, dark: boolean, done: Job["done"]): () => void {
-    const key = `${dark} ${text}`;
-    const known = text.length > CHARACTERS ? "large" : this.#kept.get(key);
-    if (known !== undefined) return give(known, done);
-    const job: Job = { key, text, dark, done, drop: () => this.#leave(job) };
-    this.#waiting.push(job);
-    this.#next();
-    return () => job.drop();
-  }
-
-  #leave(job: Job): void {
-    this.#waiting = this.#waiting.filter((other) => other !== job);
-    const running = this.#running;
-    if (running === null || this.#waiting.some(({ key }) => key === running.key)) return;
-    running.stop();
-    // When a conversation goes, those that wait go right after this one.
-    queueMicrotask(() => this.#next());
-  }
-
-  #next(): void {
-    const [first] = this.#waiting;
-    if (this.#running !== null || first === undefined) return;
-    const { key, text, dark } = first;
-    const worker = new Worker(new URL("../diagram-worker.ts", import.meta.url), { type: "module" });
-    let unread = () => {};
-    const quit = () => {
-      // An answer can be on its way already.
-      worker.onmessage = worker.onerror = null;
-      worker.terminate();
+  /** Tells once, in a swap, what became of a text, unless the function it returns is called. */
+  ask(text: string, dark: boolean, end: End, done: Done): () => void {
+    const key = text.length > CHARACTERS ? "large" : `${dark} ${text}`;
+    const job: Job = { key, text, dark, end, done };
+    this.#waiting.add(job);
+    // What comes or goes at the same time does so before.
+    queueMicrotask(this.#next);
+    return () => {
+      if (this.#waiting.delete(job)) queueMicrotask(this.#next);
     };
+  }
+
+  /** For when the conversation goes, and its blocks with it. */
+  close = (): void => {
+    for (const { free } of this.#kept.values()) free();
+    this.#kept.clear();
+  };
+
+  #next = (): void => {
+    const told: [Job, Picture | Failure][] = [];
+    for (const job of this.#waiting) {
+      const known = job.key === "large" ? job.key : this.#kept.get(job.key)?.result;
+      if (known === undefined) continue;
+      this.#waiting.delete(job);
+      told.push([job, known]);
+    }
+    const ends = told.map(([{ end }]) => end);
+    if (told.length > 0) this.swap(ends, () => told.forEach(([{ done }, known]) => done(known)));
+    const all = [...this.#waiting];
+    const running = this.#running;
+    if (running !== null && !all.some(({ key }) => key === running.key)) running.stop();
+    const last = all.at(-1);
+    if (this.#running === null && last !== undefined) this.#draw(last);
+  };
+
+  #draw({ key, text, dark }: Job): void {
+    let quit = () => {};
     const stop = () => {
       clearTimeout(timer);
       quit();
-      unread();
       this.#running = null;
     };
-    const end = (result: Drawn | Failure) => {
+    const end: Done = (result) => {
+      const free = typeof result === "string" ? () => {} : result.hold();
       stop();
-      this.#kept.set(key, result);
-      if (this.#kept.size > KEPT) this.#kept.delete(this.#kept.keys().next().value!);
-      const served = this.#waiting.filter((job) => job.key === key);
-      this.#waiting = this.#waiting.filter((job) => job.key !== key);
-      for (const job of served) job.drop = give(result, job.done);
-      this.#next();
+      this.#kept.set(key, { result, free });
+      if (this.#kept.size > KEPT) {
+        const [oldest, { free }] = this.#kept.entries().next().value!;
+        this.#kept.delete(oldest);
+        free();
+      }
+      queueMicrotask(this.#next);
     };
     const timer = setTimeout(() => end("failed"), TIME);
     this.#running = { key, stop };
-    worker.onerror = () => end("failed");
-    worker.onmessage = ({ data }: MessageEvent<Drawn | null>) => {
-      quit();
-      const result = usable(data);
-      // A picture that the browser cannot read is none.
-      if (typeof result === "string") return end(result);
-      unread = give(result, (read) => {
-        if (typeof read === "string") return end(read);
-        read.free();
-        end(result);
+    try {
+      // The build finds the script of a worker only where it is written in this form.
+      const worker = new Worker(new URL("../diagram-worker.ts", import.meta.url), {
+        type: "module",
       });
-    };
-    worker.postMessage({ text, dark });
+      quit = () => {
+        // An answer can be on its way already.
+        worker.onmessage = worker.onerror = null;
+        worker.terminate();
+      };
+      worker.onerror = () => end("failed");
+      worker.onmessage = ({ data }: MessageEvent<Drawn | null>) => {
+        quit();
+        const drawn = usable(data);
+        if (typeof drawn === "string") end(drawn);
+        else quit = read(drawn, end);
+      };
+      worker.postMessage({ text, dark });
+    } catch {
+      end("failed");
+    }
   }
 }
 
@@ -100,28 +114,24 @@ function usable(drawn: Drawn | null): Drawn | Failure {
   return sides.every((side) => side <= PIXELS) ? drawn! : "large";
 }
 
-/** Hands over a failure, or a picture as soon as the browser has read it, unless it is stopped. */
-function give(result: Drawn | Failure, done: Job["done"]): () => void {
-  let wanted = true;
-  if (typeof result === "string") {
-    queueMicrotask(() => wanted && done(result));
-    return () => (wanted = false);
-  }
-  const url = URL.createObjectURL(new Blob([result.svg], { type: "image/svg+xml" }));
-  const free = () => URL.revokeObjectURL(url);
-  const image = new Image(result.width, result.height);
-  const settle = (read: boolean) => {
-    if (!wanted) return;
-    wanted = false;
-    if (read) return done({ image, free });
-    free();
-    done("failed");
+/** Has the browser read a picture, and holds it until what it returns is called. */
+function read({ svg, width, height }: Drawn, done: Done): () => void {
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  let holders = 0;
+  const hold = () => {
+    holders += 1;
+    return () => {
+      holders -= 1;
+      if (holders === 0) URL.revokeObjectURL(url);
+    };
   };
-  image.onload = () => settle(true);
-  image.onerror = () => settle(false);
+  const image = new Image();
+  const free = hold();
+  image.onload = () => done({ url, width, height, hold });
+  image.onerror = () => done("failed");
   image.src = url;
   return () => {
-    if (wanted) free();
-    wanted = false;
+    image.onload = image.onerror = null;
+    free();
   };
 }

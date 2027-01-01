@@ -132,16 +132,19 @@
     if (held && anchor?.node === held.node) anchor.offset = held.offset;
   }
 
-  /** Puts a picture for its code or the code for it. See docs/specs/diagrams.md. */
-  function swap(at: Element, change: () => void): void {
+  /** Puts pictures for their code or the code for them. See docs/specs/diagrams.md. */
+  function swap(ends: readonly (() => Element)[], change: () => void): void {
     // What else has moved or changed, such as the width, comes first and by its own rules.
     flushSync();
     scrolled();
     sized();
-    const above = at.getBoundingClientRect().bottom <= log.getBoundingClientRect().top;
-    const before = content.getBoundingClientRect().height;
+    const below = (end: () => Element) =>
+      end().getBoundingClientRect().bottom - log.getBoundingClientRect().top;
+    // The lowest one wholly above goes by all the differences above the edge.
+    const above = ends.map((end) => ({ end, at: below(end) })).filter(({ at }) => at <= 0);
+    const lowest = above.sort((a, b) => b.at - a.at)[0];
     flushSync(change);
-    if (above) log.scrollTop += content.getBoundingClientRect().height - before;
+    if (lowest) log.scrollTop += below(lowest.end) - lowest.at;
     sized();
   }
 
@@ -151,6 +154,7 @@
     void cleared;
     return new Diagrams(swap);
   });
+  $effect(() => diagrams.close);
 
   function scrolled(): void {
     const { scrollTop, scrollHeight, clientHeight } = log;

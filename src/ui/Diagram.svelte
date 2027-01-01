@@ -16,28 +16,24 @@
   const picture = $derived(typeof shown === "string" ? null : shown);
   let asText = $state(false);
   let box = $state<HTMLElement>();
-  const swap = (change: () => void) => diagrams.swap(box ?? code, change);
+  const end = () => box ?? code;
 
   // What was there before stays until this is answered.
-  $effect(() => diagrams.ask(text, dark.current, (result) => swap(() => (shown = result))));
-  $effect(() => picture?.free);
+  $effect(() => diagrams.ask(text, dark.current, end, (result) => (shown = result)));
+  $effect(() => picture?.hold());
   $effect(() => {
     code.hidden = picture !== null && !asText;
     return () => (code.hidden = false);
   });
-
-  function place(room: HTMLElement) {
-    if (picture === null) return;
-    picture.image.alt = t.name;
-    room.replaceChildren(picture.image);
-  }
 </script>
 
 {#if shown !== null}
   <figure bind:this={box}>
     {#if typeof shown !== "string"}
-      {#if !asText}<div {@attach place}></div>{/if}
-      <button class="link" onclick={() => swap(() => (asText = !asText))}>
+      {#if !asText}
+        <div><img src={shown.url} width={shown.width} height={shown.height} alt={t.name} /></div>
+      {/if}
+      <button class="link" onclick={() => diagrams.swap([end], () => (asText = !asText))}>
         {asText ? t.show : t.text}
       </button>
     {:else}
@@ -54,7 +50,7 @@
   div {
     overflow-x: auto;
   }
-  div > :global(img) {
+  img {
     display: block;
   }
   p {

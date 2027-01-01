@@ -48,11 +48,10 @@ const asked = () => workers.map(({ asked }) => asked!.text);
 const last = <T>(list: readonly T[]) => list.at(-1)!;
 /** The browser has read a picture, the newest one by default. */
 const loaded = (image = last(images), event = "load") => image.dispatchEvent(new Event(event));
-/** The worker answers, and the browser reads the picture for the check and then for each block. */
-async function picture(blocks = 1, answer?: unknown): Promise<void> {
-  last(workers).answer(answer);
+/** The worker that runs answers, and the browser reads the picture. */
+async function picture(): Promise<void> {
+  last(workers).answer();
   loaded();
-  for (const image of images.slice(-blocks)) loaded(image);
   await tick();
 }
 
@@ -67,11 +66,9 @@ beforeEach(() => {
     this.open = true;
   };
   vi.stubGlobal("Worker", FakeWorker);
-  vi.stubGlobal("Image", function (width: number, height: number) {
-    const image = document.createElement("img");
-    Object.assign(image, { width, height });
-    images.push(image);
-    return image;
+  vi.stubGlobal("Image", function () {
+    images.push(document.createElement("img"));
+    return last(images);
   });
   vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
     given.push(`blob:${given.length}`);
@@ -101,7 +98,8 @@ async function open(...texts: string[]) {
   await tick();
   return fake;
 }
-const pictures = () => screen.queryAllByRole("img", { name: words.name });
+const pictures = () => screen.queryAllByRole<HTMLImageElement>("img", { name: words.name });
+const addresses = () => pictures().map((image) => image.getAttribute("src"));
 const code = (text: string) => screen.queryByText(text, { selector: "pre:not([hidden]) code" });
 
 describe("which blocks", () => {
@@ -146,7 +144,8 @@ describe("which blocks", () => {
     render(Root, { app: new FakeApp("#/agent/a", past(rows), {}).app });
     await fireEvent.click(screen.getByLabelText(en.talk.messages));
     for (const _ of rows) await picture();
-    expect(asked()).toEqual(["agent", "person", "peer"]);
+    // That of the person ran already when the messages between agents were shown.
+    expect(asked()).toEqual(["person", "peer", "agent"]);
     expect(pictures()).toHaveLength(3);
   });
 });
@@ -170,12 +169,10 @@ describe("drawing", () => {
     expect(code("a")).not.toBeNull();
     loaded();
     await tick();
-    expect(code("a")).not.toBeNull();
-    loaded();
-    await tick();
     expect(code("a")).toBeNull();
-    const [image] = pictures() as HTMLImageElement[];
+    const [image] = pictures();
     expect([image!.width, image!.height]).toEqual([200, 100]);
+    expect(image!.getAttribute("src")).toBe(images[0]!.getAttribute("src"));
     expect(document.querySelector("[role=log] svg")).toBeNull();
   });
 
@@ -191,7 +188,8 @@ describe("drawing", () => {
     expect(button.textContent?.trim()).toBe(ja.talk.diagram.show);
     await fireEvent.click(button);
     expect(code("a")).toBeNull();
-    expect(screen.getByRole("img", { name: ja.talk.diagram.name })).toBe(last(images));
+    expect(screen.getByRole("img", { name: ja.talk.diagram.name })).toBeTruthy();
+    expect(back).toEqual([]);
     expect(workers).toHaveLength(1);
   });
 
@@ -226,7 +224,6 @@ describe("drawing", () => {
     await open(fence("a"));
     workers[0]!.answer({ svg: "<svg/>", width, height });
     for (const image of images) loaded(image);
-    for (const image of images) loaded(image);
     await tick();
     expect(pictures()).toHaveLength(words === null ? 1 : 0);
     if (words === null) return;
@@ -256,8 +253,7 @@ describe("drawing", () => {
     ],
   ])("says that it failed when %s, and goes on with the next", async (_, fail) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    await open(fence("a"), fence("b"));
-    vi.advanceTimersByTime(0);
+    await open(fence("b"), fence("a"));
     expect(asked()).toEqual(["a"]);
     fail();
     await tick();
@@ -266,13 +262,54 @@ describe("drawing", () => {
     expect(workers[0]!.ended).toBe(true);
     expect(asked()).toEqual(["a", "b"]);
     expect(back).toEqual(given);
+    // What comes too late changes nothing.
+    for (const image of images) loaded(image);
     // Its own time begins with its own worker.
     vi.advanceTimersByTime(9_999);
+    await tick();
+    expect(pictures()).toEqual([]);
     await picture();
     expect(pictures()).toHaveLength(1);
     vi.advanceTimersByTime(10_000);
     expect(pictures()).toHaveLength(1);
   });
+});
+
+describe("the order", () => {
+  it("begins with the last of those that were asked for together", async () => {
+    await open(fence("a"), `${fence("b")}\n\n${fence("c")}`, fence("d"));
+    for (let i = 0; i < 4; i += 1) await picture();
+    expect(asked()).toEqual(["d", "c", "b", "a"]);
+  });
+
+  it("finishes the one that runs, and then takes the newest", async () => {
+    const fake = await open(fence("a"), fence("b"));
+    fake.push(["envelope", said(20, fence("c"))]);
+    await tick();
+    fake.push(["envelope", said(21, fence("d"))]);
+    await tick();
+    expect(asked()).toEqual(["b"]);
+    for (let i = 0; i < 4; i += 1) await picture();
+    expect(asked()).toEqual(["b", "d", "c", "a"]);
+  });
+});
+
+it("says that it failed when a worker cannot be made, and goes on", async () => {
+  let refused = 0;
+  vi.stubGlobal(
+    "Worker",
+    class extends FakeWorker {
+      constructor(url: URL, options: WorkerOptions) {
+        if ((refused += 1) === 1) throw new DOMException("no", "SecurityError");
+        super(url, options);
+      }
+    },
+  );
+  await open(fence("a"), fence("b"));
+  expect(screen.getAllByText(words.failed)).toHaveLength(1);
+  expect(asked()).toEqual(["a"]);
+  await picture();
+  expect(pictures()).toHaveLength(1);
 });
 
 describe("what is kept", () => {
@@ -286,7 +323,7 @@ describe("what is kept", () => {
     [
       "the login ends",
       (fake) => (fake.link = { ...fake.link, lobby: null }),
-      (fake) => fake.reconnected(past(["a", "bad", "b", "c"].map((t, i) => said(i, fence(t))))),
+      (fake) => fake.reconnected(past(["c", "b", "bad", "a"].map((t, i) => said(i, fence(t))))),
     ],
     [
       "the history is cleared",
@@ -294,13 +331,13 @@ describe("what is kept", () => {
         fake.push(["history_cleared", { agent_id: "a", session_id: "s2", clear_watermark: at(9) }]),
       (fake) =>
         fake.push(
-          ...["a", "bad", "b", "c"].map(
+          ...["c", "b", "bad", "a"].map(
             (text, i) => ["envelope", said(20 + i, fence(text), { session_id: "s2" })] as const,
           ),
         ),
     ],
   ])("goes when %s, with what is drawn and what waits", async (_, end, again) => {
-    const fake = await open(...["a", "bad", "b", "c"].map(fence));
+    const fake = await open(...["c", "b", "bad", "a"].map(fence));
     await picture();
     last(workers).answer(null);
     await tick();
@@ -333,97 +370,136 @@ describe("what is kept", () => {
     expect(pictures()).toEqual([image]);
     expect(screen.getAllByText(words.failed)).toHaveLength(1);
     expect(workers).toHaveLength(2);
-    expect(back).toEqual(given.slice(0, 1));
+    expect(back).toEqual([]);
   });
 
-  /** The queue alone, with what it told. */
+  /** The queue alone, and blocks that hold their picture as long as they are there. */
   function queue() {
-    const diagrams = new Diagrams(() => {});
+    const diagrams = new Diagrams((_, change) => change());
     const told: [string, Picture | Failure][] = [];
-    const ask = (text: string, dark = false) =>
-      diagrams.ask(text, dark, (result) => told.push([text, result]));
-    /** One that is not kept is answered by its worker and read twice, a kept one only read. */
-    const settle = async (text: string, dark = false) => {
-      const [before, loads] = [workers.length, images.length];
-      const drop = ask(text, dark);
-      if (workers.length > before) last(workers).answer(text.startsWith("bad") ? null : drawn());
-      for (const image of images.slice(loads)) loaded(image);
-      for (const image of images.slice(loads + 1)) loaded(image);
-      await tick();
-      return { drop, isNew: workers.length > before, result: last(told)[1] };
+    /** One more block. What it returns takes it away. */
+    const block = (text: string) => {
+      let free = () => {};
+      const end = () => document.body;
+      const drop = diagrams.ask(text, false, end, (result) => {
+        told.push([text, result]);
+        if (typeof result !== "string") free = result.hold();
+      });
+      return () => {
+        drop();
+        free();
+      };
     };
-    return { ask, settle, told };
+    const settle = async (text: string) => {
+      const before = workers.length;
+      const remove = block(text);
+      await tick();
+      const isNew = workers.length > before;
+      if (isNew) last(workers).answer(text.startsWith("bad") ? null : drawn());
+      if (isNew && !text.startsWith("bad")) loaded();
+      await tick();
+      return { remove, isNew, result: last(told)[1] };
+    };
+    return { block, settle, told, close: diagrams.close };
   }
 
   it("keeps the last 50, pictures and failures alike", async () => {
     const { settle } = queue();
-    const first = await settle("a");
+    await settle("a");
     await settle("bad");
     for (let i = 0; i < 48; i += 1) await settle(`x${i}`);
     expect((await settle("a")).isNew).toBe(false);
     expect(await settle("bad")).toMatchObject({ isNew: false, result: "failed" });
     await settle("x48");
     expect((await settle("bad")).isNew).toBe(false);
-    // The first is out, and its picture still has its address.
-    expect(back).not.toContain((first.result as Picture).image.src);
     expect((await settle("a")).isNew).toBe(true);
     expect(await settle("bad")).toMatchObject({ isNew: true, result: "failed" });
   });
 
   it("takes no answer for what nobody wants any more", async () => {
-    const { ask, settle, told } = queue();
-    const drop = ask("a");
-    ask("b");
-    const handler = workers[0]!.onmessage!;
-    drop();
-    expect(workers[0]!.ended).toBe(true);
+    const { block, settle, told } = queue();
+    block("b");
+    const remove = block("a");
     await tick();
+    expect(asked()).toEqual(["a"]);
+    const handler = workers[0]!.onmessage!;
+    remove();
+    await tick();
+    expect(workers[0]!.ended).toBe(true);
     expect(asked()).toEqual(["a", "b"]);
     workers[0]!.answer();
     expect(handler).not.toBe(workers[0]!.onmessage);
     expect([given, told]).toEqual([[], []]);
-    workers[1]!.answer();
-    const read = images[0]!;
-    loaded(read);
-    loaded();
-    expect(told).toHaveLength(1);
+    await picture();
+    expect(told.map(([text]) => text)).toEqual(["b"]);
     expect((await settle("a")).isNew).toBe(true);
   });
 
-  it("goes on with a text that another block waits for, and gives each its own address", async () => {
-    const { ask, told } = queue();
-    const first = ask("a");
-    ask("a");
-    ask("a");
+  it("goes on with a text that another block waits for, and reads it once for all", async () => {
+    const { block, told } = queue();
+    const first = block("a");
+    block("a");
+    await tick();
     first();
+    block("a");
+    await tick();
     expect(workers).toHaveLength(1);
     expect(workers[0]!.ended).toBe(false);
-    workers[0]!.answer();
-    loaded();
-    expect(images).toHaveLength(3);
-    loaded(images[1]);
-    loaded(images[2]);
+    await picture();
     expect(told).toHaveLength(2);
-    expect(new Set(given).size).toBe(3);
+    expect([images.length, given.length, back.length]).toEqual([1, 1, 0]);
+  });
+
+  it("keeps it as a failure when the browser cannot read it", async () => {
+    const { block, settle, told } = queue();
+    block("a");
+    await tick();
+    workers[0]!.answer();
+    loaded(images[0], "error");
+    await tick();
+    expect(told).toEqual([["a", "failed"]]);
+    expect(back).toEqual(given);
+    expect(await settle("a")).toMatchObject({ isNew: false, result: "failed" });
+    expect([workers.length, images.length]).toEqual([1, 1]);
+  });
+
+  it("keeps the address of a picture that is shown but is none of the last 50", async () => {
+    const { settle } = queue();
+    const { remove } = await settle("a");
+    for (let i = 0; i < 50; i += 1) (await settle(`x${i}`)).remove();
+    expect(back).toEqual([]);
+    remove();
     expect(back).toEqual(["blob:0"]);
-    (told[0]![1] as Picture).free();
+    await settle("x50");
     expect(back).toEqual(["blob:0", "blob:1"]);
   });
 
-  it("gives an address back once, whenever it is dropped", async () => {
-    const { ask } = queue();
-    const whileReading = ask("a");
-    last(workers).answer();
-    whileReading();
-    whileReading();
+  it("keeps the address of one that is not shown but among the last 50", async () => {
+    const { settle, close } = queue();
+    (await settle("a")).remove();
+    expect(back).toEqual([]);
+    const again = await settle("a");
+    expect(again).toMatchObject({ isNew: false, result: { url: "blob:0" } });
+    const { remove } = await settle("b");
+    again.remove();
+    close();
     expect(back).toEqual(["blob:0"]);
-    const after = ask("a");
-    last(workers).answer();
+    remove();
+    close();
+    expect(back).toEqual(["blob:0", "blob:1"]);
+  });
+
+  it("gives the address back when nobody waits for the reading any more", async () => {
+    const { block, told } = queue();
+    const remove = block("a");
+    await tick();
+    workers[0]!.answer();
+    remove();
+    await tick();
+    expect(back).toEqual(["blob:0"]);
     loaded();
-    loaded(last(images), "error");
-    after();
-    expect(back).toEqual(["blob:0", "blob:1", "blob:2"]);
-    expect(given).toEqual(back);
+    await tick();
+    expect([told, back]).toEqual([[], ["blob:0"]]);
   });
 });
 
@@ -436,19 +512,17 @@ describe("light and dark", () => {
   it("keeps the old picture until the new one is there", async () => {
     await open(fence("a"));
     await picture();
-    const light = pictures()[0] as HTMLImageElement;
     await dark(true);
     expect(last(workers).asked).toEqual({ text: "a", dark: true });
-    expect(pictures()).toEqual([light]);
-    expect(back).not.toContain(light.src);
-    await picture();
-    expect(pictures()).toEqual([last(images)]);
-    expect(back).toContain(light.src);
-    await dark(false);
+    last(workers).answer();
+    await tick();
+    expect(addresses()).toEqual(["blob:0"]);
     loaded();
     await tick();
-    expect(pictures()).toEqual([last(images)]);
-    expect(workers).toHaveLength(2);
+    expect(addresses()).toEqual(["blob:1"]);
+    await dark(false);
+    expect(addresses()).toEqual(["blob:0"]);
+    expect([workers.length, images.length, back.length]).toEqual([2, 2, 0]);
     cleanup();
     expect(back.toSorted()).toEqual(given.toSorted());
   });
@@ -463,8 +537,6 @@ describe("light and dark", () => {
     expect(code("a")).not.toBeNull();
     expect(screen.getByText(words.failed)).toBeTruthy();
     await dark(false);
-    loaded();
-    await tick();
     expect(pictures()).toHaveLength(1);
     expect(screen.queryByText(words.failed)).toBeNull();
   });
@@ -524,9 +596,11 @@ describe("what is read stays in place", () => {
     });
   });
 
-  /** Ten messages with a diagram each, at the end, with the first being drawn. */
-  async function read(after = "") {
-    const fake = await open(...Array.from({ length: 10 }, (_, i) => fence(`d${i}`) + after));
+  /** Ten messages with code, of which these are diagrams, at the end and with the last being drawn. */
+  async function read(which = [0], after = "", same = false) {
+    const text = (i: number) =>
+      which.includes(i) ? fence(same ? "d" : `d${i}`) : `\`\`\`\nc${i}\n\`\`\``;
+    const fake = await open(...Array.from({ length: 10 }, (_, i) => text(i) + after));
     const box = screen.getByRole("log");
     let top = 0;
     Object.defineProperties(box, {
@@ -566,29 +640,43 @@ describe("what is read stays in place", () => {
   });
 
   it("does not move for what is below", async () => {
-    const { box, until } = await read();
+    const { box, until } = await read([1]);
     await until(55);
-    await picture();
     const before = box.scrollTop;
     await picture();
-    expect(asked().slice(0, 2)).toEqual(["d0", "d1"]);
+    expect(pictures()).toHaveLength(1);
     expect(box.scrollTop).toBe(before);
   });
 
-  it("does the same for the button and for a failure", async () => {
+  it("does the same for a failure", async () => {
+    const { box, until } = await read();
+    await until(0);
+    const before = box.scrollTop;
+    last(workers).answer(null);
+    await tick();
+    expect(box.scrollTop - before).toBe(LINE);
+  });
+
+  it("does the same for the button", async () => {
     const { box, until } = await read();
     await picture();
-    // The code of the second message ends 10 pixels above the edge then.
-    await until(-70);
+    await until(-20);
     const before = box.scrollTop;
     const button = screen.getByRole("button", { name: words.text });
     await fireEvent.click(button);
     expect(box.scrollTop - before).toBe(CODE + LINE - PICTURE);
     await fireEvent.click(button);
     expect(box.scrollTop).toBe(before);
-    last(workers).answer(null);
-    await tick();
-    expect(box.scrollTop - before).toBe(LINE);
+  });
+
+  it("moves once by all those above for one text in many places", async () => {
+    const { box, until } = await read([0, 1, 2, 3, 4], "", true);
+    // The first two end 125 and 65 pixels above the edge, the third one 5: the fourth lies across it.
+    await until(-125);
+    const before = box.scrollTop;
+    await picture();
+    expect(pictures()).toHaveLength(5);
+    expect(box.scrollTop - before).toBe(3 * (PICTURE - CODE));
   });
 
   it("keeps the end in view while it is followed", async () => {
@@ -608,18 +696,14 @@ describe("what is read stays in place", () => {
   });
 
   it("does not start to follow at the end after the person stopped that", async () => {
-    const { box, fake } = await read();
-    const end = box.scrollTop;
+    const { box, fake } = await read([9]);
     box.scrollTop -= 2;
     await fireEvent.scroll(box);
     expect(screen.getByRole("button", { name: en.talk.newest })).toBeTruthy();
-    for (let i = 0; i < 9; i += 1) last(workers).answer(null);
-    await tick();
     const before = box.scrollTop;
-    expect(before).toBeGreaterThanOrEqual(end - 2);
     await picture();
     expect(box.scrollTop).toBe(before);
-    expect(total() - VIEW - before).toBeGreaterThan(PICTURE - CODE - LINE);
+    expect(total() - VIEW - before).toBe(PICTURE - CODE + 2);
     fake.push(["envelope", said(40, "more")]);
     await tick();
     expect(box.scrollTop).toBe(before);
@@ -640,7 +724,7 @@ describe("what is read stays in place", () => {
   });
 
   it("keeps the words that are read below a diagram, with another width at the same time", async () => {
-    const { until, observed } = await read("\n\nwords");
+    const { until, observed } = await read([0], "\n\nwords");
     await until(-CODE - LINE);
     const end = () => topOf(rows()[1]!) + heightOf(rows()[1]!);
     expect(end()).toBe(WORDS - CODE - LINE);
