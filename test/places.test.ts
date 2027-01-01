@@ -394,6 +394,7 @@ describe("the folds of a narrow window", () => {
       en.agentConversations.title,
       en.orders.desks,
       en.orders.agents,
+      en.deskReset.openAll,
     ]);
     expect(held(en.desks.lobbyFold)).toEqual([en.launch.open, en.deskReset.open]);
     expect(body(en.desks.lobbyFold).querySelector(".ends p")!.textContent).toBe(
