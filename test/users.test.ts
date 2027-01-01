@@ -63,7 +63,9 @@ const rows = () =>
   within(dialog()!)
     .queryAllByRole("listitem")
     .map((row) => row.textContent!.replace(/\s+/g, " ").trim());
-const status = () => within(dialog()!).getByRole("status").textContent!.trim();
+/** The line about the list; the line "Saved." has its own status element. */
+const status = () => within(dialog()!).getAllByRole("status")[0]!.textContent!.trim();
+const savedShown = () => within(dialog()!).queryByText(t.saved, { exact: true }) !== null;
 const alerts = () =>
   within(dialog()!)
     .queryAllByRole("alert")
@@ -181,9 +183,10 @@ it("renames one user at a time, and reads again after the reply", async () => {
   expect(s.calls.at(-1)).toEqual(["rename_user", { user_id: "alice", display_name: "Alicia" }]);
   await s.answer(1, saidOk);
   expect(status()).toBe("");
+  expect(savedShown()).toBe(false);
   expect(s.calls.at(-1)).toEqual(READ);
   await s.answer(2, done([user("alice", "Alicia"), BOB]));
-  expect(status()).toBe(t.saved);
+  expect(savedShown()).toBe(true);
   expect(rows()[0]).toBe("Alicia Operator alice Rename");
 });
 
@@ -202,13 +205,70 @@ it("drops the Saved. line with the connection", async () => {
   await typeFor(s, "Alicia");
   await fireEvent.submit(save().closest("form")!);
   await s.answer(1, saidOk);
+  await s.answer(2, done([user("alice", "Alicia")]));
+  expect(savedShown()).toBe(true);
   s.app.link = { ...s.app.link, phase: "waiting" };
   await tick();
   expect(status()).toBe(en.connection.waiting);
+  expect(savedShown()).toBe(false);
   s.app.reconnected(AGENTS);
   await tick();
   await s.answer(s.calls.length - 1, done([user("alice", "Alicia")]));
-  expect(status()).toBe("");
+  expect(savedShown()).toBe(false);
+});
+
+it("takes the Saved. line away when the list is refreshed", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  await s.answer(1, saidOk);
+  await s.answer(2, done([user("alice", "Alicia")]));
+  expect(savedShown()).toBe(true);
+  await fireEvent.click(button(REFRESH));
+  expect(savedShown()).toBe(false);
+  await s.answer(s.calls.length - 1, done([user("alice", "Alicia")]));
+  expect(savedShown()).toBe(false);
+});
+
+it("keeps Refresh off during a save", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  expect(button(REFRESH).disabled).toBe(true);
+  await s.answer(1, saidOk);
+  expect(button(REFRESH).disabled).toBe(false);
+});
+
+it("brings the focus back to the rename button of that user after a save", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  await s.answer(1, saidOk);
+  await s.answer(2, done([user("alice", "Alicia"), BOB]));
+  expect(document.activeElement).toBe(renames()[0]);
+});
+
+it("brings the focus back by the id of the user after a reconnect rebuilt the list", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  s.app.link = { ...s.app.link, phase: "waiting" };
+  await tick();
+  s.app.reconnected(AGENTS);
+  await tick();
+  await s.answer(1, saidOk);
+  await s.answer(s.calls.length - 1, done([user("alice", "Alicia"), BOB]));
+  expect(document.activeElement).toBe(renames()[0]);
+});
+
+it("says that the user is missing once, when it is refused and gone", async () => {
+  const s = server();
+  await typeFor(s, "Alicia");
+  await fireEvent.submit(save().closest("form")!);
+  await s.answer(1, { kind: "refused", reason: "unknown_user" });
+  await s.answer(2, done([BOB]));
+  expect(alerts()).toEqual([t.missing]);
+  expect(field()!.value).toBe("Alicia");
 });
 
 it("keeps the draft on a refusal and reads again", async () => {

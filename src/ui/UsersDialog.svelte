@@ -3,6 +3,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { useApp } from "./context";
   import Dialog from "./Dialog.svelte";
+  import { focusOn } from "./focus";
   import { trimmed } from "./limits";
   import { listingOf, nameProblem, type User } from "./users";
 
@@ -25,11 +26,19 @@
   // One editor at a time. Its draft survives a refresh and a reconnect.
   let editing = $state<string | null>(null);
   let draft = $state("");
-  let opener = $state<HTMLElement | null>(null);
   let sending = $state(false);
   let refused = $state<string | null>(null);
   let saved = $state(false);
   let unsure = $state<{ id: string; name: string } | null>(null);
+  // The user whose Rename button gets the focus; kept as an id, and found once the rows are there.
+  let root: HTMLElement | undefined;
+  let refocus: string | null = null;
+  $effect(() => {
+    if (list !== null && refocus !== null) {
+      focusRename(refocus);
+      refocus = null;
+    }
+  });
 
   $effect(() => {
     const current = generation;
@@ -72,25 +81,37 @@
       editing = null;
       draft = "";
       await tick();
-      if (outcome.kind === "done") opener?.focus();
+      if (outcome.kind === "done") refocusRename(id);
     }
     if (outcome.kind !== "unconfirmed") void read();
   }
 
-  function startEdit(user: User, button: HTMLElement): void {
+  function startEdit(user: User): void {
     editing = user.id;
     draft = user.name;
-    opener = button;
     refused = null;
     saved = false;
   }
 
   async function cancel(): Promise<void> {
+    const id = editing;
     editing = null;
     draft = "";
     refused = null;
     await tick();
-    opener?.focus();
+    if (id !== null) refocusRename(id);
+  }
+
+  /** The Rename button of that user, or the heading when the user is not listed. */
+  function focusRename(id: string): void {
+    const item = [...(root?.querySelectorAll("li") ?? [])].find((li) => li.dataset.user === id);
+    const target = item?.querySelector("button") ?? root?.closest("dialog")?.querySelector("h2");
+    if (target) focusOn(target);
+  }
+
+  function refocusRename(id: string): void {
+    if (list === null) refocus = id;
+    else focusRename(id);
   }
 
   const row = $derived(
@@ -108,14 +129,15 @@
   );
   const refusal = (code: string) =>
     code === "invalid_name" ? t.invalid : code === "unknown_user" ? t.missing : i18n.reason(code);
-  // Problems of the list come first; "Saved." only while the read after the save has worked.
+  // The problems of the list come first. "Saved." has a line of its own, shown only once the read
+  // after the save has worked.
   const said = $derived.by(() => {
     if (generation === null) return i18n.t.connection.waiting;
     if (failed) return t.failed;
     if (list === null) return reading ? i18n.t.clients.loading : "";
     if (list.partial) return t.partial;
     if (list.rows.length === 0) return t.none;
-    return saved && !reading ? t.saved : "";
+    return "";
   });
 </script>
 
@@ -133,7 +155,9 @@
       </p>{/if}
     <p>{t.warning}</p>
     {#if problem === "control" || problem === "long"}<p role="alert">{t.invalid}</p>{/if}
-    {#if refused !== null}<p role="alert">{refusal(refused)}</p>{/if}
+    {#if refused !== null && !(current === null && refused === "unknown_user")}
+      <p role="alert">{refusal(refused)}</p>
+    {/if}
     <div class="actions">
       <button type="button" class="btn" disabled={sending} onclick={cancel}>
         {i18n.t.matters.cancel}
@@ -144,8 +168,9 @@
 {/snippet}
 
 <Dialog title={t.title} wide focusTitle busy={sending} {onclose}>
-  <div class="wrap">
+  <div class="wrap" bind:this={root}>
     <p role="status">{said}</p>
+    {#if saved && !reading}<p role="status">{t.saved}</p>{/if}
     {#if list}<p>{t.note(i18n.time(list.at))}</p>{/if}
     <div>
       <button
@@ -162,14 +187,14 @@
     {#if list}
       <ul>
         {#each list.rows as user (user.id)}
-          <li>
+          <li data-user={user.id}>
             <p class="name">{user.name}</p>
             <p class="sub">{t.roles[user.role]}</p>
             <p class="id">{user.id}</p>
             <button
               class="btn"
               disabled={editing !== null || sending || unsure !== null}
-              onclick={(event) => startEdit(user, event.currentTarget)}
+              onclick={() => startEdit(user)}
             >
               {t.rename}
             </button>
@@ -196,6 +221,8 @@
 
 <style>
   .wrap {
+    display: grid;
+    gap: 12px;
     overflow-wrap: anywhere;
   }
   ul {
