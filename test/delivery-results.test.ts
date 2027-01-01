@@ -77,6 +77,23 @@ it("marks only the three lesser grants, even on errors, for readers of the trans
   expect([note(), marks()]).toEqual([0, []]);
 });
 
+it("puts the attention mark after the peer and before the body or error", async () => {
+  open([row(1, stop), row(2, stop, { to: "a", error: { message: "Failure" } }, "b")]);
+  await toggle();
+  for (const [peer, text] of [
+    ["to B", "Body"],
+    ["from B", "Failure"],
+  ] as const) {
+    const label = screen.getByText(peer);
+    const mark = label.closest("li")!.querySelector(".mark")!;
+    expect(mark.getAttribute("data-level")).toBe("attention");
+    expect(label.compareDocumentPosition(mark)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(mark.compareDocumentPosition(screen.getByText(text))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  }
+});
+
 it("translates the ten recorded reasons when the language changes", async () => {
   const codes = [
     "recipient_policy_off",
@@ -99,7 +116,11 @@ it("translates the ten recorded reasons when the language changes", async () => 
     i18n.locale = locale;
     await tick();
     const t = words.talk.delivery;
-    expect(screen.getByText(t.note)).toBeTruthy();
+    const name = words.explanation.about(words.explanation.delivery);
+    const help = screen.getByRole("button", { name });
+    const note = screen.getByText(t.note);
+    expect(help.getAttribute("aria-describedby")).toBe(note.id);
+    expect(note.getAttribute("popover")).toBe("auto");
     expect(marks()).toEqual(codes.map(() => t.mark(t.yield, t.normal)));
     for (const code of codes) expect(screen.getByText(t.reason(t.reasons[code]!))).toBeTruthy();
   }

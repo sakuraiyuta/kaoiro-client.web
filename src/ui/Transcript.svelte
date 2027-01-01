@@ -3,6 +3,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
+  import Explanation from "./Explanation.svelte";
   import Markdown from "./Markdown.svelte";
   import { narrow } from "./screen";
   import { instructionsBefore, itemReader, visible, type Item } from "./transcript";
@@ -186,16 +187,20 @@
 <div class="tools">
   {@render beside?.()}
   <div class="filter">
-    <label>
-      <input type="checkbox" bind:checked={messages} />
-      {narrow.current ? t.messagesShort : t.messages}
-    </label>
+    <div class="messages">
+      <label>
+        <input type="checkbox" bind:checked={messages} />
+        {narrow.current ? t.messagesShort : t.messages}
+      </label>
+      {#if messages}
+        <Explanation keys={["talk.delivery.note"]} subject="delivery" control />
+      {/if}
+    </div>
     <label>
       <input type="checkbox" bind:checked={tools} />
       {narrow.current ? t.toolsShort : t.tools}
     </label>
   </div>
-  {#if messages}<small class="meaning">{delivery.note}</small>{/if}
 </div>
 <!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -312,15 +317,19 @@
     padding: 8px 20px;
     font-size: var(--fs-small);
   }
+  .messages,
   .filter label {
     display: flex;
-    gap: 6px;
     align-items: center;
     min-height: 28px;
   }
-  .meaning {
-    padding: 0 20px 4px;
-    line-height: 1.4;
+  .filter input {
+    margin-inline-end: 9px;
+  }
+  /* Leave room for the explanation target even before the filter is on. */
+  .messages {
+    position: relative;
+    margin-inline-end: 28px;
   }
   .log {
     flex: 1 0 120px;
@@ -403,9 +412,6 @@
       display: flex;
       flex-wrap: wrap;
       padding: 0 14px;
-    }
-    .meaning {
-      padding-inline: 0;
     }
     .filter {
       flex: 1 0 auto;

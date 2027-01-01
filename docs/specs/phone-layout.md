@@ -66,9 +66,9 @@ to keep both actions legible.
   [rename](changing-agents.md#name) the agent. A viewer sees these facts below
   the head, without the limits.
 - **Settings and filters.** The Settings button and two short filter labels share
-  a row where they fit. The [note about delivery marks](delivery-results.md)
-  goes below them when messages between agents are visible. Opening Settings
-  leaves the log in place beneath it.
+  a row where they fit. The [help for delivery marks](delivery-results.md)
+  sits beside Messages when that box is checked. Opening Settings leaves the
+  log in place beneath it.
 - **Writing.** The field and the send button share a row. The field has one line and
   grows with the text up to five, then it scrolls; where the browser cannot do that it has
   two lines.

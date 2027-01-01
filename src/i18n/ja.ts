@@ -277,6 +277,7 @@ export const ja: Messages = {
     times: (zone: string) => `時刻: ${zone}`,
   },
   explanation: {
+    delivery: "配達の印",
     about: (subject: string) => `${subject} の説明`,
     status: "作業状況",
     others: "ほかのエージェントの作業状況",

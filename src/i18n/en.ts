@@ -281,6 +281,7 @@ export const en = {
     times: (zone: string) => `Times: ${zone}`,
   },
   explanation: {
+    delivery: "delivery marks",
     about: (subject: string) => `About ${subject}`,
     status: "the status",
     others: "what the others say",

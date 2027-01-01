@@ -3,7 +3,7 @@ title: Changes of delivery mode
 description: A mark when the server grants a lesser mode for a message.
 status: accepted
 last_updated: 2027-01-01
-related_specs: [connection, phone-layout]
+related_specs: [connection, phone-layout, standing-explanations]
 ---
 
 # Changes of delivery mode
@@ -17,8 +17,8 @@ actual receipt, interruption or completion.
 At 1440 px open either agent's conversation and turn on Messages between
 agents. At 360 px the same filter says Messages. Put a small, noninteractive
 attention mark in the message bubble after the sender or recipient, before
-the body or error. Wrap the text and work id there. There is no new control,
-timeline, sequence number or request. Viewers have no transcript.
+the body or error. Wrap the text and work id there. There is no new
+delivery control, timeline, sequence number or request. Viewers have no transcript.
 
 Read only the [copy in this transcript](connection.md#transcripts).
 The [server](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/server/lib/kaoiro_server_web/channels/wrapper_channel.ex#L3906-L4006) chooses the final pair and
@@ -51,9 +51,9 @@ copies. A replayed sender copy may lack a decision still on the recipient's.
 
 The [dashboard](https://github.com/sakuraiyuta/kaoiro/blob/5c7de049993066beb2a6a3ecc5a3b4365e2d67f0/docs/reference/ui/delivery-controls.md#L21-L44) also labels unchanged early and yield
 grants, missing grants and notices. Mark only downgrades here so that
-exceptions stand out in a long conversation. Absence of a mark cannot say
-that normal delivery was granted. While the filter is on, say this once
-beside it. Do not turn a missing record into a successful delivery.
+exceptions stand out in a long conversation. While the filter is on,
+show a [question mark](standing-explanations.md) beside it. Its note
+explains the mark and says it may appear on just one side.
 
 ## Words
 
