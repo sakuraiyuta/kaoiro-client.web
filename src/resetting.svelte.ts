@@ -14,7 +14,8 @@ export interface Targets {
 
 /**
  * Who is at which desk, without the deleted agents: after a deletion the server sends no
- * new list of the desks.
+ * new list of the desks. Only what the list names, unlike in `deskOf`: what is reset has to be
+ * known for sure.
  */
 function placesOf({ rooms, deleted }: LobbyState): ReadonlyMap<string, string> {
   return new Map([...(rooms?.memberships ?? [])].filter(([id]) => !deleted.has(id)));

@@ -107,15 +107,15 @@ it("keeps the device entry, policy and worker in the device build", () => {
   expect(scripts(device)).not.toContain("/session/auth-methods");
 });
 
-it("excludes the device entry, its requests and its worker from the server bundle", () => {
+it("excludes device requests and includes the page worker in the server bundle", () => {
   expect(scripts(bundle)).toContain("/session/new");
   expect(scripts(bundle)).not.toContain("/oauth/device");
   expect(scripts(bundle)).not.toContain("Authorization");
   expect(scripts(bundle)).not.toContain("kaoiro-client-ng.login.");
   expect(scripts(bundle)).not.toContain("/api/push");
-  expect(scripts(bundle)).not.toContain("serviceWorker");
+  expect(scripts(bundle)).toContain("serviceWorker");
   expect(scripts(bundle)).not.toContain(deviceOrigin);
-  expect(bundle.map(({ fileName }) => fileName)).not.toContain("notifications.js");
+  expect(bundle.map(({ fileName }) => fileName)).toContain("notifications.js");
   expect(modules(bundle)).toContainEqual(expect.stringMatching(/\/src\/bundle\.ts$/));
   expect(modules(bundle)).not.toContainEqual(expect.stringMatching(/\/src\/main\.ts$/));
 });

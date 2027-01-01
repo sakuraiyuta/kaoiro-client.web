@@ -253,8 +253,38 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+/** An earlier status line of an agent. */
+export interface StatusEntry {
+  seq: number;
+  updatedAt: string;
+  /** Null when the line was cleared. */
+  text: string | null;
+}
+
+/** How many status lines are kept of each agent. */
+export interface StatusLimit {
+  number: number;
+  min: number;
+  max: number;
+}
+
+/** Which build of kaoiro runs an agent, as its host told it. */
+export interface AgentBuild {
+  version: string;
+  branch: string | null;
+  revision: string;
+}
+
+/** The end of a turn that a face may still show; `at` is the `performance.now()` of its arrival. */
+export interface KeptEnd {
+  state: "done" | "error";
+  at: number;
+}
+
 export interface LobbyState {
   agents: ReadonlyMap<string, Envelope>;
+  /** By agent; see docs/specs/faces-after-a-turn.md. A new connection starts with none. */
+  ends: ReadonlyMap<string, KeptEnd>;
   agentsIncomplete: boolean;
   /** Every agent the server has known, or null before it arrived. */
   directory: ReadonlyMap<string, DirectoryEntry> | null;
@@ -268,6 +298,10 @@ export interface LobbyState {
   statusLines: ReadonlyMap<string, StatusLine> | null;
   /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;
+  /** Only for operators. Each event brings a new object, also one with the same number. */
+  statusLimit: StatusLimit | null;
+  /** Only for operators, and only of agents that are connected. */
+  builds: ReadonlyMap<string, AgentBuild>;
   markers: ReadonlyMap<string, AgentMarkers> | null;
   /** The whole list has not arrived; an agent without a row may have marks. */
   markersIncomplete: boolean;

@@ -69,6 +69,21 @@ async function live(): Promise<Connection> {
   return connection;
 }
 
+it("keeps the end of a turn while the link is lost, and forgets it on a new one", async () => {
+  const connection = await live();
+  const report = (state: string) => last().on.event("envelope", wire("a", { state }));
+  report("done");
+  report("waiting_input");
+  last().on.ended();
+  expect(connection.view.lobby!.ends.has("a")).toBe(true);
+  await vi.advanceTimersByTimeAsync(2_000);
+  last().on.joined({ action_marker: "v1" });
+  last().on.event("snapshot", { agents: { a: wire("a", { state: "waiting_input" }) } });
+  vi.advanceTimersByTime(1_000);
+  expect(connection.view.phase).toBe("live");
+  expect(connection.view.lobby!.ends.size).toBe(0);
+});
+
 describe("becoming live", () => {
   it("goes live and asks for a state sheet without native randomUUID", async () => {
     vi.stubGlobal("crypto", {
@@ -527,6 +542,14 @@ describe("requests", () => {
         { kind: "error", reply: { reason: "persistence_failed" } },
         { kind: "refused", reason: "persistence_failed" },
       ],
+      ...(["clear_status_line", "set_status_line_retention", "status_line_history"] as const).map(
+        (event): [string, PushReply, unknown] => {
+          const reason = "status_line_unavailable";
+          const isRead = event === "status_line_history";
+          const outcome = isRead ? { kind: "refused", reason } : { kind: "unconfirmed" };
+          return [event, { kind: "error", reply: { reason } }, outcome];
+        },
+      ),
     ];
     for (const [event, reply, outcome] of answers) {
       const result = connection.request(event, { agent_id: "a" });

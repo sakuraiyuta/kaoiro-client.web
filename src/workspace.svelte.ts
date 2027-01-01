@@ -63,6 +63,8 @@ export class Workspace {
   reportFocus: string | null = null;
   permissionFocus = $state<string | null>(null);
   personaDetails = $state.raw<{ id: string; name: string } | null>(null);
+  /** The agent whose earlier status lines are open. It outlasts the role, not the login. */
+  historyOf = $state<string | null>(null);
   /** The open card. It keeps the request that it was opened for. */
   card = $state.raw<Card | null>(null);
   /** Unsent answers to questions by card. */

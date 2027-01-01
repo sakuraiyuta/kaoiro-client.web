@@ -3,12 +3,14 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CookieApp } from "../src/cookie-app.svelte";
 import { i18n } from "../src/i18n/index.svelte";
+import { Notifier } from "../src/notifier.svelte";
 import type { OpenTransport, TransportHandlers } from "../src/protocol/connection";
 import { PRODUCT_NAME } from "../src/product";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
 import { directories } from "../src/ui/launch";
 import { changeMedia } from "./setup";
-import { wire } from "./envelope";
+import { question, wire } from "./envelope";
+import { browser, noBrowser } from "./browser";
 
 class LogoutChannel extends EventTarget {
   static all = new Set<LogoutChannel>();
@@ -203,8 +205,8 @@ it("scrubs navigation credentials and submits a typed token only as a same-origi
     expect(init).toMatchObject({ credentials: "same-origin", redirect: "error" });
     expect(new Headers(init.headers).has("Authorization")).toBe(false);
   }
-  expect(screen.queryByRole("switch", { name: "Notifications" })).toBeNull();
   await fireEvent.click(screen.getByText("Menu"));
+  expect(screen.queryByRole("switch", { name: /Notifications/ })).toBeNull();
   expect(screen.getByText("2027.01.01.1")).toBeDefined();
   expect(screen.getByRole("link", { name: "Open the legacy dashboard" }).getAttribute("href")).toBe(
     "/index.html",
@@ -269,16 +271,8 @@ it("retries only the login methods when their response fails after a 401", async
   expect(taken("/session/ticket")).toHaveLength(1);
 });
 
-it("never requests permission or touches service workers in the cookie entry", async () => {
-  const register = vi.fn();
-  const getRegistration = vi.fn();
-  const requestPermission = vi.fn();
-  const previous = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
-  Object.defineProperty(navigator, "serviceWorker", {
-    configurable: true,
-    value: { register, getRegistration },
-  });
-  vi.stubGlobal("Notification", { permission: "default", requestPermission });
+it("offers page notifications after login, but no closed-tab push", async () => {
+  const its = browser("default");
   try {
     ticket = async () => reply("opaque-only");
     const app = start();
@@ -288,14 +282,161 @@ it("never requests permission or touches service workers in the cookie entry", a
     await flush();
     await fireEvent.click(screen.getByText("Menu"));
     expect(screen.queryByText("opaque-only")).toBeNull();
-    expect(screen.queryByRole("switch", { name: "Notifications" })).toBeNull();
+    const toggle = screen.getByRole("switch", { name: /Notifications/ });
     expect(screen.queryByText("Notifications with tabs closed")).toBeNull();
-    expect(register).not.toHaveBeenCalled();
-    expect(getRegistration).not.toHaveBeenCalled();
-    expect(requestPermission).not.toHaveBeenCalled();
+    expect(its.register).not.toHaveBeenCalled();
+    expect(its.Notification.requestPermission).not.toHaveBeenCalled();
+    its.Notification.requestPermission.mockImplementation(async () => {
+      its.Notification.permission = "granted";
+      return "granted";
+    });
+    await fireEvent.click(toggle);
+    await flush();
+    expect(its.register).toHaveBeenCalledWith("/web/notifications.js");
   } finally {
-    if (previous) Object.defineProperty(navigator, "serviceWorker", previous);
-    else Reflect.deleteProperty(navigator, "serviceWorker");
+    noBrowser();
+  }
+});
+
+it("tells a new wait and closes it on logout", async () => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    joined(transports.at(-1)!, "agent", true);
+    transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    its.asked.length = 0;
+    transports.at(-1)!.event("envelope", question("agent", "new"));
+    expect(its.asked).toEqual([expect.objectContaining({ type: "show" })]);
+    await app.logOut();
+    expect(its.asked).toContainEqual({ type: "close", all: true });
+    expect(its.asked).not.toContainEqual({ type: "close", all: false });
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
+it("closes it on logout even before a lobby is joined", async () => {
+  const its = browser();
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    expect(app.link.lobby).toBeNull();
+    its.asked.length = 0;
+    app.notifier.tell({ tag: "q", title: "notice", body: "waiting" });
+    await app.logOut();
+    expect(its.asked).toContainEqual({ type: "close", all: true });
+    expect(its.asked).not.toContainEqual({ type: "close", all: false });
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
+it.each(["logout", "401", "role", "user", "revoked"])(
+  "closes another page's notices on %s",
+  async (event) => {
+    const its = browser();
+    its.focus(false);
+    its.found = its.registration;
+    localStorage.setItem("kaoiro-client-ng.notifications", "on");
+    const other = new Notifier(localStorage, "/web/");
+    const lifetime = new AbortController();
+    try {
+      ticket = async () => reply("first");
+      const app = start();
+      other.start(lifetime.signal);
+      await flush();
+      const transport = transports.at(-1)!;
+      transport.joined({ action_marker: "v1", client_list: "v1" });
+      transport.event("snapshot", { agents: { agent: wire("agent") } });
+      transport.event("rooms_snapshot", { rooms: [], memberships: {} });
+      transport.event("history", { agents: {} });
+      await flush();
+      other.tell({ tag: "q", title: "another page", body: "waiting" });
+      expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
+      its.asked.length = 0;
+      if (event === "logout") await app.logOut();
+      else {
+        if (event === "401") ticket = async () => empty(401);
+        if (event === "user") ticket = async () => reply("second");
+        app.reconnect();
+        await flush();
+        if (event === "role") joined(transports.at(-1)!, "agent", false);
+        if (event === "revoked") transports.at(-1)!.joined({ action_marker: "v1" });
+      }
+      await flush();
+      expect(its.asked).toContainEqual({ type: "close", all: true });
+      if (event === "revoked") expect(app.link.lobby).toBeNull();
+    } finally {
+      lifetime.abort();
+      noBrowser();
+      localStorage.removeItem("kaoiro-client-ng.notifications");
+    }
+  },
+);
+
+it("closes only this page's notice when its waiting count becomes zero", async () => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    start();
+    await flush();
+    const transport = transports.at(-1)!;
+    joined(transport, "agent", true);
+    transport.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    transport.event("envelope", question("agent", "new"));
+    expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
+    its.asked.length = 0;
+    transport.event("envelope", wire("agent"));
+    expect(its.asked).toContainEqual({ type: "close", all: false });
+    expect(its.asked).not.toContainEqual({ type: "close", all: true });
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
+  }
+});
+
+it("treats waits after role loss as the first look again", async () => {
+  const its = browser();
+  its.focus(false);
+  localStorage.setItem("kaoiro-client-ng.notifications", "on");
+  try {
+    ticket = async () => reply("first");
+    const app = start();
+    await flush();
+    joined(transports.at(-1)!, "agent", true);
+    transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
+    await flush();
+    transports.at(-1)!.event("envelope", question("agent", "first"));
+    expect(its.asked).toContainEqual(expect.objectContaining({ type: "show" }));
+    app.reconnect();
+    await flush();
+    joined(transports.at(-1)!, "agent", false);
+    app.reconnect();
+    await flush();
+    its.asked.length = 0;
+    const transport = transports.at(-1)!;
+    transport.joined({ action_marker: "v1" });
+    transport.event("snapshot", { agents: { agent: question("agent", "second") } });
+    transport.event("rooms_snapshot", { rooms: [], memberships: {} });
+    transport.event("action_marker_snapshot", { agents: {}, requests: {} });
+    transport.event("history", { agents: {} });
+    await flush();
+    expect(its.asked).not.toContainEqual(expect.objectContaining({ type: "show" }));
+  } finally {
+    noBrowser();
+    localStorage.removeItem("kaoiro-client-ng.notifications");
   }
 });
 
@@ -326,6 +467,7 @@ it("shows the trial launcher without offering token entry and distinguishes toke
 it("replaces the visible workspace only when a reconnect identifies a different user", async () => {
   ticket = async () => reply("first");
   const app = start();
+  const close = vi.spyOn(app.notifier, "closeAll");
   await flush();
   joined(transports.at(-1)!, "first-agent", true);
   await flush();
@@ -341,8 +483,10 @@ it("replaces the visible workspace only when a reconnect identifies a different 
   expect(app.link.staleSince).not.toBeNull();
 
   ticket = async () => reply();
+  close.mockClear();
   app.reconnect();
   await flush();
+  expect(close).toHaveBeenCalled();
   expect(app.workspace).not.toBe(first);
   expect(app.workspace!.drafts.size).toBe(0);
   expect(directories.read("host")).toBeNull();
@@ -361,13 +505,16 @@ it("replaces the visible workspace only when a reconnect identifies a different 
 it("clears a token workspace on 401 even if the next ticket also has no user", async () => {
   ticket = async () => reply();
   const app = start();
+  const close = vi.spyOn(app.notifier, "closeAll");
   await flush();
   joined(transports.at(-1)!, "agent");
   const old = app.workspace!;
   old.drafts.set("agent", "draft");
   ticket = async () => empty(401);
+  close.mockClear();
   app.reconnect();
   await flush();
+  expect(close).toHaveBeenCalled();
   expect(app.signedIn).toBe(false);
   expect(app.workspace).toBeNull();
   expect(app.link.lobby).toBeNull();
@@ -376,6 +523,19 @@ it("clears a token workspace on 401 even if the next ticket also has no user", a
   await flush();
   expect(app.workspace).not.toBe(old);
   expect(app.workspace!.drafts.size).toBe(0);
+});
+
+it("closes page notices on role loss", async () => {
+  ticket = async () => reply("first");
+  const app = start();
+  const close = vi.spyOn(app.notifier, "closeAll");
+  await flush();
+  joined(transports.at(-1)!, "agent", true);
+  app.reconnect();
+  await flush();
+  close.mockClear();
+  joined(transports.at(-1)!, "agent", false);
+  expect(close).toHaveBeenCalled();
 });
 
 it("ignores delayed cookie results after another tab signs out or a new login starts", async () => {
@@ -411,6 +571,7 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
   ticket = async () => reply();
   const first = start();
   const other = start();
+  const close = vi.spyOn(other.notifier, "closeAll");
   await flush();
   joined(transports[0]!, "first");
   joined(transports[1]!, "other");
@@ -419,6 +580,7 @@ it("broadcasts before logout is confirmed and keeps other tabs from reconnecting
   logout = () => pending.promise;
   const requests = taken("/session/ticket").length;
   const signOut = first.logOut();
+  expect(close).toHaveBeenCalled();
   const peer = new LogoutChannel("kaoiro-logout");
   peer.postMessage(null);
   expect(first.login.kind).toBe("loggingOut");

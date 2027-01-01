@@ -31,7 +31,7 @@ cannot set a target or switch login paths. The bundle takes a relative
 asset base for its icon, module scripts, chunks, styles and hashed own-CSS
 head script. HTTP APIs stay at the server root. A server that lacks the
 required API produces a connection error. Only the device build emits
-its meta CSP and its notification worker.
+its meta CSP; each build emits a notification worker for its own scope.
 
 The existing Markdown sanitiser uses the resolved server hostname and
 the page hostname in its [host block](connection.md#links-in-agent-text).
@@ -191,15 +191,11 @@ records. A shared origin gives both clients access to the same cookie
 and storage authority. Path separation keeps their files and worker
 scopes apart.
 
-In the first bundled release kaoiro-client.web shows the waiting count
-and waiting items in the page. Its bar and menu omit the notification switch, push
-dialog and push status. It requests no permission, registers or adopts
-no worker, and makes no push subscription request. The dashboard owns
-browser notifications on that origin under `/notification-worker/`.
-People using only the bundle have no browser notifications in this
-stage. Restore those notifications before making kaoiro-client.web the
-standard client. Design the transfer of ownership and existing subscriptions in
-a separate unit. Separate-origin kaoiro-client.web notifications stay as deployed.
+The bundled page offers its notification switch with `/web/notifications.js`
+and scope `/web/`. Closed-tab push and its controls are not yet available in the
+bundle; the dashboard retains its own `/notification-worker/` registration.
+[bundled notifications](bundled-notifications.md) specifies the next unit.
+Separate-origin kaoiro-client.web notifications stay as deployed.
 
 ## What a server that ships this client provides
 
@@ -209,7 +205,7 @@ This contract is shared with
 1. Use one architecture-independent `kaoiro-client.web-<version>.tar.gz`
    from `v<version>`. The companion release asset
    `kaoiro-client.web-<version>.tar.gz.sha256` gives its SHA-256. The archive
-   contains `index.html`, `icon.svg`, `assets/`, `build-info.json`,
+   contains `index.html`, `icon.svg`, `notifications.js`, `assets/`, `build-info.json`,
    `LICENSE` and `THIRD-PARTY-NOTICES.txt` at its root.
    `build-info.json` has `version` without `v` and a 40-character Git
    `revision`. kaoiro-client.web declares its baked version at channel
@@ -220,8 +216,8 @@ This contract is shared with
    for preparing and approving the draft release.
 2. The canonical entry is `/web/index.html`. `/web` and `/web/` redirect
    there with no query. Serve the bundle bytes as built, with immutable
-   caching for hashed `/web/assets/` and revalidation for the entry and
-   icon. Only those files are served under the bundle path. Missing
+   caching for hashed `/web/assets/` and revalidation for the entry, icon
+   and worker. Only those files are served under the bundle path. Missing
    assets return 404. The dashboard retains `/index.html`, `/assets/`
    and `/notification-worker/`. With static delivery disabled, neither
    client is served and `/` is 404.
@@ -230,7 +226,7 @@ This contract is shared with
    route and the exact `/web/` prefix.
 
    ```text
-   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+   default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
    ```
 
    Substitute the existing configured-origin `connect_src/3` sources

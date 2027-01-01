@@ -19,6 +19,7 @@
   import QuestionDialog from "./QuestionDialog.svelte";
   import PersonaDetails from "./PersonaDetails.svelte";
   import { watchPress } from "./press";
+  import StatusHistory from "./StatusHistory.svelte";
   import { cardKey } from "./waiting";
 
   let {
@@ -117,6 +118,12 @@
     <button class="link" onclick={() => (listing = true)}>{i18n.t.clients.title}</button>
   {/if}
 </footer>
+<!-- Not with the state of the connection, which a lost role takes away. -->
+{#if signedIn && workspace?.historyOf}
+  {#key workspace.historyOf}
+    <StatusHistory agentId={workspace.historyOf} onclose={() => (workspace.historyOf = null)} />
+  {/key}
+{/if}
 {#if styling}
   <OwnCssDialog onclose={() => (styling = false)} />
 {/if}

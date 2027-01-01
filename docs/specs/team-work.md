@@ -2,7 +2,7 @@
 title: Team work
 description: What each agent of a desk works on, read from the first line of its status line and shown as rows with the same parts.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [desk, look, places]
 ---
@@ -82,7 +82,7 @@ For an agent whose line has the form:
 - The words of a part are what the reader made of it, without "work: " or "next: " in front, which are cut off after
   the reading. In a text that is not cut, links lead where they lead today, and the same addresses are refused
   ([connection](connection.md)).
-- The time of the line stays, as today.
+- The time of the line stays, as today. After it is [History](status-line-history.md#where).
 - **The rest** is Markdown if the client has the whole text. If the text is cut, what came of the rest is plain text,
   because it can end inside a link, and "Read all of it" is there for the lead and for the others, also when nothing of the
   rest came. Open the fold first if the line is behind one.

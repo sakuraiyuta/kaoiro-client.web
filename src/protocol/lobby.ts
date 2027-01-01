@@ -2,6 +2,7 @@ import { namedTakes } from "./attach";
 import {
   isRecord,
   list,
+  parseBuild,
   parseDirectoryEntry,
   parseEnvelope,
   parseHost,
@@ -9,6 +10,7 @@ import {
   parseMatter,
   parseReport,
   parseRoom,
+  parseStatusLimit,
   parseStatusLine,
 } from "./parse";
 import { QUESTION_REDUCERS } from "./questions";
@@ -48,6 +50,7 @@ const TRANSCRIPT_TYPES = new Set([
 export function emptyLobby(): LobbyState {
   return {
     agents: new Map(),
+    ends: new Map(),
     agentsIncomplete: false,
     directory: null,
     directoryIncomplete: false,
@@ -57,6 +60,8 @@ export function emptyLobby(): LobbyState {
     sheets: noSheets(),
     statusLines: null,
     statusLinesIncomplete: true,
+    statusLimit: null,
+    builds: new Map(),
     markers: null,
     markersIncomplete: true,
     transcripts: new Map(),
@@ -83,13 +88,27 @@ export function applyEvent(state: LobbyState, event: string, payload: unknown): 
   const reducer = Object.hasOwn(REDUCERS, event) ? REDUCERS[event] : undefined;
   if (reducer === undefined) return state;
   const next = isRecord(payload) ? reducer(state, payload) : null;
-  return next === null ? { ...state, dropped: state.dropped + 1 } : withoutDeleted(next);
+  if (next === null) return { ...state, dropped: state.dropped + 1 };
+  return withoutPassedEnds(withoutDeleted(next));
+}
+
+/** A kept end stays while its agent does nothing but wait for input, with no request. */
+function withoutPassedEnds(state: LobbyState): LobbyState {
+  let ends = state.ends;
+  for (const [id, end] of ends) {
+    const agent = state.agents.get(id);
+    const waits = agent?.state === end.state || agent?.state === "waiting_input";
+    if (!waits || carriesRequest(state, agent)) ends = without(ends, id);
+  }
+  return ends === state.ends ? state : { ...state, ends };
 }
 
 const BY_AGENT = [
   "agents",
+  "ends",
   "directory",
   "statusLines",
+  "builds",
   "markers",
   "transcripts",
   "clearWatermarks",
@@ -136,8 +155,14 @@ const REDUCERS: Record<string, Reducer> = {
     let next = state;
     if (STATE_TYPES.has(envelope.type)) {
       next = reported(next, envelope);
-      // What the server says about an agent that went away has no name of its own.
       const before = state.agents.get(envelope.agentId);
+      const end = envelope.state;
+      // Only this event tells that a turn has ended just now.
+      if ((end === "done" || end === "error") && end !== before?.state) {
+        const kept = { state: end, at: performance.now() } as const;
+        next = { ...next, ends: new Map(next.ends).set(envelope.agentId, kept) };
+      }
+      // What the server says about an agent that went away has no name of its own.
       const nameless = !payload.display_name && before !== undefined;
       const kept = nameless ? { ...envelope, displayName: before.displayName } : envelope;
       next = {
@@ -310,12 +335,15 @@ const REDUCERS: Record<string, Reducer> = {
     if (!Array.isArray(payload.rooms) || !isRecord(payload.memberships)) return null;
     const rooms = payload.rooms.flatMap((row) => parseRoom(row) ?? []);
     const { rows: memberships, dropped } = parseMap(payload.memberships, (roomId) =>
-      typeof roomId === "string" ? roomId : null,
+      typeof roomId === "string" && roomId !== "" ? roomId : null,
     );
+    const unread = dropped + payload.rooms.length - rooms.length;
+    // With a row that cannot be read, the list does not tell whom it leaves out.
+    const incomplete = payload.snapshot_incomplete === true || unread > 0;
     return {
       ...state,
-      rooms: { rooms, memberships, incomplete: payload.snapshot_incomplete === true },
-      dropped: state.dropped + dropped + payload.rooms.length - rooms.length,
+      rooms: { rooms, memberships, incomplete },
+      dropped: state.dropped + unread,
     };
   },
 
@@ -352,6 +380,24 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, statusLines };
   },
 
+  status_line_settings(state, payload) {
+    const statusLimit = parseStatusLimit(payload);
+    return statusLimit && { ...state, statusLimit };
+  },
+
+  /** The whole list, or a change of one agent. */
+  wrapper_build_info(state, payload) {
+    if (isRecord(payload.builds)) {
+      const { rows: builds, dropped } = parseMap(payload.builds, parseBuild);
+      return { ...state, builds, dropped: state.dropped + dropped };
+    }
+    const agentId = payload.agent_id;
+    if (typeof agentId !== "string") return null;
+    if (payload.cleared === true) return { ...state, builds: without(state.builds, agentId) };
+    const build = parseBuild(payload);
+    return build && { ...state, builds: new Map(state.builds).set(agentId, build) };
+  },
+
   action_marker_snapshot(state, payload) {
     if (!isRecord(payload.agents)) return null;
     const requests = isRecord(payload.requests) ? payload.requests : {};
@@ -372,6 +418,28 @@ const REDUCERS: Record<string, Reducer> = {
     return { ...state, markers: new Map(state.markers).set(payload.agent_id, row) };
   },
 };
+
+/**
+ * Whether the wrapper offers the question dialog. Some envelopes do not name the
+ * capabilities; then the server lists the question only if the wrapper offered it before.
+ */
+export function takesAnswers(lobby: LobbyState, { agentId, ext }: Envelope): boolean {
+  if (!Object.hasOwn(ext, "session_capabilities")) {
+    return lobby.markers?.get(agentId)?.requests.includes("question") === true;
+  }
+  const capabilities = ext.session_capabilities;
+  return isRecord(capabilities) && capabilities.supports_user_input_dialog === true;
+}
+
+/**
+ * Whether a connected agent asks for a permission or an answer, by the rule of the list of
+ * what waits (src/ui/waiting.ts).
+ */
+export function carriesRequest(lobby: LobbyState, agent: Envelope): boolean {
+  const { pending_permission: permission, pending_question: question } = agent.ext;
+  if (agent.state === "disconnected") return false;
+  return permission != null || (question != null && takesAnswers(lobby, agent));
+}
 
 /** Another session than the one last seen ends what the agent said it takes. */
 function seen(state: LobbyState, agentId: string, sessionId: string | null): LobbyState {
@@ -540,11 +608,14 @@ function own(value: Json, key: string): unknown {
 
 function putNewer(lines: Map<string, StatusLine>, agentId: string, line: StatusLine): void {
   const held = lines.get(agentId);
-  const newer =
-    held === undefined ||
-    line.updatedAt > held.updatedAt ||
-    (line.updatedAt === held.updatedAt && line.seq > held.seq);
-  if (newer) lines.set(agentId, line);
+  if (held === undefined || isNewer(line, held)) lines.set(agentId, line);
+}
+
+type Written = Pick<StatusLine, "updatedAt" | "seq">;
+export function isNewer(line: Written, held: Written): boolean {
+  return (
+    line.updatedAt > held.updatedAt || (line.updatedAt === held.updatedAt && line.seq > held.seq)
+  );
 }
 
 function raise(watermarks: Map<string, string>, agentId: string, ts: string): void {

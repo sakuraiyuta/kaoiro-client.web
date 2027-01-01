@@ -262,6 +262,7 @@ describe("transcripts", () => {
       ["envelope", log("a", 1)],
       ["envelope", wire("a")],
       ["status_line", { agent_id: "a", seq: 1, head: "x", updated_at: at(1) }],
+      ["wrapper_build_info", { agent_id: "a", build_version: "1", build_revision: "r" }],
       ["action_marker_changed", { agent_id: "a", markers: [], requests: [] }],
       ["session_reset_started", { agent_id: "a", mode: "new", request_id: "r" }],
       ["spawn_result", { agent_id: "a", ok: true }],
@@ -272,6 +273,7 @@ describe("transcripts", () => {
       "transcripts",
       "clearWatermarks",
       "statusLines",
+      "builds",
       "markers",
       "resetRuns",
       "reports",
@@ -373,6 +375,18 @@ describe("views that arrive on their own", () => {
     expect(state.rooms?.memberships).toEqual(new Map([["a", "r1"]]));
     expect(state.dropped).toBe(2);
     expect(state.directory?.get("a")?.displayName).toBe("gone");
+  });
+
+  const team = { id: "r1", name: "R" };
+  it.each([
+    { rooms: [team, { id: "r2", name: 7 }], memberships: { a: "r1" } },
+    { rooms: [team], memberships: { a: "r1", b: 7 } },
+    { rooms: [team], memberships: { a: "r1", b: "" } },
+  ])("takes a list of rooms with one row it cannot read for incomplete: %j", (payload) => {
+    const { rooms, dropped } = run([["rooms_snapshot", payload]]);
+    expect(rooms?.memberships).toEqual(new Map([["a", "r1"]]));
+    expect(rooms?.incomplete).toBe(true);
+    expect(dropped).toBe(1);
   });
 
   it("reads marks and requests and leaves out kinds it does not know", () => {

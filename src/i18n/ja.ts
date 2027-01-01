@@ -112,6 +112,39 @@ export const ja: Messages = {
     },
   },
   account: { logOut: "ログアウト", logOutBrowser: "このブラウザに保存したログインを終了" },
+  statusHistory: {
+    open: "履歴",
+    title: (name) => `${name} の作業状況の履歴`,
+    loading: "読み込み中…",
+    failed: "履歴を取得できませんでした。",
+    again: "もう一度取得",
+    partial: "読み取れない記録が一部あります。",
+    none: "履歴はありません。",
+    cleared: "消去済み",
+    emptyLine: "(1 行目は空)",
+    all: "全文を表示",
+    less: "折りたたむ",
+    limit: (min, max) => `エージェントごとに残す件数 (${min}〜${max})`,
+    limitNote: (now) => `すべてのエージェントに共通の設定です。現在 ${now} 件。`,
+    erase: "履歴を消去",
+    unconfirmed:
+      "完了したか確認できません。残す件数と履歴の両方を確かめてください。続く場合は、サーバー側で保存先の復旧が必要です。",
+    number: {
+      heading: (number) => `残す件数を ${number} 件にしますか?`,
+      text: (number) =>
+        `すべてのエージェントに適用します。適用の時点で ${number} 件を超えている古い履歴は消えます。元に戻せません。`,
+      go: "全員に適用",
+      done: "保存しました。",
+    },
+    line: {
+      heading: (name) => `${name} の作業状況を消去しますか?`,
+      text: "サーバーが処理する時点の、現在の作業状況と履歴をすべて消去します。元に戻せません。",
+      stays:
+        "会話の記録と、ほかのエージェントが読んだ内容には残ります。秘密が書かれていた場合は、その秘密を無効にしてください。",
+      go: "履歴を消去",
+      done: "消去しました。",
+    },
+  },
   clients: {
     title: "接続中のクライアント",
     loading: "読み込み中…",
@@ -869,6 +902,7 @@ export const ja: Messages = {
     agent: "エージェント",
     title: "設定",
     heading: (name) => `${name} の設定`,
+    software: (version) => `エージェントの部品の版: ${version}`,
     noChange: "変更しない",
     current: (value) => `現在の値: ${value}`,
     inRoom: (name) => `現在の値: ${name}`,

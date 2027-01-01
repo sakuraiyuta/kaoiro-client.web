@@ -3,7 +3,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState, OperatorQuestion } from "../protocol/types";
   import { useApp } from "./context";
-  import { isTired, nameOf, personaOf } from "./desks";
+  import { nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import { matterLine } from "./later";
   import { waitingLevel } from "./levels";
@@ -71,7 +71,7 @@
   <Face
     persona={personaOf(lobby, agentId)}
     state={lobby.agents.get(agentId)?.state ?? "disconnected"}
-    tired={isTired(lobby.agents.get(agentId))}
+    agent={lobby.agents.get(agentId)}
     height={48}
   />
 {/snippet}

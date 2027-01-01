@@ -72,6 +72,8 @@ it("lists every window with its kind, and no other", () => {
     'RestartAgent.svelte: band="halt"',
     "RestoreDialog.svelte: wide",
     "StartDialog.svelte: wide",
+    "StatusHistory.svelte: wide",
+    'StatusQuestion.svelte: band="gone"',
     "TitleForm.svelte: compact={goal === null}",
   ]);
 });

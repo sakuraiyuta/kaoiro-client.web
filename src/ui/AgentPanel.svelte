@@ -22,15 +22,7 @@
   import ConversationRequests from "./ConversationRequests.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import {
-    contextUse,
-    isPresent,
-    isTired,
-    isWorking,
-    mayBeConnected,
-    nameOf,
-    personaOf,
-  } from "./desks";
+  import { contextUse, isPresent, isWorking, mayBeConnected, nameOf, personaOf } from "./desks";
   import Face from "./Face.svelte";
   import PersonaTrigger from "./PersonaTrigger.svelte";
   import { focusDraft, modal } from "./focus";
@@ -270,7 +262,7 @@
         <Face
           {persona}
           state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
-          tired={isTired(agent)}
+          {agent}
           height={narrow.current ? 48 : 104}
         />
       {/snippet}

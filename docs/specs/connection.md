@@ -178,8 +178,14 @@ stateDiagram-v2
   [questions for later](later-questions.md#the-list-of-questions) arrive on their own
   and may never come. A connection can be live without them ([above](#connection)).
   Each is "not received" until it does, "not offered" when the join reply lacks its
-  capability, and marked when the server cut it. A missing membership means that the
-  room is not known, not the lobby.
+  capability, and marked when the server cut it.
+- The desk of an agent that the list of rooms does not name is not known if the list was cut, a
+  row of it could not be read, or a viewer looks. The whole list of an operator names every agent
+  of its time, and the server sends a new one for each change of a desk but none for a start in the
+  waiting room. So an agent that it leaves out was started since and sits in the waiting room, as
+  in the bundled dashboard. Three places want the membership itself:
+  [the lead](desk-lead.md), [the reset of a desk](resetting-a-desk.md) and
+  [the mark of a report](desk-sheet.md).
 - Matters have a fourth case: the server can say at any time that they are
   *unavailable*. The open matters shown before are then dropped, and the view says
   "unavailable" and offers no action on them until a list arrives again.
@@ -212,7 +218,7 @@ There is one transcript for each agent, as in the server's `history`.
 |---------|---------|
 | Done | The server replied `ok` |
 | Refused | The server replied with a reason, and nothing happened. A refused [start of an agent](starting-agents.md#after-a-start) can leave an entry behind |
-| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `rooms_unavailable` when creating, renaming or deleting a desk, moving an agent or setting or clearing a lead (memory stays unchanged but the write may surface after a server restart), `action_marker_unavailable` when clearing a mark, `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
+| Unconfirmed | It may have happened: no reply in time, the connection ended, or the server says itself that it does not know (`matter_change_unconfirmed`, `question_change_unconfirmed`, `room_change_unconfirmed` except for a start, which was then not passed on to the host, `rooms_unavailable` when creating, renaming or deleting a desk, moving an agent or setting or clearing a lead (memory stays unchanged but the write may surface after a server restart), `action_marker_unavailable` when clearing a mark, `status_line_unavailable` when [erasing status lines or setting how many are kept](status-line-history.md#the-two-questions), `persistence_failed` for a [permission](agent-permissions.md#what-is-said-about-the-own-request)) |
 
 The refusals of the [deletion of an agent](changing-agents.md#delete) have a table of their own
 there, which alone says what each of them means.
@@ -249,6 +255,7 @@ there, which alone says what each of them means.
 | Session reset | Accepted | `session_reset_completed` or `session_reset_failed`; without either, unknown |
 | [Closing a conversation between agents](agent-conversations.md#closing-one) | Closed | The list of the conversations, which is read again. The confirmation itself shows a refusal or an unconfirmed result |
 | Matter, room, mark | Saved | The next snapshot |
+| Erasing status lines, how many are kept | Saved | `status_line`, `status_line_settings`. The [question](status-line-history.md#the-two-questions) shows that it was done |
 
 ## Roles and capabilities
 

@@ -80,7 +80,8 @@ node scripts/package-bundle.mjs v0.1.0 ./release-bundle
 The output directory must be empty or new, with an existing parent. This
 command only creates the local archive and its checksum. See the
 [server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
-for the archive layout and the versioned URL to pin.
+for the archive layout and the versioned URL to pin. The bundle includes
+`/web/notifications.js` for page notifications; closed-tab push is not yet bundled.
 
 On publication day, configure the version-tag ruleset and immutable
 releases with the operator's approval. The operator tags the reviewed
