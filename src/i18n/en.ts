@@ -427,6 +427,13 @@ export const en = {
         yield_token_unavailable: "Requested mode unavailable",
       } as Record<string, string>,
     },
+    diagram: {
+      name: "Diagram",
+      text: "Show the text",
+      show: "Show the diagram",
+      failed: "This diagram could not be drawn.",
+      large: "This diagram is too large to draw.",
+    },
     tools: "Tools and system",
     toolsShort: "Tools",
     you: "You",

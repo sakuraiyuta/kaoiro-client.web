@@ -39,6 +39,7 @@ The kaoiro server has to list `http://localhost:5173` in
 | `src/app.svelte.ts` | Device login and notifications, with the shared workspace | All |
 | `src/cookie-app.svelte.ts` | Same-origin login and its lifecycle, with the shared workspace | All |
 | `src/main.ts`, `src/bundle.ts` | Mount the device and cookie pages, respectively | All |
+| `src/diagram-worker.ts` | The web worker that draws one [diagram](../specs/diagrams.md) | Nothing of the others |
 | `src/ui/` | Components | All |
 
 `protocol/` and `auth/` do not depend on Svelte components. The cookie

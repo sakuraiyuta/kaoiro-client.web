@@ -104,6 +104,7 @@ page.
 | Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |
 | Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |
 | Show or hide the messages between agents, and the tools and system entries | Operator | - | [Conversation](specs/phone-layout.md#conversation) |
+| See a diagram that was written in Mermaid as a picture, and its text by a button | Operator | - | [Diagrams](specs/diagrams.md) |
 | See when the server allowed less than an agent requested for a message | Operator | - | [Changes of delivery mode](specs/delivery-results.md) |
 | Write to the agent directly; an unsent text stays while the page is open | Operator | - | [Field for a message](specs/phone-layout.md#field-for-a-message) |
 | Complete the commands of a session with `/`; `/new`, `/clear` and `/reset` ask before they start a new session | Operator | `ext.slash_commands` of the agent | [Slash commands](specs/slash-commands.md) |

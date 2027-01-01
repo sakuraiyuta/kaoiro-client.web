@@ -288,7 +288,9 @@ released, keeps nothing. The first image of a face can still come after the init
   `frame-ancestors 'none'` added.
 - Text from agents is untrusted. Markdown is turned into HTML and sanitised. No image,
   frame, form, style or script comes from such a text, and its links follow the rules
-  below. The links that the client makes itself are not concerned.
+  below. The links that the client makes itself are not concerned. A
+  [diagram](diagrams.md) in a conversation is drawn by the client, in a worker, and shown
+  as an image.
 
 ### Links in agent text
 
