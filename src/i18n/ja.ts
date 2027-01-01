@@ -1,6 +1,8 @@
 import { PRODUCT_NAME } from "../product";
 import type { Messages } from "./en";
 
+const delayedSession = "エンジンによっては、次のメッセージを送るまで報告されません。";
+
 export const ja: Messages = {
   appName: PRODUCT_NAME,
   login: {
@@ -480,6 +482,36 @@ export const ja: Messages = {
     dashboard: "kaoiro のダッシュボードで確認して閉じる",
     dismiss: "閉じる",
   },
+  past: {
+    newMode: "新しいセッション",
+    older: "過去のセッションを続ける",
+    list: "このホストから報告されたセッション",
+    received: (time) => `受信時刻 ${time}`,
+    refresh: "更新",
+    partial: "ホストが古いセッションや一部の詳細を省いた場合があります。",
+    noDirectory: "このエージェントの作業ディレクトリが分かりません。",
+    reading: "セッションの一覧を取得中…",
+    empty: "ホストからセッションが返りませんでした。取得に失敗した可能性もあります。",
+    failure: "セッションの一覧を取得できませんでした。再試行するには更新してください。",
+    noEngine: "エンジンが分からないため、一覧を取得できません。",
+    engine: (engine) => `ホストが報告したエンジン: ${engine}`,
+    interruption:
+      "実行中の作業を中断します。保存されていない内容が失われることがあり、実行済みの操作は元に戻せません。",
+    unsupported: "このホストでは、このエンジンのセッションを取得・再開できません。",
+    sensitive: "要約には機密情報が含まれる場合があります。",
+    occupied: (name) => `${name} が使用中`,
+    occupiedReport: "別のエージェントが同じセッションを使用しています。",
+    continue: "このセッションを続ける",
+    id: "セッション ID を表示",
+    title: "選んだセッションに切り替えますか。",
+    changes: "会話の表示は選んだセッションの内容に替わります。",
+    terms: "モデルと推論レベルが起動時の値に戻る場合があります。",
+    changed: "状態が変わったので、送っていません。",
+    pending: "選んだセッションに切り替えています…",
+    passedOn: "このセッションを続けるようホストに依頼しました。",
+    confirmed: "エージェントがこのセッションを報告しています。",
+    unknown: `まだ確認できていません。もう一度試す前にエージェントを確認してください。${delayedSession}`,
+  },
   launch: {
     open: "エージェントを起動",
     title: "エージェントを起動",
@@ -570,6 +602,7 @@ export const ja: Messages = {
     moved: "この机から移りました。",
     unsure: "机か接続状態を確認できません。",
     previous: "前の依頼の結果待ちです。",
+    switchWait: `切り替えを依頼しました。選んだセッションが報告されるか、受付から 60 秒経つともう一度依頼できます。${delayedSession}`,
     restoreWait: "復元を依頼しました。接続されない場合は、受付から 60 秒後にもう一度依頼できます。",
     unknownReply: "前の依頼の結果が分かりません。この画面を閉じ、お知らせを閉じると選べます。",
     openStart: "起動のお知らせが残っています。",
@@ -616,6 +649,7 @@ export const ja: Messages = {
       notConnected: "未接続です。",
     },
     notes: {
+      switch: (name) => `${name} のセッションの切り替え`,
       restart: (name) => `${name} の再起動`,
       start: (name) => `${name} の起動`,
       restore: (name) => `${name} の復元`,

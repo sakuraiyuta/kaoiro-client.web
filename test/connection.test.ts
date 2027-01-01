@@ -728,3 +728,40 @@ describe("saving a lead", () => {
     expect(transports).toHaveLength(2);
   });
 });
+
+describe("private session lists", () => {
+  const report = {
+    host_id: "pc",
+    cwd: "/work",
+    engine: "codex",
+    sessions: [{ session_id: "past", summary: "Private" }],
+  };
+
+  it("drops the operator's list on disconnect and ignores reports on the old connection", async () => {
+    const connection = await live();
+    const from = last();
+    from.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList?.rows).toMatchObject([{ id: "past" }]);
+    from.on.ended();
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    from.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    connection.stop();
+  });
+
+  it("keeps no reports a viewer received before or after joining", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    const viewer = last();
+    viewer.on.event("runner_sessions", report);
+    viewer.on.joined({});
+    viewer.on.event("snapshot", { agents: {} });
+    vi.advanceTimersByTime(1_000);
+    expect(connection.view.phase).toBe("live");
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    viewer.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    connection.stop();
+  });
+});

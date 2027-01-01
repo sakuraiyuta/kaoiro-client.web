@@ -312,7 +312,7 @@ export function parseDirectoryEntry(value: unknown): DirectoryEntry | null {
 }
 
 /** The engines that kaoiro brings. Any other one has to say itself what it can do. */
-const BUNDLED = new Set(["claude-code", "codex", "antigravity", "grok", "muse"]);
+export const BUNDLED = new Set(["claude-code", "codex", "antigravity", "grok", "muse"]);
 /** Those of them whose models a host can read. */
 const READABLE = new Set(["claude-code", "codex"]);
 
@@ -343,6 +343,9 @@ function parseEngine(id: string, all: readonly Json[]): LaunchEngine | null {
     sandbox: axis(axes.sandbox),
     approval: axis(axes.approval),
     readable: bundled ? READABLE.has(id) : operations.refresh_engine_catalog === true,
+    ...(!bundled && operations.enumerate_sessions === true && operations.resume === true
+      ? { continuesSessions: true }
+      : {}),
   };
 }
 

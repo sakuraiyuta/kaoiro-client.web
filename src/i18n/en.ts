@@ -1,5 +1,7 @@
 import { PRODUCT_NAME } from "../product";
 
+const delayedSession = "Some engines report the session only after you send the next message.";
+
 export const en = {
   appName: PRODUCT_NAME,
   login: {
@@ -489,6 +491,36 @@ export const en = {
     dashboard: "List and close them in the kaoiro dashboard",
     dismiss: "Dismiss",
   },
+  past: {
+    newMode: "New session",
+    older: "Continue an older session",
+    list: "Sessions reported by this host",
+    received: (time: string) => `Received at ${time}`,
+    refresh: "Refresh",
+    partial: "The host may have left out older sessions or details.",
+    noDirectory: "This agent's directory is unavailable.",
+    reading: "Reading sessions…",
+    empty: "The host returned no sessions; it may also have been unable to read them.",
+    failure: "The session list could not be read. Refresh to try again.",
+    noEngine: "The engine is unknown, so the session list cannot be read.",
+    engine: (engine: string) => `Engine reported by the host: ${engine}`,
+    interruption:
+      "Current work will be interrupted. Unsaved work may be lost, and completed actions cannot be undone.",
+    unsupported: "This host cannot list or resume sessions for this engine.",
+    sensitive: "A summary may contain sensitive text.",
+    occupied: (name: string) => `In use by ${name}`,
+    occupiedReport: "Another agent is using this session.",
+    continue: "Continue this session",
+    id: "Show session ID",
+    title: "Switch to the selected session?",
+    changes: "The conversation changes to the selected session.",
+    terms: "The model and effort may return to their starting values.",
+    changed: "The state changed. No request was sent.",
+    pending: "Switching to the selected session…",
+    passedOn: "Asked the host to continue this session.",
+    confirmed: "The agent reports this session.",
+    unknown: `Not yet confirmed. Check the agent before trying again. ${delayedSession}`,
+  },
   launch: {
     open: "Start an agent",
     title: "Start an agent",
@@ -580,6 +612,7 @@ export const en = {
     moved: "No longer at this desk.",
     unsure: "Cannot confirm the desk or connection.",
     previous: "Still waiting for a previous request.",
+    switchWait: `Switch requested. You can ask again after a report of the chosen session or after 60 seconds. ${delayedSession}`,
     restoreWait:
       "Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted.",
     unknownReply:
@@ -627,6 +660,7 @@ export const en = {
       notConnected: "Not connected.",
     },
     notes: {
+      switch: (name: string) => `Switching the session of ${name}`,
       restart: (name: string) => `Restart of ${name}`,
       start: (name: string) => `Start of ${name}`,
       restore: (name: string) => `Restoring ${name}`,

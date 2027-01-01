@@ -1,3 +1,5 @@
+import type { SessionList } from "./sessions";
+
 /** The parts of the kaoiro protocol this client reads. See docs/specs/connection.md. */
 
 import type { Panels } from "./panels";
@@ -210,6 +212,8 @@ export interface LaunchEngine {
   approval: boolean | null;
   /** Whether the host can be asked to read the models. */
   readable: boolean;
+  /** External engine that offers both listing and resuming sessions. */
+  continuesSessions?: true;
 }
 
 /** A computer that is connected and can start agents. */
@@ -310,6 +314,7 @@ export interface LobbyState {
    * the events that name it; null if it had none. Replayed lines are not counted.
    */
   sessions: ReadonlyMap<string, string | null>;
+  sessionList: SessionList | null;
   /** The replays of history that are running: the id of each, by agent. */
   replays: ReadonlyMap<string, unknown>;
   /**
