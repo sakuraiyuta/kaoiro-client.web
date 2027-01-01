@@ -63,8 +63,9 @@ to keep both actions legible.
   [mark for a usage limit](usage-limits.md#where-it-is-shown), by the same rule as on the seat.
 - **Model, use of the context, [limits](usage-limits.md) and id** are at the start
   of the [settings dialog](agent-settings.md), beside the way to
-  [rename](changing-agents.md#name) the agent. A viewer sees these facts below
-  the head, without the limits.
+  [rename](changing-agents.md#name) the agent. A viewer sees only the id below the
+  name: the model, the use of the context and the limits are not sent to a viewer
+  ([usage limits](usage-limits.md)).
 - **Work status.** Below the head, [folded to one line](dashboard-gaps.md#1-the-status-line-in-the-agent-view)
   until it is opened.
 - **A low window of any width**, at most 800 pixels high, has the use of the context and the
