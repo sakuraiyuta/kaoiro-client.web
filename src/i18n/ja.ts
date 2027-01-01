@@ -210,6 +210,7 @@ export const ja: Messages = {
     // The word for the unnamed room takes no space before "の".
     actionsFor: (name, unnamed) => `${name}${unnamed === true ? "" : " "}の操作`,
     deskFold: "操作と並び順",
+    all: "すべての机",
     listFold: "操作と並び順",
     lobbyFold: "起動・まとめ役・リセット",
   },
@@ -844,6 +845,17 @@ export const ja: Messages = {
   },
   deskReset: {
     open: "この机をリセット",
+    openAll: "すべての机をリセット",
+    titleAll: "すべての机をリセットしますか?",
+    amount: (desks, agents, conversations) =>
+      `机 ${desks} 台、接続中のエージェント ${agents} 人、エージェント間の会話 ${conversations} 件`,
+    leftOut: (names) => `机が分からないため対象外: ${names}`,
+    stay: (count) => `閉じない会話 (分かっている分): ${count} 件`,
+    alsoLeftOut: (count) =>
+      `上の会話 ${count} 件を閉じます。選択から外したエージェントの会話も閉じます。`,
+    goAll: (agents, conversations) => `${agents} 人をリセットし、会話 ${conversations} 件を閉じる`,
+    since: (count, names) =>
+      `この画面を開いた後に増えたため対象外: 会話 ${count} 件${names === "" ? "" : `、エージェント ${names}`}`,
     afterwards: "続けて、この机をリセットする",
     title: (desk) => `${desk} をリセット`,
     asking: "準備中…",

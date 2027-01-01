@@ -53,8 +53,8 @@ export class Changes {
   notes = $state.raw<readonly Note[]>([]);
   /** The deletion that is being asked about. */
   doomed = $state.raw<Doomed | null>(null);
-  /** The desk whose reset is open. There is one at a time, however it was asked for. */
-  deskReset = $state.raw<{ roomId: string } | null>(null);
+  /** The desk whose reset is open, or null for all. There is one at a time, however asked for. */
+  deskReset = $state.raw<{ roomId: string | null } | null>(null);
   /** The last own reset of each agent. */
   readonly resets = new SvelteMap<string, OwnReset>();
   /**
@@ -172,7 +172,7 @@ export class Changes {
     return this.#link().phase === "live" && !isOpen;
   }
 
-  askToReset(roomId: string): void {
+  askToReset(roomId: string | null): void {
     if (!this.#ended) this.deskReset ??= { roomId };
   }
 
