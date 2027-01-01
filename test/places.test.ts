@@ -557,7 +557,8 @@ const changes = (fake: FakeApp) =>
     ([event]) =>
       !event.startsWith("preview_") &&
       event !== "get_restore_cwd" &&
-      event !== "refresh_engine_catalog",
+      event !== "refresh_engine_catalog" &&
+      event !== "launch_defaults",
   );
 /** One start at the desk, with what names the agent and where it goes. */
 const started = (name: string, room_id: string) => [
