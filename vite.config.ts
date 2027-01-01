@@ -173,6 +173,8 @@ export default defineConfig(({ command, mode }) => {
       ...(mode === "test" ? { conditions: ["browser"] } : {}),
       alias: bundled ? pushAlias : [],
     },
+    // As modules, so that a diagram loads only its own kind.
+    worker: { format: "es" },
     build: {
       outDir: bundled ? "dist-bundle" : "dist",
       target: "es2023",

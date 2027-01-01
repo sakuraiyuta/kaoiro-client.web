@@ -60,6 +60,10 @@ The policy is the one the build wrote into the page, followed by
 each `'` is written `&#39;`. The browser applies both, so a header that allows less
 than the page needs breaks the client. With a new build, compare them again.
 
+[Diagrams](../specs/diagrams.md) are drawn in a web worker from `assets/`. A worker has the
+policy of its own response, so the headers must be on the scripts too. If you add
+`worker-src`, it has to allow `'self'`.
+
 Files under `assets/` have their hash in the name and can be cached for a year.
 `index.html` and `notifications.js`, the service worker for the
 [notifications](../specs/notifications.md), must be checked on every visit
@@ -80,7 +84,8 @@ node scripts/package-bundle.mjs v0.1.0 ./release-bundle
 The output directory must be empty or new, with an existing parent. This
 command only creates the local archive and its checksum. See the
 [server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
-for the archive layout and the versioned URL to pin. The bundle includes
+for the archive layout and the versioned URL to pin. Its `THIRD-PARTY-NOTICES.txt`
+has the license of every package in the page and in its workers. The bundle includes
 `/web/notifications.js` for page and closed-tab notifications. Configure Web Push
 on the server for closed-tab notifications, as described above.
 

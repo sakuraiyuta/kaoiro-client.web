@@ -141,6 +141,21 @@ it("resolves the bundled page assets under the canonical entry", () => {
   }
 });
 
+it.each(["device", "bundle"])("loads Mermaid with a worker only in the %s build", (name) => {
+  const output = name === "device" ? device : bundle;
+  expect(modules(output)).not.toContainEqual(expect.stringContaining("mermaid"));
+  const files = output.map(({ fileName }) => fileName);
+  const worker = files.filter((file) => /^assets\/diagram-worker-[\w-]+\.js$/.test(file));
+  expect(worker).toHaveLength(1);
+  const page = output.map((entry) => (entry.type === "chunk" ? entry.code : "")).join("\n");
+  expect(page).toContain(worker[0]!.slice("assets/".length));
+  // Each kind of diagram is a file of its own, and the worker names it only when it needs it.
+  const code = textOf(output, worker[0]!);
+  expect(code).toMatch(/import\(/);
+  expect(code.length).toBeLessThan(700_000);
+  expect(files.length).toBeGreaterThan(100);
+});
+
 it("emits the service logos as local assets only for the server bundle", () => {
   const logos = [
     ["github", "svg"],

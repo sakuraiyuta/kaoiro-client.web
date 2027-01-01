@@ -229,6 +229,9 @@ This contract is shared with
    default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src <connect>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
    ```
 
+   [Diagrams](diagrams.md) are drawn in a worker below `/web/assets/`. Without
+   `worker-src` a browser goes by `script-src`, which allows it too.
+
    Substitute the existing configured-origin `connect_src/3` sources
    joined by spaces, including the matching explicit WebSocket origin.
    Keep the other browser headers and dashboard and device-page

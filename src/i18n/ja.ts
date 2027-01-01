@@ -422,6 +422,13 @@ export const ja: Messages = {
         yield_token_unavailable: "希望の配達方法を利用できません",
       },
     },
+    diagram: {
+      name: "図",
+      text: "元の文を表示",
+      show: "図を表示",
+      failed: "図を表示できませんでした。",
+      large: "図が大きすぎるため、元の文を表示しています。",
+    },
     tools: "ツールとシステム",
     toolsShort: "ツール",
     you: "あなた",
