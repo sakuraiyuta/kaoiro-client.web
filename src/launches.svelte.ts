@@ -300,6 +300,19 @@ export class Launches {
     }
   }
 
+  /** Capture a finished switch before sending a new reset for this agent. */
+  afterReset(agentId: string): () => void {
+    const prior = this.notes.find(
+      (n) =>
+        n.agentId === agentId &&
+        n.action === "switch" &&
+        (n.reply === "refused" || (n.reply === "passed_on" && (n.arrived || n.quiet))),
+    );
+    return () => {
+      if (prior) this.dismiss(prior);
+    };
+  }
+
   dismiss(note: LaunchNote): void {
     if (note.agentId === null || this.#waits.get(note.agentId)?.key !== note.key) {
       clearTimeout(this.#timers.get(note.key));
