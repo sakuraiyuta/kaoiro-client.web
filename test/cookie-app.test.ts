@@ -389,7 +389,7 @@ it("closes only this page's notice when its waiting count becomes zero", async (
   localStorage.setItem("kaoiro-client-ng.notifications", "on");
   try {
     ticket = async () => reply("first");
-    const app = start();
+    start();
     await flush();
     const transport = transports.at(-1)!;
     joined(transport, "agent", true);
