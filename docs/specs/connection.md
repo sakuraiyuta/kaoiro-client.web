@@ -184,7 +184,7 @@ stateDiagram-v2
   of its time, and the server sends a new one for each change of a desk but none for a start in the
   waiting room. So an agent that it leaves out was started since and sits in the waiting room, as
   in the bundled dashboard. [The reset of a desk](resetting-a-desk.md#what-it-is-about) says so only of
-  an agent that has a state. Two places want the membership itself: [the lead](desk-lead.md) and
+  an agent in the list of the agents, and not of an id that only a conversation names. Two places want the membership itself: [the lead](desk-lead.md) and
   [the mark of a report](desk-sheet.md).
 - Matters have a fourth case: the server can say at any time that they are
   *unavailable*. The open matters shown before are then dropped, and the view says

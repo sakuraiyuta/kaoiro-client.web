@@ -55,8 +55,13 @@ order:
 - the open conversations whose participants are all at this desk;
 - the connected agents of this desk.
 
-An agent that has a state and that the whole list of the desks leaves out was started after that list and sits in the
-waiting room ([connection](connection.md#state)).
+If neither the list of the agents nor that of the desks is cut, an agent that is in the first and that the second leaves
+out was started since and sits in the waiting room ([connection](connection.md#state)), also as a participant of a
+conversation. An id that only a conversation names is not known.
+
+**Limit.** If the server saved a start at a desk but failed to send the list of the desks for it, that agent is seen in the
+waiting room, here as on the rest of the page, and is a target there. The dialog names every agent, and each can be left
+out.
 
 There are none, and nothing can be reset, if
 
@@ -69,7 +74,8 @@ They are worked out **twice**: when the dialog opens, and again when the person 
 opens, the ids of all desks, and the desk of every agent, must also be the same before and after the request;
 names and the order of the desks do not count. The second time only the three lists are compared with the first
 ones: if there are targets both times, a change at another desk does not matter, nor does an agent that only begins or ends its work. Leaving
-agents out does not make these lists shorter.
+agents out does not make these lists shorter. All this holds for the lists that have arrived: a move of which this page has
+not heard changes nothing here.
 
 If there are no targets, or the second ones are not the same, no change is requested. The dialog says that the
 targets changed or could not be checked, and that it has to be opened again; it can then only be closed. (The
