@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CookieApp } from "../src/cookie-app.svelte";
 import { i18n } from "../src/i18n/index.svelte";
 import { Push } from "../src/push.svelte";
+import { SetupHint } from "../src/setup-hint.svelte";
 import type { Session } from "../src/auth/session";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
 import Root from "../src/ui/Root.svelte";
@@ -70,6 +71,7 @@ async function setup(mode: "device" | "cookie", signedIn = true) {
   });
   vi.spyOn(push, "stop").mockResolvedValue();
   Object.assign(fake, {
+    setupHint: new SetupHint(localStorage),
     push,
     login: { kind: "checking" },
     logIn: vi.fn(),
