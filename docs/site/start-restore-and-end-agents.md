@@ -40,7 +40,18 @@ desk and on the list of desks. On the list, a narrow window shows it under **Act
 ![A desk where two agents are not connected, each with the buttons Restore and Delete under its name
 plate](../images/site-offline-en.png)
 
-The bundled dashboard can also continue an older session. This client continues the last one.
+## Continue an older session
+
+To start a new agent from a saved session, choose **Continue an older session** after selecting
+the host's directory and engine. Choose a session and select **Start**.
+
+For an existing agent, open **Settings** and select **Continue an older session**. Choose a
+session and select **Continue this session**. When the agent is connected, confirm the switch.
+The conversation follows the selected session and keeps your unsent message. Sessions in use
+on that host cannot be selected.
+
+If the engine is unknown and **Restore** is available, restore the agent first. You can choose
+a different session after it connects.
 
 ## Restart an agent
 
@@ -72,5 +83,6 @@ conversation or in **Settings**. It **cannot be undone**:
 ## Details
 
 - [Starting, stopping and restoring](../specs/starting-agents.md)
+- [Continuing an older session](../specs/continuing-sessions.md)
 - [Restoring agents together](../specs/restoring-agents.md)
 - [Deleting an agent](../specs/changing-agents.md#delete)
