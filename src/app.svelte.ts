@@ -6,7 +6,7 @@ import { Notifier } from "./notifier.svelte";
 import { Push } from "./push.svelte";
 import { directories } from "./ui/launch";
 import { News, noticeOf } from "./ui/news";
-import { waitingOf } from "./ui/waiting";
+import { isStopped, waitingOf } from "./ui/waiting";
 import { WorkspaceApp, storage } from "./workspace-app.svelte";
 
 /** The client entry that uses the device login and its notifications. */
@@ -120,6 +120,7 @@ export class App extends WorkspaceApp {
     const [first] = this.#news.look(lobby, waiting);
     if (waiting.length === 0) this.notifier.closeOwn();
     if (first === undefined || document.hasFocus()) return;
-    this.notifier.tell(noticeOf(lobby, first, waiting.length, this.push.active));
+    const notice = noticeOf(lobby, first, waiting.length, this.push.active);
+    this.notifier.tell(notice, isStopped(first));
   }
 }

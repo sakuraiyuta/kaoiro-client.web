@@ -59,5 +59,6 @@ built, or that it is not built or not reviewed yet.
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
 | [home-screen](home-screen.md) | draft | Install on a home screen or computer |
 | [closed-notifications](closed-notifications.md) | accepted | Receiving a wait with all tabs closed |
+| [notification-sound](notification-sound.md) | accepted | The sound of a page notification, its switch, and several tabs |
 | [bundled-notifications](bundled-notifications.md) | accepted | Dashboard-compatible notifications in the server bundle |
 | [faces](faces.md) | draft | Which picture of a persona an agent has, and the tired one |

@@ -2,7 +2,7 @@
 title: Be told when something waits
 description: Turn on notifications of your browser, also for the time when all tabs are closed.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Be told when something waits
@@ -27,6 +27,9 @@ agents for which it applies](../images/site-notify-en.png)
 While you are not looking at the client, as when you use another tab or app, the client asks your browser to notify you
 of new questions, permission requests that you can answer here, raised marks and errors in **Waiting for you**. The
 notification names the agent and what kind of thing it is. It never contains the text of a question.
+
+A short sound comes with a notification. It is a different one when an agent cannot go on without you. **Sound: on** beside
+the other button turns it off. After you load the page, the sound can stay silent until you press something on it.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 
@@ -57,4 +60,5 @@ Marks, questions left for later and errors do not arrive this way. Several waits
 ## Details
 
 - [Notifications](../specs/notifications.md)
+- [Sound of a notification](../specs/notification-sound.md)
 - [Notifications with tabs closed](../specs/closed-notifications.md)

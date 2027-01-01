@@ -8,8 +8,11 @@ type Words = ReturnType<typeof waitNotice>;
 
 declare const self: ServiceWorkerGlobalScope;
 declare const __BUNDLED__: boolean;
+/** When a page was last told that its notification was shown. It plays a sound then. */
+let answered = -Infinity;
 const registration = self.registration;
 
+/** Whether the browser took it. */
 async function show({ tag, title, body }: Words & { tag: string }, page: string) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   if (
@@ -17,13 +20,14 @@ async function show({ tag, title, body }: Words & { tag: string }, page: string)
       (page) => page.focused && (!__BUNDLED__ || new URL(page.url).pathname.startsWith("/web/")),
     )
   )
-    return;
+    return false;
   const visible = await registration.getNotifications();
   for (const one of visible) {
     if (one.tag !== tag) one.close();
   }
-  if (tag === sharedTag) return display({ title, body }, visible, page);
-  await registration.showNotification(title, { tag, body, data: { page } });
+  if (tag === sharedTag) await display({ title, body }, visible, page);
+  else await registration.showNotification(title, { tag, body, data: { page } });
+  return true;
 }
 
 function display(words: Words, visible: Notification[], page?: string, ended = false) {
@@ -113,7 +117,15 @@ self.addEventListener("message", (event) => {
     data?.type === "show" &&
     [data.tag, data.title, data.body].every((v) => typeof v === "string")
   )
-    event.waitUntil(notices(() => show(data, source.id)));
+    event.waitUntil(
+      notices(async () => {
+        if (!(await show(data, source.id)) || !port) return;
+        const now = performance.now();
+        if (now - answered < 3000) return;
+        answered = now;
+        port.postMessage(null);
+      }),
+    );
   if (data?.type === "close" && typeof data.all === "boolean")
     event.waitUntil(notices(() => close(data.all, source.id)));
 });

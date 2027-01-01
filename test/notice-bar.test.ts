@@ -7,6 +7,7 @@ import { Push } from "../src/push.svelte";
 import type { Session } from "../src/auth/session";
 import CookieRoot from "../src/ui/CookieRoot.svelte";
 import Root from "../src/ui/Root.svelte";
+import { audio } from "./audio";
 import { browser, noBrowser } from "./browser";
 import { FakeApp } from "./fake-app.svelte";
 import { NoticeLogin } from "./notice-bar-fixture.svelte";
@@ -105,6 +106,25 @@ it.each(["device", "cookie"] as const)(
     });
     expect(update).toHaveBeenCalledOnce();
     expect(i18n.locale).toBe("ja");
+  },
+);
+
+it.each(["device", "cookie"] as const)(
+  "%s: the switch of the sound is there with the notifications and plays",
+  async (mode) => {
+    const heard = audio();
+    const { fake, menu } = await setup(mode);
+    await showMenu(menu);
+    const find = () => screen.queryByRole("switch", { name: i18n.t.notices.sound });
+    expect(find()).toBeNull();
+    await fake.notifier.press();
+    await tick();
+    const sound = find()!;
+    expect(sound.getAttribute("aria-checked")).toBe("true");
+    await fireEvent.click(sound);
+    expect(sound.getAttribute("aria-checked")).toBe("false");
+    await fireEvent.click(sound);
+    await vi.waitFor(() => expect(heard.played).toHaveLength(1));
   },
 );
 

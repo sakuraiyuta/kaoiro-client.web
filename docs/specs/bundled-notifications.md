@@ -4,7 +4,7 @@ description: Cookie-specific differences for the two existing notifications.
 status: accepted
 last_updated: 2027-01-01
 related_adrs: [7]
-related_specs: [notifications, closed-notifications, server-bundle]
+related_specs: [notifications, closed-notifications, notification-sound, server-bundle]
 ---
 
 # Notifications in the server bundle
@@ -12,7 +12,8 @@ related_specs: [notifications, closed-notifications, server-bundle]
 **Purpose.** Use the two existing notifications in `/web/` with the same controls,
 conditions and wording as the separate-origin client, and stop them at logout.
 [Page notifications](notifications.md) and [closed notifications](closed-notifications.md)
-are normative except for the differences below. Sound and previews are out of scope.
+are normative except for the differences below. The [sound](notification-sound.md) of a
+page notification is the same in both builds. Previews are out of scope.
 The cookie-login baseline is commit `16a85c7974a7743be7d1b5891dfdc98ea2b92d16`.
 Unit A delivers page notifications; unit B delivers closed-tab push.
 In the bundle, both notification controls are in Menu at every width.

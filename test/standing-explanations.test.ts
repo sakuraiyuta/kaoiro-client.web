@@ -49,6 +49,7 @@ describe("standing explanations", () => {
       "deliverySetting.help",
       "desk.ownWords",
       "launch.permissionNote",
+      "notices.soundNote",
       "permission.canAsk",
       "permission.canBeBehind",
       "permission.modeNotTold",

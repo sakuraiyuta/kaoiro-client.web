@@ -106,6 +106,8 @@ export const ja: Messages = {
       unavailable:
         "このブラウザでは使えません。iPhone と iPad では、単独配信のクライアントをホーム画面に追加してから開いてください。",
     },
+    sound: "通知音",
+    soundNote: "ページを読み込んだ後は、何か操作するまで音が鳴らないことがあります。",
     title: (name, what) => `${name}: ${what}`,
     body: (count) => `対応待ち: ${count} 件`,
     kinds: {
@@ -368,6 +370,7 @@ export const ja: Messages = {
     counts: "件数",
     permission: "権限",
     copy: "引き継ぐ設定",
+    sound: "通知音",
   },
   reports: {
     reply: "この報告に返信",

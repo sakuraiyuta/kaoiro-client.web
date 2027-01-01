@@ -5,6 +5,7 @@
   import { i18n, type Locale } from "../i18n/index.svelte";
   import Bar from "./Bar.svelte";
   import PushDialog from "./PushDialog.svelte";
+  import SoundSwitch from "./SoundSwitch.svelte";
 
   // Both client variants keep their notification wiring here.
   let {
@@ -53,6 +54,7 @@
         <span id="{id}-notices" role="status">
           {notices === "on" || notices === "off" ? "" : t.notices.states[notices]}
         </span>
+        {#if notices === "on"}<SoundSwitch sound={app.notifier.sound} />{/if}
         <button class="btn" data-control="push" onclick={() => (settings = true)}>
           {t.push.title}
         </button>

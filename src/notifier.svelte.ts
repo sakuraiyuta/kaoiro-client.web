@@ -1,4 +1,5 @@
 import type { PushReply, PushRequest } from "./auth/enrollment";
+import { Sound } from "./sound.svelte";
 import type { Notice } from "./ui/news";
 
 const KEY = "kaoiro-client-ng.notifications";
@@ -11,6 +12,7 @@ export type SwitchState = "unavailable" | "blocked" | "off" | "preparing" | "fai
  * for. See docs/specs/notifications.md.
  */
 export class Notifier {
+  readonly sound: Sound;
   #storage: Storage | null;
   /** What was chosen in this browser, as far as this page knows. */
   #chosen = $state(false);
@@ -29,6 +31,7 @@ export class Notifier {
     private readonly scope = "/",
   ) {
     this.#storage = storage;
+    this.sound = new Sound(storage);
   }
 
   get state(): SwitchState {
@@ -68,7 +71,9 @@ export class Notifier {
   }
 
   /** Another tab may have changed the choice. */
-  onStorage({ key }: StorageEvent): void {
+  onStorage(event: StorageEvent): void {
+    const { key } = event;
+    this.sound.onStorage(event);
     if (this.#permission !== null && (key === KEY || key === null)) this.#read();
   }
 
@@ -115,11 +120,13 @@ export class Notifier {
     if (await this.#setUp()) this.#choose(true);
   }
 
-  tell(notice: Notice): void {
+  /** With a sound if it can play: of an agent that is stopped, or of something else. */
+  tell(notice: Notice, stopped = false): void {
     this.#look();
     if (this.state !== "on") return;
     this.#hasTold = true;
-    this.#worker!.active!.postMessage({ type: "show", ...notice });
+    const message = { type: "show", ...notice };
+    this.#worker!.active!.postMessage(message, this.sound.ask(stopped));
   }
 
   /** Closes the notification that this page asked for. */
@@ -133,6 +140,7 @@ export class Notifier {
 
   #close(all: boolean): void {
     this.#hasTold = false;
+    this.sound.drop();
     this.#worker?.active?.postMessage({ type: "close", all });
   }
 
@@ -146,7 +154,9 @@ export class Notifier {
     const isThere = "Notification" in window && "serviceWorker" in navigator;
     const previous = this.#permission;
     this.#permission = isThere ? Notification.permission : null;
-    if (previous === "granted" && this.#permission !== previous) this.onLoss?.();
+    if (previous !== "granted" || this.#permission === previous) return;
+    this.sound.drop();
+    this.onLoss?.();
   }
 
   #choose(chosen: boolean): void {

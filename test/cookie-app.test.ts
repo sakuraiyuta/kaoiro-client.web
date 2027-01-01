@@ -11,6 +11,7 @@ import CookieRoot from "../src/ui/CookieRoot.svelte";
 import { directories } from "../src/ui/launch";
 import { changeMedia } from "./setup";
 import { question, wire } from "./envelope";
+import { audio } from "./audio";
 import { browser, noBrowser } from "./browser";
 
 class LogoutChannel extends EventTarget {
@@ -327,6 +328,42 @@ it("tells a new wait and closes it on logout", async () => {
     localStorage.removeItem("kaoiro-client-ng.notifications");
   }
 });
+
+it.each(["shown", "logout", "401", "role", "user"])(
+  "has the switch and the sound: %s",
+  async (event) => {
+    const its = browser();
+    const heard = audio();
+    its.focus(false);
+    localStorage.setItem("kaoiro-client-ng.notifications", "on");
+    try {
+      ticket = async () => reply("first");
+      const app = start();
+      render(CookieRoot, { app });
+      await flush();
+      joined(transports.at(-1)!, "agent", true);
+      transports.at(-1)!.event("action_marker_snapshot", { agents: {}, requests: {} });
+      await flush();
+      await fireEvent.click(screen.getByText("Menu"));
+      expect(screen.getByRole("switch", { name: "Sound" }).getAttribute("aria-checked")).toBe(
+        "true",
+      );
+      transports.at(-1)!.event("envelope", question("agent", "new"));
+      if (event === "logout") await app.logOut();
+      if (event === "401") ticket = async () => empty(401);
+      if (event === "user") ticket = async () => reply("second");
+      if (["401", "role", "user"].includes(event)) app.reconnect();
+      await flush();
+      if (event === "role") joined(transports.at(-1)!, "agent", false);
+      for (const port of its.ports.flat()) port.postMessage(null);
+      await flush();
+      expect(heard.played).toEqual(event === "shown" ? [[1047, 1319, 1568]] : []);
+    } finally {
+      noBrowser();
+      localStorage.removeItem("kaoiro-client-ng.notifications");
+    }
+  },
+);
 
 it.each([true, false])("uses the shared notice tag when push is active: %s", async (active) => {
   const its = browser();

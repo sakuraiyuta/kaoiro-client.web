@@ -109,6 +109,8 @@ export const en = {
       unavailable:
         "Not available in this browser. On an iPhone or iPad, add this standalone client to the Home Screen and open it from there.",
     },
+    sound: "Sound",
+    soundNote: "After this page is loaded, sounds can stay silent until you press something on it.",
     title: (name: string, what: string) => `${name}: ${what}`,
     body: (count: number) => `${count} waiting for you`,
     kinds: {
@@ -373,6 +375,7 @@ export const en = {
     counts: "the numbers",
     permission: "the permission",
     copy: "the copied settings",
+    sound: "the sound",
   },
   reports: {
     reply: "Reply to this report",

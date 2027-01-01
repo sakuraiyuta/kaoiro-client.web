@@ -163,6 +163,7 @@ They work while a page of the client is open.
 | See in the title of the page how many things wait | Operator | - | [The title](specs/notifications.md#the-title) |
 | Receive permission requests, immediate questions and selected turn ends with all tabs closed | Operator with a saved login | [Web Push](guides/deployment.md#the-kaoiro-server) | [Settings](specs/closed-notifications.md#on-this-browser) |
 | Turn on notifications of the browser for new things that wait | Operator | - | [The switch](specs/notifications.md#the-switch) |
+| Hear a short sound with such a notification, another one when an agent is stopped; turn it off | Operator | - | [Sound of a notification](specs/notification-sound.md) |
 
 ## Everywhere
 
