@@ -47,8 +47,8 @@ At a desk, put the points in the space above the seat's face, without covering t
 waiting card. The same indication is at the face in the conversation. One point represents one
 counted root. For more than eight, show eight points and the full number beside them.
 
-In the agent's conversation put an initially open fold "Running work ({n})" above the transcript;
-its count is the number of listed rows, which can differ from the points. Hide the fold if no row
+In the agent's conversation put an initially open fold "Running work ({n})" between the
+conversation controls and the transcript. Its count is the number of listed rows, which can differ from the points. Hide the fold if no row
 is shown, and keep the person's open / closed choice while it is absent. Each row has its kind,
 description or "No description", optional subagent type or workflow name, and how long it has
 run when a time can be read. A subagent may also show its last tool name. A description is the
@@ -69,10 +69,11 @@ The points stay still, use a neutral colour and leave waiting indicators visible
 The grouped indicator has one accessible name with the full count. At a seat it follows
 the conversation link in reading order. Individual dots are hidden
 from assistive technology. The fold is a keyboard-operable disclosure and its list has real list
-semantics. Changes do not repeatedly read the entire list aloud. Keep space first for the
-message field, then the disclosure heading and the first row, then the transcript, then more
-rows. The open list can shrink the transcript below its usual minimum. If a row still cannot
-fit, keep the whole heading visible and give the scrollable list all the space left below it.
+semantics. Changes do not repeatedly read the entire list aloud. The list shares the
+space above the message field with the transcript. The open list keeps at least 97 px,
+enough for the heading and a short row at standard text size. Scroll inside the list
+to read more of a long row or reach later rows. The transcript may shrink to zero
+while the list is open, and keeps its usual 120 px minimum while the list is closed.
 Opening, closing or replacing the list
 keeps the reading position in the transcript while the reader is away from the end.
 At 360 px rows wrap without

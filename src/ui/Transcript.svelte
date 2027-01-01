@@ -13,19 +13,11 @@
     beside?: Snippet;
     notices?: Snippet;
     grip?: Snippet;
-    controlsHeight?: number;
+    work?: Snippet;
     /** Puts a text into the message field, if there is one, and whether that is empty. */
     field?: { empty: boolean; put: (text: string) => void };
   };
-  let {
-    lobby,
-    agentId,
-    beside,
-    notices,
-    grip,
-    field,
-    controlsHeight = $bindable(0),
-  }: Props = $props();
+  let { lobby, agentId, beside, notices, grip, work, field }: Props = $props();
 
   const id = $props.id();
   const STEP = 60;
@@ -207,118 +199,135 @@
 
 <!-- Not every browser tells when the scrollbar was let go; then the next move does. -->
 <svelte:window onpointerup={letGo} onpointercancel={letGo} onpointermove={letGo} />
-<div class="reading-controls" bind:offsetHeight={controlsHeight}>
-  {@render notices?.()}
-  <div class="tools">
-    {@render beside?.()}
-    <div class="filter">
-      <label>
-        <input type="checkbox" bind:checked={messages} />
-        {narrow.current ? t.messagesShort : t.messages}
-      </label>
-      <label>
-        <input type="checkbox" bind:checked={tools} />
-        {narrow.current ? t.toolsShort : t.tools}
-      </label>
-    </div>
+{@render notices?.()}
+<div class="tools">
+  {@render beside?.()}
+  <div class="filter">
+    <label>
+      <input type="checkbox" bind:checked={messages} />
+      {narrow.current ? t.messagesShort : t.messages}
+    </label>
+    <label>
+      <input type="checkbox" bind:checked={tools} />
+      {narrow.current ? t.toolsShort : t.tools}
+    </label>
   </div>
 </div>
-<!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div
-  class="log"
-  role="log"
-  tabindex="0"
-  aria-label={nameOf(lobby, agentId)}
-  onscroll={scrolled}
-  onwheel={byHand}
-  ontouchmove={byHand}
-  onkeydown={({ key }) => SCROLL_KEYS.has(key) && byHand()}
-  onpointerdown={({ offsetX }) => (dragging = offsetX >= log.clientWidth)}
->
-  {@render grip?.()}
-  <div class="entries" {@attach watchSize}>
-    {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
-        {t.incomplete}
-      </p>{/if}
-    {#if rows.length < items.length}
-      <button class="link" onclick={showEarlier}>{t.earlier(items.length - rows.length)}</button>
-    {/if}
-    {#if items.length === 0}
-      <p class="note">{lobby.historyReceived ? t.empty : t.notReceived}</p>
-    {/if}
-    <ol>
-      {#each rows as item, index (item.key)}
-        {const day = $derived(i18n.day(item.ts))}
-        {#if index === 0 || day !== i18n.day(rows[index - 1]!.ts)}
-          <li class="line">{day}</li>
-        {/if}
-        {#if item.kind === "divider"}
-          <li data-row class="line">{item.cleared ? t.clearedSession : t.newSession}</li>
-        {:else if item.kind === "system"}
-          <li data-row class="note">{item.text}</li>
-        {:else if item.kind === "tool"}
-          <li data-row class="tool">
-            <details>
-              <summary onclick={pause}>{t.tool(item.name)}</summary>
-              {#if item.input !== null}<pre>{item.input}</pre>{/if}
-              {#if item.output !== null}<pre>{item.output}</pre>{/if}
-              {#if item.cut}<p class="note">{t.cut}</p>{/if}
-            </details>
-          </li>
-        {:else if item.kind === "error"}
-          {const instruction = $derived(instructions.get(item.key))}
-          <li data-row class="bubble failed">
-            <b class="mark" data-level="fault">
-              {t.error}{item.code === null ? "" : ` (${item.code})`}
-            </b>
-            {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
-            {#if field !== undefined && instruction !== undefined}
-              <button
-                class="btn"
-                disabled={!field.empty}
-                aria-describedby={field.empty
-                  ? `${id}-${index}`
-                  : `${id}-${index}-used ${id}-${index}`}
-                onclick={() => field.put(instruction)}
-              >
-                {t.putBack}
-              </button>
-              {#if !field.empty}<small id="{id}-{index}-used">{t.fieldInUse}</small>{/if}
-              <small id="{id}-{index}">{t.withoutFiles}</small>
-            {/if}
-            <time datetime={item.ts}>{i18n.time(item.ts)}</time>
-          </li>
-        {:else if item.kind === "rejected"}
-          <li data-row class="bubble failed">
-            <b class="mark" data-level="fault">{t.rejected(i18n.refusedFiles(item.reason))}</b>
-          </li>
-        {:else if item.kind === "message"}
-          <li data-row class="bubble peer">
-            <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
-            <Markdown text={item.error ?? item.text} />
-            <time datetime={item.ts}>{i18n.time(item.ts)}</time>
-          </li>
-        {:else}
-          <li data-row class={["bubble", item.kind === "operator" && "me"]}>
-            {#if item.kind === "operator"}<small>{t.you}</small>{/if}
-            {#if item.kind === "operator" && item.text === ""}<p class="note">{t.filesOnly}</p>{/if}
-            <Markdown text={item.text} />
-            <time datetime={item.ts}>{i18n.time(item.ts)}</time>
-          </li>
-        {/if}
-      {/each}
-    </ol>
-    {#if !following}
-      <p class="newest"><button class="btn" onclick={follow}>{t.newest}</button></p>
-    {/if}
+<div class="reading">
+  {@render work?.()}
+  <!-- A scrolling region has to be reachable. The listeners only notice how it is scrolled. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div
+    class="log"
+    role="log"
+    tabindex="0"
+    aria-label={nameOf(lobby, agentId)}
+    onscroll={scrolled}
+    onwheel={byHand}
+    ontouchmove={byHand}
+    onkeydown={({ key }) => SCROLL_KEYS.has(key) && byHand()}
+    onpointerdown={({ offsetX }) => (dragging = offsetX >= log.clientWidth)}
+  >
+    {@render grip?.()}
+    <div class="entries" {@attach watchSize}>
+      {#if lobby.historyIncomplete && rows.length === items.length}<p class="note">
+          {t.incomplete}
+        </p>{/if}
+      {#if rows.length < items.length}
+        <button class="link" onclick={showEarlier}>{t.earlier(items.length - rows.length)}</button>
+      {/if}
+      {#if items.length === 0}
+        <p class="note">{lobby.historyReceived ? t.empty : t.notReceived}</p>
+      {/if}
+      <ol>
+        {#each rows as item, index (item.key)}
+          {const day = $derived(i18n.day(item.ts))}
+          {#if index === 0 || day !== i18n.day(rows[index - 1]!.ts)}
+            <li class="line">{day}</li>
+          {/if}
+          {#if item.kind === "divider"}
+            <li data-row class="line">{item.cleared ? t.clearedSession : t.newSession}</li>
+          {:else if item.kind === "system"}
+            <li data-row class="note">{item.text}</li>
+          {:else if item.kind === "tool"}
+            <li data-row class="tool">
+              <details>
+                <summary onclick={pause}>{t.tool(item.name)}</summary>
+                {#if item.input !== null}<pre>{item.input}</pre>{/if}
+                {#if item.output !== null}<pre>{item.output}</pre>{/if}
+                {#if item.cut}<p class="note">{t.cut}</p>{/if}
+              </details>
+            </li>
+          {:else if item.kind === "error"}
+            {const instruction = $derived(instructions.get(item.key))}
+            <li data-row class="bubble failed">
+              <b class="mark" data-level="fault">
+                {t.error}{item.code === null ? "" : ` (${item.code})`}
+              </b>
+              {#if item.text !== null}<p class="raw">{item.text}</p>{/if}
+              {#if field !== undefined && instruction !== undefined}
+                <button
+                  class="btn"
+                  disabled={!field.empty}
+                  aria-describedby={field.empty
+                    ? `${id}-${index}`
+                    : `${id}-${index}-used ${id}-${index}`}
+                  onclick={() => field.put(instruction)}
+                >
+                  {t.putBack}
+                </button>
+                {#if !field.empty}<small id="{id}-{index}-used">{t.fieldInUse}</small>{/if}
+                <small id="{id}-{index}">{t.withoutFiles}</small>
+              {/if}
+              <time datetime={item.ts}>{i18n.time(item.ts)}</time>
+            </li>
+          {:else if item.kind === "rejected"}
+            <li data-row class="bubble failed">
+              <b class="mark" data-level="fault">{t.rejected(i18n.refusedFiles(item.reason))}</b>
+            </li>
+          {:else if item.kind === "message"}
+            <li data-row class="bubble peer">
+              <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
+              <Markdown text={item.error ?? item.text} />
+              <time datetime={item.ts}>{i18n.time(item.ts)}</time>
+            </li>
+          {:else}
+            <li data-row class={["bubble", item.kind === "operator" && "me"]}>
+              {#if item.kind === "operator"}<small>{t.you}</small>{/if}
+              {#if item.kind === "operator" && item.text === ""}<p class="note">
+                  {t.filesOnly}
+                </p>{/if}
+              <Markdown text={item.text} />
+              <time datetime={item.ts}>{i18n.time(item.ts)}</time>
+            </li>
+          {/if}
+        {/each}
+      </ol>
+      {#if !following}
+        <p class="newest"><button class="btn" onclick={follow}>{t.newest}</button></p>
+      {/if}
+    </div>
   </div>
 </div>
 
 <style>
-  .reading-controls {
-    display: var(--reading-controls-display, contents);
-    flex: none;
+  .reading {
+    display: contents;
+  }
+  .reading:has(> :global(.running-work)) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 120px;
+    overflow-y: auto;
+  }
+  .reading:has(> :global(.running-work[open])) .log {
+    flex-shrink: 1;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .reading:has(> :global(.running-work[open])) .entries {
+    padding-block: 14px;
   }
   .tools {
     border-bottom: 1px solid var(--line);
@@ -337,14 +346,11 @@
     min-height: 28px;
   }
   .log {
-    flex: 1 0 var(--reading-basis, var(--reading-minimum));
-    min-height: var(--reading-min, var(--reading-minimum));
-    padding: calc(14px - var(--entries-padding, 0px)) 20px;
+    flex: 1 0 120px;
+    min-height: 120px;
+    padding: 14px 20px;
     overflow-y: auto;
     overflow-anchor: none;
-  }
-  .entries {
-    padding-block: var(--entries-padding, 0px);
   }
   .newest {
     position: sticky;
@@ -430,7 +436,10 @@
       min-height: 40px;
     }
     .log {
-      padding: calc(10px - var(--entries-padding, 0px)) 14px;
+      padding: 10px 14px;
+    }
+    .reading:has(> :global(.running-work[open])) .entries {
+      padding-block: 10px;
     }
   }
 </style>
