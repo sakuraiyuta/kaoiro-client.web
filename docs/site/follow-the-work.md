@@ -2,7 +2,7 @@
 title: Follow the work
 description: Give a team a matter with a goal, see where it stands, read its panels, close it and look back.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Follow the work
@@ -63,6 +63,9 @@ sessions stay as they are. If you tick **Then reset this desk**, a confirmation 
 **Reports of all desks** is on the list of desks and, in a narrow window, under **Actions and order**. Only an operator has
 it. It lists the reports and panels of every desk and of the waiting room, the lead first. The name of a desk leads there.
 To reply to a report, go to its desk.
+
+![The window Reports of all desks: for each desk its matter and the reports of its agents, the lead first, with what was
+reached, what comes next and the course](../images/site-reports-en.png)
 
 ## Details
 

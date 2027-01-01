@@ -42,6 +42,9 @@ between English and 日本語 are under **Menu** in the bar. Before the login, a
 the language in the bar itself. Light or dark follows your system.
 User and server settings are not here: they are in the dashboard of your server.
 
+![The bar with its menu open: the switch for notifications, notifications with tabs closed, the language, the account
+and Log out](../images/site-menu-en.png)
+
 ## Stay logged in and log out
 
 - Without **Stay logged in on this browser**, the login ends when you close the tab. **Log out** ends it at once.
