@@ -112,8 +112,12 @@ const people = (name: string) =>
     .queryAllByRole("heading", { level: 4 })
     .map((heading) => text(heading));
 
-async function open(prepare: (fake: FakeApp) => void = () => {}, events = EVENTS) {
-  const fake = new FakeApp("", events, CAPABILITIES);
+async function open(
+  prepare: (fake: FakeApp) => void = () => {},
+  events = EVENTS,
+  capabilities: Record<string, string> = CAPABILITIES,
+) {
+  const fake = new FakeApp("", events, capabilities);
   ask(fake);
   prepare(fake);
   render(Root, { app: fake.app });
@@ -176,6 +180,18 @@ describe("the reports of all desks", () => {
     expect(people("Desk r2")).toEqual(["C"]);
     expect(text(desk("Desk r2"))).toContain("panel of c");
     expect(text(desk("Desk r2"))).not.toContain(t.none);
+  });
+
+  it("are there from a server without panels, and nothing is said about panels", async () => {
+    const prepare = (fake: FakeApp) => {
+      answer(fake, "r1", [report("a")], [panel("a")]);
+      answer(fake, "r2", [report("c")], null);
+    };
+    await open(prepare, EVENTS, { matters: "v1", state_sheet: "v1" });
+    expect(text(desk("Desk r1"))).toContain("reached by a");
+    expect(text(desk("Desk r2"))).toContain("reached by c");
+    expect(text()).not.toContain("panel of a");
+    expect(text()).not.toContain(en.panels.failed);
   });
 
   it("say for each desk what is not there", async () => {
@@ -315,7 +331,7 @@ describe("the reports of all desks", () => {
     expect(within(dialog()).queryByRole("button", { name: en.reports.reply })).toBeNull();
   });
 
-  it("close by the button and by a click outside, in Japanese too", async () => {
+  it("are in Japanese too, and close by the button", async () => {
     i18n.locale = "ja";
     const fake = new FakeApp("", EVENTS, CAPABILITIES);
     ask(fake);

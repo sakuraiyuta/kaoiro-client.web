@@ -57,11 +57,17 @@ One column, at every width. At 360 pixels long names and times wrap; nothing scr
 | Not confirmed, not available | The words of the desk for it |
 | The same one of these two for all | Once at the top, and no list of desks |
 
+Without the list of desks there is no section at all, and the window says once that the reports are not confirmed. That
+holds for a report of the waiting room too that has already come. The sections appear by themselves with the list.
+
 It follows what arrives while it is open. A new report takes the place of the older one of its author; nothing is sorted
 by time, so a report does not jump to another place.
 
-**Connection.** When it is lost the reports go, as at a desk, and the window says that there is no connection. It stays
-open and fills again. The loss of the role closes it. So does a new connection without sheets.
+**Connection.** When it is lost the reports go, as at a desk, and the window says that there is no connection. A new
+connection with the same capabilities leaves it open, and it fills again. One that lacks a capability which the last one
+had closes it, also when the list does not use that one: the page with its state
+[is dropped](connection.md#state) then. The button opens it again where there are sheets. The loss of the role closes it
+too.
 
 ## Words
 
@@ -90,6 +96,6 @@ connection" of the [connected clients](connected-clients.md).
 | Three desks and the waiting room, in each order of the page; a lead with and without a report, a lead that left; a panel without a report; somebody at another desk now | Leave out the waiting room; take the lead without the check of membership |
 | Opening and a change of a report: no request | Ask on opening |
 | A report, a new matter and a panel that arrive while it is open; a desk that is deleted | Copy the sheets on opening |
-| The connection lost and back; the role lost; back without sheets; a viewer; a server without sheets | Show the button by the role alone |
+| The connection lost and back; the role lost; back without sheets; a viewer; a server without sheets, and one without panels | Show the button by the role alone |
 | Text with `<b>`, a link and Markdown in a report: as written. No button to reply | Draw it as Markdown |
 | In the browser: 8 desks with 40 reports and a panel, 360 and 1440 pixels, both languages, light and dark, keyboard alone | - |
