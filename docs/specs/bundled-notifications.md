@@ -16,7 +16,6 @@ are normative except for the differences below. The [sound](notification-sound.m
 page notification is the same in both builds. Previews are out of scope.
 The cookie-login baseline is commit `16a85c7974a7743be7d1b5891dfdc98ea2b92d16`.
 Unit A delivers page notifications; unit B delivers closed-tab push.
-In the bundle, both notification controls are in Menu at every width.
 
 ## Worker and dashboard
 

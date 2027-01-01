@@ -81,7 +81,7 @@ async function setup(mode: "device" | "cookie", signedIn = true) {
   if (mode === "cookie") render(CookieRoot, { app: fake as unknown as CookieApp });
   else render(Root, { app: fake.app });
   await tick();
-  const menu = screen.getByRole("button", { name: i18n.t.menu });
+  const menu = screen.queryByRole("button", { name: i18n.t.menu })!;
   return { fake, login, push, update, menu };
 }
 
@@ -106,6 +106,31 @@ it.each(["device", "cookie"] as const)(
     });
     expect(update).toHaveBeenCalledOnce();
     expect(i18n.locale).toBe("ja");
+  },
+);
+
+it.each(["device", "cookie"] as const)(
+  "%s: a wide window has the controls in the menu after the login, and none before",
+  async (mode) => {
+    changeMedia();
+    const { fake, menu } = await setup(mode);
+    await fake.notifier.press();
+    await tick();
+    const find = () => [
+      ...[i18n.t.notices.label, i18n.t.notices.sound].map((name) =>
+        screen.queryByRole("switch", { name }),
+      ),
+      screen.queryByRole("button", { name: i18n.t.push.title }),
+      screen.queryByRole("combobox", { name: i18n.t.language }),
+      screen.queryByRole("button", { name: /^(Log out|End the login)/ }),
+    ];
+    expect(find()).toEqual([null, null, null, null, null]);
+    await fireEvent.click(menu);
+    expect(find()).not.toContain(null);
+    cleanup();
+    const before = await setup(mode, false);
+    expect(before.menu).toBeNull();
+    expect(screen.getByRole("combobox", { name: i18n.t.language })).toBeDefined();
   },
 );
 

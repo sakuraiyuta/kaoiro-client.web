@@ -27,7 +27,7 @@ it. Nothing else plays it: not the start of the page, not notifications that com
 
 **After the page was loaded** a browser can hold sounds back until the person does something in it. The
 [mark](standing-explanations.md) beside the switch explains that. It says so at any time and not only while it is the
-case: a line that came and went would move the page below the bar at the first press after each load. The notification
+case: the switch is in the menu of the bar, and the press that opens it lets the page sound. The notification
 itself comes in any case.
 
 ## The sounds

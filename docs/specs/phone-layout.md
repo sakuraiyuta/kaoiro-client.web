@@ -95,18 +95,20 @@ This is for every width, in the conversation and on the desk.
 ## Bar at the top
 
 - It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
-- One row on a narrow window: the application's mark, what waits, and a button "Menu".
-  A wider window shows the full logo in place of the mark. Assistive technology reads the
+- One row: the application's mark, what waits, and a button "Menu". After the login that holds at every width and in both
+  builds, so that the page does not move when something begins or ceases to wait. The operator decided it on 2027-01-01.
+  A window wider than 640 pixels shows the full logo in place of the mark. Assistive technology reads the
   name of the client for both. Menu shows and hides the language, the [notification controls](places.md#bar),
-  the account and the logout. Before the login it has
-  only the language. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
-- A second row, only while there is something to say: the state of the connection with the
+  the account and the logout. Before the login it has only the language, and only a narrow window has it: a wider one
+  shows the language in the bar. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
+- Up to 1,100 pixels a second row, only while there is something to say: the state of the connection with the
   time of what is shown, the button to connect now, and an expiring login. They can all be
-  there at once. With saved consent, a registration failure links to the notification
+  there at once. A wider window has them in the first row, between the logo and what waits, and long words wrap there.
+  At every width the second row has the two about notifications. With saved consent, a registration failure links to the notification
   settings even with the menu closed. If the link disappears while the dialog
   is open, closing the dialog returns focus to Menu.
   An unconfirmed removal takes precedence and stays visible even at login.
-  None of these stands beside Menu: Menu stays at the right end, and what waits stands just
+  None of these moves Menu: it stays at the right end of the first row, and what waits stands just
   before it where the two fit on one row.
   The place of the state of the connection stays in the page, without a height, when it has nothing to say, so that a
   screen reader is told of the next message.

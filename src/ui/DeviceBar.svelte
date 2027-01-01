@@ -12,7 +12,7 @@
   );
 </script>
 
-<NoticeBar {app} signedIn={app.session.kind === "logged_in"} foldAccount>
+<NoticeBar {app} signedIn={app.session.kind === "logged_in"}>
   {#snippet accountContent()}
     {#if app.session.kind === "logged_in"}
       <span class="user">{app.session.user}</span>

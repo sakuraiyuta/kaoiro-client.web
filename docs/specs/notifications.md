@@ -27,7 +27,7 @@ a worker under `/web/`. Its worker checks focus only among `/web/` windows.
 ## What is built
 
 1. The title of the page shows how many things wait.
-2. A switch in the bar, off at first, turns on notifications of the browser for new
+2. A switch in the [menu of the bar](phone-layout.md#bar-at-the-top), off at first, turns on notifications of the browser for new
    entries of the list.
 3. An error counts as looked at only while its page has the focus, see below.
 

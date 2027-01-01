@@ -2,7 +2,7 @@ import { Push } from "../src/push.svelte";
 import type { Session } from "../src/auth/session";
 import { LOGGED_OUT } from "../src/auth/session";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
@@ -52,7 +52,16 @@ function open(events: Events = [], hash = "#/", operator = true) {
   render(Root, { app: Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() }).app });
   return fake;
 }
-const control = () => screen.getByRole<HTMLButtonElement>("switch", { name: t.label });
+/** After the login the controls of the bar are in its menu. */
+function openMenu(): void {
+  const menu = screen.queryByRole("button", { name: en.menu });
+  if (menu?.getAttribute("aria-expanded") === "false") menu.click();
+  flushSync();
+}
+const control = () => {
+  openMenu();
+  return screen.getByRole<HTMLButtonElement>("switch", { name: t.label });
+};
 const isOn = () => control().getAttribute("aria-checked");
 const words = () =>
   document.getElementById(control().getAttribute("aria-describedby")!)!.textContent.trim();
@@ -69,6 +78,8 @@ it("has the number of those waiting in the title", async () => {
   cleanup();
   open([["envelope", question("a", "q1")]], "#/", false);
   expect(document.title).toBe(PRODUCT_NAME);
+  openMenu();
+  expect(screen.getByRole("combobox", { name: en.language })).toBeDefined();
   expect(screen.queryByRole("switch")).toBeNull();
 });
 
@@ -95,6 +106,7 @@ it("has the switch of the sound and its explanation beside it only while it is o
   const sound = () => screen.queryByRole("switch", { name: t.sound });
   const mark = () =>
     screen.queryByRole("button", { name: en.explanation.about(en.explanation.sound) });
+  openMenu();
   expect([sound(), mark()]).toEqual([null, null]);
   await fireEvent.click(control());
   await vi.waitFor(() => expect(sound()?.getAttribute("aria-checked")).toBe("true"));
@@ -147,7 +159,10 @@ it("counts an error as looked at only while the page has the focus", async () =>
   expect([seen(), document.title]).toEqual([1, `(1) ${PRODUCT_NAME}`]);
 });
 
-const entry = () => screen.getByRole("button", { name: en.push.title });
+const entry = () => {
+  openMenu();
+  return screen.getByRole("button", { name: en.push.title });
+};
 const toggle = () => document.querySelector<HTMLButtonElement>('dialog [role="switch"]')!;
 const boxes = () => screen.getAllByRole<HTMLInputElement>("checkbox");
 const saved = { language: "en" as const, turn_ends: true, excluded: ["absent"] };

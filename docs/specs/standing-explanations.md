@@ -71,7 +71,7 @@ each of its current conditions.
 | `copy.note` | After the visible `copy.asOf` in the copy dialog. The whole timestamp string stays visible. | 引き継ぐ設定 / the copied settings |
 | `deliverySetting.help` | Beside the heading in [Delivery during a turn](delivery-policy.md). | 作業中の配達 / delivery during a turn |
 | `sessionEvents.note` | Beside Agent ID in the [session event lookup](session-history.md#reading-events) at the foot of the page. | セッションの出来事 / session events |
-| `notices.soundNote` | To the right of the switch of the [sound](notification-sound.md) in the top bar or its menu, as the sibling of the box around that switch. | 通知音 / the sound |
+| `notices.soundNote` | To the right of the switch of the [sound](notification-sound.md) in the menu of the top bar, as the sibling of the box around that switch. | 通知音 / the sound |
 | `talk.delivery.note` | To the right of the [messages filter](delivery-results.md) as its sibling, only while checked. | 配達の印 / delivery marks |
 
 | 2. Existing visibility | Reason and examples |

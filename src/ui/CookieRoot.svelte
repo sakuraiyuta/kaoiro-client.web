@@ -22,8 +22,6 @@
     <NoticeBar
       {app}
       signedIn={app.signedIn}
-      foldAccount
-      alwaysFold={app.signedIn}
       showConnection={app.signedIn}
       initialOutage={app.initialOutage}
     >

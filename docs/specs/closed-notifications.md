@@ -40,7 +40,7 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 
 | Control | Behaviour |
 |---|---|
-| Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside Menu at 360 px, visible at 1440 px |
+| Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside [Menu](phone-layout.md#bar-at-the-top) at every width |
 | Dialog | Focus title, wrap names and IDs, scroll inside, retain choices on resize. Apply immediately. [Outside click](moving-around.md#closing-by-a-click-outside) closes. Return focus to the opener or, if it has disappeared, the entry or Menu |
 | Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable On and choice edits with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
 | On | Obtain the generation and public key before enabling On. Prepare automatically when a blocking condition clears. On opening the dialog without a generation, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |

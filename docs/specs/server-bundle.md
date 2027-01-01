@@ -147,8 +147,7 @@ Show the dashboard link on the login page and in the account menu, using
 `/index.html` in both places. The login page stays usable even when the
 cookie check or login methods request fails. Cookie-mode pages use a
 generic signed-in label and omit the device code and stay-signed-in
-controls. Their menu contains the language selector on narrow pages
-and once signed in. Read the server version on opening and after
+controls. Their [menu](phone-layout.md#bar-at-the-top) is that of the other build. Read the server version on opening and after
 each live connection. Existing device-mode wording stays in use there.
 
 | When | English | 日本語 |

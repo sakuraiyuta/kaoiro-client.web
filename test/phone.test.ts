@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LOGGED_OUT } from "../src/auth/session";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import { ja } from "../src/i18n/ja";
@@ -211,10 +212,19 @@ describe("the menu", () => {
     }
   });
 
-  it("is not needed in a wide window", async () => {
+  it("is there in a wide window too after the login", async () => {
     open("#/", { queries: [] });
-    expect(screen.queryByRole("button", { name: en.menu })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.account.logOut })).toBeNull();
+    await fireEvent.click(toggle());
     expect(screen.getByRole("button", { name: en.account.logOut })).toBeTruthy();
+  });
+
+  it("is not needed in a wide window before the login", async () => {
+    matching.clear();
+    const app = Object.assign(new FakeApp("#/", EVENTS, {}), { session: LOGGED_OUT });
+    render(Root, { app: app.app });
+    expect(screen.queryByRole("button", { name: en.menu })).toBeNull();
+    expect(screen.getByLabelText(en.language)).toBeTruthy();
   });
 
   it("leaves the state of the connection and the retry on the page", async () => {

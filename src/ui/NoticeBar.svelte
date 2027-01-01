@@ -11,8 +11,6 @@
   let {
     app,
     signedIn,
-    foldAccount = false,
-    alwaysFold = false,
     showConnection = true,
     initialOutage = false,
     extraStatus,
@@ -20,8 +18,6 @@
   }: {
     app: App | CookieApp;
     signedIn: boolean;
-    foldAccount?: boolean;
-    alwaysFold?: boolean;
     showConnection?: boolean;
     initialOutage?: boolean;
     extraStatus?: Snippet;
@@ -35,7 +31,7 @@
   });
 </script>
 
-<Bar {app} {foldAccount} {alwaysFold} {showConnection} {initialOutage} {extraStatus}>
+<Bar {app} {signedIn} {showConnection} {initialOutage} {extraStatus}>
   {#snippet account(id)}
     {#if signedIn && app.operator}
       <div class="notices">

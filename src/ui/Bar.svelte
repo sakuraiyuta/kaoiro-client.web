@@ -14,8 +14,7 @@
     account,
     extraStatus,
     alerts,
-    foldAccount = false,
-    alwaysFold = false,
+    signedIn,
     showConnection = true,
     initialOutage = false,
   }: {
@@ -23,8 +22,7 @@
     account: Snippet<[string]>;
     extraStatus?: Snippet;
     alerts?: Snippet;
-    foldAccount?: boolean;
-    alwaysFold?: boolean;
+    signedIn: boolean;
     showConnection?: boolean;
     initialOutage?: boolean;
   } = $props();
@@ -36,7 +34,7 @@
       : [],
   );
   const stopped = $derived(waiting.filter(isStopped).length);
-  const folded = $derived(alwaysFold || (foldAccount && narrow.current));
+  const folded = $derived(signedIn || narrow.current);
   let open = $state(false);
   let toggle = $state<HTMLButtonElement>();
   let header = $state<HTMLElement>();
@@ -88,7 +86,13 @@
 </svelte:head>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Escape closes the menu inside) -->
-<header {onkeydown} onfocusin={stay} bind:this={header} bind:offsetHeight={height}>
+<header
+  class={{ folded }}
+  {onkeydown}
+  onfocusin={stay}
+  bind:this={header}
+  bind:offsetHeight={height}
+>
   <h1>
     <picture>
       <source media="(max-width: 640px)" srcset={brandMark} />
@@ -159,7 +163,7 @@
     flex-wrap: wrap;
     gap: 8px 14px;
     align-items: center;
-    padding-top: 8px;
+    padding-top: 14px;
   }
   .menu[hidden] {
     display: none;
@@ -173,6 +177,9 @@
   .status:not(:has(> span)) {
     flex-basis: 0;
   }
+  .toggle {
+    flex: none;
+  }
   a.btn {
     text-decoration: none;
   }
@@ -181,20 +188,54 @@
     gap: 8px;
     align-items: center;
   }
+  /* The first row ends with what waits and Menu. The second one starts at ::before, which has no
+     height, and neither has a gap: the bar is as high as one row while it has nothing to say. */
+  .folded {
+    row-gap: 0;
+  }
+  .folded::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  .folded > :global(:is([data-control="push"], [role="alert"])) {
+    order: 1;
+  }
+  /* Below this width the longest words about the connection would push Menu into the next row. */
+  @media (max-width: 1100px) {
+    .folded {
+      justify-content: flex-end;
+    }
+    .folded h1 {
+      margin-right: auto;
+    }
+    /* With no height while it has nothing to say. It is always in the flow: Firefox does not
+       keep the place on the page when a part of it goes out or comes back. */
+    .folded .status,
+    .folded .retry {
+      order: 1;
+    }
+    .folded .status:has(> :global(span)) {
+      flex-basis: 60%;
+    }
+  }
+  @media (width > 640px) {
+    .folded > :global(:is([data-control="push"], [role="alert"])) {
+      margin-top: 6px;
+    }
+  }
+  @media (640px < width <= 1100px) {
+    .folded :is(.retry, .status:has(> :global(span))) {
+      margin-top: 6px;
+    }
+  }
   @media (max-width: 640px) {
     header {
       gap: 0 10px;
       padding: 8px 14px;
-      justify-content: flex-end;
     }
-    /* The second row starts here, so that nothing of it stands beside Menu. */
-    header::before {
-      content: "";
-      order: 1;
-      flex-basis: 100%;
-    }
-    h1 {
-      margin-right: auto;
+    .menu {
+      padding-top: 8px;
     }
     h1 img {
       height: 28px;
@@ -206,19 +247,6 @@
     }
     a.waits .mark {
       padding-inline: 4px;
-    }
-    /* A second row, with no height while it has nothing to say. It is always in the flow:
-       Firefox does not keep the place on the page when a part of it goes out or comes back. */
-    .status {
-      flex: 1 1 60%;
-      order: 1;
-    }
-    .retry,
-    header > :global(:is([data-control="push"], [role="alert"])) {
-      order: 1;
-    }
-    .toggle {
-      flex: none;
     }
   }
   /* The bar stays in a window that is high enough; docs/specs/places.md has the rules. */
