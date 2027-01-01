@@ -129,6 +129,7 @@
       <Face
         persona={personaOf(lobby, question.agentId)}
         state={lobby.agents.get(question.agentId)?.state ?? "disconnected"}
+        agent={lobby.agents.get(question.agentId)}
         height={88}
       />
     </header>

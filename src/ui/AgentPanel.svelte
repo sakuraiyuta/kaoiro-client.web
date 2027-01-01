@@ -267,6 +267,7 @@
         <Face
           {persona}
           state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+          {agent}
           height={narrow.current ? 48 : 104}
         />
       {/snippet}

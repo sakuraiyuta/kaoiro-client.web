@@ -2,20 +2,29 @@ import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PersonaImages } from "../src/personas.svelte";
+import type { Envelope } from "../src/protocol/types";
 import Face from "../src/ui/Face.svelte";
 
 let images: PersonaImages;
-vi.mock("../src/ui/context", () => ({ useApp: () => ({ workspace: { images } }) }));
+vi.mock("../src/ui/context", () => ({
+  useApp: () => ({ workspace: { images }, link: { lobby: null } }),
+}));
 
 /** The images that are being read, by their path. */
 const reads = new Map<string, (response: Response | null) => void>();
 const STATES = ["idle", "thinking", "tool_running"];
+/** Only "mio" has the two pictures that not every persona has to have here. */
+const MORE: Record<string, string[]> = { mio: ["waiting_permission", "fatigued"], rin: [] };
 const manifest = () =>
   Response.json({
     personas: Object.fromEntries(
       ["mio", "rin"].map((set) => [
         set,
-        { states: Object.fromEntries(STATES.map((state) => [state, { url: `/${set}/${state}` }])) },
+        {
+          states: Object.fromEntries(
+            [...STATES, ...MORE[set]!].map((state) => [state, { url: `/${set}/${state}` }]),
+          ),
+        },
       ]),
     ),
   });
@@ -34,8 +43,17 @@ async function answer(path: string, found = true): Promise<void> {
 }
 
 const persona = (set: string, id = set) => ({ id, name: id.toUpperCase(), spriteSet: set });
-async function open(state: string) {
-  const { container, rerender } = render(Face, { persona: persona("mio"), state, height: 88 });
+const filling = {
+  session_capabilities: { supports_context_usage: true },
+  context: { used_percentage: 60 },
+};
+async function open(state: string, tired = false, set = "mio") {
+  const { container, rerender } = render(Face, {
+    persona: persona(set),
+    state,
+    height: 88,
+    agent: tired ? ({ state, ext: filling } as unknown as Envelope) : undefined,
+  });
   await tick();
   return {
     /** The path of the image that is drawn, or the initial. */
@@ -147,4 +165,31 @@ it("keeps no image that was released or could not be drawn", async () => {
   expect(face.drawn()).toBe("M");
   // A login after that has other images, and the same face can still be there.
   expect(images.url("mio", "idle", "blob:2")).toBeNull();
+});
+
+it("draws the tired picture, and that of idle if the persona has none", async () => {
+  const tired = await open("waiting_input", true);
+  await answer("/mio/fatigued");
+  expect(tired.drawn()).toBe("blob:1");
+  cleanup();
+  const without = await open("waiting_input", true, "rin");
+  expect(reads.has("/rin/idle")).toBe(true);
+  await answer("/rin/idle");
+  expect(without.drawn()).toBe("blob:2");
+});
+
+it("takes idle when the tired picture cannot be read", async () => {
+  const face = await open("idle", true);
+  await answer("/mio/fatigued", false);
+  await answer("/mio/idle");
+  expect(face.drawn()).toBe("blob:1");
+});
+
+it("asks for the permission picture while an agent waits for an answer", async () => {
+  const face = await open("waiting_question");
+  expect(reads.has("/mio/waiting_permission")).toBe(true);
+  await answer("/mio/waiting_permission", false);
+  // No picture for it: the one of idle.
+  await answer("/mio/idle");
+  expect(face.drawn()).toBe("blob:1");
 });

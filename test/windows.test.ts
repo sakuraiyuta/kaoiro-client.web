@@ -67,6 +67,7 @@ it("lists every window with its kind, and no other", () => {
     "QuestionDialog.svelte: <dialog> window",
     'ResetDialog.svelte: band="gone"',
     'ResetSession.svelte: band="gone"',
+    'RestartAgent.svelte: band="halt"',
     "RestoreDialog.svelte: wide",
     "StartDialog.svelte: wide",
     "TitleForm.svelte: compact={goal === null}",

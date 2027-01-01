@@ -365,7 +365,8 @@ describe("what waits for the person", () => {
       since: null,
       tool: "Bash",
       input: null,
-      cut: false,
+      received: "{}",
+      unseen: null,
     };
     await tick();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -519,8 +520,7 @@ describe("what waits for the person", () => {
     const cut = permission("b", "p1", { input: undefined, truncated: true });
     open("#/", { events: [["snapshot", { agents: { b: cut } }]] });
     await fireEvent.click(screen.getByRole("button", { name: en.waiting.look }));
-    expect(screen.getByText(en.cards.inputCut)).toBeTruthy();
-    expect(screen.getByText(new RegExp(en.cards.cannotAllow.slice(0, 20)))).toBeTruthy();
+    expect(screen.getByText(en.cards.unseen.long)).toBeTruthy();
     const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
     expect(button(en.cards.allow).disabled).toBe(true);
     expect(button(en.cards.deny).disabled).toBe(false);

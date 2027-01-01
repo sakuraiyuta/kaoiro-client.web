@@ -53,7 +53,7 @@
     aria-label={t.agent.openTalk(agent.displayName)}
     title={agent.agentId}
   >
-    <Face persona={agent.persona} state={agent.state} height={128} />
+    <Face persona={agent.persona} state={agent.state} {agent} height={128} />
     <span class="plate">
       {#if lead}<small>{t.desk.lead}</small>{/if}
       <b>{agent.displayName}</b>

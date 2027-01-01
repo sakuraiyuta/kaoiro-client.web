@@ -124,6 +124,7 @@
               <Face
                 persona={agent.persona}
                 state={agent.state}
+                {agent}
                 height={narrow.current ? 62 : 88}
                 level={faceLevel(agent.state)}
               />

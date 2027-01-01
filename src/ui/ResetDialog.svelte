@@ -96,7 +96,12 @@
         <li>
           <label>
             <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
-            <Face persona={row.persona} state={agent?.state ?? "disconnected"} height={40} />
+            <Face
+              persona={row.persona}
+              state={agent?.state ?? "disconnected"}
+              {agent}
+              height={40}
+            />
             <span class="who">
               {row.name}{row.agentId === current ? ` · ${i18n.t.desk.lead}` : ""}
               {#if agent !== undefined}

@@ -19,18 +19,19 @@ built, or that it is not built or not reviewed yet.
 | [panels](panels.md) | accepted | Read-only panels on live and closed state sheets |
 | [assignments](assignments.md) | accepted | The part of a panel that says which agent has which work and how far it is |
 | [question-card](question-card.md) | draft | Fields, answers and revisions of a question card |
-| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation |
+| [conversation-cards](conversation-cards.md) | draft | Opening waiting cards from the conversation, and allowing a request that cannot be shown |
 | [question-delivery](question-delivery.md) | draft | How a card reaches the operator and the answer the agent; input for kaoiro |
 | [review-card](review-card.md) | draft | Reviewing a version of a document with paragraph comments |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
 | [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |
 | [look](look.md) | accepted | Colours for dangerous actions and urgent states, the sizes of text and of windows over the page |
+| [faces-after-a-turn](faces-after-a-turn.md) | accepted | How long a face keeps the picture of a turn that ended |
 | [own-css](own-css.md) | accepted | A person's own CSS for this browser, and the address that opens the page without it |
 | [places](places.md) | accepted | Where things are on the pages, what a narrow window folds away, and what a reload comes back to |
 | [phone-layout](phone-layout.md) | accepted | The small window of a phone |
 | [attachments](attachments.md) | accepted | Sending images and files to an agent, and what happens when that fails |
-| [starting-agents](starting-agents.md) | accepted | Starting, stopping and restoring one agent |
+| [starting-agents](starting-agents.md) | accepted | Starting, stopping, restarting and restoring one agent |
 | [continuing-sessions](continuing-sessions.md) | draft | Choosing an older session at a start or for an existing agent |
 | [running-work](running-work.md) | draft | Child tasks reported on the seat and in the conversation |
 | [restoring-agents](restoring-agents.md) | accepted | Restoring offline agents of one desk or all desks |
@@ -44,8 +45,10 @@ built, or that it is not built or not reviewed yet.
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-settings](agent-settings.md) | draft | Editing and applying the settings of one agent |
+| [agent-software-version](agent-software-version.md) | accepted | Which version of the kaoiro part runs an agent |
 | [agent-permissions](agent-permissions.md) | accepted | Changing what a connected agent may do |
 | [session-tool-approvals](session-tool-approvals.md) | accepted | Remembering a tool approval for the session |
 | [permission-recovery](permission-recovery.md) | accepted | Reapplying a stopped Codex permission setting |
 | [notifications](notifications.md) | accepted | Telling a person who looks elsewhere that something new waits |
 | [closed-notifications](closed-notifications.md) | accepted | Receiving a wait with all tabs closed |
+| [faces](faces.md) | draft | Which picture of a persona an agent has, and the tired one |

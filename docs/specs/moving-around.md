@@ -34,7 +34,7 @@ A click beside a dialog closes it if nothing is lost by that.
 | [List of agent conversations](agent-conversations.md#opening-and-reading) | Yes |
 | [Connected clients](connected-clients.md) | Yes |
 | [Restore offline agents](restoring-agents.md#one-confirmation) | Never |
-| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending an agent, [resetting a desk](resetting-a-desk.md) | Never |
+| Confirmation of a move, a deletion, a session reset, closing a matter or a conversation between agents, ending or restarting an agent, [resetting a desk](resetting-a-desk.md) | Never |
 
 - "Outside" is the darkened area around the dialog on top. Dialogs below and the page
   take no clicks at that time.
@@ -113,7 +113,11 @@ A repeat can start on the very control that gets the click and still
 be a mistake. Only the following buttons start an extra check.
 
 - the action that carries out a confirmation with a warning band,
-- Restore beside a name without a seat at a desk or in the lobby.
+- Restore beside a name without a seat at a desk or in the lobby,
+- the buttons that open a waiting card, or the list of them, from a conversation
+  or from a waiting list. The second press could check a box of the card, such as
+  the [statement](conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do)
+  that a request is allowed unseen.
 
 Cancel, Close and Apply in Settings still check for a press that
 began elsewhere, such as on Cancel in a confirmation.
@@ -160,6 +164,7 @@ on either side of 500 ms so scheduling delays do not decide the result.
 | Keep a draft, disconnect and hold the right edge of Delete below the conversation for a long name at 360 px. Reconnect and lift over Send | Draft stays unsent. A fresh press sends it once | Drop the press check on Send |
 | Press one decision on a permission or question card and release on the other. Also report a new request during a press | No reply. The original card stays open with both decisions disabled when the request changes | Drop the press check on either decision |
 | Hold Done in the waiting list and remove its row so another Done moves under the finger | No mark is cleared on release. A fresh tap clears just the second mark | Drop the press check on Done |
+| Press the button that opens a permission card two, three and five times where a checkbox of the card comes to lie, on the box and on its label. From a conversation, from its list and from a waiting list | The box stays empty. A press after a gap of 500 ms checks it | Do not start the check on the button that opens the card |
 | Open Delete, then send the confirmation a click without a fresh press. Also try a click after a right press | No deletion | Forget an accepted press or treat a right press as a left press |
 | Press Delete two, three and five times in the same spot at 40 to 400 ms intervals. Also press at 300 ms and release at 600 ms | No request. A fresh press after a 500 ms gap or Enter or Space on the focused confirmation sends once | Drop the wait or omit restarting it after an early press |
 | Hold Delete, open with Enter and lift after 500 ms | No request even though the opener remains | Let the key consume the touch record |

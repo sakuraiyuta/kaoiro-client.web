@@ -584,7 +584,27 @@ export const en = {
     endKeeps:
       "Whether it ended cannot be seen here. Restoring can be tried again after some seconds.",
     over: "The agent or its host has changed since you were asked, so nothing was sent.",
+    restart: {
+      go: "Restart the agent",
+      heading: (name: string) => `Restart ${name}?`,
+      state: (state: string) => `It is now: ${state}.`,
+      loses: "Work under way is broken off, and instructions that are waiting are lost.",
+      keeps:
+        "The session goes on if the host can continue it. Model and effort can go back to the values it was started with.",
+      approvals: "Approvals remembered for this session end.",
+      fallback: "If it does not come back, use Restore.",
+      told: "The host was asked. Waiting for the agent to disconnect and connect again.",
+      away: "It is disconnected. Waiting for it to connect again.",
+      reported: (reason: string) => `The host reported about this agent: ${reason}`,
+      notSeen:
+        "No restart was seen within a minute. The agent may be running as before. The server may have refused messages to it in the meantime.",
+      notBack: "It has not connected again within a minute. You can try Restore.",
+      busy: "A restart or a session change of this agent was already accepted.",
+      wait: "Restart requested. You can ask again when the agent is back, or 60 seconds after the request was accepted.",
+      notConnected: "Not connected.",
+    },
     notes: {
+      restart: (name: string) => `Restart of ${name}`,
       start: (name: string) => `Start of ${name}`,
       restore: (name: string) => `Restoring ${name}`,
       stop: (name: string) => `Ending ${name}`,
@@ -844,8 +864,10 @@ export const en = {
     since: (version: string) => `${version} or later`,
   },
   settings: {
+    agent: "Agent",
     title: "Settings",
     heading: (name: string) => `Settings for ${name}`,
+    software: (version: string) => `Agent software: ${version}`,
     noChange: "No change",
     current: (value: string) => `Current: ${value}`,
     inRoom: (name: string) => `Current: ${name}`,
@@ -998,10 +1020,13 @@ export const en = {
     incomplete: (questions: number, _choosable: boolean): string =>
       questions === 1 ? "To send, answer the question." : "To send, answer every question.",
     input: "What it would do",
-    inputCut: "The server left out what the tool would do, because it is too long.",
-    noInput: "The agent did not say what the tool would do.",
-    cannotAllow:
-      "You can deny it here, but not allow it unseen. The bundled dashboard can allow it; it does not show more.",
+    unseen: {
+      long: "This request is too long to be shown. You cannot see here what the tool would do.",
+      missing: "What the tool would do did not arrive. You cannot see it here.",
+    },
+    arrived: "What arrived. This is not what the tool would get",
+    stated: "Allow it, knowing that I have not seen it",
+    allowUnseen: "Allow this once without seeing it",
     remark: "Message with your decision (optional)",
     remember: {
       label: "Do not ask again in this session",

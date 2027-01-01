@@ -1,4 +1,5 @@
 /** What can be chosen when an agent is started. See docs/specs/starting-agents.md. */
+import type { Messages } from "../i18n/en";
 import { isRecord } from "../protocol/parse";
 import type { Envelope, Host, Hosts, Json, LaunchEngine, Rooms } from "../protocol/types";
 import { LOBBY } from "./desks";
@@ -237,6 +238,10 @@ export function hostOf(agentId: string): string {
   const end = agentId.lastIndexOf(".");
   return end < 0 ? agentId : agentId.slice(0, end);
 }
+
+/** Why an agent cannot be restored or restarted now. */
+export const waitWords = (wait: "restore" | "restart", t: Messages["launch"]): string =>
+  wait === "restart" ? t.restart.wait : t.restoreWait;
 
 export type Permission =
   | { mode: string }
