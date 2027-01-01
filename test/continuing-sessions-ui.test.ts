@@ -161,7 +161,7 @@ it("shows a grouped switch timeout and hides the previous reset success", async 
   vi.advanceTimersByTime(60_000);
   await tick();
 
-  const group = screen.getByText(en.launch.group).closest(".note")!;
+  const group = screen.getByText(en.launch.group).closest<HTMLElement>(".note")!;
   expect(
     within(group).getByText(
       (text, node) => node?.parentElement === group && text.endsWith(t.unknown),
