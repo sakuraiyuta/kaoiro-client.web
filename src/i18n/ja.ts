@@ -106,7 +106,7 @@ export const ja: Messages = {
       unavailable: "このブラウザでは使えません。",
     },
     sound: "通知音",
-    soundHeld: "音を鳴らすには、このページを操作してください。",
+    soundNote: "音を鳴らすには、このページを操作してください。",
     title: (name, what) => `${name}: ${what}`,
     body: (count) => `対応待ち: ${count} 件`,
     kinds: {
@@ -358,6 +358,7 @@ export const ja: Messages = {
     counts: "件数",
     permission: "権限",
     copy: "引き継ぐ設定",
+    sound: "通知音",
   },
   reports: {
     reply: "この報告に返信",

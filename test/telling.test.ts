@@ -5,7 +5,7 @@ import type { Json } from "../src/protocol/types";
 import { waitingOf } from "../src/ui/waiting";
 import { audio } from "./audio";
 import { browser, noBrowser } from "./browser";
-import { at, permission, question, result, wire } from "./envelope";
+import { at, later, permission, question, result, wire } from "./envelope";
 
 const { transports } = vi.hoisted(() => ({ transports: [] as TransportHandlers[] }));
 vi.mock("../src/protocol/channel", () => ({
@@ -232,7 +232,7 @@ describe("the sound", () => {
     heard = audio();
     app.notifier.sound.open();
     await flush();
-    goLive([wire("a")]);
+    goLive([wire("a")], { ...OPERATOR, operator_questions: "v1" });
   });
   const answer = async () => {
     for (const port of its.ports.splice(0).flat()) port.postMessage(null);
@@ -249,6 +249,19 @@ describe("the sound", () => {
     expect(await answer()).toEqual([OTHER]);
     on().event("action_marker_snapshot", { agents: { a: [mark("m1")] }, requests: {} });
     expect(await answer()).toEqual([OTHER]);
+  });
+
+  it("is that of a stopped agent for a question for later only if the agent waits for it", async () => {
+    on().event("operator_questions_snapshot", { questions: [] });
+    for (const [id, waiting] of [
+      ["q1", true],
+      ["q2", false],
+    ] as const) {
+      const row = later(id);
+      const question = { ...row, content: { ...(row.content as Json), waiting } };
+      on().event("operator_question_changed", { question, removed: [] });
+      expect(await answer()).toEqual([waiting ? STOPPED : OTHER]);
+    }
   });
 
   it("is dropped with the login", async () => {

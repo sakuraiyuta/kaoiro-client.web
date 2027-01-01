@@ -30,7 +30,7 @@ notification names the agent and what kind of thing it is. It never contains the
 
 A short sound comes with a notification. It is a different one when an agent cannot go on without you. **Sound: on** beside
 the other button turns it off. After you load the page, the browser can hold the sound back until you press something on
-it; the page says so then.
+it.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 

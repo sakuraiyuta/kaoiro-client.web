@@ -198,23 +198,40 @@ describe("the switch of the sound", () => {
 describe("a browser that holds sounds back", () => {
   beforeEach(() => void (heard.allowed = false));
 
-  it("is told of until somebody acts, and nothing is played later", async () => {
+  it("is not asked for a sound until somebody acts, and nothing is played later", async () => {
     const notifier = await page();
-    expect(notifier.sound.held).toBe(false);
-    await vi.advanceTimersByTimeAsync(500);
-    expect(notifier.sound.held).toBe(true);
     notifier.tell(notice, true);
     expect(its.ports).toEqual([[]]);
     expect(its.asked.at(-1)).toMatchObject({ type: "show" });
-    elsewhere(notifier, SOUND, "off");
-    expect(notifier.sound.held).toBe(false);
-    elsewhere(notifier, SOUND, "on");
-    expect(notifier.sound.held).toBe(true);
     heard.act();
     await flush();
-    expect([notifier.sound.held, heard.played]).toEqual([false, []]);
+    expect(heard.played).toEqual([]);
     notifier.tell(notice, true);
     expect(await answer()).toEqual([STOPPED]);
+  });
+
+  it("is tried again at the next act if the audio does not run after the first", async () => {
+    const notifier = await page();
+    heard.stuck = true;
+    heard.act();
+    await flush();
+    notifier.tell(notice, true);
+    expect(its.ports).toEqual([[]]);
+    heard.stuck = false;
+    heard.act();
+    await flush();
+    notifier.tell(notice, true);
+    expect(await answer()).toEqual([STOPPED]);
+  });
+
+  it("does not play the trial if it is turned off while that waits", async () => {
+    const notifier = await page();
+    await notifier.sound.press();
+    void notifier.sound.press();
+    await notifier.sound.press();
+    heard.act();
+    await flush();
+    expect([notifier.sound.on, heard.played]).toEqual([false, []]);
   });
 
   it("does not play the trial at a later act", async () => {
@@ -246,8 +263,6 @@ describe("a sound that fails", () => {
   it("changes nothing where the browser has no sound", async () => {
     vi.stubGlobal("AudioContext", undefined);
     const notifier = await page();
-    await vi.advanceTimersByTimeAsync(500);
-    expect(notifier.sound.held).toBe(false);
     notifier.tell(notice);
     expect(its.ports).toEqual([[]]);
   });

@@ -12,6 +12,7 @@
     "copy.note": t.copy.note,
     "talk.delivery.note": t.talk.delivery.note,
     "deliverySetting.help": t.deliverySetting.help,
+    "notices.soundNote": t.notices.soundNote,
   });
 </script>
 

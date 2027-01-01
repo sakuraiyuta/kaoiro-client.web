@@ -109,7 +109,7 @@ export const en = {
       unavailable: "Not available in this browser",
     },
     sound: "Sound",
-    soundHeld: "To hear the sound, press something on this page.",
+    soundNote: "To hear the sound, press something on this page.",
     title: (name: string, what: string) => `${name}: ${what}`,
     body: (count: number) => `${count} waiting for you`,
     kinds: {
@@ -364,6 +364,7 @@ export const en = {
     counts: "the numbers",
     permission: "the permission",
     copy: "the copied settings",
+    sound: "the sound",
   },
   reports: {
     reply: "Reply to this report",

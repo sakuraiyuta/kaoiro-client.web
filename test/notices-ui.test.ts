@@ -89,26 +89,24 @@ it("turns the notifications on and off, and says how it stands", async () => {
   expect(control().disabled).toBe(false);
 });
 
-it("has the switch of the sound beside it only while it is on, and says when it is held back", async () => {
-  const heard = audio(false);
+it("has the switch of the sound and its explanation beside it only while it is on", async () => {
+  const heard = audio();
   open();
   const sound = () => screen.queryByRole("switch", { name: t.sound });
-  expect(sound()).toBeNull();
+  const mark = () =>
+    screen.queryByRole("button", { name: en.explanation.about(en.explanation.sound) });
+  expect([sound(), mark()]).toEqual([null, null]);
   await fireEvent.click(control());
   await vi.waitFor(() => expect(sound()?.getAttribute("aria-checked")).toBe("true"));
-  const told = () =>
-    document.getElementById(sound()!.getAttribute("aria-describedby")!)!.textContent;
-  expect(told()).toBe("");
-  await vi.waitFor(() => expect(told()).toBe(t.soundHeld));
-  heard.act();
-  await vi.waitFor(() => expect(told()).toBe(""));
-  expect(heard.played).toEqual([]);
+  const note = document.getElementById(mark()!.getAttribute("aria-describedby")!)!;
+  expect(note.textContent!.trim()).toBe(t.soundNote);
   await fireEvent.click(sound()!);
   expect(sound()!.getAttribute("aria-checked")).toBe("false");
+  expect(heard.played).toEqual([]);
   await fireEvent.click(sound()!);
   await vi.waitFor(() => expect(heard.played).toHaveLength(1));
   await fireEvent.click(control());
-  expect(sound()).toBeNull();
+  expect([sound(), mark()]).toEqual([null, null]);
 });
 
 it("says that the browser blocks or lacks them", async () => {

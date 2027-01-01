@@ -8,7 +8,7 @@ const OTHER = [1318.5, 1568, 2093];
 export class Sound {
   on = $state(true);
   /** Whether the browser lets this page play. It can hold sounds back until somebody acts. */
-  #play = $state<"unknown" | "held" | "free">("unknown");
+  #canPlay = false;
   /** Runs only while it plays, so that an idle page keeps no output of the system open. */
   #audio?: AudioContext;
   #acted = new AbortController();
@@ -18,10 +18,6 @@ export class Sound {
 
   constructor(private readonly storage: Storage | null) {
     this.#read();
-  }
-
-  get held(): boolean {
-    return this.on && this.#play === "held";
   }
 
   /** Another tab may have changed the choice. */
@@ -49,7 +45,8 @@ export class Sound {
     const pressed = performance.now();
     this.open();
     await this.#free();
-    if (this.on && performance.now() - pressed < LIMIT_MS) await this.#sound(STOPPED);
+    if (this.on && this.#canPlay && performance.now() - pressed < LIMIT_MS)
+      await this.#sound(STOPPED);
   }
 
   /** Gets ready to play, now or as soon as somebody acts in the page. */
@@ -63,16 +60,13 @@ export class Sound {
     for (const act of ["click", "keydown"])
       window.addEventListener(act, () => void this.#free(), this.#acted);
     void this.#free();
-    setTimeout(() => {
-      if (this.#play === "unknown") this.#play = "held";
-    }, 500);
   }
 
   async #free(): Promise<void> {
     try {
       await this.#audio?.resume();
-      if (this.#audio === undefined || this.#play === "free") return;
-      this.#play = "free";
+      if (this.#audio?.state !== "running" || this.#canPlay) return;
+      this.#canPlay = true;
       this.#acted.abort();
       await this.#audio.suspend();
     } catch {
@@ -82,7 +76,7 @@ export class Sound {
 
   /** The port for the answer that a notification was shown, if a sound could be heard now. */
   ask(stopped: boolean): MessagePort[] {
-    if (!this.on || this.#play !== "free") return [];
+    if (!this.on || !this.#canPlay) return [];
     const { port1, port2 } = new MessageChannel();
     const asked = performance.now();
     const end = () => {

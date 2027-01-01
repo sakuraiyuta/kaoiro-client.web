@@ -3,7 +3,7 @@ title: Sound of a notification
 description: A short sound with a page notification, its switch, and how several tabs share it.
 status: accepted
 last_updated: 2027-01-01
-related_specs: [notifications, closed-notifications, bundled-notifications]
+related_specs: [notifications, closed-notifications, bundled-notifications, later-questions, standing-explanations]
 ---
 
 # Sound of a notification
@@ -25,9 +25,10 @@ choice is kept in the browser beside the other one, and another tab follows it i
 **Trying it.** Turning it on by hand plays the sound of a stopped agent once in that page, although the person looks at
 it. Nothing else plays it: not the start of the page, not notifications that come on again, not the choice of another tab.
 
-**After the page was loaded** a browser can hold sounds back until the person does something in it. While the switch is
-on and the page finds its sound held back, a line beside the switch says so. It goes when the sound can play. The
-notification itself comes in any case.
+**After the page was loaded** a browser can hold sounds back until the person does something in it. The
+[mark](standing-explanations.md) beside the switch explains that. It says so at any time and not only while it is the
+case: a line that came and went would move the page below the bar at the first press after each load. The notification
+itself comes in any case.
 
 ## The sounds
 
@@ -35,7 +36,7 @@ Two, like the bells of the dashboard (`sounds/permission.wav` and `sounds/input.
 
 | Told | Notes |
 |------|-------|
-| A permission or an immediate question: an agent is stopped | C6, E6, G6 |
+| An agent is stopped: a permission, an immediate question, or a [question for later](later-questions.md) that it waits for | C6, E6, G6 |
 | Everything else | E6, G6, C7 |
 
 **They are made in the page with Web Audio and no file is loaded.** A file would need `media-src 'self'` in the policies
@@ -78,7 +79,7 @@ messages of the worker get no such answer. A failure of the sound changes nothin
 | Use | English | Japanese |
 |-----|---------|----------|
 | Switch | Sound | 通知音 |
-| Held back | To hear the sound, press something on this page. | 音を鳴らすには、このページを操作してください。 |
+| Explanation | To hear the sound, press something on this page. | 音を鳴らすには、このページを操作してください。 |
 
 ## Differences from the bundled dashboard
 
@@ -111,11 +112,11 @@ Chrome as people have it, Firefox, Safari, a phone, and a page that is hidden fo
 | The worker: the same and another entry from two pages, 2,999, 3,000 and 3,100 ms after the last answer: none, one, one. Requests 3,100 ms apart whose answers would be 2,700 ms apart: one | Answer every request; count from the request |
 | A page with the focus, a browser that refuses, a request without a port: no answer, and the next request has one | Answer although nothing was shown; count a request as an answer |
 | The common tag and the others; push before and after a page's request: only the page is answered | Answer in the part that both use |
-| The page: each kind gives its sound; answers at 999, 1,000 and 1,001 ms: only the first plays; two answers; none | Play without the limit; play when asking |
+| The page: each kind gives its sound, a question for later by whether the agent waits; answers at 999, 1,000 and 1,001 ms: only the first plays; two answers; none | Play without the limit; play when asking |
 | Notifications off, sound off, focus, the end of the login or the role, each before the answer, then on again: silent | Leave the port open |
 | An old worker with this page, and an old page with this worker: the notification comes, silent | - |
 | The switch: on at first; by hand plays once, also with the focus; another tab, a reload and notifications that come on again play nothing | Play whenever it becomes on |
-| Held back: the line comes and goes, and nothing is played later | Keep the sound for the next action |
+| Held back: nothing is asked for until the audio runs after an action, and nothing is played later | Take the end of the request to go on for its success; keep the sound for the next action |
 | A sound that fails: the next notification, its closing and the registration for push go on | Let the failure through |
 | The built client in Chrome, two hidden tabs of one login: the sounds counted at the output | Remove the 3 seconds |
 | By the operator: both sounds on a real computer | - |

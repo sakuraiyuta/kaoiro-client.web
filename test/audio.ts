@@ -11,6 +11,8 @@ export function audio(allowed = true) {
     /** The ports on which an answer is waited for. */
     ports: 0,
     running: 0,
+    /** The request to go on ends, and the audio does not run. */
+    stuck: false,
     fails: undefined as "make" | "resume" | "start" | undefined,
     /** A person acts in the page. */
     act(): void {
@@ -31,7 +33,10 @@ export function audio(allowed = true) {
       if (its.fails === "resume") throw new Error("no output");
       if (!its.allowed) await new Promise<void>((go) => waiting.push(go));
       else for (const go of waiting.splice(0)) go();
-      its.running = 1;
+      if (!its.stuck) its.running = 1;
+    }
+    get state() {
+      return its.running === 1 ? "running" : "suspended";
     }
     async suspend() {
       its.running = 0;
