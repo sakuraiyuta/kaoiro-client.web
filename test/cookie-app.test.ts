@@ -752,7 +752,7 @@ it.each(["focus", "restore", "dialog", "refresh"])(
     await flush();
     await app.logOut();
     const visit = vi.spyOn(app.push, "visit");
-    pending.resolve(reply("A"));
+    pending.resolve(empty(401));
     await flush();
     expect(app.signedIn).toBe(false);
     expect(visit).not.toHaveBeenCalled();
@@ -779,7 +779,7 @@ it.each(["focus", "restore", "dialog", "refresh"])(
     app.reconnect();
     await flush();
     const visit = vi.spyOn(app.push, "visit");
-    pending.resolve(reply("A"));
+    pending.resolve(empty(401));
     await flush();
     expect(app.signedIn).toBe(true);
     expect(visit).not.toHaveBeenCalled();
