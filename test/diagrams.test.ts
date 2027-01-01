@@ -130,6 +130,17 @@ describe("which blocks", () => {
     expect(diagrams.map(({ at }) => blocks[at])).toEqual(["a\n", "b\n"]);
   });
 
+  it("takes the first 20 of a message, and says nothing of the others", async () => {
+    const texts = Array.from({ length: 21 }, (_, i) => `d${i}`);
+    const text = `\`\`\`\nx\n\`\`\`\n${texts.map(fence).join("\n")}`;
+    expect(readMarkdown(text)!.diagrams.map(({ text }) => text)).toEqual(texts.slice(0, 20));
+    await open(text, fence("other"));
+    for (let i = 0; i < 21; i += 1) (last(workers).answer(null), await tick());
+    expect(asked().toSorted()).toEqual([...texts.slice(0, 20), "other"].toSorted());
+    expect(screen.getAllByText(words.failed)).toHaveLength(21);
+    expect(code("d20")?.closest("pre")?.nextElementSibling).toBeNull();
+  });
+
   it("starts nothing for other messages, also for one that is shown as plain text", async () => {
     await open("```js\na\n```", "text", "x".repeat(100_000) + "\n" + fence("a"));
     expect(workers).toEqual([]);
@@ -230,6 +241,22 @@ describe("drawing", () => {
     expect(screen.getByText(words)).toBeTruthy();
     expect(code("a")).not.toBeNull();
     expect(given).toEqual([]);
+  });
+
+  it.each([
+    ['<svg><image href="data:image/webp;base64,AA"/></svg>', failed],
+    ["<svg><g><script>1</script></g></svg>", failed],
+    ["<svg><foreignObject><p/></foreignObject></svg>", failed],
+    ["<svg><FOREIGNOBJECT/></svg>", failed],
+    ["<svg><text>&lt;image> a script</text></svg>", null],
+  ])("uses %s: %s", async (svg, words) => {
+    await open(fence("a"));
+    workers[0]!.answer({ svg, width: 10, height: 10 });
+    expect(given).toHaveLength(words === null ? 1 : 0);
+    for (const image of images) loaded(image);
+    await tick();
+    expect(pictures()).toHaveLength(words === null ? 1 : 0);
+    if (words !== null) expect(screen.getByText(words)).toBeTruthy();
   });
 
   it.each<[string, () => void]>([

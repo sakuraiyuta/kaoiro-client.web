@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Mermaid itself, without a page, as the worker of docs/specs/diagrams.md uses it.
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { usable } from "../src/ui/diagrams";
 
 const answers: unknown[] = [];
 let ask: (text: string, dark?: boolean) => Promise<unknown>;
@@ -52,4 +53,15 @@ flowchart LR
   const { svg } = (await ask(text)) as { svg: string };
   expect(svg).not.toMatch(/<(img|script|foreignObject)|javascript:/i);
   expect(svg).toContain("&lt;script");
+});
+
+it("has an image in the drawing only for a node that is one, and then it is not used", async () => {
+  // 1 by 1 pixel here. A few bytes can say that they are 16,383 by 16,383.
+  const url = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const image = await ask(`flowchart LR\n  a@{ img: "${url}", w: 60, h: 60 } --> b`);
+  expect((image as { svg: string }).svg).toContain("<image");
+  expect(usable(image as never)).toBe("failed");
+  const words = await ask('flowchart LR\n  a["<image> and <script> and <foreignObject>"] --> b');
+  expect((words as { svg: string }).svg).toContain("image");
+  expect(usable(words as never)).toBe(words);
 });

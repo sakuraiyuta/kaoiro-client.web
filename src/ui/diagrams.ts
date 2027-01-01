@@ -3,6 +3,8 @@ const CHARACTERS = 20_000;
 const PIXELS = 4_000;
 const TIME = 10_000;
 const KEPT = 50;
+/** An image in a drawing can need far more memory than its size says. The others are never there. */
+const UNWANTED = /<(image|script|foreignObject)\b/i;
 
 export type Failure = "failed" | "large";
 /** One that the browser has read, for all blocks with the same text and colours. */
@@ -108,8 +110,8 @@ export class Diagrams {
   }
 }
 
-function usable(drawn: Drawn | null): Drawn | Failure {
-  const sides = drawn === null ? [NaN] : [drawn.width, drawn.height];
+export function usable(drawn: Drawn | null): Drawn | Failure {
+  const sides = drawn === null || UNWANTED.test(drawn.svg) ? [NaN] : [drawn.width, drawn.height];
   if (!sides.every((side) => Number.isFinite(side) && side > 0)) return "failed";
   return sides.every((side) => side <= PIXELS) ? drawn! : "large";
 }

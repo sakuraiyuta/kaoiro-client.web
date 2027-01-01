@@ -5,6 +5,8 @@ import { SERVER } from "../config";
 /** Longer texts and deeper nesting are shown as plain text: parsing them can stall the page. */
 const MAX_LENGTH = 100_000;
 const MAX_DEPTH = 32;
+/** More diagrams in one message stay code: each of them takes the page some time. */
+const MAX_DIAGRAMS = 20;
 
 const marked = new Marked({ async: false, breaks: true, gfm: true });
 // HTML in the text is shown as it was written and never read as markup. An image is
@@ -75,7 +77,8 @@ function diagramsIn(tokens: Token[]): DiagramTexts {
   let at = 0;
   marked.walkTokens(tokens, (token) => {
     if (token.type !== "code") return;
-    if (/^mermaid(?!\S)/.test(token.lang ?? "")) diagrams.push({ at, text: token.text });
+    const isDiagram = /^mermaid(?!\S)/.test(token.lang ?? "");
+    if (isDiagram && diagrams.length < MAX_DIAGRAMS) diagrams.push({ at, text: token.text });
     at += 1;
   });
   return diagrams;
