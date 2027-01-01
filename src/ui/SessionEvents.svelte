@@ -26,14 +26,14 @@
     return seen;
   });
   $effect(() => {
-    const { target } = query;
+    const payload = { agent_id: query.target };
     void reset;
     void app.generation;
     result = undefined;
     const channel = untrack(() => app.channel());
-    if (!target || !live || !channel) return;
+    if (!payload.agent_id || !live || !channel) return;
     let current = true;
-    void channel.request("list_session_events", { agent_id: target }).then((outcome) => {
+    void untrack(() => channel.request("list_session_events", payload)).then((outcome) => {
       if (!current || !channel.current() || !live) return;
       const { events, events_incomplete: partial = false } =
         outcome.kind === "done" ? outcome.reply : {};

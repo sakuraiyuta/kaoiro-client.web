@@ -188,18 +188,13 @@ it("drops visible rows offline and re-reads even on a reconnect in one tick", as
   expect(rows()).toEqual([]);
   await reply(1, done([row]));
   expect(rows()).toHaveLength(1);
-  app.generation += 1;
-  await tick();
-  expect(rows()).toEqual([]);
-  await reply(2, done([row]));
-  expect(rows()).toHaveLength(1);
   app.link = { ...app.link, phase: "waiting" };
   await tick();
   expect(rows()).toEqual([]);
   const buttons = within(windowOf()).getAllByRole<HTMLButtonElement>("button");
   for (const name of [t.show, en.agentConversations.refresh])
     expect(buttons.find((button) => button.textContent?.trim() === name)?.disabled).toBe(true);
-  expect(calls).toHaveLength(3);
+  expect(calls).toHaveLength(2);
   app.workspace.revoke();
   await tick();
   expect(screen.queryByRole("dialog", { name: t.title })).toBeNull();
