@@ -358,6 +358,13 @@
     margin-top: 10px;
     text-align: center;
   }
+  .reading:has(> :global(.running-work)) .newest {
+    width: max-content;
+    margin-inline-start: auto;
+  }
+  .reading:has(> :global(.running-work)) ol:has(+ .newest) {
+    margin-inline-end: 8em;
+  }
   ol {
     display: flex;
     flex-direction: column;

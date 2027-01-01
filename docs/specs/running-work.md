@@ -75,7 +75,8 @@ enough for the heading and a short row at standard text size. The open list give
 its extra height before the transcript. Their shared box keeps a 120 px minimum and
 does not scroll. The transcript may shrink to zero with the list open or closed, and
 keeps its own 120 px minimum when there is no list. Scroll in the open list or the
-transcript to reach the rest of its contents.
+transcript to reach the rest of its contents. The button that returns to the
+newest message sits beside the transcript text when the list is present.
 Opening, closing or replacing the list
 keeps the reading position in the transcript while the reader is away from the end.
 At 360 px rows wrap without
