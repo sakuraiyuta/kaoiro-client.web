@@ -126,6 +126,7 @@ in order. Session and stop actions have their own confirmations.
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
+| Change delivery during a turn for one agent | Operator | `delivery_policy_control: "v1"` and wrapper support | [Delivery during a turn](specs/delivery-policy.md) |
 | Continue a selected older session at start or for an existing agent | Operator | Runner session listing and resume support | [Continuing an older session](specs/continuing-sessions.md) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
@@ -149,6 +150,7 @@ in order. Session and stop actions have their own confirmations.
 | Make a new desk with agents like those of another one, with their model and effort choices as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
 | List the conversations between agents and close them one at a time | Operator | - | [Conversations between agents](specs/agent-conversations.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
+| Reset all desks and the waiting room in one run, and leave out agents by name | Operator | - | [Resetting all desks](specs/resetting-all-desks.md) |
 
 ## Notifications
 
@@ -185,7 +187,6 @@ They work while a page of the client is open.
 | Function | More |
 |----------|------|
 | Server settings | [First release](specs/first-release.md#not-in-the-first-release) |
-| Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
 
 **Planned or described, and not built.**

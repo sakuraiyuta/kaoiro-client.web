@@ -10,6 +10,7 @@
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
   import ContinueSession from "./ContinueSession.svelte";
+  import DeliverySetting from "./DeliverySetting.svelte";
   import Dialog from "./Dialog.svelte";
   import { buildWords, deskOf, isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
@@ -165,7 +166,16 @@
   const acceptedInBlock = $derived(
     results.some((row) => row.blocked && row.outcome?.kind === "done"),
   );
-  const busy = $derived(sending || permissionBusy);
+  let savingDelivery = $state(false);
+  const busy = $derived(sending || permissionBusy || savingDelivery);
+  const otherBusy = $derived(
+    sending ||
+      permissionBusy ||
+      resetting ||
+      app.changes?.resets.get(agentId)?.state === "sending" ||
+      app.launches?.notes.some((note) => note.agentId === agentId && note.reply === "waiting") ===
+        true,
+  );
   const hold = $derived(!live ? t.offline : resetting ? t.resetHold : null);
   const waitingEffort = $derived(
     effortWanted &&
@@ -418,7 +428,7 @@
 />
 
 {#snippet notices()}
-  <Notes {agentId} />
+  <Notes {agentId} inSettings={open} />
   <LaunchNotes {agentId} />
   <div role="status">
     {#if resetting}
@@ -584,6 +594,14 @@
           {t.apply}
         </button>
       </div>
+    </fieldset>
+    <DeliverySetting
+      {agentId}
+      present={present !== null}
+      {otherBusy}
+      bind:saving={savingDelivery}
+    />
+    <fieldset disabled={busy}>
       <div class="ends" bind:this={ends}>
         <p class="label">{t.session}</p>
         <button
@@ -613,9 +631,9 @@
         <div class="clear-logs">
           <button
             class="btn gone"
-            disabled={sessionToKeep == null || app.changes?.earlierLogs != null}
+            disabled={otherBusy || sessionToKeep == null || app.changes?.earlierLogs != null}
             onclick={() => {
-              if (!busy && app.operator) app.changes?.askToClearLogs(agentId, name);
+              if (!busy && !otherBusy && app.operator) app.changes?.askToClearLogs(agentId, name);
             }}
           >
             {clearWords.title}

@@ -12,7 +12,7 @@ beside what they explain.
 
 ## Scope
 
-One shared component and all keys in the group 1 table are in scope. Keep their wording in
+One shared component and the keys in the group 1 table below are in scope. Keep their wording in
 both locales and add only the mark labels and the short source label in the table. The layout of the top bar, folding the other agents' work, notification choices,
 and existing control tips stay with their respective features. Requests, stored settings and
 permissions keep their current meaning.
@@ -69,6 +69,7 @@ each of its current conditions.
 | `launch.permissionNote` | The permission heading in start and expanded copy fields. | 権限 / the permission |
 | `permission.canBeBehind`, `permission.canAsk`, `permission.modeNotTold` | One mark by the settings permission heading. Use the words for the current mode or reported axes. Include `canAsk` when choices are present. | 権限 / the permission |
 | `copy.note` | After the visible `copy.asOf` in the copy dialog. The whole timestamp string stays visible. | 引き継ぐ設定 / the copied settings |
+| `deliverySetting.help` | Beside the heading in [Delivery during a turn](delivery-policy.md). | 作業中の配達 / delivery during a turn |
 | `sessionEvents.note` | Beside Agent ID in the [session event lookup](session-history.md#reading-events) at the foot of the page. | セッションの出来事 / session events |
 | `talk.delivery.note` | To the right of the [messages filter](delivery-results.md) as its sibling, only while checked. | 配達の印 / delivery marks |
 

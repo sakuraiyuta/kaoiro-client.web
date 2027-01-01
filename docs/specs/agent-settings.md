@@ -137,6 +137,8 @@ or [Reapply](permission-recovery.md#reapplying), block dismissal and other
 actions. Keep the permission revision by the same recovery rule for both
 operations.
 
+[Delivery during a turn](delivery-policy.md) appears above Session and saves immediately.
+
 [Session events](session-history.md#reading-events) opens above the session
 actions, even if neither action is available. [Clear earlier logs](session-history.md#clearing-earlier-logs)
 opens a confirmation below the session actions. Both leave the draft in place.

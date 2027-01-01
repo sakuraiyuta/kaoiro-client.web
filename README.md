@@ -26,6 +26,7 @@ where the work stands with its course, and what waits](docs/images/desk.png)
   first. Your browser can tell you when something new arrives.
 - **Answers in place.** Questions and permissions open as cards, also those that an agent left without waiting.
 - **Conversations** with each agent, with attachments, settings, the use of its context and its limits.
+- **Agent settings.** Change [delivery during a turn](docs/specs/delivery-policy.md).
   Settings also lets operators [clear earlier display logs](docs/specs/session-history.md#clearing-earlier-logs).
 - **Teams.** Create desks, start agents, copy a team, move agents, or give a whole desk new sessions.
   [Restore offline agents](docs/specs/restoring-agents.md) at one desk or across all desks with one confirmation.
