@@ -836,6 +836,7 @@ export const ja: Messages = {
     agent: "エージェント",
     title: "設定",
     heading: (name) => `${name} の設定`,
+    software: (version) => `エージェントの部品の版: ${version}`,
     noChange: "変更しない",
     current: (value) => `現在の値: ${value}`,
     inRoom: (name) => `現在の値: ${name}`,

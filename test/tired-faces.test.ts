@@ -69,16 +69,12 @@ const filling = {
   context: { used_percentage: 60 },
 };
 
-/** An agent that waits for instructions with a filling context, and asks a question. */
+/** An agent that waits for instructions with a filling context. It left a question for later. */
 const agent = wire("a", {
   state: "waiting_input",
   ext: {
     session_capabilities: { supports_context_usage: true, supports_user_input_dialog: true },
     context: { used_percentage: 60 },
-    pending_question: {
-      request_id: "r",
-      questions: [{ question: "Which?", options: [{ label: "A" }] }],
-    },
   },
 });
 const EVENTS: Events = [

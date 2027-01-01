@@ -1,4 +1,5 @@
 import type {
+  AgentBuild,
   AgentMarkers,
   Delivery,
   DirectoryEntry,
@@ -246,6 +247,13 @@ export function parseStatusLine(value: unknown): StatusLine | null {
   if (value.cleared === true) return { ...base, head: null, truncated: false };
   if (!text(value.head)) return null;
   return { ...base, head: value.head, truncated: value.truncated === true };
+}
+
+export function parseBuild(value: unknown): AgentBuild | null {
+  if (!isRecord(value) || !filled(value.build_version) || !filled(value.build_revision))
+    return null;
+  const { build_version: version, build_revision: revision, build_branch: branch } = value;
+  return { version, revision, branch: filled(branch) ? branch : null };
 }
 
 function parseMarker(value: unknown): Marker | null {

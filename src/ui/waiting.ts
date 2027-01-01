@@ -1,5 +1,5 @@
 import type { Messages } from "../i18n/en";
-import { entryKey } from "../protocol/lobby";
+import { entryKey, takesAnswers } from "../protocol/lobby";
 import { isRecord } from "../protocol/parse";
 import { askedBack, awaitsOperator } from "../protocol/questions";
 import { rememberOf, type RememberOffer } from "../protocol/remember";
@@ -228,18 +228,6 @@ export function takesRemark({ tool }: Card & { kind: "permission" }): boolean {
 function requestOf(lobby: LobbyState, agent: Envelope, kind: Card["kind"]) {
   if (kind === "permission") return permissionOf(agent);
   return takesAnswers(lobby, agent) ? questionOf(agent) : null;
-}
-
-/**
- * Whether the wrapper offers the question dialog. Some envelopes do not name the
- * capabilities; then the server lists the question only if the wrapper offered it before.
- */
-function takesAnswers(lobby: LobbyState, { agentId, ext }: Envelope): boolean {
-  if (!Object.hasOwn(ext, "session_capabilities")) {
-    return lobby.markers?.get(agentId)?.requests.includes("question") === true;
-  }
-  const capabilities = ext.session_capabilities;
-  return isRecord(capabilities) && capabilities.supports_user_input_dialog === true;
 }
 
 function permissionOf(agent: Envelope): Card | "unreadable" | null {
