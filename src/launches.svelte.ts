@@ -1,11 +1,13 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { ConnectionView, Outcome } from "./protocol/connection";
+import { isResetting } from "./protocol/lobby";
+import { sessionOwners, validSession } from "./protocol/sessions";
 import type { HostReport, Json, LobbyState } from "./protocol/types";
 import { isPresent, listedName, LOBBY } from "./ui/desks";
 import { directories, requestOf, type Draft } from "./ui/launch";
 
 /** `end` stops the process of an agent that is not connected. */
-export type LaunchAction = "start" | "restore" | "stop" | "end" | "restart";
+export type LaunchAction = "start" | "restore" | "stop" | "end" | "restart" | "switch";
 
 export type Skip =
   | "skipped"
@@ -30,6 +32,7 @@ export interface LaunchNote {
   name: string | null;
   /** What a start was asked with. */
   draft: Draft | null;
+  sessionId: string | null;
   /** The desk that the reply named, or null if it named none. */
   room: string | null;
   reply: "skipped" | "waiting" | "passed_on" | "unconfirmed" | "refused";
@@ -67,7 +70,8 @@ export function startedBy(outcome: Outcome): string | null {
  */
 interface Wait {
   key: number;
-  action: "restore" | "restart";
+  action: "restore" | "restart" | "switch";
+  sessionId: string | null;
   before?: HostReport;
   away: boolean;
 }
@@ -93,8 +97,14 @@ export class Launches {
   }
 
   /** The note keeps a refusal in the dialog, so a refused start leaves none. */
-  async start(draft: Draft): Promise<Outcome> {
-    const outcome = await this.#change("spawn", requestOf(draft));
+  async start(draft: Draft, sessionId: string | null = null): Promise<Outcome> {
+    if (
+      sessionId !== null &&
+      (!validSession(sessionId) ||
+        sessionOwners(this.#link().lobby, draft.host ?? "").has(sessionId))
+    )
+      return { kind: "refused", reason: "already_running" };
+    const outcome = await this.#change("spawn", requestOf(draft, sessionId));
     if (this.#ended || outcome.kind === "refused") return outcome;
     if (draft.host !== null && draft.directory !== null) {
       directories.keep(draft.host, draft.directory);
@@ -105,6 +115,7 @@ export class Launches {
       action: "start",
       agentId,
       draft,
+      sessionId,
       room: typeof room === "string" ? room : null,
       reply: agentId === null ? "unconfirmed" : "passed_on",
     });
@@ -145,20 +156,51 @@ export class Launches {
     this.#update(key, { name, skip });
   }
 
-  async ask(action: Exclude<LaunchAction, "start">, agentId: string, host: string, group?: symbol) {
-    const begins = action === "restore" || action === "restart";
+  ask(
+    action: Exclude<LaunchAction, "start" | "switch">,
+    agentId: string,
+    host: string,
+    group?: symbol,
+  ) {
+    return this.#ask(action, agentId, host, group, null, false);
+  }
+
+  switchSession(agentId: string, host: string, sessionId: string) {
+    const { lobby } = this.#link();
+    if (
+      lobby === null ||
+      isResetting(lobby, agentId) ||
+      !validSession(sessionId) ||
+      sessionOwners(lobby, host).has(sessionId)
+    )
+      return;
+    const present = connected(lobby, agentId);
+    if (present === null) return;
+    return this.#ask("switch", agentId, host, undefined, sessionId, !present);
+  }
+
+  async #ask(
+    action: Exclude<LaunchAction, "start">,
+    agentId: string,
+    host: string,
+    group: symbol | undefined,
+    sessionId: string | null,
+    away: boolean,
+  ) {
+    const begins = action === "restore" || action === "restart" || action === "switch";
     if (!this.canAsk(agentId) || (begins && this.waitOf(agentId) !== null)) return;
     for (const note of this.notes) if (note.agentId === agentId) this.dismiss(note);
-    const key = this.#add({ action, agentId, reply: "waiting", group });
+    const key = this.#add({ action, agentId, sessionId, away, reply: "waiting", group });
     if (begins)
-      this.#waits.set(agentId, { key, action, before: this.#before.get(key), away: false });
-    const outcome =
-      action === "restore"
-        ? await this.#change("restore", { agent_id: agentId })
-        : await this.#change(action === "restart" ? "restart" : "stop", {
+      this.#waits.set(agentId, { key, action, before: this.#before.get(key), away, sessionId });
+    const outcome = await (action === "switch"
+      ? this.#change("resume_session", { agent_id: agentId, session_id: sessionId })
+      : action === "restore"
+        ? this.#change("restore", { agent_id: agentId })
+        : this.#change(action === "restart" ? "restart" : "stop", {
             host_id: host,
             agent_id: agentId,
-          });
+          }));
     if (this.#ended) return;
     if (begins && outcome.kind !== "done") this.#waits.delete(agentId);
     this.#update(key, {
@@ -180,8 +222,10 @@ export class Launches {
     if (phase === "live" && lobby) {
       for (const [id, wait] of this.#waits) {
         if (lobby.deleted.has(id)) this.#waits.delete(id);
-        else if (wait.action === "restart") {
-          const { away, arrived } = followed(wait, connected(lobby, id));
+        else if (wait.action === "restart" || wait.action === "switch") {
+          const selected =
+            wait.sessionId === null || lobby.agents.get(id)?.sessionId === wait.sessionId;
+          const { away, arrived } = followed(wait, connected(lobby, id), selected);
           if (arrived) this.#waits.delete(id);
           else if (away !== wait.away) this.#waits.set(id, { ...wait, away });
         } else {
@@ -207,14 +251,19 @@ export class Launches {
       }
       this.#record(note, lobby.reports.get(note.agentId));
       const isConnected = connected(lobby, note.agentId);
-      const seen = note.action === "restart" ? this.#seen(note, isConnected) : note;
+      const selected =
+        note.sessionId === null || lobby.agents.get(note.agentId)?.sessionId === note.sessionId;
+      const seen =
+        note.action === "restart" || note.action === "switch"
+          ? this.#seen(note, isConnected, selected)
+          : note;
       this.#advance(seen, isConnected, lobby);
     }
   }
 
   /** Also before the reply, and after the wait, which the note can outlast. */
-  #seen(note: LaunchNote, isConnected: boolean | null): LaunchNote {
-    const { away, arrived } = followed(note, isConnected);
+  #seen(note: LaunchNote, isConnected: boolean | null, selected: boolean): LaunchNote {
+    const { away, arrived } = followed(note, isConnected, selected);
     if (away === note.away && arrived === note.arrived) return note;
     this.#update(note.key, { away, arrived });
     return { ...note, away, arrived };
@@ -242,7 +291,10 @@ export class Launches {
   #advance(note: LaunchNote, isConnected: boolean | null, lobby: LobbyState): void {
     if (note.reply === "waiting" || (note.reply === "refused" && !note.group)) return;
     if (isSettled(note, isConnected, lobby)) this.dismiss(note);
-    else if (note.action === "start" && isConnected === true && !note.arrived) {
+    else if (note.action === "switch" && note.arrived) {
+      clearTimeout(this.#timers.get(note.key));
+      this.#timers.delete(note.key);
+    } else if (note.action === "start" && isConnected === true && !note.arrived) {
       clearTimeout(this.#timers.get(note.key));
       this.#update(note.key, { arrived: true, lost: false, quiet: false });
     }
@@ -267,7 +319,7 @@ export class Launches {
 
   #add(
     note: Pick<LaunchNote, "action" | "agentId" | "reply" | "group"> &
-      Partial<Pick<LaunchNote, "draft" | "room">>,
+      Partial<Pick<LaunchNote, "draft" | "room" | "sessionId" | "away">>,
   ): number {
     const key = ++this.#keys;
     const { lobby } = this.#link();
@@ -284,7 +336,10 @@ export class Launches {
       quiet: false,
     };
     const known = { name, reason: null, report: null, ...none };
-    this.notes = [...this.notes, { key, draft: null, room: null, ...note, ...known }];
+    this.notes = [
+      ...this.notes,
+      { key, draft: null, room: null, sessionId: null, ...known, ...note },
+    ];
     if (note.reply === "passed_on") this.#wait(key);
     return key;
   }
@@ -315,10 +370,11 @@ export class Launches {
 function followed(
   { away, arrived = false }: { away: boolean; arrived?: boolean },
   isConnected: boolean | null,
+  selected: boolean,
 ) {
   return {
     away: away || isConnected === false,
-    arrived: arrived || (away && isConnected === true),
+    arrived: arrived || (away && isConnected === true && selected),
   };
 }
 
@@ -339,6 +395,7 @@ function isSettled(note: LaunchNote, isConnected: boolean | null, lobby: LobbySt
   if (note.action === "stop") return isConnected === false;
   // Without a reply it is not known whether it was this request that did it.
   if (note.action === "restart") return note.arrived && note.reply === "passed_on";
+  if (note.action === "switch") return false;
   if (note.action !== "start") return isConnected === true;
   // It came once and is where it was wanted. It need not be connected at that moment.
   return (note.arrived || isConnected === true) && isPlaced(note, lobby);

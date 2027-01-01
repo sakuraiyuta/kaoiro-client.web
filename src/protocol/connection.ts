@@ -1,6 +1,7 @@
 import { applyEvent, emptyLobby } from "./lobby";
 import { isRecord } from "./parse";
 import { withoutQuestions } from "./questions";
+import { withoutSessionList } from "./sessions";
 import { askSheets, hasSheets, sheetNotTaken, withoutSheets, type SheetRead } from "./sheets";
 import type { Json, LobbyState } from "./types";
 import { randomUUID } from "./uuid";
@@ -354,6 +355,9 @@ export class Connection {
     if (attempt.capabilities.operator_questions !== "v1") {
       attempt.lobby = withoutQuestions(attempt.lobby);
     }
+    if (attempt.capabilities.action_marker !== "v1") {
+      attempt.lobby = withoutSessionList(attempt.lobby);
+    }
     const { lobby, reads } = hasSheets(attempt.capabilities)
       ? askSheets(attempt.lobby, randomUUID)
       : // Without sheets nothing of them is kept, also what came before the join.
@@ -394,7 +398,7 @@ export class Connection {
     attempt.transport?.close();
     // Not the sheets: the server can end a connection because the role was taken away,
     // and does not say so.
-    attempt.lobby = withoutSheets(attempt.lobby);
+    attempt.lobby = withoutSessionList(withoutSheets(attempt.lobby));
     if (attempt.liveSince !== null) {
       // The rest of the state stays on the page with its age.
       this.#view = { ...this.#view, lobby: attempt.lobby, staleSince: Date.now() };

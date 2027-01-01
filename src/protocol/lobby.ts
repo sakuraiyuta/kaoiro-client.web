@@ -12,6 +12,7 @@ import {
   parseStatusLine,
 } from "./parse";
 import { QUESTION_REDUCERS } from "./questions";
+import { sessionList } from "./sessions";
 import { noSheets, SHEET_REDUCERS } from "./sheets";
 import type { Envelope, Json, LobbyState, ResetRun, StatusLine } from "./types";
 
@@ -63,6 +64,7 @@ export function emptyLobby(): LobbyState {
     historyIncomplete: false,
     clearWatermarks: new Map(),
     sessions: new Map(),
+    sessionList: null,
     replays: new Map(),
     takes: new Map(),
     resetRuns: new Map(),
@@ -282,6 +284,11 @@ const REDUCERS: Record<string, Reducer> = {
     if (typeof requestId !== "string" || typeof ok !== "boolean") return null;
     const failure = ok ? null : typeof reason === "string" ? reason : "unknown_error";
     return { ...state, modelRead: { requestId, failure } };
+  },
+
+  runner_sessions(state, payload) {
+    const report = sessionList(payload);
+    return report === null ? null : { ...state, sessionList: report };
   },
 
   spawn_result(state, payload) {

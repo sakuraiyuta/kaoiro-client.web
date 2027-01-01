@@ -9,6 +9,7 @@
   import { useApp } from "./context";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentPermission from "./AgentPermission.svelte";
+  import ContinueSession from "./ContinueSession.svelte";
   import Dialog from "./Dialog.svelte";
   import { isPresent, nameOf, personaOf, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
@@ -596,6 +597,7 @@
         {/if}
         <p class="label">{t.agent}</p>
         <RestartAgent {lobby} {agentId} />
+        <ContinueSession {lobby} {agentId} />
         <div class="agent-actions">
           <EndAgent {lobby} {agentId} action="stop" />
           {#if known && !present}

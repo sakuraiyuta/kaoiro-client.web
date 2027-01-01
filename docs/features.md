@@ -122,6 +122,7 @@ in order. Session and stop actions have their own confirmations.
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
+| Continue a selected older session at start or for an existing agent | Operator | Runner session listing and resume support | [Continuing an older session](specs/continuing-sessions.md) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
@@ -178,7 +179,6 @@ They work while a page of the client is open.
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
-| Choosing an older session to continue | [Starting agents](specs/starting-agents.md#not-included) |
 
 **Planned or described, and not built.**
 

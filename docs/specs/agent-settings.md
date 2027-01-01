@@ -148,6 +148,10 @@ session and the last row. It keeps its place in this order while the agent is of
 heading like "Session", "Agent" (「エージェント」), above Restart and the last row: neither of them is
 an action on the session.
 
+[Continue an older session](continuing-sessions.md) has its own row beside Restart. It opens a
+list for the agent's recorded host, directory and engine. The operator confirms the switch
+when the agent is connected.
+
 ### After stopping an agent
 
 Let the operator delete an agent where they stopped it, without searching

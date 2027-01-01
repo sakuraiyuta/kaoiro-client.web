@@ -18,7 +18,7 @@
   const notes = $derived(
     (app.launches?.notes ?? []).filter((note) => agentId === null || note.agentId === agentId),
   );
-  let again = $state.raw<Draft | null>(null);
+  let again = $state.raw<{ draft: Draft; older: boolean } | null>(null);
 
   function nameFor({ agentId: id, name, draft }: LaunchNote): string {
     const typed = draft?.name.trim();
@@ -39,10 +39,17 @@
   function words(note: LaunchNote): string {
     const { action, reply, reason, draft, arrived, gone } = note;
     if (reply === "refused") {
-      const isBusy = action === "restart" && reason === "agent_busy";
+      const isBusy = (action === "restart" || action === "switch") && reason === "agent_busy";
       return t.notSent(isBusy ? t.restart.busy : i18n.reason(reason ?? ""));
     }
     if (gone) return t.deleted;
+    if (action === "switch") {
+      const past = i18n.t.past;
+      if (reply === "waiting") return past.pending;
+      if (arrived && reply === "passed_on") return past.confirmed;
+      if (reply === "unconfirmed" || note.quiet || note.lost) return past.unknown;
+      return past.passedOn;
+    }
     if (action === "restart") {
       if (reply === "passed_on") return restartWords(note);
     } else if (arrived) return t.arrived;
@@ -76,8 +83,23 @@
     return !lost || (lobby !== null && agentId !== null && isListed(lobby, agentId));
   }
 
-  function told({ report, action }: LaunchNote): string | null {
-    if (report === null || (action === "restart" && report.ok)) return null;
+  function mayEnd(note: LaunchNote): boolean {
+    const wait = note.agentId === null ? null : app.launches?.waitOf(note.agentId);
+    // A process reported during a restart or switch may be the new one.
+    return (
+      note.action !== "restart" &&
+      note.sessionId === null &&
+      wait !== "restart" &&
+      wait !== "switch" &&
+      note.report?.reason === "already_running" &&
+      !note.old &&
+      !note.gone
+    );
+  }
+
+  function told({ report, action, sessionId }: LaunchNote): string | null {
+    if (report === null || ((action === "restart" || action === "switch") && report.ok))
+      return null;
     const { reason } = report;
     const text = report.ok
       ? t.reportedOk
@@ -85,6 +107,9 @@
         ? t.reports[reason]!
         : (reason ?? t.reports.error!);
     if (action === "restart") return t.restart.reported(text);
+    if (action === "start" && sessionId !== null && reason === "already_running") {
+      return t.reported(i18n.time(report.at), i18n.t.past.occupiedReport);
+    }
     return t.reported(i18n.time(report.at), text);
   }
 
@@ -152,8 +177,8 @@
       {:else}
         {#if where !== null}<p>{where}</p>{/if}
         {#if report !== null}<p>{report}</p>{/if}
-        {#if note.lost && note.action !== "restart"}<p>{t.lost}</p>{/if}
-        {#if note.quiet && note.action !== "end" && note.action !== "restart" && !failed}
+        {#if note.lost && note.action !== "restart" && note.action !== "switch"}<p>{t.lost}</p>{/if}
+        {#if note.quiet && note.action !== "end" && note.action !== "restart" && note.action !== "switch" && !failed}
           <p>
             {note.action === "stop" ? t.quietStop : note.report === null ? t.quiet : t.quietStarted}
           </p>
@@ -163,13 +188,20 @@
     </div>
     <div class="actions">
       {#if toRepeat}
-        <button class="btn" disabled={!live} onclick={() => (again = note.draft)}>{t.again}</button>
+        <button
+          class="btn"
+          disabled={!live}
+          onclick={() => {
+            if (note.draft) again = { draft: note.draft, older: note.sessionId !== null };
+          }}
+        >
+          {t.again}
+        </button>
         {#if note.agentId !== null && lobby !== null}
           <DeleteAgent {lobby} agentId={note.agentId} named told={nameFor(note)} />
         {/if}
       {/if}
-      <!-- Not of a restart, nor of a stop while one is waited for: that process can be the new one. -->
-      {#if note.action !== "restart" && app.launches?.waitOf(note.agentId ?? "") !== "restart" && note.report?.reason === "already_running" && !note.old && !note.gone && note.agentId !== null && lobby !== null}
+      {#if mayEnd(note) && note.agentId !== null && lobby !== null}
         <EndAgent {lobby} agentId={note.agentId} action="end" />
       {/if}
       {#if !grouped}<button
@@ -183,7 +215,12 @@
   </div>
 {/snippet}
 {#if again !== null}
-  <StartDialog room={again.room ?? LOBBY} from={again} onclose={() => (again = null)} />
+  <StartDialog
+    room={again.draft.room ?? LOBBY}
+    from={again.draft}
+    older={again.older}
+    onclose={() => (again = null)}
+  />
 {/if}
 
 <style>
