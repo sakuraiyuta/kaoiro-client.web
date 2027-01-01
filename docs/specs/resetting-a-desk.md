@@ -34,7 +34,8 @@ nothing new on the server. Only operators see it.
 ## Where it is
 
 - "Reset this desk" is with the other controls of a desk, at its end. The waiting room has it as
-  well, where an agent can be started in it.
+  well, where an agent can be started in it, with the name "Reset the waiting room" (ロビーをリセット): "Reset all desks"
+  is near.
 - The dialog that closes a matter has the choice "Then reset this desk", off at first. If the server
   said that the matter was closed, the dialog of the reset opens. It asks on its own: closing the
   matter has happened by then, whatever the person does next. The choice is not there for a matter
@@ -105,8 +106,7 @@ be opened again.
 ### When it has no footing any more
 
 That is so if the connection is not the one the dialog was opened on or is not live, if the person is no operator
-any more, if this connection has no list of the desks, or if the list of the agents is cut. A list of the desks
-that is cut is not among these: it only means that there are no targets, at the two times they are worked out.
+any more, if this connection has no list of the desks, or if that list or the one of the agents is cut.
 
 ## What happens
 
@@ -116,8 +116,8 @@ when the one before has its answer or had none in time. Nothing is sent twice. F
 chosen, and the dialog cannot be closed until the last answer.
 
 **The run stops** if it has no footing any more, and at the answer `forbidden`. It sends nothing more then. The
-footing is looked at right before a request is sent and right after its answer, and not in between: a list of
-the agents that is cut and is whole again before the answer does not stop the run. The answer counts first, as the
+footing is looked at right before a request is sent and right after its answer, and not in between: a list
+that is cut and is whole again before the answer does not stop the run. The answer counts first, as the
 table says, and then the run stops. Only the loss of the role [ends the dialog at once](#the-result). Everything
 else lets the run go on:
 
@@ -178,8 +178,8 @@ desks is no such end: the dialog stays in front, and the run goes on.
   - each line of the table, for the first and the last request of its kind, that the next one follows, and the
     order of the requests;
   - each way to lose the footing, before the person presses "Reset", before a request, and while one waits and
-    still at its answer: that answer counts, and nothing more is sent. Two do not stop the run: a list of the
-    agents that is whole again before the answer, and a list of the desks that is cut;
+    still at its answer: that answer counts, and nothing more is sent. A list that is cut and whole again before
+    the answer does not stop the run;
   - the loss of the role while a request waits: the dialog closes, there is no result, nothing more is sent, and
     the reset of the desk does not connect again;
   - a second way to open it while one is open, and a late reply after the dialog was closed and opened again;

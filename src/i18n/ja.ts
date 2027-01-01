@@ -868,15 +868,21 @@ export const ja: Messages = {
   },
   deskReset: {
     open: "この机をリセット",
+    openLobby: "ロビーをリセット",
     openAll: "すべての机をリセット",
     titleAll: "すべての机をリセットしますか?",
     amount: (desks, agents, conversations) =>
       `机 ${desks} 台、接続中のエージェント ${agents} 人、エージェント間の会話 ${conversations} 件`,
     leftOut: (names) => `机が分からないため対象外: ${names}`,
-    stay: (count) => `閉じない会話 (分かっている分): ${count} 件`,
+    stay: (count) => `机が分からない相手がいるため、閉じない会話: ${count} 件`,
     alsoLeftOut: (count) =>
       `上の会話 ${count} 件を閉じます。選択から外したエージェントの会話も閉じます。`,
-    goAll: (agents, conversations) => `${agents} 人をリセットし、会話 ${conversations} 件を閉じる`,
+    goAll: (agents, conversations) => {
+      if (agents === 0)
+        return conversations === 0 ? "リセット" : `会話 ${conversations} 件を閉じる`;
+      if (conversations === 0) return `${agents} 人をリセット`;
+      return `${agents} 人をリセットし、会話 ${conversations} 件を閉じる`;
+    },
     since: (count, names) =>
       `この画面を開いた後に増えたため対象外: 会話 ${count} 件${names === "" ? "" : `、エージェント ${names}`}`,
     afterwards: "続けて、この机をリセットする",
@@ -886,7 +892,8 @@ export const ja: Messages = {
     conversations: (count) => `閉じる会話: ${count} 件`,
     forgets:
       "リセットに成功したエージェントは、これまでの指示や会話を忘れます。この確認の後のやり取りも忘れ、画面上のログも消去されます。",
-    atWork: "順番が来たときに作業中のエージェントは、サーバーに拒否されセッションが残ります。",
+    atWork:
+      "作業中のエージェントは、リセットの順番が来ても拒否され、今のセッションのまま残ります。",
     noWayBack: "これらの操作は取り消せません。",
     checkedOnce:
       "「リセット」を押した後、机にいるエージェントをもう一度確認します。その後に移動したエージェントや、移動がこのページにまだ届いていないエージェントには、移動先でもリセットを依頼することがあります。",
@@ -898,7 +905,7 @@ export const ja: Messages = {
     stops: {
       connection: "中断しました。接続が切れたか、再接続されました。",
       role: "中断しました。この操作は許可されていません。",
-      desks: "中断しました。机の一覧が見当たりません。",
+      desks: "中断しました。机の一覧が無いか、途中で切れています。",
       agents: "中断しました。エージェントの一覧が途中で切れています。",
     },
     unasked: (count, names) =>

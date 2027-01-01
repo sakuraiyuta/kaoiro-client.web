@@ -62,7 +62,7 @@ in **both** lists and is still chosen. Without targets the second time, nothing 
 | Between the two | Effect |
 |-----------------|--------|
 | A conversation was closed | Not asked for, and not counted |
-| A conversation was opened, or an agent connected | Left as it is, and said in the result |
+| A conversation was opened, or an agent connected, also one that is left out because a desk is not known | Left as it is, and said in the result |
 | An agent went away | Its row says that it is not connected |
 
 For one desk any difference ends the act. With all desks there is nearly always some agent that opens a conversation
@@ -71,23 +71,24 @@ while the person reads, and the act would rarely begin. Nothing that the person 
 ## What the person confirms
 
 1. How much: the number of desks, of connected agents and of conversations.
-2. Who is left out because the desk is not known, if anybody, and how many conversations are known to stay open, if
-   any. There is no line that says 0: the server leaves some conversations of deleted agents out of its reply. They
-   stay open and cannot be counted.
+2. Who is left out because the desk is not known, if anybody, and how many conversations stay open because of somebody
+   whose desk is not known, if any. There is no line that says 0: the server leaves some conversations of deleted agents
+   out of its reply. They stay open and cannot be counted.
 3. The rows of the agents as for one desk, under the name of each desk, in the order of the page, the waiting room
    last. All are chosen at first. A desk without a connected agent has no heading.
 4. The notes of the desk, without the one about moving, and with the one that the conversations of line 1 are closed,
-   also those of an agent that is left out.
-5. The button that does it. It says the numbers that it would ask for now and changes with the choice. It never has the
-   first focus. It is off when both numbers are 0.
+   also those of an agent that is left out. That one is there only if there are any.
+5. The button that does it. It says the numbers that it would ask for now and changes with the choice. A number that
+   is 0 is not said. It never has the first focus. With both numbers at 0 it is off and says "Reset".
 
 No word has to be typed: the list with names and the numbers on the button say more than a word does.
 
 ## The run and the result
 
 As for a desk, in the same order: first all conversations, then the agents, by id, one request at a time, nothing twice.
-One failure does not end the run. Loss of the connection, of the role or of a list ends it, and the result names what was
-not asked for. While conversations are closed, their number counts up, since no row changes then.
+One failure does not end the run. Loss of the connection, of the role or of a list ends it, also if a list
+is cut, and the result names what was not asked for. While conversations are closed, their number counts up, since no row
+changes then.
 
 The dialog cannot be closed during the run. A request without an answer ends after 10 seconds, and a connection that is
 gone ends the run, so it does not stay for ever. Leaving or reloading the page ends it: nothing more is sent, and there is
@@ -105,9 +106,11 @@ Everything else is that of the desk.
 | Heading | Reset all desks? | すべての机をリセットしますか? |
 | How much | {d} desks, {a} connected agents, {c} open conversations between agents | 机 {d} 台、接続中のエージェント {a} 人、エージェント間の会話 {c} 件 |
 | Left out | Left out, because their desk is not known: {names} | 机が分からないため対象外: {names} |
-| Stay open, from 1 on | Conversations known to stay open: {n} | 閉じない会話 (分かっている分): {n} 件 |
-| Note | The {c} conversations are closed, also those of agents that you leave out. | 上の会話 {c} 件を閉じます。選択から外したエージェントの会話も閉じます。 |
+| Stay open, from 1 on | Conversations that stay open, because the desk of somebody in them is not known: {n} | 机が分からない相手がいるため、閉じない会話: {n} 件 |
+| Note, from 1 on | The {c} conversations are closed, also those of agents that you leave out. | 上の会話 {c} 件を閉じます。選択から外したエージェントの会話も閉じます。 |
 | Go | Reset {a} agents, close {c} conversations | {a} 人をリセットし、会話 {c} 件を閉じる |
+| Go, without conversations | Reset {a} agents | {a} 人をリセット |
+| Go, without agents | Close {c} conversations | 会話 {c} 件を閉じる |
 | Came up since | Came up after this window opened and left as it is: {n} conversations; agents: {names} | この画面を開いた後に増えたため対象外: 会話 {n} 件、エージェント {names} |
 
 ## Differences from the bundled dashboard
@@ -129,8 +132,8 @@ Everything else is that of the desk.
 | An agent at a desk that is gone, a deleted one, a participant that no list has; a conversation with each: no request names them | Count every unknown desk as the waiting room |
 | A reply without a conversation that is open: no line says that none stays open. Two in the reply that stay open: the number 2 | Show the line also for 0 |
 | Each reason for no targets, at each of the two looks: no request that changes something | Ignore the mark of a cut list |
-| Between the looks: one conversation less, one more, an agent more, an agent gone, a move | Use the second list alone; use the first alone |
-| A refusal and a missing answer in the middle: the next one follows. The connection, the role and a list lost in the middle: nothing follows | Go on after the loss |
+| Between the looks: one conversation less, one more, an agent more, each also with an unknown desk, an agent gone, a move | Use the second list alone; use the first alone |
+| A refusal and a missing answer in the middle: the next one follows. The connection, the role and a list lost or cut in the middle: nothing follows | Go on after the loss |
 | Two presses, a desk's reset while this is open, and the other way round: one run | Keep two dialogs |
 | The numbers on the button with rows left out, and none | Take the numbers of the opening |
 | In the browser: 40 agents at 8 desks, 360 and 1440 pixels, both languages, light and dark, keyboard alone | - |

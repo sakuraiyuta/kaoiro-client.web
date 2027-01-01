@@ -12,8 +12,8 @@ export interface Targets {
   agents: readonly string[];
   /** Only of all desks: the connected agents whose desk is not known. */
   leftOut?: readonly string[];
-  /** Only of all desks: how many open conversations of the reply stay open. */
-  stay?: number;
+  /** Only of all desks: the open conversations of the reply that stay open. */
+  stay?: readonly string[];
 }
 
 /**
@@ -82,7 +82,8 @@ export function targetsOf(
   };
   if (roomId !== null) return targets;
   const leftOut = present.filter((id) => !isPlaced(id)).sort();
-  return { ...targets, leftOut, stay: open.length - sure.length };
+  const stay = open.filter((row) => !sure.includes(row)).map((row) => row.conversation_id);
+  return { ...targets, leftOut, stay };
 }
 
 /** Why the dialog has no footing any more. */
@@ -180,7 +181,7 @@ export class DeskReset {
     const { lobby } = this.#ports.link();
     if (!this.live()) return "connection";
     if (!this.#ports.operator()) return "role";
-    if (lobby?.rooms == null) return "desks";
+    if (lobby?.rooms == null || lobby.rooms.incomplete) return "desks";
     return lobby.agentsIncomplete ? "agents" : null;
   }
 
@@ -261,10 +262,15 @@ export class DeskReset {
       if (isAway) row.answer = { kind: "away" };
     }
     if (this.#roomId !== null) return conversations;
-    const agents = second.agents.filter((id) => !first.agents.includes(id));
+    // Also what would have been left out anyway.
+    const talks = ({ conversations, stay = [] }: Targets) => [...conversations, ...stay];
+    const everybody = ({ agents, leftOut = [] }: Targets) => [...agents, ...leftOut];
+    const isNew = (before: readonly string[]) => (id: string) => !before.includes(id);
     this.since = {
-      conversations: second.conversations.length - conversations.length,
-      agents: agents.map((id) => (lobby === null ? id : nameOf(lobby, id))),
+      conversations: talks(second).filter(isNew(talks(first))).length,
+      agents: everybody(second)
+        .filter(isNew(everybody(first)))
+        .map((id) => (lobby === null ? id : nameOf(lobby, id))),
     };
     return conversations;
   }

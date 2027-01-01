@@ -71,6 +71,7 @@ const offered = (root: HTMLElement = document.body) =>
     en.launch.open,
     en.copy.open,
     en.deskReset.open,
+    en.deskReset.openLobby,
     en.roomActions.create,
   ].filter((name) => within(root).queryByRole("button", { name }) !== null);
 
@@ -198,7 +199,7 @@ describe("a desk and the lobby in a wide window", () => {
     open("#/");
     const lobby = en.desks.waitingRoom;
     expect(document.querySelector(".row")!.lastElementChild).toBe(button(en.launch.open));
-    expect(offered(row(lobby))).toEqual([en.deskReset.open]);
+    expect(offered(row(lobby))).toEqual([en.deskReset.openLobby]);
   });
 
   it("offers a viewer none of them", () => {
@@ -396,7 +397,7 @@ describe("the folds of a narrow window", () => {
       en.orders.agents,
       en.deskReset.openAll,
     ]);
-    expect(held(en.desks.lobbyFold)).toEqual([en.launch.open, en.deskReset.open]);
+    expect(held(en.desks.lobbyFold)).toEqual([en.launch.open, en.deskReset.openLobby]);
     expect(body(en.desks.lobbyFold).querySelector(".ends p")!.textContent).toBe(
       en.desks.waitingRoom,
     );

@@ -65,7 +65,7 @@
   const leftOut = $derived(
     lobby ? (reset.targets?.leftOut ?? []).map((id) => nameOf(lobby, id)).join(", ") : "",
   );
-  const stay = $derived(reset.targets?.stay ?? 0);
+  const stay = $derived(reset.targets?.stay?.length ?? 0);
 
   const unasked = $derived({
     conversations: (reset.targets?.conversations.length ?? 0) - reset.closed - reset.unconfirmed,
@@ -159,7 +159,11 @@
         <li>{t.forgets}</li>
         <li>{t.atWork}</li>
         <li>{t.noWayBack}</li>
-        <li>{of === null ? t.alsoLeftOut(reset.targets!.conversations.length) : t.checkedOnce}</li>
+        {#if of !== null}
+          <li>{t.checkedOnce}</li>
+        {:else if count > 0}
+          <li>{t.alsoLeftOut(count)}</li>
+        {/if}
       </ul>
       {#if reset.stop() !== null}<p role="alert"><strong>{t.reopen}</strong></p>{/if}
     {:else if reset.phase === "over"}

@@ -19,8 +19,9 @@ what a reset does, Cancel and Reset](../images/site-reset-en.png)
 
 ## Reset a desk
 
-**Reset this desk** is at the end of a desk and, in a narrow window, under **Actions and order**. The waiting room has it
-too. When you close a matter, you can choose **Then reset this desk**, and the reset opens after the close.
+**Reset this desk** is at the end of a desk and, in a narrow window, under **Actions and order**. The waiting room has
+**Reset the waiting room**. When you close a matter, you can choose **Then reset this desk**, and the reset opens after
+the close.
 
 1. The window says how many conversations will be closed: those between agents of this desk alone. It lists the connected
    agents, all ticked. Untick one to keep its session. The conversations to be closed stay the same.
