@@ -101,11 +101,14 @@ This is for every width, in the conversation and on the desk.
   name of the client for both. Menu shows and hides the language, the [notification controls](places.md#bar),
   the account and the logout. Before the login it has only the language, and only a narrow window has it: a wider one
   shows the language in the bar. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
-- Up to 1,100 pixels a second row, only while there is something to say: the state of the connection with the
-  time of what is shown, the button to connect now, and an expiring login. They can all be
+- The bar is folded after the login at every width, and before it in a narrow window. Only a folded bar has the
+  rows described here. Before the login, a wider window has what there is to say among the rest of the bar, and it
+  wraps where it has to.
+  Up to 1,100 pixels the folded bar has a second row, only while there is something to say: the state of the
+  connection with the time of what is shown, the button to connect now, and an expiring login. They can all be
   there at once. A wider window has them in the first row, between the logo and what waits, and long words wrap there.
-  At every width the second row has the two about notifications. With saved consent, a registration failure links to the notification
-  settings even with the menu closed. If the link disappears while the dialog
+  At every width of the folded bar the second row has the two about notifications.
+  With saved consent, a registration failure links to the notification settings even with the menu closed. If the link disappears while the dialog
   is open, closing the dialog returns focus to Menu.
   An unconfirmed removal takes precedence and stays visible even at login.
   None of these moves Menu: it stays at the right end of the first row, and what waits stands just

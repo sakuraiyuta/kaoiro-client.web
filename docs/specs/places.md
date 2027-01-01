@@ -1,6 +1,6 @@
 ---
 title: Places
-description: Where things are on the pages, which controls a narrow window folds away, how the bar at the top stays, and what a reload comes back to.
+description: Where things are on the pages, which controls fold away and at which width, how the bar at the top stays, and what a reload comes back to.
 status: accepted
 last_updated: 2027-01-01
 related_adrs: [5]

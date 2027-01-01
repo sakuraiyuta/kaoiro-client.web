@@ -2,7 +2,7 @@
 title: Custom CSS
 description: A person's own CSS for this browser, where it is written, when it is applied, and how to open the page without it.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_adrs: []
 related_specs: [places, phone-layout, moving-around, connection]
 ---
@@ -108,8 +108,9 @@ The server does not change.
   client, and only custom properties on `:root` take effect.
 - **Only before the `#`**: a change after the `#` does not load the page again, so a mark added there to the page in
   front of the person would do nothing.
-- **At the bottom of the page**: the bar has no room for one more button. At 1440 pixels, in English and with a kept
-  login, it fell into a second row and pushed the desks down.
+- **At the bottom of the page**: the bar had no room for one more button when this was decided. At 1440 pixels, in English
+  and with a kept login, it fell into a second row and pushed the desks down. The controls of the bar were not yet
+  in its menu then.
 - **100,000**: a browser keeps about 5 million characters for one origin, and the login is kept there too.
 
 ## Checks
