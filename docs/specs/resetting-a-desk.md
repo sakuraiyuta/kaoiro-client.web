@@ -24,7 +24,7 @@ nothing new on the server. Only operators see it.
 
 ## Not included
 
-- All desks at once. The bundled dashboard has that in its settings.
+- All desks at once: see [resetting all desks](resetting-all-desks.md).
 - Interrupting an agent that works. The server refuses its reset.
 - Conversations with an agent that is at another desk when the targets are checked. This does not close them.
 - Agents that are not connected. A session saved for restoring them stays as it is.

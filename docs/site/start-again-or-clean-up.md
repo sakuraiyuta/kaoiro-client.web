@@ -1,8 +1,8 @@
 ---
 title: Start again or clean up
-description: Reset a desk, delete a desk, and close conversations between agents.
+description: Reset a desk or all desks, delete a desk, and close conversations between agents.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Start again or clean up
@@ -11,7 +11,7 @@ last_updated: 2026-12-31
 
 This page is for an **operator**. None of what it describes can be taken back.
 
-**In short:** **Reset this desk** asks for new sessions for a team, **Delete the desk** removes a desk, and **Agent
+**In short:** **Reset this desk** asks for new sessions for a team, **Reset all desks** for all teams, **Delete the desk** removes a desk, and **Agent
 conversations** closes one conversation between agents.
 
 ![The window Reset Booking site: the number of conversations to be closed, a row for each connected agent with a tick,
@@ -28,8 +28,18 @@ too. When you close a matter, you can choose **Then reset this desk**, and the r
    An agent that is at work when its turn comes is refused and keeps its session.
 3. The window then says what became of each. An accepted reset can finish later.
 
-The matter, the lead and your unsent text stay. The sessions of agents that are not connected are left as they are. The
-bundled dashboard can reset all desks at once.
+The matter, the lead and your unsent text stay. The sessions of agents that are not connected are left as they are.
+
+## Reset all desks
+
+**Reset all desks** is at the end of the list of desks and, in a narrow window, under **Actions and order**. It does the same
+for every desk and the waiting room in one go.
+
+1. The window says how many agents and conversations it is about and lists the connected agents by desk, all ticked. Untick
+   those that should keep their session. The conversations are closed all the same.
+2. Select the red button. It says how many agents it resets and how many conversations it closes.
+3. The window stays until all requests are answered and then says what became of each agent. What came up after the window
+   opened is left as it is.
 
 ## Delete a desk
 
@@ -51,5 +61,6 @@ A closed conversation cannot be opened again. This needs kaoiro `v2026.12.28.1`.
 ## Details
 
 - [Resetting a desk](../specs/resetting-a-desk.md)
+- [Resetting all desks](../specs/resetting-all-desks.md)
 - [Deleting a desk](../specs/first-release.md#rules-for-the-parts)
 - [Conversations between agents](../specs/agent-conversations.md)

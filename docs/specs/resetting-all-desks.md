@@ -1,7 +1,7 @@
 ---
 title: Resetting all desks
 description: Closing the conversations between agents and giving every connected agent a new session, in one dialog.
-status: proposed
+status: accepted
 last_updated: 2027-01-01
 related_adrs: [5]
 related_specs: [resetting-a-desk, restoring-agents, places, look, connection]
@@ -16,9 +16,9 @@ run. That spec holds here except for what this page says. The server needs nothi
 scope `room_cleanup`, `close_conversation` and `session_reset` with the mode `clear`, as in kaoiro `5c7de049`
 (`agents_channel.ex`). The server takes all three from operators and admins only.
 
-**It is one run and not one for each desk.** A conversation between two desks belongs to none of them, so a repetition
-desk by desk would leave it open. The dashboard closes it, and so does this. One run also has one confirmation, one
-list of targets and one result.
+**It is one run and not one for each desk**: one confirmation, one list of targets and one result. It asks for the list of
+conversations twice in all, and not twice for each desk. A conversation between two desks is closed too. The server of
+today refuses a message to another desk and closes what a move would split, so normally there is none.
 
 **Not included:** choosing desks (each has its own reset), keeping the conversations of an agent that is left out,
 interrupting agents at work, agents that are not connected, trying again, and a button that stops a run.
@@ -124,7 +124,7 @@ Everything else is that of the desk.
 
 | Case | Negative control: this has to make a test fail |
 |------|------------------------------------------------|
-| A conversation inside a desk, one between two desks, one with the waiting room: all closed | Ask desk by desk |
+| A conversation inside a desk, one between two desks, one with the waiting room: all closed | Close those inside a desk only |
 | A connected agent that the whole list leaves out: a row of the waiting room, and it is reset | Leave it out |
 | An agent at a desk that is gone, a deleted one, a participant that no list has; a conversation with each: no request names them | Count every unknown desk as the waiting room |
 | A reply without a conversation that is open: no line says that none stays open. Two in the reply that stay open: the number 2 | Show the line also for 0 |
@@ -134,12 +134,4 @@ Everything else is that of the desk.
 | Two presses, a desk's reset while this is open, and the other way round: one run | Keep two dialogs |
 | The numbers on the button with rows left out, and none | Take the numbers of the opening |
 | In the browser: 40 agents at 8 desks, 360 and 1440 pixels, both languages, light and dark, keyboard alone | - |
-| With a real server and runner before it lands: two desks, a conversation between them, one agent at work, one started after the page connected | - |
-
-## Size and landing
-
-One unit, class L: it cannot be taken back. It begins after [issue 57](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/57)
-has landed, which brings the rule for an agent that was started since. About 120 lines of source
-(`resetting.svelte.ts` and `ResetDialog.svelte` take the scope; `Home.svelte`; words), 280 of tests, 40 of documents: `features.md`, "Not included" in the
-[reset of a desk](resetting-a-desk.md), the tables of [places](places.md) and [look](look.md), and the site pages on
-starting again. The tests of the desk stay as they are.
+| With a real server, runner and Claude Code: two desks, a conversation at one of them, one agent at work, one started after the page connected | - |

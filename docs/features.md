@@ -146,6 +146,7 @@ in order. Session and stop actions have their own confirmations.
 | Make a new desk with agents like those of another one, with their model and effort choices as far as the host lists them now | Operator | `restore_cwd`, only to fill in the directories | [Copying a team](specs/copying-a-team.md) |
 | List the conversations between agents and close them one at a time | Operator | - | [Conversations between agents](specs/agent-conversations.md) |
 | Reset a desk or the waiting room: close the conversations inside it and give its agents new sessions; also right after closing the matter of a desk | Operator | - | [Resetting a desk](specs/resetting-a-desk.md) |
+| Reset all desks and the waiting room in one run, and leave out agents by name | Operator | - | [Resetting all desks](specs/resetting-all-desks.md) |
 
 ## Notifications
 
@@ -181,7 +182,6 @@ They work while a page of the client is open.
 | Function | More |
 |----------|------|
 | User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
-| Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 | A list of the reports of all desks at once | [Reports on the desk](specs/desk-sheet.md#not-included) |
 
 **Planned or described, and not built.**

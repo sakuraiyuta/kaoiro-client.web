@@ -42,6 +42,7 @@ built, or that it is not built or not reviewed yet.
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
+| [resetting-all-desks](resetting-all-desks.md) | accepted | The same for all desks in one run |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
 | [agent-settings](agent-settings.md) | draft | Editing and applying the settings of one agent |
