@@ -96,8 +96,8 @@ This is for every width, in the conversation and on the desk.
 
 - It stays at the top of the window by the rules of [places](places.md#the-bar-at-the-top).
 - One row on a narrow window: the application's mark, what waits, and a button "Menu".
-  Below 640 pixels the mark replaces the printed name, which is still read by assistive
-  technology. Menu shows and hides the language, the [notification controls](places.md#bar),
+  A wider window shows the full logo in place of the mark. Assistive technology reads the
+  name of the client for both. Menu shows and hides the language, the [notification controls](places.md#bar),
   the account and the logout. Before the login it has
   only the language. [Custom CSS](own-css.md) is at the bottom of the page, not in the menu.
 - A second row, only while there is something to say: the state of the connection with the
