@@ -30,5 +30,6 @@ boundary.
 
 ## Supported Versions
 
-No releases have been published, so there are no released versions currently
-supported.
+Fixes go to `develop` and to the next release. Older
+[releases](https://github.com/sakuraiyuta/kaoiro-client.web/releases) are not
+patched.

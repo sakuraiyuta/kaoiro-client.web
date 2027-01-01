@@ -17,9 +17,9 @@ It is a full dashboard of its own, next to the one that comes with the server
 be used at the same time with the same server.
 
 > **Status**: research prototype, with no guarantees about maintenance or
-> responses to issues. No release has been published, and the dashboard that
-> comes with the server is still the standard client. Server settings are only
-> there; see [Features](docs/features.md).
+> responses to issues. The dashboard that comes with the server is still the
+> standard client. Server settings are only there; see
+> [Features](docs/features.md).
 
 ![Four agents at a desk; one waits for permission](docs/images/desk.png)
 
