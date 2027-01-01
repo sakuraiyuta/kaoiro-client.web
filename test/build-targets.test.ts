@@ -147,8 +147,7 @@ it.each(["device", "bundle"])("loads Mermaid with a worker only in the %s build"
   const files = output.map(({ fileName }) => fileName);
   const worker = files.filter((file) => /^assets\/diagram-worker-[\w-]+\.js$/.test(file));
   expect(worker).toHaveLength(1);
-  const page = output.map((entry) => (entry.type === "chunk" ? entry.code : "")).join("
-");
+  const page = output.map((entry) => (entry.type === "chunk" ? entry.code : "")).join("\n");
   expect(page).toContain(worker[0]!.slice("assets/".length));
   // Each kind of diagram is a file of its own, and the worker names it only when it needs it.
   const code = textOf(output, worker[0]!);
