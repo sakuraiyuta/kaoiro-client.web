@@ -54,9 +54,9 @@ must fail the two-engine test.
 
 At implementation, link this reason from [Features](../features.md) and
 update the English and Japanese **Start, restore and end agents** guide in
-[PR 47](https://github.com/sakuraiyuta/kaoiro-client.web/pull/47). Retake
-`site-start-en.png` and `site-start-ja.png` with two engines and Engine
-unselected, so the reason is visible.
+[PR 47](https://github.com/sakuraiyuta/kaoiro-client.web/pull/47). The
+guide gives the reason in words. Its pictures `site-start-en.png` and
+`site-start-ja.png` show every field chosen, with the model and permission.
 
 Estimate for code, copy, tests and documentation: +45–70 / −0–8 lines,
 excluding screenshots.
