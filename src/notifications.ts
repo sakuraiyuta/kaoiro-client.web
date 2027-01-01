@@ -80,7 +80,7 @@ function push() {
   return Promise.race([prepare(), fallback]).finally(() => clearTimeout(timer));
 }
 
-if (!__BUNDLED__) self.addEventListener("push", (event) => event.waitUntil(push()));
+self.addEventListener("push", (event) => event.waitUntil(push()));
 
 async function close(all: boolean, page: string) {
   for (const one of await registration.getNotifications()) {
@@ -102,7 +102,7 @@ self.addEventListener("message", (event) => {
   const { data, source } = event;
   if (!source || !("id" in source)) return;
   const port = event.ports?.[0];
-  if (!__BUNDLED__ && port && accepts(data))
+  if (port && accepts(data))
     event.waitUntil(
       records(() => answer(data)).then(
         (r) => port.postMessage(r),

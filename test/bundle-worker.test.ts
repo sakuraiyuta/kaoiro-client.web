@@ -46,12 +46,15 @@ it("uses only bundle windows for focus and opens the bundle on click", async () 
   expect(shown).toHaveBeenCalledOnce();
   await fire("notificationclick", { notification: { data: {}, close: () => {} } });
   expect(open).toHaveBeenCalledWith("/web/");
-  expect(handlers.has("push")).toBe(false);
+  expect(handlers.has("push")).toBe(true);
+  const reply = vi.fn();
   await fire("message", {
     source: { id: "page" },
     data: { type: "state", server: "https://example.test", user: "owner" },
-    ports: [{ postMessage: () => {} }],
+    ports: [{ postMessage: reply }],
   });
-  expect(database.open).not.toHaveBeenCalled();
+  expect(database.open).toHaveBeenCalledOnce();
+  expect(reply).toHaveBeenCalledWith({ kind: "failed" });
   expect(code).not.toContain("Authorization");
+  expect(code).toContain("X-Push-Device");
 });

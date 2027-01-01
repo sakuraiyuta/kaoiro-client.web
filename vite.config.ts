@@ -1,11 +1,14 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { build, type CSSOptions, type ViteDevServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vitest/config";
 import { PRODUCT_NAME } from "./src/product.ts";
 
 const { version } = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8"));
+const cookiePush = fileURLToPath(new URL("./src/auth/push-cookie.ts", import.meta.url));
+const pushAlias = [{ find: /^\.\.?(?:\/\.\.)*\/auth\/push$/, replacement: cookiePush }];
 
 /** Refuses a server address that the policy or the login could not use. */
 export function serverOrigin(value: string | undefined, build: boolean): string {
@@ -35,12 +38,13 @@ export function contentPolicy(server: string): string {
 }
 
 /** One classic script, for where a module would come too late or not at all. */
-async function classicScript(entry: string, define: Record<string, string> = {}) {
+async function classicScript(entry: string, define: Record<string, string> = {}, bundled = false) {
   const result = await build({
     configFile: false,
     publicDir: false,
     logLevel: "silent",
     define,
+    resolve: { alias: bundled ? pushAlias : [] },
     build: {
       write: false,
       target: "es2023",
@@ -58,11 +62,15 @@ async function classicScript(entry: string, define: Record<string, string> = {})
 
 /** Including in development and service worker tests. */
 export const notificationScript = (server: string | null) =>
-  classicScript("src/notifications.ts", {
-    __KAOIRO_SERVER__: JSON.stringify(server),
-    __APP_VERSION__: JSON.stringify(version),
-    __BUNDLED__: JSON.stringify(server === null),
-  });
+  classicScript(
+    "src/notifications.ts",
+    {
+      __KAOIRO_SERVER__: JSON.stringify(server),
+      __APP_VERSION__: JSON.stringify(version),
+      __BUNDLED__: JSON.stringify(server === null),
+    },
+    server === null,
+  );
 
 /** The development server makes the script when it is asked for. */
 function serve(dev: ViteDevServer, path: string, script: () => Promise<string>): void {
@@ -161,7 +169,10 @@ export default defineConfig(({ command, mode }) => {
       __KAOIRO_SERVER__: JSON.stringify(server),
       __APP_VERSION__: JSON.stringify(version),
     },
-    resolve: mode === "test" ? { conditions: ["browser"] } : {},
+    resolve: {
+      ...(mode === "test" ? { conditions: ["browser"] } : {}),
+      alias: bundled ? pushAlias : [],
+    },
     build: {
       outDir: bundled ? "dist-bundle" : "dist",
       target: "es2023",
