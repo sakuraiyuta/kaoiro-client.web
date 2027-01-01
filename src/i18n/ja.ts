@@ -710,6 +710,7 @@ export const ja: Messages = {
     noHosts: "接続中のホストがないため、起動できません。",
     hostsCut: "ホストの一覧が途中で切れています。ほかにもあるかもしれません。",
     hostUnsure: "このホストが接続中か分かりません。確認できるまで送信できません。",
+    noChoices: (field) => `「${field}」に選べる項目がありません。`,
     noEngine: "このホストには、ここから起動できるエンジンがありません。",
     permission: "権限",
     permissionNote:

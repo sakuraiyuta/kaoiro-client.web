@@ -355,13 +355,18 @@ it("starts from the visible choice and invalidates the old choice when the direc
     target: { value: "Draft to keep while choosing" },
   });
   await fireEvent.click(fields.getByRole("radio", { name: t.older }));
+  const startButton = button(en.launch.go, start);
+  const reason = () => document.getElementById(startButton.getAttribute("aria-describedby")!);
+  expect(reason()?.textContent).toBe(en.copy.missing(t.list));
   expect(fields.queryByLabelText(en.launch.prompt)).toBeNull();
   fake.push(report());
   await tick();
   await fireEvent.click(fields.getByRole("radio", { name: "past" }));
   expect(button(en.launch.go, start).disabled).toBe(false);
+  expect(startButton.hasAttribute("aria-describedby")).toBe(false);
   fake.push(["envelope", wire("pc.other", { session_id: "past" })]);
   await tick();
+  expect(reason()?.textContent).toBe(en.copy.missing(t.list));
   const occupied = fields.getByRole<HTMLInputElement>("radio", { name: /In use/ });
   expect([occupied.disabled, occupied.checked, button(en.launch.go, start).disabled]).toEqual([
     true,

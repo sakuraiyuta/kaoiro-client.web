@@ -284,6 +284,74 @@ describe("small rules", () => {
 });
 
 describe("the dialog", () => {
+  it("explains the first missing choice and clears it when ready", async () => {
+    const fake = open();
+    await fireEvent.click(button(t.open));
+    const start = button(t.go, dialog());
+    const reason = () => document.getElementById(start.getAttribute("aria-describedby")!);
+    expect(reason()?.textContent).toBe(en.copy.missing(t.persona));
+    await fireEvent.submit(dialog().querySelector("form")!);
+    expect(sent(fake, "spawn")).toEqual([]);
+    await choose(t.persona, "ao");
+    expect(reason()?.textContent).toBe(en.copy.missing(t.directory));
+    await choose(t.directory, "/work/a");
+    expect(reason()?.textContent).toBe(en.copy.missing(t.engine));
+    expect(start.disabled).toBe(true);
+    await choose(t.engine, "claude-code");
+    expect(start.disabled).toBe(false);
+    expect(start.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("reports connection loss and an unchosen engine among two", async () => {
+    const two = {
+      ...PC,
+      capabilities: ["claude-code", "codex"],
+      engines: (PC.engines as Json[]).slice(0, 2),
+    };
+    const fake = open("#/desk/r1", [agents(), rooms(), hosts([two])]);
+    await fireEvent.click(button(t.open));
+    const start = button(t.go, dialog());
+    const reason = () => document.getElementById(start.getAttribute("aria-describedby")!);
+    fake.link = { ...fake.link, phase: "connecting" };
+    await tick();
+    expect(reason()?.textContent).toBe(i18n.reason("not_connected"));
+    fake.link = { ...fake.link, phase: "live" };
+    await tick();
+    await choose(t.persona, "ao");
+    await choose(t.directory, "/work/a");
+    expect(reason()?.textContent).toBe(en.copy.missing(t.engine));
+    expect(
+      within(dialog())
+        .getAllByRole("status")
+        .filter((node) => node.textContent === en.copy.missing(t.engine)),
+    ).toHaveLength(1);
+  });
+
+  it("reports no engine and puts an earlier missing field before a withdrawn model", async () => {
+    const none = { ...PC, capabilities: [], engines: [] };
+    const fake = open("#/desk/r1", [agents(), rooms(), hosts([none])]);
+    await fireEvent.click(button(t.open));
+    await choose(t.persona, "ao");
+    await choose(t.directory, "/work/a");
+    const start = button(t.go, dialog());
+    const reason = () => document.getElementById(start.getAttribute("aria-describedby")!);
+    expect(reason()?.textContent).toBe(t.noEngine);
+    fake.push(hosts());
+    await tick();
+    await choose(t.engine, "claude-code");
+    await choose(t.model, "opus");
+    const less = {
+      ...PC,
+      personas: [persona("fuji", "Fuji")],
+      engines: [{ id: "claude-code", models: [model("haiku")] }],
+    };
+    fake.push(hosts([less]));
+    await tick();
+    expect(reason()?.textContent).toBe(t.gone("ao"));
+    await choose(t.persona, "fuji");
+    expect(reason()?.textContent).toBe(t.unlisted("opus"));
+  });
+
   it("starts an agent at the desk where it was opened", async () => {
     const fake = open();
     replies(fake, { spawn: started() });
@@ -329,7 +397,7 @@ describe("the dialog", () => {
     fake.push(hosts([less]));
     await tick();
     expect(field(t.persona).value).toBe("");
-    expect(within(dialog()).getByText(t.gone("/work/a"))).toBeTruthy();
+    expect(within(dialog()).getAllByText(t.gone("/work/a")).length).toBeGreaterThan(0);
     expect(button(t.go, dialog()).disabled).toBe(true);
     // It does not come back by itself either.
     fake.push(hosts());
@@ -384,7 +452,7 @@ describe("the dialog", () => {
     fake.push(hosts([another], cut));
     await tick();
     expect(field(t.host).value).toBe("pc");
-    expect(within(dialog()).getByText(t.hostUnsure)).toBeTruthy();
+    expect(within(dialog()).getAllByText(t.hostUnsure).length).toBeGreaterThan(0);
     cleanup();
     // The mode of Claude Code and its warning as well, and what nobody could choose.
     const other = open();
@@ -440,7 +508,7 @@ describe("the dialog", () => {
       await tick();
       fake.push(hosts());
       await tick();
-      expect(within(dialog()).getByText(t.gone(gone))).toBeTruthy();
+      expect(within(dialog()).getAllByText(t.gone(gone)).length).toBeGreaterThan(0);
       expect(button(t.go, dialog()).disabled).toBe(true);
       cleanup();
     }
@@ -450,7 +518,7 @@ describe("the dialog", () => {
     (none[1] as Json).rooms = [{ id: "lobby", name: null }];
     fake.push(none);
     await tick();
-    expect(within(dialog()).getByText(t.gone("r1"))).toBeTruthy();
+    expect(within(dialog()).getAllByText(t.gone("r1")).length).toBeGreaterThan(0);
   });
 
   it("does not choose a permission that can be chosen from now on", async () => {
@@ -461,7 +529,7 @@ describe("the dialog", () => {
     fake.push(hosts([{ ...PC, engines }]));
     await tick();
     expect(field(t.sandbox).value).toBe("");
-    expect(within(dialog()).getByText(t.changed)).toBeTruthy();
+    expect(within(dialog()).getAllByText(t.changed).length).toBeGreaterThan(0);
     expect(button(t.go, dialog()).disabled).toBe(true);
     await choose(t.sandbox, "read-only");
     expect(button(t.go, dialog()).disabled).toBe(false);
@@ -482,7 +550,9 @@ describe("the dialog", () => {
       await choose(t.sandbox, "read-only");
       fake.push(mine(axes));
       await tick();
-      expect(within(dialog()).getByText(t.taken(t.sandboxes["read-only"]!))).toBeTruthy();
+      expect(
+        within(dialog()).getAllByText(t.taken(t.sandboxes["read-only"]!)).length,
+      ).toBeGreaterThan(0);
       expect(within(dialog()).getAllByText(now)).toHaveLength(2);
       expect(button(t.go, dialog()).disabled).toBe(true);
       await fireEvent.submit(dialog().querySelector("form")!);
@@ -541,7 +611,7 @@ describe("the dialog", () => {
   it("shows what a choice of the permission means", async () => {
     open();
     await fill();
-    const shown = (text: string) => within(dialog()).queryByText(text) !== null;
+    const shown = (text: string) => within(dialog()).queryAllByText(text).length > 0;
     expect([shown(t.warnOpen), shown(t.warnUnknown)]).toEqual([false, false]);
     await choose(t.mode, "bypassPermissions");
     expect(shown(t.warnOpen)).toBe(true);
@@ -580,7 +650,7 @@ describe("the dialog", () => {
       open("#/desk/r1", [agents(), rooms(), ...events]);
       await fireEvent.click(button(t.open));
       const said = [t.hostsUnknown, t.noHosts, t.hostsCut].map(
-        (text) => within(dialog()).queryByText(text) !== null,
+        (text) => within(dialog()).queryAllByText(text).length > 0,
       );
       expect(button(t.go, dialog()).disabled).toBe(true);
       cleanup();
