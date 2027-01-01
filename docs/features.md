@@ -168,6 +168,7 @@ They work while a page of the client is open.
 | Read a window over the page with room above and below it, and wider where something is read, chosen or written | Both | - | [Windows over the page](specs/look.md#windows-over-the-page) |
 | Change how it looks in this browser with your own CSS, and open it without that by a mark in the address | Both | - | [Custom CSS](specs/own-css.md) |
 | List the clients that are connected to the server now, with their versions | Operator | `client_list` | [Connected clients](specs/connected-clients.md) |
+| List the registered users and change the display name of one of them | Operator | `action_marker` | [Users](specs/users.md) |
 | Use it on a phone, where a narrow window folds controls away | Both | - | [Phone layout](specs/phone-layout.md), [folds](specs/places.md#folds) |
 | Use it with the keyboard alone | Both | - | [Where the focus goes](specs/moving-around.md#where-the-focus-goes) |
 | Keep the bar with what waits and the connection in sight while the page scrolls | Both | - | [The bar at the top](specs/places.md#the-bar-at-the-top) |
@@ -182,7 +183,7 @@ They work while a page of the client is open.
 
 | Function | More |
 |----------|------|
-| User and server settings | [First release](specs/first-release.md#not-in-the-first-release) |
+| Server settings | [First release](specs/first-release.md#not-in-the-first-release) |
 | Resetting all desks at once | [Resetting a desk](specs/resetting-a-desk.md#not-included) |
 
 **Planned or described, and not built.**
