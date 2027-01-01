@@ -12,11 +12,24 @@ last_updated: 2027-01-02
 The bar at the top counts what waits for you, and the title of the page shows the number too. This page is for
 an **operator**.
 
-**In short:** in the bar, open **Menu**, select **Notifications: off** and allow notifications if the browser asks. Choose
-what to be told under **Notification items**. For the time when all tabs are closed, select **Notifications with tabs
-closed** there.
+**In short:** open **Menu** in the top bar. If notifications are available,
+select **Notifications: off** to turn them on. If the page says the address
+is not https, you can turn on **Sound** under **Notification items**.
+For notifications when all tabs are closed, select **Notifications with
+tabs closed** in the same menu.
 
 ## While a page of the client is open
+
+If the page says the address is not https, you can use sound alone.
+Open **Menu**, then **Notification items**. The **Notification** column
+is disabled and **Sound** starts off. Turn it on to hear a sample, then
+choose items in the **Sound** column. After each reload, press something
+on the page before leaving the tab. Each tab can sound while you look
+elsewhere.
+
+To get notifications, use a browser that supports them and open an address
+that starts with `https://`. On the computer that serves the client,
+`http://localhost` and `http://127.0.0.1` work too.
 
 1. Open **Menu**, select **Notifications: off**, and allow notifications if the browser asks.
 2. The button reads **Notifications: on**. If the browser blocks notifications for this site, the page says so: change
@@ -26,21 +39,15 @@ closed** there.
 Notifications come while you are not looking at the client, as when you use another tab or app. They name the agent
 and the kind of thing, or say how many turns ended. They never contain the text of a question.
 
-Use a browser that supports notifications, and open an address that starts with `https://`. On the
-computer that serves the client, `http://localhost` and `http://127.0.0.1` work too.
-
-A short sound comes with a notification. It is different when an agent cannot go on without you.
-Open **Menu**, then **Notification items** to choose sounds. After loading
-the page, you may need to press something on it before sounds can play.
-
-If the page says the address is not https, notifications are unavailable.
-Turn **Sound** on in **Notification items** to hear a sample. After each
-reload, press something on the page before leaving the tab. Each tab can
-sound while you look elsewhere.
+A short sound comes with a notification. It is different when an agent
+cannot go on without you. After loading the page, you may need to press
+something on it before sounds can play.
 
 The page has to stay open. A phone can pause a page in the background, and then nothing is told until it runs again.
 
 ## Choose what to be told
+
+The picture and table below show the choices when notifications are available.
 
 ![The window Notifications for this page: the switch for the sound, and a table with seven items and a box each for the
 notification and its sound](../images/site-notify-items-en.png)
@@ -55,9 +62,9 @@ notification and its sound](../images/site-notify-items-en.png)
 | **Turn ended (your request)** | an agent ended its turn and waits for input | On |
 | **Turn ended (between agents)** | the same, for a turn that started only from messages between agents | Off |
 
-- Untick **Notification** to leave an item out. Untick only **Sound** to get it without a sound.
-- **Sound: on** above the table turns off all sounds. An agent that has stopped to wait for a permission or an answer
-  has a sound of its own. After you load the page, sounds can stay silent until you press something on it.
+- When notifications are available, untick **Notification** to leave an
+  item out. Untick only **Sound** to get it without a sound.
+- **Sound: on** above the table turns off all sounds.
 - The **Action needed** row is only for the marks that agents add. Permission requests and questions have their own rows.
 - If the window says that notifications are off, turn them on in **Menu**. You can choose the items before that.
 - [Notifications with tabs closed](#with-all-tabs-closed) are configured separately.

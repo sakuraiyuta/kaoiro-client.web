@@ -55,8 +55,13 @@ available at every width and holds the language and **Custom CSS**.
 legacy dashboard, the versions and Log out](../images/site-menu-en.png)
 
 In the server's own client, **Menu** also has the versions and **Open the legacy dashboard**, where you change server
-settings. At the top of the page, an operator sees a hint about
-[notifications](be-told-when-something-waits.md). It goes away when you turn them on or select **Dismiss**.
+settings.
+
+After login, select the logo in the top bar to return to the list of desks.
+
+The [notifications](be-told-when-something-waits.md) hint for an operator
+goes away when you select **Dismiss** or turn on notifications. If it says
+the address is not https, turning on **Sound** also dismisses the hint.
 
 ## Login expiry and logout in the server's own client
 

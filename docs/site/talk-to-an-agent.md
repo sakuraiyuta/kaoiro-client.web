@@ -2,7 +2,7 @@
 title: Talk to an agent
 description: Read what an agent did, write to it with files and ask it to stop.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Talk to an agent
@@ -25,10 +25,17 @@ link to the conversation. **Close** or Escape takes you back.
 ## Read what it did
 
 The conversation opens at the newest entry. **Show earlier entries** brings older ones. Tick **Messages between agents**
-or **Tools and system** to see those too. The head shows the agent's state, model, context use and limits. In a narrow
-window the boxes read **Messages** and **Tools**, and model, context and limits are under **Settings**. **Work status**
-shows what the agent wrote about its work; **History** opens its earlier status lines. On a small screen, open the
-fold to read it.
+or **Tools and system** to see those too.
+
+The top of the conversation shows the agent's state, model, context use
+and limits. **Work status** shows what the agent wrote about its work.
+Select **History** to see earlier entries.
+
+- If the window is 640 px wide or less, or 800 px high or less, select the
+  **Work status** row to open it. Look under **Settings** for context use
+  and limits.
+- Only in a narrow window (640 px or less) does the model also move to
+  **Settings**. The checkboxes then read **Messages** and **Tools**.
 
 A diagram that was written in Mermaid is shown as a picture. A wide one scrolls sideways. **Show the text** below it
 shows what was written. If it cannot be drawn, the text stays and a line says so. In one message, only the first 20

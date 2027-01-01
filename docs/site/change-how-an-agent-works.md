@@ -2,7 +2,7 @@
 title: Change how an agent works
 description: Set its model, effort, permission and name, start a new session, and watch its context and limits.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Change how an agent works
@@ -49,8 +49,12 @@ if any, depends on the agent.
 
 ## Context and limits
 
-The conversation shows what the agent reports: its model, how full its context is and the limits of the account. In a
-narrow window they are in **Settings**. The lines under **Limits at the last report** can be behind, because an agent
+The top of the conversation shows the model, context use and account
+limits reported by the agent. If the window is 640 px wide or less, or
+800 px high or less, look under **Settings** for context use and limits.
+In windows wider than 640 px, the model and permission stay at the top.
+
+The lines under **Limits at the last report** can be behind, because an agent
 that does nothing reports nothing.
 
 ![The head of a conversation: the name and state, the model and what it may do, then the context and the usage limits,

@@ -2,7 +2,7 @@
 title: Start, restore and end agents
 description: Start an agent, bring back one that is not connected, end it or delete it.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Start, restore and end agents
@@ -25,6 +25,9 @@ order**, or under **Start, lead and reset** in the waiting room.
 
 1. Choose what the window asks for, such as **Persona**, **Directory** and **Engine**. A name and a first message are
    optional. Without a first message the agent waits for you.
+   When shown, **Effort** starts at the value saved for the chosen
+   persona. If there is no saved value or the model does not offer it,
+   the first choice is **Default of the engine**.
 2. Read **What it may do**. The window warns when the agent may be able to do everything on the host.
 3. Select **Start**. While it cannot be pressed, a line above it names the first thing to settle, such as "Still to
    choose: Engine". The page then says what is known: that the host was asked, that the agent connected, or why it was

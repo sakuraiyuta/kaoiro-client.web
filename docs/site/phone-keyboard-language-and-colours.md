@@ -2,7 +2,7 @@
 title: Phone, keyboard, language and colours
 description: Where the controls go on a phone, how to use the keyboard, the language and your own CSS.
 status: draft
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Phone, keyboard, language and colours
@@ -26,9 +26,13 @@ In a narrow window, more controls are folded away or moved:
 
 - At a desk, **Actions and order** holds the order and, for an operator, actions on the desk such as rename, start and
   reset. In the waiting room an operator has **Start, lead and reset**.
-- In a conversation, an operator finds the model, the limits and **Rename** under **Settings**, and sees the checkboxes
-  as **Messages** and **Tools**.
+- In a conversation, an operator finds the model and **Rename** under
+  **Settings**. The checkboxes read **Messages** and **Tools**.
 - Swipe left or right on an empty part of a desk to go to the next or previous desk. The seats scroll sideways.
+
+On a phone, tap **Work status** in a conversation to read it. An operator
+can check context use and limits under **Settings**. Work status and usage
+appear in the same places in a wide window if it is 800 px high or less.
 
 ## On the home screen
 
