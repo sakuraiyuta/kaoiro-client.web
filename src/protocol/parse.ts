@@ -18,6 +18,8 @@ import type {
   Room,
   SheetRow,
   SheetStep,
+  StatusEntry,
+  StatusLimit,
   StatusLine,
 } from "./types";
 
@@ -246,6 +248,16 @@ export function parseStatusLine(value: unknown): StatusLine | null {
   if (value.cleared === true) return { ...base, head: null, truncated: false };
   if (!text(value.head)) return null;
   return { ...base, head: value.head, truncated: value.truncated === true };
+}
+
+export function parseStatusEntry(value: unknown): StatusEntry | null {
+  if (!isRecord(value) || !count(value.seq) || !filled(value.updated_at)) return null;
+  if (!textOrNull(value.text)) return null;
+  return { seq: value.seq, updatedAt: value.updated_at, text: value.text };
+}
+
+export function parseStatusLimit({ retention: number, min, max }: Json): StatusLimit | null {
+  return count(number) && count(min) && count(max) ? { number, min, max } : null;
 }
 
 function parseMarker(value: unknown): Marker | null {

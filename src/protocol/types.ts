@@ -249,6 +249,21 @@ export interface ResetRun {
   end: { failure: string | null } | null;
 }
 
+/** An earlier status line of an agent. */
+export interface StatusEntry {
+  seq: number;
+  updatedAt: string;
+  /** Null when the line was cleared. */
+  text: string | null;
+}
+
+/** How many status lines are kept of each agent. */
+export interface StatusLimit {
+  number: number;
+  min: number;
+  max: number;
+}
+
 export interface LobbyState {
   agents: ReadonlyMap<string, Envelope>;
   agentsIncomplete: boolean;
@@ -264,6 +279,8 @@ export interface LobbyState {
   statusLines: ReadonlyMap<string, StatusLine> | null;
   /** An agent without a line may have one: the whole list was cut or has not arrived. */
   statusLinesIncomplete: boolean;
+  /** Only for operators. Each event brings a new object, also one with the same number. */
+  statusLimit: StatusLimit | null;
   markers: ReadonlyMap<string, AgentMarkers> | null;
   /** The whole list has not arrived; an agent without a row may have marks. */
   markersIncomplete: boolean;

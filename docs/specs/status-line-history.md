@@ -1,7 +1,7 @@
 ---
 title: History of a status line
 description: Reading what an agent wrote in its status line before, choosing how many entries are kept, and erasing them.
-status: draft
+status: accepted
 last_updated: 2027-01-01
 related_specs: [team-work, connection, look, agent-conversations, places]
 ---
@@ -195,6 +195,3 @@ Cancel and Close are the words of the other windows.
 
 With a real server of kaoiro and two browsers: both operators, for the two examples of a change by somebody else; then one
 of them a viewer, for what each is told.
-
-Estimate: 390 lines in `src/` (window 200, the questions 85, state and parsing 45, buttons and page 40, words 20) and 470 in
-tests.

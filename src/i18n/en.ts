@@ -113,6 +113,40 @@ export const en = {
     } as Record<string, string>,
   },
   account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
+  statusHistory: {
+    open: "History",
+    title: (name: string) => `Status line history of ${name}`,
+    loading: "Loading…",
+    failed: "The history could not be loaded.",
+    again: "Try again",
+    partial: "Some entries could not be read.",
+    none: "No entries.",
+    cleared: "Cleared",
+    emptyLine: "(empty first line)",
+    all: "Show all",
+    less: "Show less",
+    limit: (min: number, max: number) => `Entries kept per agent (${min} to ${max})`,
+    limitNote: (now: number) => `For all agents. Now: ${now}.`,
+    erase: "Erase the history",
+    unconfirmed:
+      "It is not known whether this was done. Check both the number of entries and the history. If this goes on, the store of the server has to be repaired.",
+    /** The two questions, by what they change. */
+    number: {
+      heading: (number: number) => `Keep up to ${number} entries per agent?`,
+      text: (number: number) =>
+        `This holds for all agents. Older entries over ${number} are erased when the server applies it. This cannot be undone.`,
+      go: "Save for all agents",
+      done: "Saved.",
+    },
+    line: {
+      heading: (name: string) => `Erase the status lines of ${name}?`,
+      text: "The status line and the whole history are erased as they are when the server handles this. This cannot be undone.",
+      stays:
+        "Copies stay in the conversation and in what other agents have read. If a secret was written, make it invalid.",
+      go: "Erase the history",
+      done: "Erased.",
+    },
+  },
   clients: {
     title: "Connected clients",
     loading: "Loading…",

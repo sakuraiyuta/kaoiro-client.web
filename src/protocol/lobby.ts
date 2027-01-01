@@ -9,6 +9,7 @@ import {
   parseMatter,
   parseReport,
   parseRoom,
+  parseStatusLimit,
   parseStatusLine,
 } from "./parse";
 import { QUESTION_REDUCERS } from "./questions";
@@ -56,6 +57,7 @@ export function emptyLobby(): LobbyState {
     sheets: noSheets(),
     statusLines: null,
     statusLinesIncomplete: true,
+    statusLimit: null,
     markers: null,
     markersIncomplete: true,
     transcripts: new Map(),
@@ -343,6 +345,11 @@ const REDUCERS: Record<string, Reducer> = {
     const statusLines = new Map(state.statusLines);
     putNewer(statusLines, payload.agent_id, line);
     return { ...state, statusLines };
+  },
+
+  status_line_settings(state, payload) {
+    const statusLimit = parseStatusLimit(payload);
+    return statusLimit && { ...state, statusLimit };
   },
 
   action_marker_snapshot(state, payload) {
