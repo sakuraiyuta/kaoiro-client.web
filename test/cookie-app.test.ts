@@ -642,7 +642,10 @@ it.each(["login", "loggingOut", "unconfirmedLogout"])(
     }
     await flush();
     const field = document.querySelector<HTMLInputElement>('input[type="password"]');
-    if (field) await fireEvent.input(field, { target: { value: "unfinished" } });
+    if (phase === "login") {
+      expect(field).not.toBeNull();
+      await fireEvent.input(field!, { target: { value: "unfinished" } });
+    }
     const view = app.login;
     const count = taken("/session/ticket").length;
     const ask = vi.spyOn(app.notifier, "ask");
@@ -653,7 +656,10 @@ it.each(["login", "loggingOut", "unconfirmedLogout"])(
     expect(taken("/session/ticket")).toHaveLength(count);
     expect(ask).not.toHaveBeenCalledWith(expect.objectContaining({ type: "check" }));
     expect(app.login).toBe(view);
-    if (field) expect(field.value).toBe("unfinished");
+    if (phase === "login") {
+      expect(document.querySelector('input[type="password"]')).toBe(field);
+      expect(field!.value).toBe("unfinished");
+    }
     pending.resolve(empty(204));
   },
 );
@@ -667,7 +673,10 @@ it.each(["focus", "restore", "dialog", "refresh"])(
     await flush();
     joined(transports[0]!, "a", true);
     const record = { owner: "B", consent: true, subscription: true };
+    let currentOwner = "A";
+    const syncedOwners: string[] = [];
     const ask = vi.spyOn(app.notifier, "ask").mockImplementation(async (message) => {
+      if (message.type === "check") currentOwner = message.user;
       if (
         (message.type === "stop" && (message.mode === "all" || message.user === record.owner)) ||
         (message.type === "check" && (!message.kept || message.user !== record.owner))
@@ -676,6 +685,9 @@ it.each(["focus", "restore", "dialog", "refresh"])(
       return message.type === "check"
         ? { kind: "state", generation: "b", matches: record.subscription }
         : { kind: "different" };
+    });
+    vi.spyOn(app.push, "sync").mockImplementation(async () => {
+      syncedOwners.push(currentOwner);
     });
     ticket = async () => reply("B");
     refresh = async () => empty(204);
@@ -688,6 +700,7 @@ it.each(["focus", "restore", "dialog", "refresh"])(
     expect(ask).not.toHaveBeenCalledWith(expect.objectContaining({ type: "check", user: "A" }));
     expect(app.signedIn).toBe(true);
     expect(record).toEqual({ owner: "B", consent: true, subscription: true });
+    expect(syncedOwners).not.toContain("A");
   },
 );
 
