@@ -29,9 +29,9 @@ A window has **little room** if it is narrow or at most 800 pixels high, and **r
 ### Little room
 
 The use of the context and the [limits](usage-limits.md) are in the
-[settings dialog](agent-settings.md), as on a phone, and the head has the marks of the seat. A
-viewer has no settings, so reads the context below the name in the head. The usage is in one of
-these places at a time, also when the window changes while the dialog is open.
+[settings dialog](agent-settings.md), as on a phone, and the head has the marks of the seat. The
+usage is in one of these places at a time, also when the window changes while the dialog is open.
+It is not sent to a viewer ([usage limits](usage-limits.md)).
 
 The section has two states and no second step.
 

@@ -285,14 +285,6 @@ describe("a low wide window", () => {
   const context = () =>
     agent("a", {}, { ext: { rate_limits: {}, context: { used_percentage: 40 } } });
 
-  it("keeps a use of the context in sight for a viewer, who has no settings", async () => {
-    open(AGENT, [context()], false, LOW);
-    await tick();
-    expect(lists()).toEqual([]);
-    expect(text(document.querySelector("dialog header")!)).toContain(en.agent.context(40));
-    expect(screen.queryByRole("button", { name: en.settings.title })).toBeNull();
-  });
-
   it("says the usage in one place, also across the height with the settings open", async () => {
     const value = context();
     open(AGENT, [value], true, LOW);

@@ -312,8 +312,7 @@
           </p>
         {/if}
         {#if !narrow.current}
-          <!-- A viewer has no settings, so reads the context here when the lines have no room. -->
-          <AgentFacts {lobby} {agentId} limits={false} use={cramped.current && !app.operator} />
+          <AgentFacts {lobby} {agentId} limits={false} use={false} />
         {:else if !app.operator}
           <AgentFacts {lobby} {agentId} />
         {/if}
