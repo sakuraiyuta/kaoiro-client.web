@@ -83,19 +83,26 @@
   }
   .text {
     flex: 0 1 auto;
-    min-height: 3em;
     max-height: 40dvh;
     overflow-y: auto;
   }
   .more {
     align-self: flex-start;
   }
-  /* In a narrow window the room of the view bounds it, and the log keeps its 120 pixels. */
+  /*
+   * In a narrow window the text takes what room there is, down to a line, and scrolls, so that the
+   * log keeps its 120 pixels and the field stays. Beyond that the section scrolls, then the view.
+   */
   @media (max-width: 640px) {
     section {
+      overflow-y: auto;
       padding: 6px 14px 8px;
     }
+    section:has(> .text) {
+      min-height: 5em;
+    }
     .text {
+      min-height: 1.5em;
       max-height: none;
     }
   }
