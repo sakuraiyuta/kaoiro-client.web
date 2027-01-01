@@ -66,6 +66,8 @@ it("marks only the three lesser grants, even on errors, for readers of the trans
   ]);
   expect(screen.getByText("Failure").closest("li")?.textContent).toContain("Work: Unknown");
   expect(screen.getAllByText("Work: task")).toHaveLength(2);
+  const early = screen.getByText("Requested During the turn, allowed Queue").closest("li");
+  expect(early?.textContent).not.toContain("Work:");
   expect(read(fake, "a")[0]?.work).toBeNull();
   await toggle();
   expect([note(), marks()]).toEqual([0, []]);
@@ -132,6 +134,9 @@ it("follows each copy through live delivery, reconnection, replay and clearing",
   const counts = () => [marks().length, read(fake, "a").length, read(fake, "b").length];
   await tick();
   expect(counts()).toEqual([1, 1, 1]);
+  fake.link = { ...fake.link, phase: "waiting" };
+  await tick();
+  expect(counts()).toEqual([1, 1, 1]);
   fake.reconnected([agents, historyOf([row(1, undefined)], [granted])]);
   await tick();
   expect(counts()).toEqual([0, 0, 1]);
@@ -142,4 +147,8 @@ it("follows each copy through live delivery, reconnection, replay and clearing",
   fake.push(["history_cleared", { agent_id: "a", session_id: "s1", clear_watermark: at(2) }]);
   await tick();
   expect(counts()).toEqual([0, 0, 1]);
+  fake.push(["envelope", row(3, stop, { to: "a" }, "b")]);
+  await tick();
+  expect(counts()).toEqual([1, 1, 2]);
+  expect(screen.getByText("from B").closest("li")?.textContent).toContain("Requested Stop work");
 });
