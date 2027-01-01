@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Note } from "../changes.svelte";
-  import { SERVER } from "../config";
+  import { LEGACY_DASHBOARD } from "../config";
   import { i18n } from "../i18n/index.svelte";
   import ClosedMatters from "./ClosedMatters.svelte";
   import { useApp } from "./context";
@@ -8,7 +8,8 @@
   import { currentEffort } from "./settings";
 
   /** What happened to changes, for one agent or for all. A note stays until closed. */
-  let { agentId = null }: { agentId?: string | null } = $props();
+  let { agentId = null, inSettings = false }: { agentId?: string | null; inSettings?: boolean } =
+    $props();
 
   const app = useApp();
   const t = $derived(i18n.t.roomActions);
@@ -16,7 +17,9 @@
   const lobby = $derived(app.link.phase === "live" ? app.link.lobby : null);
   const notes = $derived(
     (app.changes?.notes ?? []).filter(
-      (note) => agentId === null || ("agentId" in note && note.agentId === agentId),
+      (note) =>
+        (note.kind !== "delivery" || inSettings) &&
+        (agentId === null || ("agentId" in note && note.agentId === agentId)),
     ),
   );
 
@@ -74,7 +77,7 @@
       <p><strong>{t.uncertainSplit}</strong></p>
       {const where = $derived(note.agentId === null ? null : whereNow(note.agentId))}
       {#if where !== null}<p>{where}</p>{/if}
-      <p><a href={SERVER} target="_blank" rel="noopener noreferrer">{t.dashboard}</a></p>
+      <p><a href={LEGACY_DASHBOARD} target="_blank" rel="noopener noreferrer">{t.dashboard}</a></p>
     {:else if note.kind === "setting"}
       {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
       <p>
@@ -88,6 +91,8 @@
       </p>
       {const now = $derived(settingNow(note))}
       {#if now !== null}<p>{now}</p>{/if}
+    {:else if note.kind === "delivery"}
+      <p><strong>{i18n.t.deliverySetting.unconfirmed}</strong></p>
     {:else if note.kind === "reset"}
       {const who = $derived(lobby === null ? note.agentId : nameOf(lobby, note.agentId))}
       <p><strong>{i18n.t.settings.resultLost(who)}</strong></p>

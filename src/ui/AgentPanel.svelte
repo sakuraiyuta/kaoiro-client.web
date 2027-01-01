@@ -12,9 +12,10 @@
 </script>
 
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { flushSync, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
+  import { taskCount, tasksFor } from "../protocol/tasks";
   import type { LobbyState } from "../protocol/types";
   import AgentFacts from "./AgentFacts.svelte";
   import AgentSettings from "./AgentSettings.svelte";
@@ -29,11 +30,13 @@
   import HeldFiles from "./HeldFiles.svelte";
   import { CONTEXT_WARNING, stateLevel } from "./levels";
   import RenameAgent from "./RenameAgent.svelte";
+  import RunningWork from "./RunningWork.svelte";
   import RestoreAgent from "./RestoreAgent.svelte";
   import { narrow, pageFocus } from "./screen";
   import Transcript from "./Transcript.svelte";
   import UsageLines from "./UsageLines.svelte";
   import { seatMark } from "./usage-words";
+  import WorkPoints from "./WorkPoints.svelte";
   import { agentOf, waitingOf } from "./waiting";
 
   let { lobby, agentId, onclose }: { lobby: LobbyState; agentId: string; onclose: () => void } =
@@ -41,6 +44,8 @@
 
   const app = useApp();
   const t = $derived(i18n.t);
+  const tasks = $derived(tasksFor(app.link, app.operator, agentId));
+  const count = $derived(taskCount(tasks));
   const id = $props.id();
   const agent = $derived(lobby.agents.get(agentId));
   const persona = $derived(personaOf(lobby, agentId));
@@ -148,6 +153,16 @@
     choose(value[event.key as keyof typeof value]);
   }
 
+  let writing = $state<HTMLElement>();
+  const free = $derived(!app.workspace?.drafts.get(agentId));
+  /** Never over what is written there, blanks included. */
+  function putBack(text: string): void {
+    if (!free) return;
+    app.workspace?.write(agentId, text);
+    flushSync();
+    focusDraft(writing?.querySelector("textarea") ?? null);
+  }
+
   async function stop(): Promise<void> {
     if (stopping) return;
     stopping = true;
@@ -252,14 +267,18 @@
         <Face
           {persona}
           state={agent?.state ?? (unlisted ? "unknown" : "disconnected")}
+          {agent}
           height={narrow.current ? 48 : 104}
         />
       {/snippet}
-      {#if app.operator && persona !== null && !persona.placeholder}
-        <PersonaTrigger {persona} picture={portrait} />
-      {:else}
-        {@render portrait()}
-      {/if}
+      <span class={["portrait", { "has-points": count > 0 }]}>
+        <WorkPoints {count} compact={narrow.current} />
+        {#if app.operator && persona !== null && !persona.placeholder}
+          <PersonaTrigger {persona} picture={portrait} />
+        {:else}
+          {@render portrait()}
+        {/if}
+      </span>
       <div>
         <div class="name">
           <h2 {id} data-control={id}>{name}</h2>
@@ -307,18 +326,26 @@
       </div>
     {/if}
     {#if app.operator}
-      <Transcript {lobby} {agentId} {grip}>
+      <Transcript
+        {lobby}
+        {agentId}
+        {grip}
+        field={present ? { empty: free, put: putBack } : undefined}
+      >
         {#snippet beside()}
           {#if narrow.current}{@render settingsButton()}{/if}
         {/snippet}
         {#snippet notices()}
           <AgentSettings {lobby} {agentId} {renameButton} bind:open={settingsOpen} />
         {/snippet}
+        {#snippet work()}
+          <RunningWork {tasks} />
+        {/snippet}
       </Transcript>
       {#if naming !== null}
         <RenameAgent {lobby} {agentId} from={naming} onclose={() => (naming = null)} />
       {/if}
-      <div class="write">
+      <div class="write" bind:this={writing}>
         {#snippet stopButton()}
           <button
             data-check-press
@@ -408,6 +435,23 @@
     padding: 12px 20px 0;
     border-bottom: 7px solid var(--mat-edge);
   }
+  .portrait {
+    --point-drop: 1.5px;
+    --point-rise: -3px;
+    position: relative;
+    align-self: flex-end;
+  }
+  .portrait:not(.has-points) {
+    display: contents;
+  }
+  .portrait > :global(.points) {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    height: 12px;
+  }
   header > div {
     flex: 1;
     min-width: 0;
@@ -438,6 +482,16 @@
     gap: 2px 8px;
     align-items: center;
   }
+  .portrait > :global(.points .number) {
+    position: absolute;
+    left: calc(100% + 3px);
+    top: 4px;
+  }
+  :global(.reading:has(> .running-work)) .grip {
+    top: 0;
+    margin-top: 0;
+    margin-bottom: calc(0px - var(--grip-height, 0px));
+  }
   .use {
     padding: 8px 20px 10px;
     border-bottom: 1px solid var(--line);
@@ -465,6 +519,10 @@
       align-items: center;
       padding: 6px 14px 0;
       border-bottom-width: 4px;
+    }
+    .portrait > :global(.points) {
+      top: -6px;
+      height: 8px;
     }
     header :global(.face) {
       align-self: flex-end;

@@ -1,5 +1,6 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { ConnectionView, Outcome } from "./protocol/connection";
+import { isResetting } from "./protocol/lobby";
 import { revisionOf } from "./protocol/parse";
 import type { Json, ResetRun } from "./protocol/types";
 
@@ -12,6 +13,7 @@ export type Note =
   | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" | "permission" }
   /** A session reset that was accepted and whose result did not arrive. */
   | { kind: "reset"; agentId: string }
+  | { kind: "delivery"; agentId: string }
   | { kind: "name"; agentId: string; tried: string }
   /** One that did not happen, or null as the reason if that is not known. */
   | { kind: "deletion"; agentId: string; name: string; reason: string | null }
@@ -53,8 +55,14 @@ export class Changes {
   notes = $state.raw<readonly Note[]>([]);
   /** The deletion that is being asked about. */
   doomed = $state.raw<Doomed | null>(null);
-  /** The desk whose reset is open. There is one at a time, however it was asked for. */
-  deskReset = $state.raw<{ roomId: string } | null>(null);
+  /** The desk whose reset is open, or null for all. There is one at a time, however asked for. */
+  deskReset = $state.raw<{ roomId: string | null } | null>(null);
+  earlierLogs = $state.raw<{
+    agentId: string;
+    name: string;
+    session: string;
+    result?: "sending" | Outcome;
+  } | null>(null);
   /** The last own reset of each agent. */
   readonly resets = new SvelteMap<string, OwnReset>();
   /**
@@ -91,9 +99,9 @@ export class Changes {
   }
 
   /** Sends a request that changes something, once, and keeps a note without an answer. */
-  async send(event: string, payload: Json, note: Note): Promise<Outcome> {
+  async send(event: string, payload: Json, note?: Note): Promise<Outcome> {
     const outcome = await this.#change(event, payload);
-    if (outcome.kind === "unconfirmed") this.add(note);
+    if (outcome.kind === "unconfirmed" && note) this.add(note);
     return outcome;
   }
 
@@ -172,7 +180,37 @@ export class Changes {
     return this.#link().phase === "live" && !isOpen;
   }
 
-  askToReset(roomId: string): void {
+  sessionToKeep(agentId: string): string | null {
+    const { phase, lobby } = this.#link();
+    const session = lobby?.agents.get(agentId)?.sessionId;
+    return phase === "live" &&
+      lobby?.historyReceived &&
+      session &&
+      lobby.sessions.get(agentId) === session &&
+      !lobby.deleted.has(agentId) &&
+      !isResetting(lobby, agentId) &&
+      !lobby.replays.has(agentId) &&
+      !this.#isPending(agentId) &&
+      !this.#deleting.has(agentId)
+      ? session
+      : null;
+  }
+
+  askToClearLogs(agentId: string, name: string): void {
+    const session = this.sessionToKeep(agentId);
+    if (session && !this.earlierLogs && !this.#ended) this.earlierLogs = { agentId, name, session };
+  }
+
+  async clearEarlierLogs(): Promise<void> {
+    const asked = this.earlierLogs;
+    if (!asked || asked.result || this.sessionToKeep(asked.agentId) !== asked.session) return;
+    const sending = { ...asked, result: "sending" } as const;
+    this.earlierLogs = sending;
+    const result = await this.send("clear_history", { agent_id: asked.agentId });
+    if (this.earlierLogs === sending) this.earlierLogs = { ...asked, result };
+  }
+
+  askToReset(roomId: string | null): void {
     if (!this.#ended) this.deskReset ??= { roomId };
   }
 
@@ -242,16 +280,19 @@ export class Changes {
     return isAbout && note.kind !== "deleted";
   }
 
-  /** Asks for a new session. The reply says only that it was accepted. */
-  async reset(agentId: string, mode: string): Promise<void> {
-    if (this.#isPending(agentId)) return;
+  /**
+   * Asks for a new session. The reply says only that it was accepted. Null if nothing was
+   * sent, because an earlier one is not over.
+   */
+  async reset(agentId: string, mode: string): Promise<Outcome | null> {
+    if (this.#isPending(agentId)) return null;
     const before = this.#runs(agentId).map(({ id }) => id);
     const own = { mode, reason: null };
     this.resets.set(agentId, { ...own, state: "sending" });
     const body = { agent_id: agentId, mode };
     const note = { kind: "setting", agentId, setting: "session" } as const;
     const outcome = await this.send("session_reset", body, note);
-    if (this.#ended) return;
+    if (this.#ended) return outcome;
     if (outcome.kind === "unconfirmed") this.resets.delete(agentId);
     else if (outcome.kind === "refused") {
       this.resets.set(agentId, { ...own, state: "refused", reason: outcome.reason });
@@ -261,6 +302,7 @@ export class Changes {
       this.resets.set(agentId, { ...own, state: "accepted" });
       this.observe();
     }
+    return outcome;
   }
 
   /**
@@ -271,6 +313,9 @@ export class Changes {
   observe(): void {
     const { phase, lobby } = this.#link();
     const live = phase === "live";
+    const asked = this.earlierLogs;
+    if (asked && !asked.result && this.sessionToKeep(asked.agentId) !== asked.session)
+      this.earlierLogs = null;
     for (const agentId of lobby?.deleted ?? []) this.#gone.add(agentId);
     this.#settle();
     if (!live) this.#unknown.clear();
@@ -318,6 +363,7 @@ export class Changes {
     this.notes = [];
     this.doomed = null;
     this.deskReset = null;
+    this.earlierLogs = null;
     this.resets.clear();
     this.lastEnds.clear();
     this.#permissions.clear();

@@ -3,7 +3,12 @@
   import type { Panel } from "../protocol/panels";
   import PanelBody from "./PanelBody.svelte";
 
-  type Props = { panel: Panel; name: string; heading?: "h2" | "h3" | "h4" | "h6"; left?: boolean };
+  type Props = {
+    panel: Panel;
+    name: string;
+    heading?: "h2" | "h3" | "h4" | "h5" | "h6";
+    left?: boolean;
+  };
   let { panel, name, heading = "h4", left = false }: Props = $props();
 
   const t = $derived(i18n.t);

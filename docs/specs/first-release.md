@@ -2,7 +2,7 @@
 title: First release
 description: What the first release contains with the kaoiro server as it is, what stands in for missing server features, and the units it is built in.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_adrs: [2, 5, 6, 7]
 ---
 
@@ -53,8 +53,9 @@ whether the answer counted, is not known and not said. If the state does not tel
 whether the agent still waits, for example because a cut list leaves the agent out, the
 card says so, keeps the draft and sends nothing.
 
-A tool permission can be allowed only if the card shows the whole input. If it is
-missing or cut, the person can deny it, or allow it in the bundled dashboard. Codex
+A tool permission can be allowed at once unless its input is
+[known to be missing or cut](conversation-cards.md#allowing-a-request-without-seeing-what-it-would-do).
+Then the person can deny it, or state that they allow it unseen. Codex
 takes no words with a decision, so its cards have no field for them. With
 a complete offer, the operator can [approve for the session](session-tool-approvals.md).
 
@@ -136,11 +137,11 @@ Some of what the first release left out came later:
 [starting, stopping and restoring one agent](starting-agents.md), changing its
 [permission](agent-permissions.md), its [name and deletion](changing-agents.md),
 [copying a team](copying-a-team.md), [attachments](attachments.md),
-[notifications](notifications.md) and [resetting a desk](resetting-a-desk.md). Each of these says what it does not include.
+[notifications](notifications.md), [users](users.md) and [resetting a desk](resetting-a-desk.md). Each of these says what it does not include.
 
 Still not built:
 
-- user and server settings. They are in the bundled dashboard, which the client links to;
+- server settings. They are in the bundled dashboard, which the client links to;
 - A2UI cards.
 
 ## Units

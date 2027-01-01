@@ -6,9 +6,9 @@ last_updated: 2027-01-01
 
 # Implement the server bundle in three units
 
-One ng release can serve the
+One kaoiro-client.web release can serve the
 [server-bundle contract](../specs/server-bundle.md) on every supported
-kaoiro origin. [Issue 34](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/34)
+kaoiro origin. [Issue 34](https://github.com/sakuraiyuta/kaoiro-client.web/issues/34)
 is L because login, public distribution and visible behaviour change.
 Each unit has a separate implementation review and lands in order.
 Estimates are added plus deleted lines, including tests and docs.
@@ -19,14 +19,14 @@ Estimates are added plus deleted lines, including tests and docs.
 | Schema | No stored-data schema or migration. The release adds build identity metadata. |
 | Permissions and authentication | Cookie login in the server's trust boundary. The server keeps its role and lifetime checks. |
 | Release and deployment | Two build targets, a versioned release archive and a pinned consumer in issue 2212. |
-| Shared fixture and harness | Expand ng's build verification. Issue 2212 owns real-image CI. |
+| Shared fixture and harness | Expand kaoiro-client.web's build verification. Issue 2212 owns real-image CI. |
 | Dependency lock | Use the pinned toolchain and dependencies. No new runtime dependency is planned. |
 
 Cookie updates may overlap across tabs. Browser CSP, non-loopback HTTP,
 the installed server and the release service are external prerequisites.
 Client parity, notification transfer, default switching, dashboard
 removal and deployment are separate work. The inspected baselines are
-ng `db0efec6cfaba61fd2b84cf685cfa253f97d5965` and server
+kaoiro-client.web `db0efec6cfaba61fd2b84cf685cfa253f97d5965` and server
 `1027267cb08b417b7ebe5af274205a48263e8781`.
 
 ## Unit 1: build targets and plain HTTP
@@ -51,7 +51,7 @@ unit 3 packages it.
   in `index.html` is shared. There is no browser branch that imports both
   entries. Bundle mode sets `base: "./"`, emits the own-CSS head
   reference as `./assets/own-css-<hash>.js`, skips CSP meta injection and
-  does not install the notifications build plugin. The device build keeps
+  emits the bundle notification worker. The device build keeps
   its present asset base, CSP, own-CSS head reference and worker script.
   Use [Vite's public base handling](https://vite.dev/guide/build.html#public-base-path)
   for the icon and generated asset references. The manually injected
@@ -62,7 +62,7 @@ unit 3 packages it.
   the transport's current socket path assembly. The preview entry
   `src/bundle.ts` loads the existing base CSS and this configuration.
   It has no login adapter, worker or network activity. Use it to check
-  asset loading at `/ng/index.html`. The config test checks HTTP
+  asset loading at `/web/index.html`. The config test checks HTTP
   and HTTPS origins with non-default ports. Unit 2 checks actual
   connection destinations with the full bundle entry.
 - Add a small `src/protocol/uuid.ts` helper with the dashboard's
@@ -86,9 +86,9 @@ through its existing Vitest step. Check the emitted chunk module
 records for the selected entry and the absence of the other entry.
 Check the expected icon and style references and the actual own-CSS
 script at the generated URL. Resolve relative references against
-`/ng/index.html`. Assert the device build still emits its policy for the
+`/web/index.html`. Assert the device build still emits its policy for the
 configured HTTP/WebSocket destination and its worker. Assert the bundle
-has no meta CSP, worker, baked server origin, `/oauth/device`, or
+has no meta CSP, baked server origin, `/oauth/device`, or
 `Authorization` in any emitted JavaScript. Assert the device build has
 no `/session/new` in emitted JavaScript. Retain positive assertions for
 device grant and bearer code in the device output. Unit 2 adds the
@@ -122,17 +122,13 @@ check needs compatible server routing from issue 2212.
 
 ### Files and behaviour
 
-- `src/bundle.ts` mounts the shared app with a cookie session. Add
-  `src/auth/cookie-session.ts` for cookie HTTP, checking and retry,
-  expiry, logout signalling and login-generation checks. Put existing
-  device composition in `src/main.ts`; keep bearer API, storage and
-  push modules reachable only from the device entry. Move the minimum
-  needed composition out of `src/app.svelte.ts` so that both entries use
-  its existing connection and workspace. An initial ticket attempt
-  can run while the cookie UI shows checking. A current 401 moves it
-  to signed out. The app can start an attempt after a successful token
-  exchange or an explicit retry from signed out.
-- In `src/app.svelte.ts` and `src/protocol/connection.ts`, apply the
+- `src/main.ts` mounts the device composition and `src/bundle.ts` mounts the
+  same-origin composition. `src/auth/cookie-session.ts` makes cookie HTTP
+  requests. `src/cookie-app.svelte.ts` handles checking, retry, expiry,
+  signalling and login-generation checks. Both apps use the connection
+  and workspace in `src/workspace-app.svelte.ts`. Bearer API, device login
+  storage and push modules are reachable from the device entry.
+- In `src/cookie-app.svelte.ts` and `src/protocol/connection.ts`, apply the
   cookie session's identity comparison at the current ticket boundary
   before opening the socket. On change, clear the saved projection and
   end the previous workspace before any new join can publish. Keep the
@@ -141,19 +137,19 @@ check needs compatible server routing from issue 2212.
   identity keeps stale state and drafts. In `src/personas.svelte.ts`
   resolve manifest paths before authorising them for the existing image
   reader. Keep Markdown host blocking in `src/ui/markdown.ts`.
-- Add `src/ui/CookieLogin.svelte`; use it from the bundle entry through
-  `src/ui/Root.svelte`. Keep the device login component in the device
-  entry. In `src/ui/Bar.svelte` and `src/i18n/{en,ja}.ts`, expose the
-  menu link, confirmation, build versions and copy in the
-  [spec](../specs/server-bundle.md#words-on-the-page). Select device
-  notification controls and callbacks only in the device composition.
+- `src/ui/CookieRoot.svelte` supplies `CookieLogin.svelte` to the shared
+  `WorkspaceRoot.svelte`. Its `Bar.svelte` menu offers versions, the
+  dashboard link and logout. The device page supplies its own login and
+  notification controls. The English and Japanese copy is defined in
+  `src/i18n/{en,ja}.ts` and listed in the
+  [spec](../specs/server-bundle.md#words-on-the-page).
   Share the existing dashboard-link URL construction across
   `WaitingList.svelte`, `PermissionCard.svelte`,
   `AgentPermission.svelte` and `Notes.svelte` under `src/ui/`.
   Reuse the direct legacy path for the bundle's reciprocal link.
 - Update `README.md`, `docs/features.md`, `docs/guides/deployment.md`
   and the notification specs for the new hosting option and the first
-  bundle's in-page-only notification behaviour.
+  bundle's notification behavior; closed-tab push is delivered in unit B.
 
 ### Tests and negative controls
 
@@ -164,7 +160,7 @@ providers and OAuth errors, removal of credential query parameters,
 viewer demotion, and the reciprocal link from both UI locations.
 Exercise initial backoff and manual retry through the connection entry.
 Check the bundle's emitted cookie endpoint and the absence of
-device-flow and notification work through the build tests in unit 1.
+device-flow through the build tests. Bundle push uses the cookie transport.
 
 | Guarantee under test | Removing this protection must fail the test |
 |---|---|
@@ -172,9 +168,9 @@ device-flow and notification work through the build tests in unit 1.
 | A ticket with absent `user`, then a 401, then a new login with absent `user` still starts a clean workspace. | Carry forward the old workspace across a 401. |
 | Old responses cannot repopulate state or end the new login. | Remove login/attempt comparison in the delayed result path. |
 | A signed-out tab returning to view cannot probe the cookie. | Let the visibility or restore handler probe that tab. |
-| After the logout notice and before the DELETE response, a ticket would still be valid. No reconnect request may be sent in that interval. | Stop listening to `kaoiro-logout` in bundled ng. |
+| After the logout notice and before the DELETE response, a ticket would still be valid. No reconnect request may be sent in that interval. | Stop listening to `kaoiro-logout` in bundled kaoiro-client.web. |
 | Agent text links to the server render as text, and out-of-scope image paths never receive a credential. | Remove the canonical host block for agent links or use the raw, pre-normalisation image path. |
-| Bundled UI and startup leave notification ownership with the dashboard. | Inject a worker registration into bundled startup; enable a hidden-by-mode notification control. |
+| Bundled page notifications use the bundle scope. | Register or focus a worker outside `/web/`. |
 
 With the real server in a disposable browser environment, join as
 viewer and operator over HTTPS and plain HTTP on a non-loopback host.
@@ -186,7 +182,7 @@ an in-flight 401 completing after a new login. Record the outcome on a
 fresh request as well as in page state. Both risks concern the existing
 server cookie contract. If the cookie comes back after logout or a
 new login is displaced, record a separate server issue and resolve it
-before making ng the standard client. This result does not stop
+before making kaoiro-client.web the standard client. This result does not stop
 initial bundled integration by itself. Issue 2212 owns the real-image
 acceptance test and image pin controls.
 

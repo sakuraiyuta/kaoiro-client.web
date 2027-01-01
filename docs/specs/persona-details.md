@@ -10,9 +10,9 @@ related_specs: [starting-agents, moving-around, look, phone-layout, connection]
 # Persona details
 
 An operator can read what a persona is before starting an agent with it and while talking to one
-([issue 7](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/7)). The contents follow the dialog of the
+([issue 7](https://github.com/sakuraiyuta/kaoiro-client.web/issues/7)). The contents follow the dialog of the
 bundled dashboard (`v2026.12.29.1`, `PersonaDetailDialog.svelte`), except that the operator asked on 2026-12-30 for a wider
-dialog and a formatted personality ([issue 19](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/19)); the bundled
+dialog and a formatted personality ([issue 19](https://github.com/sakuraiyuta/kaoiro-client.web/issues/19)); the bundled
 one shows its source. The server needs no change.
 
 **Included:** one dialog, a button in the fields of a start, and the picture in a conversation as a button.

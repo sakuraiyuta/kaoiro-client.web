@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2023", "WebWorker"], "types": [] },
-  "include": ["src/notifications.ts"],
+  "include": ["src/notifications.ts", "src/diagram-worker.ts"],
   "exclude": []
 }

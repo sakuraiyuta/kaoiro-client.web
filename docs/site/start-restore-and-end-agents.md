@@ -2,7 +2,7 @@
 title: Start, restore and end agents
 description: Start an agent, bring back one that is not connected, end it or delete it.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # Start, restore and end agents
@@ -40,7 +40,28 @@ desk and on the list of desks. On the list, a narrow window shows it under **Act
 ![A desk where two agents are not connected, each with the buttons Restore and Delete under its name
 plate](../images/site-offline-en.png)
 
-The bundled dashboard can also continue an older session. This client continues the last one.
+## Continue an older session
+
+To start a new agent from a saved session, choose **Continue an older session** after selecting
+the host's directory and engine. Choose a session and select **Start**.
+
+For an existing agent, open **Settings** and select **Continue an older session**. Choose a
+session and select **Continue this session**. When the agent is connected, confirm the switch.
+The conversation follows the selected session and keeps your unsent message. Sessions in use
+on that host cannot be selected.
+
+For a disconnected agent whose engine is unknown, the server looks up its saved engine.
+The list shows the engine that the host reported.
+
+## Restart an agent
+
+If the process of an agent has to begin anew while its conversation goes on, open its conversation, select **Settings**,
+then **Restart the agent** and confirm. Work under way and instructions that wait are lost, and approvals for the
+session end. The session goes on if the host can continue it.
+
+The page then says what it sees: the agent disconnects and connects again. If that does not happen within a minute, the
+page says so. If the agent stays away, use **Restore**. Until then **Restore** waits, because the new process may just
+be starting.
 
 ## End an agent
 
@@ -62,5 +83,6 @@ conversation or in **Settings**. It **cannot be undone**:
 ## Details
 
 - [Starting, stopping and restoring](../specs/starting-agents.md)
+- [Continuing an older session](../specs/continuing-sessions.md)
 - [Restoring agents together](../specs/restoring-agents.md)
 - [Deleting an agent](../specs/changing-agents.md#delete)

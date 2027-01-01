@@ -1,5 +1,11 @@
+import { PRODUCT_NAME } from "../product";
+
+const delayedSession = "Some engines report the session only after you send the next message.";
+
+const talks = (count: number) => `${count} ${count === 1 ? "conversation" : "conversations"}`;
+
 export const en = {
-  appName: "kaoiro",
+  appName: PRODUCT_NAME,
   login: {
     title: "Log in",
     intro: "You approve this client in the kaoiro dashboard.",
@@ -26,6 +32,36 @@ export const en = {
         "No answer from the server. It is not reachable, or it does not list this page as a trusted origin.",
     },
   },
+  cookieLogin: {
+    initialUnavailable: "Unable to reach the server. Trying again shortly.",
+    loggingOut: "Logging out…",
+    checking: "Checking your login…",
+    token: "Shared token",
+    pending: "Logging in…",
+    provider: (provider: string) => `Log in with ${provider}`,
+    failures: {
+      tokenRejected: "The server did not accept that token.",
+      tokenFailed: "Unable to log in. Enter the token and try again.",
+      tokenNotSaved:
+        "Unable to save your login. Check your browser's cookie settings or the server settings.",
+      providerError: "Unable to log in with the provider. Try again.",
+      notAllowed: "This account is not allowed to log in.",
+      invalidState: "This login attempt ended. Please log in again.",
+      oauthFailed: "Unable to finish logging in. Try again.",
+    },
+    trial: `Open ${PRODUCT_NAME} from the trial launcher to log in.`,
+    noMethod: "This server offers no login method.",
+    loggedIn: "Logged in",
+    dashboard: "Open the legacy dashboard",
+    logoutConfirmation:
+      "Log out of both clients in this browser? This also stops notifications when tabs are closed.",
+    unconfirmedLogout:
+      "Could not confirm logout. Your login may still be active in this browser. You may be logged in again if you reopen the page.",
+    retryLogout: "Try logging out again",
+    clientVersion: "Client version",
+    serverVersion: "Server version",
+    unknownVersion: "Unknown",
+  },
   connection: {
     connecting: "Connecting…",
     waiting: "Not connected. Trying again shortly.",
@@ -41,6 +77,7 @@ export const en = {
     private: "Agent names can appear on the lock screen. Use a private device.",
     expiry: "Notifications stop after about three days unless you reopen this client.",
     twice: "If the dashboard also sends notifications, you may get two.",
+    dashboardWarning: "Dashboard notifications may still be on.",
     keep: "Choose “Stay logged in on this browser” when signing in.",
     storage: "Cannot save settings in this browser.",
     unavailable:
@@ -69,8 +106,11 @@ export const en = {
       preparing: "Being set up…",
       failed: "They could not be set up. Press to try again.",
       blocked: "The settings of the browser block them for this site.",
-      unavailable: "Not available in this browser",
+      unavailable:
+        "Not available in this browser. On an iPhone or iPad, add this standalone client to the Home Screen and open it from there.",
     },
+    sound: "Sound",
+    soundNote: "After this page is loaded, sounds can stay silent until you press something on it.",
     title: (name: string, what: string) => `${name}: ${what}`,
     body: (count: number) => `${count} waiting for you`,
     kinds: {
@@ -81,6 +121,96 @@ export const en = {
     } as Record<string, string>,
   },
   account: { logOut: "Log out", logOutBrowser: "End the login saved in this browser" },
+  clearLogs: {
+    title: "Clear earlier logs",
+    heading: (name: string, id: string) => `Clear earlier logs for ${name} (${id})?`,
+    scope: (session: string) =>
+      `Current session: ${session}. Only the session current when the server acts keeps its display logs. This cannot be undone.`,
+    copies: "Agent messages may remain or return. Session events and logs on the host stay.",
+    wait: "Wait for the current session and its logs.",
+    done: "Earlier logs cleared. Messages between agents may remain.",
+    unconfirmed: "Could not confirm clearing. Check the conversation.",
+  },
+  sessionEvents: {
+    title: "Session events",
+    id: "Agent ID",
+    show: "Show",
+    note: "Enter a deleted agent's ID to see its events. Refresh for recent events.",
+    empty: "No events.",
+    partial: "Older events were omitted.",
+    failed: "Could not load events.",
+    unreadable: "Unreadable entry",
+    kinds: {
+      compacting: "Compacting",
+      compact_boundary: "Compacted",
+      compact_failed: "Compaction failed",
+      resume_reserved: "Resume note reserved",
+      resume_fired: "Resume note queued",
+      threshold_notice: "Threshold reached",
+      conversation_reset: "Conversation reset",
+      permission_requested: "Permission change requested",
+      permission_applied: "Permission applied",
+      permission_failed: "Permission change failed",
+      disconnected: "Disconnected",
+      reconnecting: "Reconnecting",
+      reconnected: "Reconnected",
+      session_reset_started: "Session reset started",
+      session_reset_completed: "Session reset finished",
+    } as Record<string, string>,
+    triggers: {
+      request_compact: "Requested",
+      sdk_auto: "Automatic",
+      manual: "Manual",
+    } as Record<string, string>,
+    origin: {
+      operator: "Operator",
+      agent_self: "Agent itself",
+      director: "Director",
+      runner: "Runner",
+      unplanned: "Unplanned",
+    },
+    reason: {
+      stop: "Stop",
+      quota_exhausted: "Quota exhausted",
+      crash: "Crash",
+      socket_lost: "Connection lost",
+    },
+    requested: (who: string, work: string) => `Requested by ${who} for ${work}`,
+  },
+  statusHistory: {
+    open: "History",
+    title: (name: string) => `Status line history of ${name}`,
+    loading: "Loading…",
+    failed: "The history could not be loaded.",
+    again: "Try again",
+    partial: "Some entries could not be read.",
+    none: "No entries.",
+    cleared: "Cleared",
+    emptyLine: "(empty first line)",
+    all: "Show all",
+    less: "Show less",
+    limit: (min: number, max: number) => `Entries kept per agent (${min} to ${max})`,
+    limitNote: (now: number) => `For all agents. Now: ${now}.`,
+    erase: "Erase the history",
+    unconfirmed:
+      "It is not known whether this was done. Check both the number of entries and the history. If this goes on, the store of the server has to be repaired.",
+    /** The two questions, by what they change. */
+    number: {
+      heading: (number: number) => `Keep up to ${number} entries per agent?`,
+      text: (number: number) =>
+        `This holds for all agents. Older entries over ${number} are erased when the server applies it. This cannot be undone.`,
+      go: "Save for all agents",
+      done: "Saved.",
+    },
+    line: {
+      heading: (name: string) => `Erase the status lines of ${name}?`,
+      text: "The status line and the whole history are erased as they are when the server handles this. This cannot be undone.",
+      stays:
+        "Copies stay in the conversation and in what other agents have read. If a secret was written, make it invalid.",
+      go: "Erase the history",
+      done: "Erased.",
+    },
+  },
   clients: {
     title: "Connected clients",
     loading: "Loading…",
@@ -93,6 +223,24 @@ export const en = {
     count: (count: number) => (count === 1 ? "1 client" : `${count} clients`),
     failed: "Could not load the client list.",
     unavailable: "Could not load the client list. Try reloading the page.",
+  },
+  users: {
+    title: "Users",
+    note: (time: string) => `Registered users as of ${time}.`,
+    roles: { viewer: "Viewer", operator: "Operator", admin: "Admin" },
+    rename: "Rename",
+    field: (id: string) => `Display name for ${id}`,
+    current: (name: string) => `Current name: ${name}`,
+    warning: "Saving can overwrite a change on another page.",
+    invalid: "Use 1 to 64 characters without controls.",
+    missing: "User not found.",
+    none: "No users.",
+    partial: "Some entries could not be read.",
+    failed: "Could not load users.",
+    saved: "Saved.",
+    unconfirmed: "Save not confirmed. Check the list.",
+    submitted: (name: string, id: string) => `Sent: "${name}" for ${id}.`,
+    dismiss: "Close this note",
   },
   ownCss: {
     title: "Custom CSS",
@@ -145,6 +293,7 @@ export const en = {
     /** `_unnamed` is for the waiting room without a name of its own, a word of this client. */
     actionsFor: (name: string, _unnamed?: boolean) => `Actions for ${name}`,
     deskFold: "Actions and order",
+    all: "All desks",
     listFold: "Actions and order",
     lobbyFold: "Start, lead and reset",
   },
@@ -215,14 +364,23 @@ export const en = {
     times: (zone: string) => `Times: ${zone}`,
   },
   explanation: {
+    delivery: "delivery marks",
+    deliverySetting: "delivery during a turn",
     about: (subject: string) => `About ${subject}`,
     status: "the status",
+    events: "session events",
     others: "what the others say",
     words: "what the agents wrote",
     source: "Written by the agents",
     counts: "the numbers",
     permission: "the permission",
     copy: "the copied settings",
+    sound: "the sound",
+  },
+  allReports: {
+    title: "Reports of all desks",
+    noMatter: "No open matter",
+    none: "No reports",
   },
   reports: {
     reply: "Reply to this report",
@@ -243,6 +401,17 @@ export const en = {
     reading: "The reports are being read.",
     none: "There are no reports for this matter.",
     failed: "The reports could not be read.",
+  },
+  runningWork: {
+    points: (n: number) => `${n} child ${n === 1 ? "task" : "tasks"} reported running`,
+    list: (n: number) => `Running work (${n})`,
+    subagent: "Subagent",
+    workflow: "Workflow",
+    command: "Command",
+    other: "Other",
+    missing: "No description",
+    seconds: (n: number) => `${n} s`,
+    minutes: (n: number) => `${n} min`,
   },
   agent: {
     openTalk: (name: string) => `Talk to ${name}`,
@@ -267,6 +436,35 @@ export const en = {
     incomplete: "Older entries are missing.",
     messages: "Messages between agents",
     messagesShort: "Messages",
+    delivery: {
+      normal: "Queue",
+      early: "During the turn",
+      yield: "Stop work",
+      unknown: "Unknown",
+      note: "A mark means the server allowed less than requested. It may appear only in the other agent's conversation.",
+      mark: (wanted: string, given: string) => `Requested ${wanted}, allowed ${given}`,
+      reason: (reason: string) => `Reason: ${reason}`,
+      work: (id: string) => `Work: ${id}`,
+      reasons: {
+        recipient_policy_off: "Disabled by recipient",
+        policy_unknown: "Setting unknown",
+        policy_unconfirmed: "Change unconfirmed",
+        recipient_legacy: "Older software",
+        unsupported_by_recipient: "Unsupported by recipient",
+        early_quota: "Too many early messages",
+        yield_capacity: "Too many stop requests",
+        yield_interval: "Stop requests too close together",
+        yield_not_authorized: "Stop not authorized",
+        yield_token_unavailable: "Requested mode unavailable",
+      } as Record<string, string>,
+    },
+    diagram: {
+      name: "Diagram",
+      text: "Show the text",
+      show: "Show the diagram",
+      failed: "This diagram could not be drawn.",
+      large: "This diagram is too large to draw.",
+    },
     tools: "Tools and system",
     toolsShort: "Tools",
     you: "You",
@@ -275,11 +473,14 @@ export const en = {
     tool: (name: string) => `Tool: ${name}`,
     cut: "The server shortened this.",
     error: "The turn ended with an error",
+    putBack: "Put the last instruction back in the field",
+    withoutFiles: "Files do not come back.",
+    fieldInUse: "The field is not empty.",
     rejected: (reason: string) => `A message was not accepted. ${reason}`,
     filesOnly: "Files without text",
     newSession: "New session",
     clearedSession: "New session, the display was cleared",
-    server: "kaoiro",
+    server: PRODUCT_NAME,
   },
   composer: {
     label: (name: string) => `Message to ${name}`,
@@ -292,6 +493,14 @@ export const en = {
     unconfirmed:
       "No answer. The message may have arrived. Look at the conversation before you send it again.",
     refused: (reason: string) => `Not sent. ${reason}`,
+  },
+  commands: {
+    name: "Commands",
+    count: (count: number) =>
+      `${count === 1 ? "1 command" : `${count} commands`}. Arrow keys move, Tab or Enter fills in.`,
+    more: (count: number) => `${count} more. Type on to narrow the list.`,
+    none: (command: string) => `Not sent. ${command} is not available for this agent now.`,
+    withFiles: "Not sent. A session command cannot be sent with files.",
   },
   attach: {
     button: "Attach files",
@@ -412,6 +621,64 @@ export const en = {
     dashboard: "List and close them in the kaoiro dashboard",
     dismiss: "Dismiss",
   },
+  deliverySetting: {
+    title: "Delivery during a turn",
+    allow: "Allow delivery during a turn.",
+    saveNote:
+      "Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting.",
+    help: "Messages can still queue. Accepted requests may still run.",
+    saved: (policy: string) => `Saved setting: ${policy}`,
+    on: "On",
+    off: "Off",
+    unknown: "Unknown",
+    applied: "Applied",
+    pending: "Awaiting confirmation",
+    connection: "Waiting for connection",
+    unavailable: "Cannot change this setting on this connection.",
+    queueOnly: "Queue only",
+    cannotSwitch: "Cannot switch",
+    fromOperator: "From you",
+    fromAgent: "Between agents",
+    stop: "Stopping between agents",
+    fold: "At a tool boundary (fold)",
+    steer: "Add to the current turn (steer)",
+    hook: "Through a hook (hook)",
+    none: "unsupported",
+    tool_boundary: "at tool boundary",
+    readFailed: "Could not read the setting. Refresh to try again.",
+    conflict: "The setting changed. Check it and choose again.",
+    unconfirmed: "Save not confirmed. Check the current setting.",
+  },
+  past: {
+    newMode: "New session",
+    older: "Continue an older session",
+    list: "Sessions reported by this host",
+    received: (time: string) => `Received at ${time}`,
+    refresh: "Refresh",
+    partial: "The host may have left out older sessions or details.",
+    noDirectory: "This agent's directory is unavailable.",
+    reading: "Reading sessions…",
+    empty: "The host returned no sessions; it may also have been unable to read them.",
+    failure: "The session list could not be read. Refresh to try again.",
+    noEngine: "The engine is unknown, so the session list cannot be read.",
+    engine: (engine: string) => `Engine reported by the host: ${engine}`,
+    interruption:
+      "Current work will be interrupted. Unsaved work may be lost, and completed actions cannot be undone.",
+    unsupported: "This host cannot list or resume sessions for this engine.",
+    sensitive: "A summary may contain sensitive text.",
+    occupied: (name: string) => `In use by ${name}`,
+    occupiedReport: "Another agent is using this session.",
+    continue: "Continue this session",
+    id: "Show session ID",
+    title: "Switch to the selected session?",
+    changes: "The conversation changes to the selected session.",
+    terms: "The model and effort may return to their starting values.",
+    changed: "The state changed. No request was sent.",
+    pending: "Switching to the selected session…",
+    passedOn: "Asked the host to continue this session.",
+    confirmed: "The agent reports this session.",
+    unknown: `Not yet confirmed. Check the agent before trying again. ${delayedSession}`,
+  },
   launch: {
     open: "Start an agent",
     title: "Start an agent",
@@ -503,6 +770,7 @@ export const en = {
     moved: "No longer at this desk.",
     unsure: "Cannot confirm the desk or connection.",
     previous: "Still waiting for a previous request.",
+    switchWait: `Switch requested. You can ask again after a report of the chosen session or after 60 seconds. ${delayedSession}`,
     restoreWait:
       "Restore requested. If the agent does not connect, you can ask again 60 seconds after the request was accepted.",
     unknownReply:
@@ -530,7 +798,28 @@ export const en = {
     endKeeps:
       "Whether it ended cannot be seen here. Restoring can be tried again after some seconds.",
     over: "The agent or its host has changed since you were asked, so nothing was sent.",
+    restart: {
+      go: "Restart the agent",
+      heading: (name: string) => `Restart ${name}?`,
+      state: (state: string) => `It is now: ${state}.`,
+      loses: "Work under way is broken off, and instructions that are waiting are lost.",
+      keeps:
+        "The session goes on if the host can continue it. Model and effort can go back to the values it was started with.",
+      approvals: "Approvals remembered for this session end.",
+      fallback: "If it does not come back, use Restore.",
+      told: "The host was asked. Waiting for the agent to disconnect and connect again.",
+      away: "It is disconnected. Waiting for it to connect again.",
+      reported: (reason: string) => `The host reported about this agent: ${reason}`,
+      notSeen:
+        "No restart was seen within a minute. The agent may be running as before. The server may have refused messages to it in the meantime.",
+      notBack: "It has not connected again within a minute. You can try Restore.",
+      busy: "A restart or a session change of this agent was already accepted.",
+      wait: "Restart requested. You can ask again when the agent is back, or 60 seconds after the request was accepted.",
+      notConnected: "Not connected.",
+    },
     notes: {
+      switch: (name: string) => `Switching the session of ${name}`,
+      restart: (name: string) => `Restart of ${name}`,
       start: (name: string) => `Start of ${name}`,
       restore: (name: string) => `Restoring ${name}`,
       stop: (name: string) => `Ending ${name}`,
@@ -730,6 +1019,23 @@ export const en = {
   },
   deskReset: {
     open: "Reset this desk",
+    openLobby: "Reset the waiting room",
+    openAll: "Reset all desks",
+    titleAll: "Reset all desks?",
+    amount: (desks: number, agents: number, conversations: number) =>
+      `${desks} ${desks === 1 ? "desk" : "desks"}, ${agents} connected ${agents === 1 ? "agent" : "agents"}, ${talks(conversations)} open between agents`,
+    leftOut: (names: string) => `Left out, because their desk is not known: ${names}`,
+    stay: (count: number) =>
+      `Conversations that stay open, because the desk of somebody in them is not known: ${count}`,
+    alsoLeftOut: (count: number) =>
+      `The ${talks(count)} above ${count === 1 ? "is" : "are"} closed, also if you leave out an agent in ${count === 1 ? "it" : "them"}.`,
+    goAll: (agents: number, conversations: number) => {
+      const reset = `Reset ${agents} ${agents === 1 ? "agent" : "agents"}`;
+      if (agents === 0) return conversations === 0 ? "Reset" : `Close ${talks(conversations)}`;
+      return conversations === 0 ? reset : `${reset}, close ${talks(conversations)}`;
+    },
+    since: (count: number, names: string) =>
+      `Came up after this window opened and left as it is: ${talks(count)}${names === "" ? "" : `; agents: ${names}`}`,
     afterwards: "Then reset this desk",
     title: (desk: string) => `Reset ${desk}`,
     asking: "Getting ready…",
@@ -752,7 +1058,7 @@ export const en = {
     stops: {
       connection: "Stopped: the connection ended or changed.",
       role: "Stopped: you may not do this.",
-      desks: "Stopped: the list of the desks is not there any more.",
+      desks: "Stopped: the list of the desks is missing or cut.",
       agents: "Stopped: the list of the agents is cut.",
     },
     unasked: (count: number, names: string) =>
@@ -790,8 +1096,10 @@ export const en = {
     since: (version: string) => `${version} or later`,
   },
   settings: {
+    agent: "Agent",
     title: "Settings",
     heading: (name: string) => `Settings for ${name}`,
+    software: (version: string) => `Agent software: ${version}`,
     noChange: "No change",
     current: (value: string) => `Current: ${value}`,
     inRoom: (name: string) => `Current: ${name}`,
@@ -844,6 +1152,7 @@ export const en = {
   reasons: {
     not_connected: "There is no connection.",
     forbidden: "You may not do this.",
+    no_current_session: "No current session to keep.",
     unknown_agent: "The server does not know this agent.",
     unknown_action_marker: "The server has no such open mark.",
     agent_unavailable: "The agent is not connected.",
@@ -944,10 +1253,13 @@ export const en = {
     incomplete: (questions: number, _choosable: boolean): string =>
       questions === 1 ? "To send, answer the question." : "To send, answer every question.",
     input: "What it would do",
-    inputCut: "The server left out what the tool would do, because it is too long.",
-    noInput: "The agent did not say what the tool would do.",
-    cannotAllow:
-      "You can deny it here, but not allow it unseen. The bundled dashboard can allow it; it does not show more.",
+    unseen: {
+      long: "This request is too long to be shown. You cannot see here what the tool would do.",
+      missing: "What the tool would do did not arrive. You cannot see it here.",
+    },
+    arrived: "What arrived. This is not what the tool would get",
+    stated: "Allow it, knowing that I have not seen it",
+    allowUnseen: "Allow this once without seeing it",
     remark: "Message with your decision (optional)",
     remember: {
       label: "Do not ask again in this session",

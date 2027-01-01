@@ -4,9 +4,9 @@
   import { i18n } from "../i18n/index.svelte";
   import { connected, type Skip } from "../launches.svelte";
   import { useApp } from "./context";
-  import { member, roomLabel } from "./desks";
+  import { deskOf, listedName, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
-  import { hostOf } from "./launch";
+  import { hostOf, waitWords } from "./launch";
   import type { Asked } from "./page.svelte";
 
   type Rows = Extract<Asked, { kind: "restore" }>["rows"];
@@ -35,12 +35,12 @@
     if (lobby.deleted.has(id)) return "deleted";
     const online = connected(lobby, id);
     if (online) return "connected";
-    const room = lobby.rooms?.memberships.get(id);
+    const room = deskOf(lobby, id);
     const known = lobby.rooms?.rooms.some((r) => r.id === room);
-    if (!room || !known || !member(lobby, room, id) || online === null) return "unsure";
+    if (!known || listedName(lobby, id) === null || online === null) return "unsure";
     if (desk !== null && desk !== room) return "moved";
     if (!launches.canAsk(id)) return note?.reply === "unconfirmed" ? "unknownReply" : "previous";
-    if (launches.restoring(id)) return "previous";
+    if (launches.waitOf(id) !== null) return "previous";
     const hosts = lobby.hosts;
     if (!hosts?.hosts.has(hostOf(id))) return !hosts || hosts.incomplete ? "hostUnknown" : "noHost";
     return null;
@@ -97,6 +97,7 @@
       <h3>{roomLabel(room, i18n.t.desks.waitingRoom, app.link.lobby?.rooms?.rooms)}</h3>
     {/if}
     {const blocked = $derived(busy || !!reason)}
+    {const wait = $derived(launches.waitOf(id))}
     <label>
       <input
         type="checkbox"
@@ -111,7 +112,7 @@
         {name}{rows.some((r) => r.name === name && r.id !== id) ? ` (${id})` : ""}
         {#if asked.has(id)}
           · {t.asked}{:else if reason}
-          · {reason === "previous" && launches.restoring(id) ? t.restoreWait : t[reason]}{/if}
+          · {reason === "previous" && wait !== null ? waitWords(wait, t) : t[reason]}{/if}
       </span>
     </label>
   {/each}

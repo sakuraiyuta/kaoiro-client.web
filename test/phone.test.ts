@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LOGGED_OUT } from "../src/auth/session";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import { ja } from "../src/i18n/ja";
@@ -24,6 +25,7 @@ afterEach(cleanup);
 const NARROW = "max-width: 640px";
 const FINGER = "pointer: coarse";
 
+const LOBBY = { id: "lobby", name: null };
 const MEMBERS = { a: "r1", b: "r1", w: "lobby", gone: "r1" };
 const EVENTS: Events = [
   [
@@ -36,10 +38,7 @@ const EVENTS: Events = [
       },
     },
   ],
-  [
-    "rooms_snapshot",
-    { rooms: [{ id: "lobby" }, { id: "r1", name: "Team" }], memberships: MEMBERS },
-  ],
+  ["rooms_snapshot", { rooms: [LOBBY, { id: "r1", name: "Team" }], memberships: MEMBERS }],
   [
     "directory",
     {
@@ -172,6 +171,15 @@ describe("the menu", () => {
     expect(isOpen()).toBe(false);
   });
 
+  it("shows the logo in the bar, and only the mark on a narrow window", () => {
+    open("#/");
+    const name = within(screen.getByRole("banner")).getByRole("heading", { name: en.appName });
+    const mark = name.querySelector("source")!;
+    expect(name.querySelector("img")!.getAttribute("src")).toContain("brand-logo");
+    expect(mark.getAttribute("srcset")).toContain("brand-mark");
+    expect(mark.media).toBe("(max-width: 640px)");
+  });
+
   it("stays open on a press of the bar that is on no control", async () => {
     open("#/", { link: { phase: "waiting", staleSince: 0 } });
     await fireEvent.click(toggle());
@@ -204,10 +212,19 @@ describe("the menu", () => {
     }
   });
 
-  it("is not needed in a wide window", async () => {
+  it("is there in a wide window too after the login", async () => {
     open("#/", { queries: [] });
-    expect(screen.queryByRole("button", { name: en.menu })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.account.logOut })).toBeNull();
+    await fireEvent.click(toggle());
     expect(screen.getByRole("button", { name: en.account.logOut })).toBeTruthy();
+  });
+
+  it("is not needed in a wide window before the login", async () => {
+    matching.clear();
+    const app = Object.assign(new FakeApp("#/", EVENTS, {}), { session: LOGGED_OUT });
+    render(Root, { app: app.app });
+    expect(screen.queryByRole("button", { name: en.menu })).toBeNull();
+    expect(screen.getByLabelText(en.language)).toBeTruthy();
   });
 
   it("leaves the state of the connection and the retry on the page", async () => {

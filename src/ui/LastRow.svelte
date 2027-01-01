@@ -9,12 +9,15 @@
   let {
     name,
     unnamed = false,
+    plain = false,
     children,
     end,
   }: {
     name: string;
     /** It is the waiting room without a name, called by the word of this client. */
     unnamed?: boolean;
+    /** The name alone says it. */
+    plain?: boolean;
     children?: Snippet;
     end: Snippet;
   } = $props();
@@ -23,7 +26,7 @@
 </script>
 
 <div class="last" role="group" aria-labelledby={id}>
-  <p {id}>{i18n.t.desks.actionsFor(name, unnamed)}</p>
+  <p {id}>{plain ? name : i18n.t.desks.actionsFor(name, unnamed)}</p>
   {@render children?.()}
   <div class="end">{@render end()}</div>
 </div>

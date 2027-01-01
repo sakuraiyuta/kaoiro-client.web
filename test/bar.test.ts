@@ -110,15 +110,16 @@ describe("the bar at the top", () => {
     expect(source.match(/position: sticky/g)).toHaveLength(1);
   });
 
-  it("starts the second row of a narrow window below Menu", () => {
+  it("starts the second row of a folded bar below Menu", () => {
     const source = readFileSync("src/ui/Bar.svelte", "utf8");
-    const block = /@media \(max-width: 640px\) \{\n(.*?)\n {2}\}\n/s.exec(source)?.[1];
-    for (const rule of [
-      /header \{[^}]*justify-content: flex-end;/,
-      /header::before \{[^}]*order: 1;[^}]*flex-basis: 100%;/,
-      /\.retry,\s+header > :is\(\[data-control="push"\], \[role="alert"\]\) \{\s+order: 1;/,
-    ]) {
-      expect(block).toMatch(rule);
-    }
+    const block = /@media \(max-width: 1100px\) \{\n(.*?)\n {2}\}\n/s.exec(source)?.[1];
+    expect(block).toMatch(/\.folded \{[^}]*justify-content: flex-end;/);
+    expect(block).toMatch(/\.folded \.status,\s+\.folded \.retry \{\s+order: 1;/);
+    // At every width, so outside the blocks for one.
+    const always = source.slice(0, source.indexOf("@media (max-width: 1100px)"));
+    expect(always).toMatch(/\.folded::before \{[^}]*order: 1;[^}]*flex-basis: 100%;/);
+    expect(always).toMatch(
+      /\.folded > :global\(:is\(\[data-control="push"\], \[role="alert"\]\)\) \{\s+order: 1;/,
+    );
   });
 });

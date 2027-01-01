@@ -7,7 +7,7 @@ import {
   type TransportHandlers,
 } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
-import { wire } from "./envelope";
+import { child, wire } from "./envelope";
 
 class FakeTransport {
   closed = false;
@@ -68,6 +68,21 @@ async function live(): Promise<Connection> {
   last().goLive();
   return connection;
 }
+
+it("keeps the end of a turn while the link is lost, and forgets it on a new one", async () => {
+  const connection = await live();
+  const report = (state: string) => last().on.event("envelope", wire("a", { state }));
+  report("done");
+  report("waiting_input");
+  last().on.ended();
+  expect(connection.view.lobby!.ends.has("a")).toBe(true);
+  await vi.advanceTimersByTimeAsync(2_000);
+  last().on.joined({ action_marker: "v1" });
+  last().on.event("snapshot", { agents: { a: wire("a", { state: "waiting_input" }) } });
+  vi.advanceTimersByTime(1_000);
+  expect(connection.view.phase).toBe("live");
+  expect(connection.view.lobby!.ends.size).toBe(0);
+});
 
 describe("becoming live", () => {
   it("goes live and asks for a state sheet without native randomUUID", async () => {
@@ -527,6 +542,14 @@ describe("requests", () => {
         { kind: "error", reply: { reason: "persistence_failed" } },
         { kind: "refused", reason: "persistence_failed" },
       ],
+      ...(["clear_status_line", "set_status_line_retention", "status_line_history"] as const).map(
+        (event): [string, PushReply, unknown] => {
+          const reason = "status_line_unavailable";
+          const isRead = event === "status_line_history";
+          const outcome = isRead ? { kind: "refused", reason } : { kind: "unconfirmed" };
+          return [event, { kind: "error", reply: { reason } }, outcome];
+        },
+      ),
     ];
     for (const [event, reply, outcome] of answers) {
       const result = connection.request(event, { agent_id: "a" });
@@ -703,5 +726,82 @@ describe("saving a lead", () => {
     expect(connection.view.lobby).not.toBeNull();
     await flush();
     expect(transports).toHaveLength(2);
+  });
+});
+
+describe("running work on the channel", () => {
+  it("drops work on disconnect and ignores old events on a new connection", async () => {
+    const connection = await live();
+    const old = last();
+    old.on.event("task_snapshot", { tasks: { a: { old: child("a", "old") } } });
+    expect(connection.view.lobby?.tasks?.get("a")?.has("old")).toBe(true);
+
+    old.on.ended();
+    expect(connection.view.lobby?.tasks).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const current = last();
+    current.goLive();
+    old.on.event("task_snapshot", { tasks: { a: { stale: child("a", "stale") } } });
+    expect(connection.view.lobby?.tasks).toBeNull();
+    current.on.event("envelope", child("a", "before-snapshot"));
+    expect(connection.view.lobby?.tasks).toBeNull();
+    current.on.event("task_snapshot", { tasks: {} });
+    current.on.event("envelope", child("a", "fresh"));
+    expect([...connection.view.lobby!.tasks!.get("a")!.keys()]).toEqual(["fresh"]);
+    connection.stop();
+  });
+
+  it("does not retain work before or after a viewer join", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    last().on.event("task_snapshot", { tasks: { a: { hidden: child("a", "hidden") } } });
+    last().on.joined({});
+    last().on.event("snapshot", { agents: { a: wire("a") } });
+    last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+    expect(connection.view.phase).toBe("live");
+    expect(connection.view.lobby?.tasks).toBeNull();
+
+    last().on.event("task_snapshot", { tasks: { a: { hidden: child("a", "hidden") } } });
+    last().on.event("envelope", child("a", "also hidden"));
+    expect(connection.view.lobby?.tasks).toBeNull();
+    connection.stop();
+  });
+});
+
+describe("private session lists", () => {
+  const report = {
+    host_id: "pc",
+    cwd: "/work",
+    engine: "codex",
+    sessions: [{ session_id: "past", summary: "Private" }],
+  };
+
+  it("drops the operator's list on disconnect and ignores reports on the old connection", async () => {
+    const connection = await live();
+    const from = last();
+    from.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList?.rows).toMatchObject([{ id: "past" }]);
+    from.on.ended();
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    from.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    connection.stop();
+  });
+
+  it("keeps no reports a viewer received before or after joining", async () => {
+    const connection = create();
+    connection.start();
+    await flush();
+    const viewer = last();
+    viewer.on.event("runner_sessions", report);
+    viewer.on.joined({});
+    viewer.on.event("snapshot", { agents: {} });
+    vi.advanceTimersByTime(1_000);
+    expect(connection.view.phase).toBe("live");
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    viewer.on.event("runner_sessions", report);
+    expect(connection.view.lobby?.sessionList).toBeNull();
+    connection.stop();
   });
 });

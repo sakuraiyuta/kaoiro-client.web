@@ -2,12 +2,14 @@ import { Push } from "../src/push.svelte";
 import type { Session } from "../src/auth/session";
 import { LOGGED_OUT } from "../src/auth/session";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import { parsePlace } from "../src/ui/router.svelte";
+import { PRODUCT_NAME } from "../src/product";
 import Root from "../src/ui/Root.svelte";
+import { audio } from "./audio";
 import { browser, noBrowser } from "./browser";
 import { question, result, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
@@ -50,23 +52,34 @@ function open(events: Events = [], hash = "#/", operator = true) {
   render(Root, { app: Object.assign(fake, { logOut: vi.fn(), retry: vi.fn() }).app });
   return fake;
 }
-const control = () => screen.getByRole<HTMLButtonElement>("switch", { name: t.label });
+/** After the login the controls of the bar are in its menu. */
+function openMenu(): void {
+  const menu = screen.queryByRole("button", { name: en.menu });
+  if (menu?.getAttribute("aria-expanded") === "false") menu.click();
+  flushSync();
+}
+const control = () => {
+  openMenu();
+  return screen.getByRole<HTMLButtonElement>("switch", { name: t.label });
+};
 const isOn = () => control().getAttribute("aria-checked");
 const words = () =>
   document.getElementById(control().getAttribute("aria-describedby")!)!.textContent.trim();
 
 it("has the number of those waiting in the title", async () => {
   const fake = open();
-  expect(document.title).toBe("kaoiro");
+  expect(document.title).toBe(PRODUCT_NAME);
   fake.push(["envelope", question("a", "q1")], ["envelope", result("b", 1, true)]);
   await tick();
-  expect(document.title).toBe("(2) kaoiro");
+  expect(document.title).toBe(`(2) ${PRODUCT_NAME}`);
   fake.push(["envelope", wire("a")]);
   await tick();
-  expect(document.title).toBe("(1) kaoiro");
+  expect(document.title).toBe(`(1) ${PRODUCT_NAME}`);
   cleanup();
   open([["envelope", question("a", "q1")]], "#/", false);
-  expect(document.title).toBe("kaoiro");
+  expect(document.title).toBe(PRODUCT_NAME);
+  openMenu();
+  expect(screen.getByRole("combobox", { name: en.language })).toBeDefined();
   expect(screen.queryByRole("switch")).toBeNull();
 });
 
@@ -85,6 +98,27 @@ it("turns the notifications on and off, and says how it stands", async () => {
   await fireEvent.click(control());
   await vi.waitFor(() => expect([isOn(), words()]).toEqual(["false", t.states.failed]));
   expect(control().disabled).toBe(false);
+});
+
+it("has the switch of the sound and its explanation beside it only while it is on", async () => {
+  const heard = audio();
+  open();
+  const sound = () => screen.queryByRole("switch", { name: t.sound });
+  const mark = () =>
+    screen.queryByRole("button", { name: en.explanation.about(en.explanation.sound) });
+  openMenu();
+  expect([sound(), mark()]).toEqual([null, null]);
+  await fireEvent.click(control());
+  await vi.waitFor(() => expect(sound()?.getAttribute("aria-checked")).toBe("true"));
+  const note = document.getElementById(mark()!.getAttribute("aria-describedby")!)!;
+  expect(note.textContent!.trim()).toBe(t.soundNote);
+  await fireEvent.click(sound()!);
+  expect(sound()!.getAttribute("aria-checked")).toBe("false");
+  expect(heard.played).toEqual([]);
+  await fireEvent.click(sound()!);
+  await vi.waitFor(() => expect(heard.played).toHaveLength(1));
+  await fireEvent.click(control());
+  expect([sound(), mark()]).toEqual([null, null]);
 });
 
 it("says that the browser blocks or lacks them", async () => {
@@ -110,22 +144,25 @@ it("counts an error as looked at only while the page has the focus", async () =>
   const fake = open([["envelope", result("a", 1, true)]], "#/agent/a");
   await tick();
   const seen = () => fake.workspace.seenErrors.size;
-  expect([seen(), document.title]).toEqual([0, "(1) kaoiro"]);
+  expect([seen(), document.title]).toEqual([0, `(1) ${PRODUCT_NAME}`]);
   its.focus(true);
   await tick();
-  expect([seen(), document.title]).toEqual([1, "kaoiro"]);
+  expect([seen(), document.title]).toEqual([1, PRODUCT_NAME]);
   its.focus(false);
   fake.push(["envelope", result("a", 2, true)]);
   await tick();
-  expect([seen(), document.title]).toEqual([1, "(1) kaoiro"]);
+  expect([seen(), document.title]).toEqual([1, `(1) ${PRODUCT_NAME}`]);
   // With the focus and without the conversation it is not looked at either.
   fake.router.place = parsePlace("#/");
   its.focus(true);
   await tick();
-  expect([seen(), document.title]).toEqual([1, "(1) kaoiro"]);
+  expect([seen(), document.title]).toEqual([1, `(1) ${PRODUCT_NAME}`]);
 });
 
-const entry = () => screen.getByRole("button", { name: en.push.title });
+const entry = () => {
+  openMenu();
+  return screen.getByRole("button", { name: en.push.title });
+};
 const toggle = () => document.querySelector<HTMLButtonElement>('dialog [role="switch"]')!;
 const boxes = () => screen.getAllByRole<HTMLInputElement>("checkbox");
 const saved = { language: "en" as const, turn_ends: true, excluded: ["absent"] };
@@ -150,6 +187,15 @@ function settings(kept = true, loggedIn = true, agents = { a: wire("a") }) {
   render(Root, { app: fake.app });
   return { push, fake };
 }
+
+it("reports only the dashboard when its removal fails after registration", async () => {
+  const { push } = settings();
+  push.state = { ...initial, choices: saved, matches: true, expiresAt: Date.now() + 60000 };
+  push.dashboardWarning = true;
+  await fireEvent.click(entry());
+  expect(screen.getByText(en.push.dashboardWarning)).toBeDefined();
+  expect(screen.queryByText(en.notices.states.failed)).toBeNull();
+});
 
 it("keeps the two switches independent and sends unchecked IDs even with turn ends off", async () => {
   const { push } = settings();

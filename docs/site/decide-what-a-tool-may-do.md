@@ -2,7 +2,7 @@
 title: Decide what a tool may do
 description: Read what an agent wants to do, then allow it, remember that for the session or deny it.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 ---
 
 # Decide what a tool may do
@@ -27,7 +27,10 @@ or [be told when something waits](../specs/notifications.md).
 ## Read before you decide
 
 The card asks **Use the tool …?** and shows **What it would do**, for example the command that would run. Read all of it.
-If the card cannot show all of it, you can only deny it here. The bundled dashboard can allow it, but it shows no more.
+
+If the card says that the request is too long or did not arrive, you cannot see what the tool would do. What is shown
+then is not what would run. Deny it if you are not sure. To allow it all the same, tick **Allow it, knowing that I have
+not seen it** and select **Allow this once without seeing it**.
 
 ## Allow or deny
 

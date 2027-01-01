@@ -2,11 +2,11 @@
 export type Problem = "blank" | "long" | "control";
 
 // The sets of the server: C0 and DEL; line breaks and tabs are part of a goal.
-const CONTROL = /[\x00-\x1f\x7f]/;
+export const CONTROL = /[\x00-\x1f\x7f]/;
 const GOAL_CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
 
 const bytes = (value: string) => new TextEncoder().encode(value).length;
-const characters = (value: string) => [...new Intl.Segmenter().segment(value)].length;
+export const characters = (value: string) => [...new Intl.Segmenter().segment(value)].length;
 
 export function nameProblem(value: string): Problem | null {
   const name = trimmed(value);

@@ -1,5 +1,5 @@
 {
-  "name": "kaoiro-client-ng",
+  "name": "kaoiro-client.web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "dompurify": "3.5.2",
-    "marked": "18.4.5"
+    "marked": "18.4.5",
+    "mermaid": "13.0.0"
   }
 }

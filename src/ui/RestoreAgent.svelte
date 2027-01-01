@@ -4,7 +4,7 @@
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
-  import { hostOf } from "./launch";
+  import { hostOf, waitWords } from "./launch";
 
   /**
    * The conversation shows the hint in full. Beside Delete, keep a focusable
@@ -32,15 +32,25 @@
   const host = $derived(hostOf(agentId));
   const reachable = $derived(lobby.hosts?.hosts.has(host) === true);
   const unknown = $derived(lobby.hosts === null || lobby.hosts.incomplete);
-  const waiting = $derived(app.launches?.restoring(agentId));
+  const wait = $derived(app.launches?.waitOf(agentId) ?? null);
   const reply = $derived(
-    app.launches?.notes.find((n) => n.agentId === agentId && n.action === "restore")?.reply,
+    app.launches?.notes.find(
+      (n) =>
+        n.agentId === agentId &&
+        (n.action === "restore" || n.action === "restart" || n.action === "switch"),
+    )?.reply,
   );
-  const keep = $derived(waiting || reply === "waiting" || reply === "unconfirmed");
+  const keep = $derived(wait !== null || reply === "waiting" || reply === "unconfirmed");
   const hint = $derived(
-    waiting ? t.restoreWait : reachable ? t.restoreHint : unknown ? t.hostUnknown : t.noHost,
+    wait !== null
+      ? waitWords(wait, t)
+      : reachable
+        ? t.restoreHint
+        : unknown
+          ? t.hostUnknown
+          : t.noHost,
   );
-  const ready = $derived(reachable && !waiting && app.launches?.canAsk(agentId) === true);
+  const ready = $derived(reachable && wait === null && app.launches?.canAsk(agentId) === true);
 </script>
 
 {#if app.operator && connected(lobby, agentId) === false}

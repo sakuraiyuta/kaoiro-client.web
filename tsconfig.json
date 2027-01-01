@@ -4,16 +4,18 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["node", "svelte"],
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "exclude": ["src/notifications.ts"],
+  "exclude": ["src/notifications.ts", "src/diagram-worker.ts"],
   "include": ["src", "test", "vite.config.ts"]
 }

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import { askingAbout } from "./asking.svelte";
   import { useApp } from "./context";
   import { nameOf } from "./desks";
   import Dialog from "./Dialog.svelte";
   import { hostOf } from "./launch";
-  import { isChanged, learned, targetOf, type Target } from "./target";
+  import { targetOf } from "./target";
 
   /** Ends an agent that is connected, or the process of one that is not, after asking. */
   let { lobby, agentId, action }: { lobby: LobbyState; agentId: string; action: "stop" | "end" } =
@@ -23,29 +23,14 @@
     now.exists === true && now.host === true && now.isConnected === (action === "stop"),
   );
 
-  /** What the person was asked about. */
-  let asked = $state.raw<Target | null>(null);
-  let over = $state(false);
-  const ready = $derived(asked !== null && !isChanged(asked, now) && offered);
-  $effect(() => {
-    const found = now;
-    untrack(() => {
-      if (asked === null) return;
-      if (isChanged(asked, found)) {
-        asked = null;
-        over = true;
-      } else asked = learned(asked, found);
-    });
-  });
-
-  function ask(): void {
-    over = false;
-    asked = now;
-  }
+  const question = askingAbout(
+    () => now,
+    () => offered,
+  );
 
   function go(): void {
-    if (!ready) return;
-    asked = null;
+    if (!question.isReady) return;
+    question.close();
     void app.launches?.ask(action, agentId, host);
   }
 </script>
@@ -55,25 +40,25 @@
     class="btn halt"
     data-end-agent={action === "stop" ? "" : undefined}
     disabled={app.launches?.canAsk(agentId) !== true}
-    onclick={ask}
+    onclick={question.ask}
   >
     {t[action]}
   </button>
 {/if}
-{#if over}<p role="status">{t.over}</p>{/if}
-{#if asked !== null}
+{#if question.isOver}<p role="status">{t.over}</p>{/if}
+{#if question.isOpen}
   <Dialog
     title={action === "stop" ? t.stopHeading(name) : t.endHeading(name)}
     band="halt"
-    onclose={() => (asked = null)}
+    onclose={question.close}
   >
     <p>{action === "stop" ? t.stopNote : t.endNote}</p>
     <p>{action === "stop" ? t.stopKeeps : t.endKeeps}</p>
     <div class="actions">
-      <button class="btn" onclick={() => (asked = null)}>{i18n.t.matters.cancel}</button>
+      <button class="btn" onclick={question.close}>{i18n.t.matters.cancel}</button>
       <button
         class="btn main halt"
-        disabled={!ready || app.launches?.canAsk(agentId) !== true}
+        disabled={!question.isReady || app.launches?.canAsk(agentId) !== true}
         onclick={go}
       >
         {t[action]}

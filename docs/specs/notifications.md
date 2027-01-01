@@ -2,9 +2,9 @@
 title: Notifications
 description: How the client tells a person who looks elsewhere that something new waits for them.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2027-01-01
 related_adrs: [7]
-related_specs: [first-release, connection, phone-layout]
+related_specs: [first-release, connection, phone-layout, notification-sound]
 ---
 
 # Notifications
@@ -21,23 +21,25 @@ look at that list, not a record: one can be missing, late, outdated or come twic
 them run, when it passes on what one of them told the other, and what it then shows, closes or
 opens is up to the browser, and nothing here promises it.
 
-For the first [server bundle](server-bundle.md#coexistence), the page
-keeps its waiting count and has no browser notification controls or worker.
+The [server bundle](server-bundle.md#coexistence) offers the page switch with
+a worker under `/web/`. Its worker checks focus only among `/web/` windows.
 
 ## What is built
 
 1. The title of the page shows how many things wait.
-2. A switch in the bar, off at first, turns on notifications of the browser for new
+2. A switch in the [menu of the bar](phone-layout.md#bar-at-the-top), off at first, turns on notifications of the browser for new
    entries of the list.
 3. An error counts as looked at only while its page has the focus, see below.
 
-Outside this page switch: notifications with tabs closed, a sound, a choice of kinds,
+A [sound](notification-sound.md) comes with a notification, with a switch of its own.
+
+Outside this page switch: notifications with tabs closed, a choice of kinds,
 desks or agents, the end of a turn, a preview of texts, and an arrangement between several
 tabs about which one tells.
 
 The server accepts Web Push registrations from trusted web clients.
-Use [Notifications with tabs closed](closed-notifications.md) beside the page switch
-to set up Web Push independently.
+In either build, use [Notifications with tabs closed](closed-notifications.md)
+beside the page switch to set up Web Push independently.
 
 ## The title
 
@@ -63,6 +65,10 @@ was chosen before.
 | Has not been asked | The browser asks. If the person allows them there it goes on as above, and stays off otherwise |
 | Refused them for this site | Nothing. Next to the switch it says that the settings of the browser block them |
 | Has no notifications or no service worker | It cannot be pressed, with the words "not available in this browser" |
+
+On iPhone and iPad the words explain how to use notifications from the standalone client on the
+home screen. See [Add to the home screen](home-screen.md#on-iphone-and-ipad) for the exact
+text.
 
 - The browser is asked only by such a press.
 - While the service worker is being set up the switch says so and is not on yet. If that fails,
@@ -147,8 +153,9 @@ answers their click, and looks before it shows one whether a page of the client 
 answer before the next one. These operations never wait for storage or a subscription.
 
 It never intercepts network requests. Showing and closing page notifications and handling
-clicks need no saved record or server. The same worker separately handles
-[Web Push](closed-notifications.md), including storage and lookup with a limited key.
+clicks need no saved record or server. Both workers handle
+[Web Push](closed-notifications.md); the separate-origin worker uses a limited
+key, while the bundle uses its cookie and digest.
 A new version asks the browser not to wait until the pages of the old one are closed; when it
 takes over is up to the browser. It looks at every open page of the client for the focus, also
 at one that was there before it.

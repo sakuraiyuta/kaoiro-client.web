@@ -1,6 +1,6 @@
 ---
 title: Places
-description: Where things are on the pages, which controls a narrow window folds away, how the bar at the top stays, and what a reload comes back to.
+description: Where things are on the pages, which controls fold away and at which width, how the bar at the top stays, and what a reload comes back to.
 status: accepted
 last_updated: 2027-01-01
 related_adrs: [5]
@@ -21,20 +21,21 @@ The work of the other agents folds at every width. Nothing is left out in a narr
 ## Bar
 
 For operators, [Notifications with tabs closed](closed-notifications.md#on-this-browser)
-sits next to the [page switch](notifications.md#the-switch). Both move into
-[Menu](phone-layout.md#bar-at-the-top) on a narrow screen. Warnings stay outside it.
+sits next to the [page switch](notifications.md#the-switch). Both are in
+[Menu](phone-layout.md#bar-at-the-top) at every width. Warnings stay outside it.
 When the connection and login status is empty, it gives up its reserved width
 so the link to waiting requests has room.
 
 [Custom CSS](own-css.md) has one button at the bottom of every page, below all that the page has, for everybody and
 also before the login; the bar and its menu have none. Beside it operators get
+[Session events](session-history.md#reading-events) and
 [Connected clients](connected-clients.md) if the server offers the list. When the page was opened with the mark that leaves the own style
 out and a text is kept, a line right below the bar says so. It scrolls with the page and is not part of the bar.
 
 ## The bar at the top
 
 The operator asked on 2026-12-29 for the bar to stay at the top of the window while the page scrolls
-([issue 4](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/4)).
+([issue 4](https://github.com/sakuraiyuta/kaoiro-client.web/issues/4)).
 
 - In a window at least 500 pixels high the bar stays and the page moves below it. In a lower one, such as a phone in
   landscape or a page zoomed far in, it scrolls away with the page. This is for the screen; a printout is as before.
@@ -115,7 +116,7 @@ other; in a narrow one they are where [usage limits](usage-limits.md) and [phone
 ## Buttons under a name plate
 
 Keep each action next to its agent so the operator can pick the right one
-even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/20)).
+even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client.web/issues/20)).
 
 - At a desk and in the lobby, only an operator sees the pair, only for
   a seated agent known to be disconnected. Include the lead. A tile and
@@ -143,6 +144,7 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client-ng/
   of each enabled button so the row stays still when it becomes disabled.
   At 190 px both labels and the cross fit on one line.
   See [phone layout](phone-layout.md#seats) for smaller seats.
+  The operator sees [points of running work](running-work.md#where-and-when) above the face.
 
   With 16 px Noto Sans CJK JP and the buttons from `base.css`, Chrome 157
   measured 174.56 px in English (77.97 and 88.59 px) and 130.03 px in
@@ -194,8 +196,10 @@ text against paper, edges against the wall and disabled text against the wall.
 | Reset, delete a desk | End of the last row | Fold of the desk, at the end |
 | [Change the lead](desk-lead.md) | On the lead's paper or in the last row of the lobby | On the lead's paper or in the fold of the lobby |
 | Reset the lobby | End of the last row of the lobby | Fold of the lobby, at the end |
+| [Reset all desks](resetting-all-desks.md#where-and-who) | In a row named "All desks" at the end of the list | Fold of the list, at the end |
 | Create a desk, order of the desks, order of the agents | Next to the heading of the desks | Fold of the list |
 | [Agent conversations](agent-conversations.md#opening-and-reading) | Next to the heading of the desks, also while the desks are unknown | Fold of the list |
+| [Reports of all desks](reports-of-all-desks.md#where-and-who) | Beside Agent conversations | Fold of the list |
 | [Restore offline agents](restoring-agents.md) across all desks | Next to the heading of the desks | Fold of the list |
 | [Restore offline agents](restoring-agents.md) at this desk | Below the seats, before agents known only by name | Same |
 | [Restore and delete one offline agent](#buttons-under-a-name-plate) | Under its plate or beside its name if it has no seat | Same |
@@ -219,7 +223,7 @@ other. The lobby has no button to copy or delete, as today.
 | Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
 
 - The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
-  delete come last, after a line and the name of the desk.
+  delete come last, after a line and the name of the desk, or "All desks" in the fold of the list.
 - What waits, the people, the matter and a conversation are never folded.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.
@@ -243,7 +247,7 @@ other. The lobby has no button to copy or delete, as today.
 ## After a reload
 
 A reload of the same address comes back to what the person was reading. The operator decided this on 2026-12-30
-([issue 18](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/18)). It holds for a desk and for the list of desks.
+([issue 18](https://github.com/sakuraiyuta/kaoiro-client.web/issues/18)). It holds for a desk and for the list of desks.
 The same holds for a tab that the browser put away to save memory and loads again when the person returns to it, where
 the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, "reload" means both.
 

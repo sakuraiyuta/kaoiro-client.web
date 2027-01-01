@@ -1,15 +1,15 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import type { App } from "../app.svelte";
+  import type { CookieApp } from "../cookie-app.svelte";
   import { pushBody, type PushSettings } from "../auth/push";
   import { i18n } from "../i18n/index.svelte";
   import { now } from "./clock.svelte";
-  import { useApp } from "./context";
   import { byName, listedName } from "./desks";
   import Dialog from "./Dialog.svelte";
 
-  let { onclose }: { onclose: () => void } = $props();
-  const app = useApp();
-  const { push } = app;
+  let { app, onclose }: { app: App | CookieApp; onclose: () => void } = $props();
+  const push = $derived(app.push);
   const t = $derived(i18n.t.push);
   const n = $derived(i18n.t.notices);
   const lobby = $derived(app.link.lobby);
@@ -45,8 +45,18 @@
     if (state === "blocked") return n.states.blocked;
   });
   let preparing = $state(false);
+  let checkFailed = $state(false);
   async function prepare() {
     preparing = true;
+    checkFailed = false;
+    if ("confirmPush" in app) {
+      push.ready = false;
+      if (!(await app.confirmPush())) {
+        checkFailed = true;
+        preparing = false;
+        return;
+      }
+    }
     await push.prepare();
     preparing = false;
   }
@@ -62,7 +72,7 @@
   const until = $derived(expiry && expiry > now() ? expiry : null);
   let rejected = $state<"too_large" | "invalid">();
   const error = $derived.by(() => {
-    const f = rejected ?? push.failure;
+    const f = rejected ?? (checkFailed ? "prepare" : push.failure);
     if (!f || (saved && f === "again")) return "";
     if (f === "prepare" || f === "failed") return n.states.failed;
     if (f === "too_large" || f === "again" || f === "limit") return t[f];
@@ -113,6 +123,7 @@
   <p>{t.private}</p>
   <p>{t.expiry}</p>
   <p>{t.twice}</p>
+  {#if push.dashboardWarning}<p role="status">{t.dashboardWarning}</p>{/if}
   <button
     class="btn"
     role="switch"

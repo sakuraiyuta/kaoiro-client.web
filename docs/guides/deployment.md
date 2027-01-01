@@ -2,14 +2,14 @@
 title: Deployment
 description: What the kaoiro server needs, how to build and serve the client, what its users should know, and what to do about a lost device.
 status: accepted
-last_updated: 2026-12-28
+last_updated: 2027-01-01
 ---
 
 # Deployment
 
 This guide covers the separate-origin device build in
-[ADR-0007](../adr/0007-own-origin-device-login.md). See the
-[development guide](development.md) for the server-bundle preview.
+[ADR-0007](../adr/0007-own-origin-device-login.md) and the distribution
+procedure for the [same-origin server bundle](../specs/server-bundle.md).
 
 ## The kaoiro server
 
@@ -48,7 +48,7 @@ on every response:
 
 | Header | Value |
 |--------|-------|
-| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; connect-src https://kaoiro.example.org wss://kaoiro.example.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), serial=(), hid=(), midi=()` |
 | `X-Content-Type-Options` | `nosniff` |
@@ -59,12 +59,62 @@ The policy is the one the build wrote into the page, followed by
 `frame-ancestors 'none'`: copy it from the `meta` element of `dist/index.html`, where
 each `'` is written `&#39;`. The browser applies both, so a header that allows less
 than the page needs breaks the client. With a new build, compare them again.
+An existing host must add `manifest-src 'self'` to its CSP header; until it does,
+only home-screen installation is blocked.
+
+[Diagrams](../specs/diagrams.md) are drawn in a web worker from `assets/`. A worker has the
+policy of its own response, so the headers must be on the scripts too. If you add
+`worker-src`, it has to allow `'self'`.
 
 Files under `assets/` have their hash in the name and can be cached for a year.
-`index.html` and `notifications.js`, the service worker for the
-[notifications](../specs/notifications.md), must be checked on every visit
-(`Cache-Control: no-cache`). The second one has to be at the root of the origin and
-served as JavaScript.
+Revalidate `index.html` on every visit (`Cache-Control: no-cache`). `notifications.js` is
+the service worker for the [notifications](../specs/notifications.md); serve it from the
+origin root as JavaScript with `Cache-Control: no-cache`.
+The [manifest and icons](../specs/home-screen.md) must also be revalidated on every
+visit. Serve the manifest as `application/manifest+json`.
+
+## Distribute the server bundle
+
+From a clean checkout with the frozen dependencies installed and GNU tar
+available, produce a local test archive by supplying the package version
+with a `v` prefix.
+For example, with package version `0.1.0`:
+
+```sh
+node scripts/package-bundle.mjs v0.1.0 ./release-bundle
+```
+
+The output directory must be empty or new, with an existing parent. This
+command only creates the local archive and its checksum. See the
+[server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
+for the archive layout and the versioned URL to pin. Its `THIRD-PARTY-NOTICES.txt`
+has the license of every package in the page and in its workers. The bundle includes
+`/web/notifications.js` for page and closed-tab notifications. Configure Web Push
+on the server for closed-tab notifications, as described above.
+
+On publication day, configure the version-tag ruleset and immutable
+releases with the operator's approval. The operator tags the reviewed
+commit with `v<version>` matching its `package.json` and pushes that tag.
+The release workflow verifies that checkout and builds the archive. The upload job attaches the
+two files to an unpublished release using
+[`gh release create --draft --verify-tag`](https://cli.github.com/manual/gh_release_create).
+The upload job checks that the tag on GitHub still points to the run's
+commit, then records that commit in the draft notes. If a rerun leaves
+duplicate drafts, the operator removes the extras before publication.
+
+Before publishing, download both assets from the draft. Compare the bytes
+to the successful workflow artifact and then verify the digest and build
+identity. For example, from their download directory for `v0.1.0`:
+
+```sh
+archive=kaoiro-client.web-0.1.0.tar.gz
+sha256sum -c "$archive.sha256"
+tar -xOzf "$archive" build-info.json
+```
+
+The version and revision must match the reviewed tag and commit. Publish
+the draft manually after that check and record the archive SHA-256 for
+the independent server image pin.
 
 ## Rules for the person
 

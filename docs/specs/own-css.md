@@ -2,7 +2,7 @@
 title: Custom CSS
 description: A person's own CSS for this browser, where it is written, when it is applied, and how to open the page without it.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_adrs: []
 related_specs: [places, phone-layout, moving-around, connection]
 ---
@@ -10,7 +10,7 @@ related_specs: [places, phone-layout, moving-around, connection]
 # Custom CSS
 
 A person can change how the client looks with CSS that they write themselves
-([issue 27](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/27)). It is kept in this browser and applies here
+([issue 27](https://github.com/sakuraiyuta/kaoiro-client.web/issues/27)). It is kept in this browser and applies here
 only. **Nothing is promised about names**: classes, custom properties and the structure of the page may change with any
 release, and an own style may stop working.
 
@@ -68,8 +68,8 @@ The server does not change.
 
 - Put `?own-css=off` before the `#`. The separate-origin address is
   `https://desk.example.org/?own-css=off`. For the server bundle, use
-  `/ng/index.html?own-css=off` on the server origin. The redirect from
-  `/ng/?own-css=off` drops the query, so opening it leaves any saved
+  `/web/index.html?own-css=off` on the server origin. The redirect from
+  `/web/?own-css=off` drops the query, so opening it leaves any saved
   CSS applied. The dialog shows the address for the current build.
   Use that address if a style makes the page unusable.
 - The mark is read when the page loads and holds as long as that document, also at a desk and in a conversation. A
@@ -108,8 +108,9 @@ The server does not change.
   client, and only custom properties on `:root` take effect.
 - **Only before the `#`**: a change after the `#` does not load the page again, so a mark added there to the page in
   front of the person would do nothing.
-- **At the bottom of the page**: the bar has no room for one more button. At 1440 pixels, in English and with a kept
-  login, it fell into a second row and pushed the desks down.
+- **At the bottom of the page**: the bar had no room for one more button when this was decided. At 1440 pixels, in English
+  and with a kept login, it fell into a second row and pushed the desks down. The controls of the bar were not yet
+  in its menu then.
 - **100,000**: a browser keeps about 5 million characters for one origin, and the login is kept there too.
 
 ## Checks

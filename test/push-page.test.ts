@@ -2,6 +2,7 @@ import { i18n } from "../src/i18n/index.svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
 import { AuthApi } from "../src/auth/api";
+import { CookiePush } from "../src/auth/cookie-push";
 import { digestOf, type PushReply, type PushRequest } from "../src/auth/enrollment";
 import { Session } from "../src/auth/session";
 import { LoginStore } from "../src/auth/store";
@@ -114,6 +115,196 @@ it("starts with consent only on open or sign-in, waiting for privilege", async (
   expect(methods()).toEqual(["GET", "PUT"]);
   await push.visit("login");
   await vi.waitFor(() => expect(methods()).toEqual(["GET", "PUT", "GET", "PUT"]));
+});
+
+it("requires another press after shared-cookie status has null expiry", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin();
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  cookie.afterOn = vi.fn(async () => {});
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  const public_key = Buffer.from(key).toString("base64url");
+  request.mockImplementation(async (_url, init) => {
+    if ((init?.headers as Record<string, string>)?.["X-Push-Device"])
+      return Response.json({ public_key, expires_at: null });
+    return ok(_url, init);
+  });
+  await push.visit("open");
+  await vi.waitFor(() => expect(push.busy).toBe(false));
+  expect(messages()).toContain("off");
+  expect(methods()).not.toContain("PUT");
+  await push.prepare();
+  await push.on();
+  expect(methods()).toContain("PUT");
+});
+
+it("keeps dashboard registration on automatic renewal", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  cookie.afterOn = vi.fn(async () => {});
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.visit("open");
+  await vi.waitFor(() => expect(push.active && !push.busy).toBe(true));
+  expect(methods()).toContain("PUT");
+  expect(cookie.afterOn).not.toHaveBeenCalled();
+});
+
+it("removes dashboard only after the bundle save, and reports a dashboard failure", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  cookie.afterOn = vi.fn(async () => {
+    throw Error("failed");
+  });
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.prepare();
+  let finish!: (reply: PushReply) => void;
+  const saving = new Promise<PushReply>((resolve) => (finish = resolve));
+  answer.mockImplementation(async (m) => (m.type === "save" ? saving : view()));
+  const job = push.on();
+  await vi.waitFor(() => expect(messages()).toContain("save"));
+  expect(cookie.afterOn).not.toHaveBeenCalled();
+  finish({ kind: "saved" });
+  await job;
+  expect(cookie.afterOn).toHaveBeenCalledOnce();
+  expect(push.active).toBe(true);
+  expect(push.failure).toBeUndefined();
+  expect(push.dashboardWarning).toBe(true);
+});
+
+it.each([true, false])("narrows a failed cookie stop retry (success: %s)", async (success) => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  push = new Push(cookie, notifier);
+  let finishRemoval!: (value: boolean) => void;
+  const removal = new Promise<boolean>((resolve) => (finishRemoval = resolve));
+  unsubscribe.mockReturnValueOnce(removal);
+  answer.mockResolvedValueOnce({ kind: "failed" });
+  await push.stop("all");
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  finishRemoval(true);
+  await removal;
+  cookie.begin("B");
+  const record = { owner: "B", consent: true, subscription: true };
+  answer.mockImplementation(async (message) => {
+    if (message.type === "stop" && (message.mode === "all" || message.user === record.owner))
+      record.consent = record.subscription = false;
+    return success ? { kind: "different" } : { kind: "failed" };
+  });
+  await push.retryStops();
+  expect(messages()).toEqual(["all", "owner"]);
+  expect(answer.mock.calls[1]![0]).toMatchObject({ user: "A", mode: "owner" });
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  expect(record).toEqual({ owner: "B", consent: true, subscription: true });
+  if (!success) {
+    answer.mockResolvedValue({ kind: "different" });
+    await push.retryStops();
+    expect(messages()).toEqual(["all", "owner", "owner"]);
+  }
+  expect(push.warning).toBe(false);
+});
+
+it.each(["off", "shared logout"])("erases consent on retry after %s", async (cause) => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin(cause === "off" ? "A" : undefined);
+  push = new Push(cookie, notifier);
+  let choicesLeft = true;
+  let first = true;
+  answer.mockImplementation(async (message) => {
+    if (message.type === "stop") {
+      if (first) {
+        first = false;
+        return { kind: "failed" };
+      }
+      if (message.mode === "off" || message.erase) choicesLeft = false;
+      return { kind: "stopped" };
+    }
+    return { ...view(), choices: choicesLeft ? { ...choices, excluded: [] } : undefined };
+  });
+  await push.stop(cause === "off" ? "off" : "all");
+  await push.visit("focus");
+  expect(choicesLeft).toBe(false);
+  const retried = answer.mock.calls.filter(([m]) => m.type === "stop").at(-1)![0];
+  expect(retried).toMatchObject(cause === "off" ? { mode: "off" } : { mode: "owner", erase: true });
+});
+
+it("clears the dashboard warning on reset and ignores a late failure", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("A");
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  let reject!: (error: Error) => void;
+  cookie.afterOn = () => new Promise<void>((_, fail) => (reject = fail));
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.prepare();
+  const job = push.on();
+  await vi.waitFor(() => expect(reject).toBeDefined());
+  push.dashboardWarning = true;
+  push.reset();
+  expect(push.dashboardWarning).toBe(false);
+  reject(Error("late"));
+  await job;
+  expect(push.dashboardWarning).toBe(false);
+});
+
+it("clears shared consent at logout while preserving a known user's choice", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin();
+  push = new Push(cookie, notifier);
+  await push.stop("all");
+  expect(answer).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: "stop",
+      mode: "all",
+      user: "~",
+      erase: true,
+    }),
+  );
+  answer.mockClear();
+  await push.stop("owner");
+  expect(answer).toHaveBeenCalledWith({ type: "stop", server, user: "~", mode: "owner" });
+  answer.mockClear();
+  cookie.begin("known");
+  await push.stop("all");
+  expect(answer).toHaveBeenCalledWith({ type: "stop", server, user: "known", mode: "all" });
+});
+
+it("stores the actual expiry after cookie refresh without issuing a PUT", async () => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin("known");
+  const expiry = Date.now() + 120000;
+  vi.spyOn(cookie, "status").mockResolvedValue(expiry);
+  const afterOn = vi.spyOn(cookie, "afterOn");
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.sync();
+  expect(answer).toHaveBeenCalledWith(expect.objectContaining({ type: "save", expiresAt: expiry }));
+  expect(methods()).not.toContain("PUT");
+  expect(afterOn).not.toHaveBeenCalled();
+  expect(push.state?.expiresAt).toBe(expiry);
+  await push.sync();
+  expect(cookie.status).toHaveBeenCalledTimes(2);
+  expect(methods()).not.toContain("PUT");
+});
+
+it.each(["known", "~"])("handles null expiry after refresh for %s", async (user) => {
+  const cookie = new CookiePush(vi.fn(), vi.fn());
+  cookie.begin(user === "~" ? undefined : user);
+  Object.assign(cookie.login!, { token: "test", receivedAt: Date.now() });
+  vi.spyOn(cookie, "status").mockResolvedValue(null);
+  push = new Push(cookie, notifier);
+  push.joined(true);
+  await push.sync();
+  if (user === "~") {
+    expect(messages()).toContain("off");
+    expect(methods()).not.toContain("PUT");
+  } else {
+    expect(methods().filter((method) => method === "PUT")).toHaveLength(1);
+  }
 });
 
 it("refreshes an old bearer once and joins a refresh without recursively renewing", async () => {

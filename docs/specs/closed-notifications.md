@@ -2,7 +2,7 @@
 title: Notifications with tabs closed
 description: Opting in on one browser, receiving a wait and stopping it.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2027-01-01
 related_adrs: [7]
 related_specs: [notifications, connection, phone-layout, moving-around]
 ---
@@ -11,8 +11,8 @@ related_specs: [notifications, connection, phone-layout, moving-around]
 
 Tell people when an agent starts waiting for them, even with all tabs closed.
 
-The first [server bundle](server-bundle.md#coexistence) has no Web Push
-controls or registrations. The co-hosted dashboard owns this notification path.
+The [server bundle](server-bundle.md#coexistence) also offers Web Push.
+Its cookie-specific rules are in [bundled notifications](bundled-notifications.md).
 
 ## Scope
 
@@ -28,7 +28,7 @@ at most about once in 30 seconds per subscription. Waits can merge or be lost.
 | First sight already waiting, repeat, replay, disconnect, mark, later question or error alone | No |
 
 Work means sending, thinking or using a tool, possibly followed by done or error.
-No history, preview, extra sound, actions, device list, remote removal or manifest.
+No history, preview, extra sound, actions, device list or remote removal.
 The OS, quitting the browser, power saving and network loss can prevent delivery.
 Neither dashboard sign-in nor a page opened before rollout can stop push here.
 
@@ -40,7 +40,7 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 
 | Control | Behaviour |
 |---|---|
-| Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside Menu at 360 px, visible at 1440 px |
+| Entry and dialog title | **Notifications with tabs closed** beside the independent [page switch](notifications.md#the-switch) for operators and admins. Inside [Menu](phone-layout.md#bar-at-the-top) at every width |
 | Dialog | Focus title, wrap names and IDs, scroll inside, retain choices on resize. Apply immediately. [Outside click](moving-around.md#closing-by-a-click-outside) closes. Return focus to the opener or, if it has disappeared, the entry or Menu |
 | Switch after the three warnings | Consent, initially off. Require a live privileged join and a valid login actually saved on this browser. Disable On and choice edits with reasons for tab-only or memory-only logins, missing storage or APIs, denied permission or unavailable keys |
 | On | Obtain the generation and public key before enabling On. Prepare automatically when a blocking condition clears. On opening the dialog without a generation, run the open check first. Prompt only on a press. Allow 30 seconds for subscription after permission. Denial or dismissal leaves first opt-in off |
@@ -55,6 +55,7 @@ capable browsers like Firefox and Safari Home Screen apps without a guarantee.
 | Agent names can appear on the lock screen. Use a private device. | ロック画面にエージェント名が出ることがあります。自分専用の端末で使ってください。 |
 | Notifications stop after about three days unless you reopen this client. | この画面を開かないと、約 3 日で通知が止まります。 |
 | If the dashboard also sends notifications, you may get two. | ダッシュボードでも通知をオンにすると、二重に届くことがあります。 |
+| Dashboard notifications may still be on. | ダッシュボードの通知が残っている可能性があります。 |
 | Also notify when a turn ends | ターン終了も知らせる |
 | Until TIME | TIME まで |
 | Choose “Stay logged in on this browser” when signing in. | ログイン時に「このブラウザでログインしたままにする」を選んでください。 |
@@ -98,7 +99,7 @@ and write in one transaction. The last checked server and user own the record.
 | R5. Lost binding | At a check, if a key lacks its matching subscription, or on open if a subscription lacks consent, stop, erase consent and choices and explain why it is off. The check returns a new generation for a later press. End this attempt. During On ask for another press. If continuing requires a gesture, the page sends Off and asks for another press |
 | R6. Read state | Without writing, return consent, choices, expiry, generation and whether a key matches the subscription to the same person, otherwise only “different”. Only the tab that refreshed the login renews once, even hidden. More strictly than the contract, require a matching key even for renewal. It may have expired. Skip refreshes for PUT itself |
 | R7. Order | Only checks and state reads give a generation, after cleanup. Wait for the reply before subscribing or sending PUT. Use that attempt's generation throughout. Sending a stop request ends the attempt |
-| R8. Failure | On failure or no reply in five seconds, do not register. For a stop or sign-in check, the page saves the endpoint digest before trying `unsubscribe()` once, never `unregister()`. Try DELETE once with the previous login if usable. Show the removal warning whatever the outcome, even on the login screen. On next focus retry failed stops unchanged, then retry a failed sign-in check with the current page login or none. Only success of the corresponding stop or current check clears its warning. If the registration is absent on retry as in Before sending, clear the pending request and warning. Never retain the token for retry or register on retry. For open, restore or focus just retry the check on next focus |
+| R8. Failure | On failure or no reply in five seconds, do not register. For a stop or sign-in check, the page saves the endpoint digest before trying `unsubscribe()` once, never `unregister()`. Try DELETE once with the previous login if usable. Show the removal warning whatever the outcome, even on the login screen. On next focus retry failed stops unchanged (in the bundle narrow only `all` to `owner` and do not directly unsubscribe on retry), then retry a failed sign-in check with the current page login or none. Only success of the corresponding stop or current check clears its warning. If the registration is absent on retry as in Before sending, clear the pending request and warning. Never retain the token for retry or register on retry. For open, restore or focus just retry the check on next focus |
 | R9. Restart | Finish pending removal before any next push or request in this section. On replay omit the contract's DELETE because there is no caller. If removal fails again, fail the job and show generic text for a push. Never acknowledge a failed write as successful |
 | R10. Push | Keep the event alive through display with `waitUntil`. Capture the generation in the record queue, then look up outside it. Hold the record queue from rechecking generation, key, expiry and subscription through display. On expiry or after three seconds from receipt, queue generic text only. Display once even if a check finishes late |
 | Other named stops | Permission loss, management 403 or missing privilege at join or live demotion. No separate expiry timer. The registration expires no later than its bearer. Checks ignore expired kept logins. Tab-only logout, stale responses, a lost socket, going offline and closing all tabs leave registration alone |

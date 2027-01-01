@@ -10,7 +10,7 @@ related_specs: [panels, connection, look, phone-layout]
 # Assignments in a panel
 
 An operator or admin sees at a glance who does which work, how far each stage is and since when. The operator chose
-the look on 2026-12-30 from a sample ([issue 28](https://github.com/sakuraiyuta/kaoiro-client-ng/issues/28)).
+the look on 2026-12-30 from a sample ([issue 28](https://github.com/sakuraiyuta/kaoiro-client.web/issues/28)).
 
 The [catalog v2 of kaoiro][wire] adds one part, Assignments, to the [read-only panels](panels.md). All that spec says
 about capabilities, the two lists, places, the frame and the parts of v1 holds here too. This one says what is

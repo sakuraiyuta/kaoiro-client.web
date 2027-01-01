@@ -2,7 +2,7 @@
 title: Get started
 description: What you need, how to log in, stay logged in and log out.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 ---
 
 # Get started
@@ -38,7 +38,8 @@ the server", the server may be unreachable, or it may not allow this client yet:
 ## Find your way
 
 The bar at the top shows whether the client is connected and, for an operator, what waits. Your account, the logout and the choice
-between English and 日本語 are there too. On a narrow window they are under **Menu**. Light or dark follows your system.
+between English and 日本語 are under **Menu** in the bar. Before the login, a wide window shows
+the language in the bar itself. Light or dark follows your system.
 User and server settings are not here: they are in the dashboard of your server.
 
 ## Stay logged in and log out

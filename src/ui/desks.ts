@@ -1,6 +1,8 @@
 import { isRecord } from "../protocol/parse";
-import type { Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
+import type { AgentBuild, Envelope, LobbyState, Matter, Persona, Room } from "../protocol/types";
 import { LOBBY } from "../protocol/types";
+import { carriesRequest } from "../protocol/lobby";
+import { since } from "./clock.svelte";
 
 export { LOBBY };
 
@@ -27,6 +29,21 @@ export interface Teams {
   incomplete: boolean;
 }
 
+/**
+ * The desk of an agent, or null if it is not known. The whole list of an operator names every
+ * agent of its time, and each change of a desk brings a new one. So an agent that it leaves out
+ * was started since, in the waiting room. Only operators get the directory. See "Unknown is not
+ * empty" in docs/specs/connection.md. Where the waiting room cannot be the answer, as at a desk,
+ * the membership itself is enough.
+ */
+export function deskOf(lobby: LobbyState, agentId: string): string | null {
+  const { rooms, agents, directory } = lobby;
+  const named = rooms?.memberships.get(agentId);
+  if (named !== undefined) return named;
+  if (rooms === null || rooms.incomplete || directory === null) return null;
+  return agents.has(agentId) || directory.has(agentId) ? LOBBY : null;
+}
+
 export function teamsOf(lobby: LobbyState): Teams {
   const { rooms, agents, directory } = lobby;
   const seats = [...agents.values()].sort(byName);
@@ -35,7 +52,7 @@ export function teamsOf(lobby: LobbyState): Teams {
   if (rooms === null) return { desks: [], lobby: null, unplaced: seats, incomplete };
   const named = [...(directory?.keys() ?? [])].filter((id) => !agents.has(id));
   const teams = rooms.rooms.map((room): Team => {
-    const inRoom = (id: string) => rooms.memberships.get(id) === room.id;
+    const inRoom = (id: string) => deskOf(lobby, id) === room.id;
     const members = [...rooms.memberships.keys()];
     return {
       room,
@@ -48,7 +65,7 @@ export function teamsOf(lobby: LobbyState): Teams {
   return {
     desks: teams.filter(({ room }) => room.id !== LOBBY),
     lobby: teams.find(({ room }) => room.id === LOBBY) ?? null,
-    unplaced: seats.filter(({ agentId }) => !known.has(rooms.memberships.get(agentId) ?? "")),
+    unplaced: seats.filter(({ agentId }) => !known.has(deskOf(lobby, agentId) ?? "")),
     incomplete,
   };
 }
@@ -78,7 +95,10 @@ export function roomLabel(room: Room, waitingRoom: string, all: readonly Room[] 
   return `${label} (${twins.some(({ id }) => id.startsWith(short)) ? room.id : short})`;
 }
 
-/** Even the lobby needs an explicit membership. A cut list can still confirm a name. */
+/**
+ * Even the lobby needs an explicit membership, unlike in `deskOf`: docs/specs/desk-lead.md wants
+ * it for a lead. A cut list can still confirm a name.
+ */
 export function member(lobby: LobbyState, room: string, id: string): boolean {
   return (
     lobby.rooms?.memberships.get(id) === room &&
@@ -137,6 +157,51 @@ export function contextUse(agent: Envelope): number | null {
   const context = agent.ext.context;
   const used = isRecord(context) ? context.used_percentage : undefined;
   return typeof used === "number" && Number.isFinite(used) ? Math.round(used) : null;
+}
+
+/**
+ * Whether the context of an agent is full enough for the tired picture, as the bundled dashboard
+ * decides it (docs/specs/faces.md). The number counts as sent, not rounded.
+ */
+export function isTired(agent: Envelope | undefined): boolean {
+  if (agent === undefined) return false;
+  const { session_capabilities: capabilities, context } = agent.ext;
+  if (!isRecord(capabilities) || capabilities.supports_context_usage !== true) return false;
+  const used = isRecord(context) ? context.used_percentage : undefined;
+  return typeof used === "number" && Number.isFinite(used) && used >= 60;
+}
+
+/**
+ * The state whose picture a face asks for. No persona has one for waiting for an answer, so that
+ * takes the one of waiting for a permission.
+ */
+export function pictureState(state: string, tired: boolean): string {
+  if (state === "waiting_question") return "waiting_permission";
+  return tired && (state === "idle" || state === "waiting_input") ? "fatigued" : state;
+}
+
+/** What is known of a build, or null. See docs/specs/agent-software-version.md. */
+export function buildWords(build: AgentBuild | undefined): string | null {
+  const { version = "unknown", branch = null, revision = "unknown" } = build ?? {};
+  const parts = [
+    version === "unknown" || version === "untagged" ? version : `v${version}`,
+    branch ?? "unknown",
+    revision.slice(0, 7),
+  ];
+  return parts.filter((part) => part !== "unknown").join(" / ") || null;
+}
+
+const KEPT_MS = 3 * 60_000;
+
+/**
+ * The picture of a face of an agent's state of now: a request first, then the end of a turn that
+ * is still kept, then tired, then the state (docs/specs/faces-after-a-turn.md).
+ */
+export function pictureOf(lobby: LobbyState | null, agent: Envelope): string {
+  if (lobby !== null && carriesRequest(lobby, agent)) return "waiting_permission";
+  const end = lobby?.ends.get(agent.agentId);
+  if (end !== undefined && since(end.at) < KEPT_MS) return end.state;
+  return pictureState(agent.state, isTired(agent));
 }
 
 export function modelOf(agent: Envelope): string | null {

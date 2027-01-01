@@ -1,18 +1,28 @@
 # Security Policy
 
-This policy covers kaoiro-client.web, the browser client for
-kaoiro://agents.
+This policy covers kaoiro://agents, the browser client for the kaoiro server.
 
 ## Reporting a vulnerability
 
-Please use [GitHub's private vulnerability reporting for the server project](https://github.com/sakuraiyuta/kaoiro/security) rather than a public issue, so a fix can land before details become public. A report with steps to reproduce is more likely to be addressed. There is no guaranteed response time.
+Please report vulnerabilities through the server project's
+[private vulnerability reporting][vulnerability-report] rather than a public
+issue, so a fix can land before details become public. Include steps to
+reproduce the problem. There is no guaranteed response time.
+
+[vulnerability-report]: https://github.com/sakuraiyuta/kaoiro/security
 
 ## Scope
 
-The server authenticates accounts, assigns the operator or viewer role, and enforces permissions. The client does not grant roles or replace server-side checks.
+The server authenticates accounts, assigns the operator or viewer role, and
+enforces permissions. The client does not grant roles or replace server-side
+checks.
 
-The current build uses the device flow from a separate origin, which the server must allow. It does not implement login with the server's session cookie. If a deployment serves the client on the same origin as the bundled dashboard, both pages share browser credentials and storage and must be treated as one trust boundary.
+The standalone build uses device login from its own origin. The server-bundled
+build is served from the server's origin and uses its session cookie. It shares
+that origin's browser credentials and storage with the bundled dashboard, so
+treat both pages as one trust boundary.
 
 ## Supported Versions
 
-No releases have been published for kaoiro-client.web yet, so no released versions are currently supported.
+No releases have been published, so there are no released versions currently
+supported.
