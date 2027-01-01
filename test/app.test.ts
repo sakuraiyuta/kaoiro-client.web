@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app.svelte";
 import { en } from "../src/i18n/en";
+import { i18n } from "../src/i18n/index.svelte";
 import { Launches } from "../src/launches.svelte";
 import type { Outcome, PushReply, TransportHandlers } from "../src/protocol/connection";
 import type { Json } from "../src/protocol/types";
@@ -551,5 +553,250 @@ describe("while the start of a new connection is not all there", () => {
     expect(app.link.phase).toBe("live");
     expect(app.generation).toBe(2);
     same();
+  });
+});
+
+describe("delivery during a turn", () => {
+  const t = en.deliverySetting;
+  const offer = { action_marker: "v1", delivery_policy_control: "v1" };
+  const view = (more: Json = {}) => ({
+    policy: "on",
+    revision: 4,
+    confirmed: false,
+    pending: true,
+    wrapper_support: true,
+    mechanisms: { operator_early: "fold", inter_agent_early: "none", inter_agent_yield: "none" },
+    ...more,
+  });
+  const named = (delivery_policy: Json) => ({ agent_id: "a", delivery_policy });
+  const notice = (more: Json = {}) => last().on.event("delivery_policy_changed", named(view(more)));
+  const settings = () => screen.getByRole("dialog", { name: en.settings.heading("A") });
+  const button = (name: string) =>
+    within(settings()).getByRole<HTMLButtonElement>("button", { name });
+  const box = () => within(settings()).getByRole<HTMLInputElement>("checkbox", { name: t.allow });
+  const words = () => settings().textContent;
+  const requests = () => last().pushes.map(({ event }) => event);
+
+  function connect(caps = offer, seed = view()) {
+    last().on.joined(caps);
+    last().on.event("snapshot", { agents: { a: wire("a", { ext: { delivery_policy: seed } }) } });
+    last().on.event("rooms_snapshot", { rooms: [], memberships: {} });
+    last().on.event("history", { agents: {} });
+  }
+
+  async function page(caps = offer, seed = view(), early?: Json) {
+    app.reconnect();
+    await flush();
+    if (early) notice(early);
+    connect(caps, seed);
+    i18n.locale = "en";
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    history.replaceState({}, "", "#/agent/a");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    render(Root, { app });
+  }
+
+  const openSettings = () =>
+    fireEvent.click(screen.getByRole("button", { name: en.settings.title }));
+  async function reply(result: PushReply) {
+    last().pushes.at(-1)!.answer(result);
+    await flush();
+    await tick();
+  }
+  const read = (more: Json = {}) => reply({ kind: "ok", reply: named(view(more)) });
+
+  it("ignores old events and reads, accepts equal confirmation and unknown, and starts fresh", async () => {
+    await page(offer, view(), { policy: "off", revision: 6 });
+    await openSettings();
+    expect(box().disabled).toBe(true);
+    expect(requests()).toEqual(["get_delivery_policy"]);
+    expect(last().pushes[0]!.payload).toEqual({ agent_id: "a", version: "0" });
+    await read();
+    expect(box().checked).toBe(false);
+    notice({ revision: 5 });
+    last().on.event("envelope", wire("a", { ext: { delivery_policy: view({ revision: 7 }) } }));
+    await tick();
+    expect(box().checked).toBe(false);
+    notice({ policy: "off", revision: 6, confirmed: true, pending: false, applied_revision: 6 });
+    await tick();
+    expect(words()).toContain(t.applied);
+    notice({ policy: "unknown", revision: undefined });
+    await tick();
+    expect(words()).toContain(t.saved(t.unknown));
+    expect(box().disabled).toBe(true);
+
+    notice({ revision: 8 });
+    app.reconnect();
+    await flush();
+    expect(words()).toContain(t.connection);
+    connect(offer, view({ revision: 1 }));
+    await tick();
+    expect(requests()).toEqual(["get_delivery_policy"]);
+    await read({ revision: 1 });
+    expect(box().checked).toBe(true);
+    expect(box().disabled).toBe(false);
+  });
+
+  it("takes application from events and reads, keeps a draft and sends once on an immediate save", async () => {
+    await page();
+    last().on.event(
+      "envelope",
+      wire("a", {
+        ext: {
+          engine: "codex",
+          model: "alpha",
+          models: [
+            { value: "alpha", display_name: "Alpha" },
+            { value: "beta", display_name: "Beta" },
+          ],
+          session_capabilities: { supports_model_switch: true },
+        },
+      }),
+    );
+    await openSettings();
+    await read();
+    expect(words()).toContain(t.pending);
+    const draft = within(settings()).getByLabelText<HTMLSelectElement>(en.settings.model);
+    await fireEvent.change(draft, { target: { value: "beta" } });
+    const previous = requests();
+    box().click();
+    box().click();
+    await tick();
+    expect(requests()).toEqual([...previous, "set_delivery_policy"]);
+    expect(last().pushes.at(-1)!.payload).toEqual({
+      agent_id: "a",
+      expected_revision: 4,
+      policy: "off",
+      version: "0",
+    });
+    expect(button(en.matters.cancel).matches(":disabled")).toBe(true);
+    notice({ policy: "off", revision: 5, confirmed: true, pending: false, applied_revision: 5 });
+    await tick();
+    expect(words()).toContain(t.applied);
+    await reply({ kind: "ok", reply: { revision: 99, delivery_policy: view() } });
+    expect(requests()).toEqual([...previous, "set_delivery_policy", "get_delivery_policy"]);
+    expect(words()).toContain(t.accepted);
+    await read({
+      policy: "off",
+      revision: 5,
+      confirmed: true,
+      pending: false,
+      applied_revision: 5,
+    });
+    expect(box().checked).toBe(false);
+    expect(draft.value).toBe("beta");
+    await fireEvent.click(button(en.matters.cancel));
+    expect(requests()).toEqual([...previous, "set_delivery_policy", "get_delivery_policy"]);
+    await openSettings();
+    expect(requests().at(-1)).toBe("get_delivery_policy");
+  });
+
+  it.each(["policy_unknown", "persistence_failed", "lost link"])(
+    "%s on save reads on one new connection and never writes again",
+    async (reason) => {
+      await page();
+      await openSettings();
+      await read();
+      const before = transports.length;
+      const first = last();
+      box().click();
+      if (reason === "lost link") first.on.ended();
+      else first.pushes.at(-1)!.answer({ kind: "error", reply: { reason } });
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(transports).toHaveLength(before + 1);
+      connect();
+      await tick();
+      expect(requests()).toEqual(["get_delivery_policy"]);
+      await read({ policy: "off", revision: 5 });
+      expect(words()).toContain(t.unconfirmed);
+      expect(first.pushes.filter(({ event }) => event === "set_delivery_policy")).toHaveLength(1);
+      await fireEvent.click(button(en.roomActions.dismiss));
+      expect(words()).not.toContain(t.unconfirmed);
+    },
+  );
+
+  it("rereads on conflict and locks on failed or misaddressed reads until a fresh view", async () => {
+    await page();
+    await openSettings();
+    await read();
+    const before = transports.length;
+    box().click();
+    await reply({ kind: "error", reply: { reason: "revision_conflict", current_revision: 5 } });
+    expect(words()).toContain(t.conflict);
+    expect(requests()).toEqual([
+      "get_delivery_policy",
+      "set_delivery_policy",
+      "get_delivery_policy",
+    ]);
+    await reply({ kind: "ok", reply: { ...named(view({ revision: 5 })), agent_id: "b" } });
+    expect(box().disabled).toBe(true);
+    expect(words()).toContain(t.readFailed);
+    expect(transports).toHaveLength(before);
+    await fireEvent.click(button(en.past.refresh));
+    await reply({ kind: "error", reply: { reason: "policy_unknown" } });
+    expect(transports).toHaveLength(before);
+    expect(box().disabled).toBe(true);
+    notice({ policy: "off", revision: 5 });
+    await tick();
+    expect(box().disabled).toBe(false);
+    expect(box().checked).toBe(false);
+  });
+
+  it("discards a read from a closed opening and clears state on role loss or deletion", async () => {
+    await page();
+    await openSettings();
+    const old = last().pushes.at(-1)!;
+    await fireEvent.click(button(en.matters.cancel));
+    await openSettings();
+    await read({ revision: 2 });
+    old.answer({ kind: "ok", reply: named(view({ revision: 90, policy: "off" })) });
+    await flush();
+    notice({ revision: 6, policy: "on" });
+    await tick();
+    expect(box().checked).toBe(true);
+    expect(app.link.lobby?.deliveryPolicies.get("a")?.revision).toBe(6);
+    last().on.event("agent_deleted", { agent_id: "a" });
+    notice({ revision: 91 });
+    expect(app.link.lobby?.deliveryPolicies.has("a")).toBe(false);
+    app.reconnect();
+    await flush();
+    connect({ action_marker: "", delivery_policy_control: "v1" });
+    await tick();
+    expect(app.link.lobby?.deliveryPolicies.size).toBe(0);
+    expect(screen.queryByRole("button", { name: en.settings.title })).toBeNull();
+    expect(requests()).toEqual([]);
+  });
+
+  it("keeps the old join read-only and distinguishes legacy and queue-only wrappers", async () => {
+    await page({ action_marker: "v1", delivery_policy_control: "" });
+    await openSettings();
+    expect(box().disabled).toBe(true);
+    expect(words()).toContain(t.unavailable);
+    expect(requests()).toEqual([]);
+    app.reconnect();
+    await flush();
+    connect();
+    await tick();
+    await read({ wrapper_support: false, confirmed: true, pending: false, applied_revision: 4 });
+    expect(within(settings()).queryByRole("checkbox", { name: t.allow })).toBeNull();
+    expect(words()).toContain(t.cannotSwitch);
+    expect(words()).not.toContain(t.applied);
+    expect(words()).not.toContain(t.fromOperator);
+    notice({
+      mechanisms: { operator_early: "none", inter_agent_early: "none", inter_agent_yield: "none" },
+    });
+    await tick();
+    expect(words()).toContain(t.queueOnly);
+    expect(box().disabled).toBe(true);
+    notice({ mechanisms: { operator_early: "steer" } });
+    await tick();
+    expect(box().disabled).toBe(true);
+    notice();
+    last().on.event("envelope", wire("a", { state: "disconnected" }));
+    await tick();
+    expect(box().disabled).toBe(true);
+    expect(words()).toContain(en.reasons.agent_unavailable);
   });
 });

@@ -12,6 +12,7 @@ export type Note =
   | { kind: "setting"; agentId: string; setting: "model" | "effort" | "session" | "permission" }
   /** A session reset that was accepted and whose result did not arrive. */
   | { kind: "reset"; agentId: string }
+  | { kind: "delivery"; agentId: string }
   | { kind: "name"; agentId: string; tried: string }
   /** One that did not happen, or null as the reason if that is not known. */
   | { kind: "deletion"; agentId: string; name: string; reason: string | null }

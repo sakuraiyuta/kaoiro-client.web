@@ -125,6 +125,7 @@ in order. Session and stop actions have their own confirmations.
 | Follow what became of a start, and try a failed one again | Operator | - | [After a request](specs/starting-agents.md#what-is-known-after-a-request) |
 | End an agent, restore one that is not connected, and end a process that is left over from it | Operator | - | [Stop](specs/starting-agents.md#stop), [restore](specs/starting-agents.md#restore) |
 | Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
+| Change delivery during a turn for one agent | Operator | `delivery_policy_control: "v1"` and wrapper support | [Delivery during a turn](specs/delivery-policy.md) |
 | Continue a selected older session at start or for an existing agent | Operator | Runner session listing and resume support | [Continuing an older session](specs/continuing-sessions.md) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
