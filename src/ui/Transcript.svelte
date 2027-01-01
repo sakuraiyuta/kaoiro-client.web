@@ -358,18 +358,6 @@
     margin-top: 10px;
     text-align: center;
   }
-  .reading:has(> :global(.running-work)) .entries:has(.newest) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    column-gap: 6px;
-  }
-  .reading:has(> :global(.running-work)) .entries > :not(ol, .newest) {
-    grid-column: 1 / -1;
-  }
-  .reading:has(> :global(.running-work)) .newest {
-    grid-column: 2;
-    align-self: end;
-  }
   ol {
     display: flex;
     flex-direction: column;
