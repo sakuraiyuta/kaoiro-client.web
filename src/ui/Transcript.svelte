@@ -3,6 +3,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
   import { nameOf } from "./desks";
+  import Explanation from "./Explanation.svelte";
   import Markdown from "./Markdown.svelte";
   import { narrow } from "./screen";
   import { instructionsBefore, itemReader, visible, type Item } from "./transcript";
@@ -22,6 +23,7 @@
   const STEP = 60;
   const SCROLL_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
   const t = $derived(i18n.t.talk);
+  const delivery = $derived(t.delivery);
   let messages = $state(false);
   let tools = $state(false);
   /** The first entry shown while the end is not followed. */
@@ -185,10 +187,15 @@
 <div class="tools">
   {@render beside?.()}
   <div class="filter">
-    <label>
-      <input type="checkbox" bind:checked={messages} />
-      {narrow.current ? t.messagesShort : t.messages}
-    </label>
+    <div class="messages">
+      <label>
+        <input type="checkbox" bind:checked={messages} />
+        {narrow.current ? t.messagesShort : t.messages}
+      </label>
+      {#if messages}
+        <Explanation keys={["talk.delivery.note"]} subject="delivery" control />
+      {/if}
+    </div>
     <label>
       <input type="checkbox" bind:checked={tools} />
       {narrow.current ? t.toolsShort : t.tools}
@@ -268,6 +275,18 @@
         {:else if item.kind === "message"}
           <li data-row class="bubble peer">
             <small>{item.outgoing ? t.to(peer(item.peer)) : t.from(peer(item.peer))}</small>
+            {#if item.delivery}
+              {const d = $derived(item.delivery)}
+              {const reasons = $derived(delivery.reasons)}
+              {const code = $derived(d.reason ?? delivery.unknown)}
+              <b class="mark" data-level="attention">
+                {delivery.mark(delivery[d.requested], delivery[d.granted])}
+              </b>
+              <small>{delivery.reason(Object.hasOwn(reasons, code) ? reasons[code]! : code)}</small>
+              {#if d.requested === "yield"}
+                <small>{delivery.work(d.work ?? delivery.unknown)}</small>
+              {/if}
+            {/if}
             <Markdown text={item.error ?? item.text} />
             <time datetime={item.ts}>{i18n.time(item.ts)}</time>
           </li>
@@ -298,11 +317,19 @@
     padding: 8px 20px;
     font-size: var(--fs-small);
   }
+  .messages,
   .filter label {
     display: flex;
-    gap: 6px;
     align-items: center;
     min-height: 28px;
+  }
+  .filter input {
+    margin-inline-end: 9px;
+  }
+  /* Leave room for the explanation target even before the filter is on. */
+  .messages {
+    position: relative;
+    margin-inline-end: 28px;
   }
   .log {
     flex: 1 0 120px;
@@ -336,6 +363,7 @@
     background: var(--mine);
   }
   .peer {
+    overflow-wrap: anywhere;
     border-left: 4px solid var(--line);
     background: none;
   }
