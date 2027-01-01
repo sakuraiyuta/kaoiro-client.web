@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { i18n } from "../i18n/index.svelte";
   import type { Outcome } from "../protocol/connection";
@@ -38,8 +38,6 @@
   /** Counts the reads that failed: a question does not outlast one. */
   let failures = $state(0);
   const opened = new SvelteSet<string>();
-  let newest = 0;
-  onDestroy(() => (newest = -1));
 
   const keyOf = ({ updatedAt, seq }: { updatedAt: string; seq: number }) => `${updatedAt} ${seq}`;
 
@@ -54,7 +52,6 @@
         opened.clear();
       }
       role = now.operator;
-      newest += 1;
       if (now.generation !== null) void read();
     });
   });
@@ -62,12 +59,11 @@
   async function read(): Promise<void> {
     const channel = app.channel();
     if (channel === null) return;
-    const own = (newest += 1);
     const at = known;
     isFailed = false;
     const outcome = await channel.request("status_line_history", { agent_id: agentId });
-    // Also after a lost connection, which is no failure of the read.
-    if (own !== newest || at !== known) return;
+    // Something newer is read by now, or the connection was lost, which is no failure.
+    if (at !== known) return;
     const entries = outcome.kind === "done" ? outcome.reply.entries : null;
     if (Array.isArray(entries)) {
       const rows = entries.map(parseStatusEntry).filter((row) => row !== null);
@@ -151,7 +147,7 @@
         ? await app.change("set_status_line_retention", { retention: own.number })
         : await app.change("clear_status_line", { agent_id: agentId });
     // It is gone with the role or the login, and no reply brings it back.
-    if (question !== own || newest < 0) return;
+    if (question !== own) return;
     if (outcome.kind === "done" && own.kind === "number") typed = null;
     question = {
       ...own,
