@@ -527,6 +527,14 @@ describe("requests", () => {
         { kind: "error", reply: { reason: "persistence_failed" } },
         { kind: "refused", reason: "persistence_failed" },
       ],
+      ...(["clear_status_line", "set_status_line_retention", "status_line_history"] as const).map(
+        (event): [string, PushReply, unknown] => {
+          const reason = "status_line_unavailable";
+          const isRead = event === "status_line_history";
+          const outcome = isRead ? { kind: "refused", reason } : { kind: "unconfirmed" };
+          return [event, { kind: "error", reply: { reason } }, outcome];
+        },
+      ),
     ];
     for (const [event, reply, outcome] of answers) {
       const result = connection.request(event, { agent_id: "a" });

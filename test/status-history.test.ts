@@ -398,6 +398,16 @@ describe("the number", () => {
   });
 });
 
+describe("what the server says about the number", () => {
+  it("counts only as a whole, and is dropped by a new connection", () => {
+    const whole = state([limit(7)]);
+    expect(whole.statusLimit).toEqual({ number: 7, min: 1, max: 100 });
+    const broken = state([["status_line_settings", { retention: "8", min: 1, max: 100 }]], whole);
+    expect([broken.statusLimit?.number, broken.dropped]).toEqual([7, 1]);
+    expect(state([]).statusLimit).toBeNull();
+  });
+});
+
 describe("erasing", () => {
   it.each<[string, unknown[], boolean]>([
     ["nothing", [], true],
