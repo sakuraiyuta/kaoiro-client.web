@@ -125,6 +125,7 @@ in order. Session and stop actions have their own confirmations.
 | Restart an agent and follow whether it goes and comes back | Operator | - | [Restart](specs/starting-agents.md#restart) |
 | Restore or delete directly under an offline agent's name plate | Operator | - | [Seat buttons](specs/places.md#buttons-under-a-name-plate) |
 | Restore or delete an offline agent from Settings | Operator | - | [After stopping an agent](specs/agent-settings.md#after-stopping-an-agent) |
+| See in Settings which version of the kaoiro part runs the agent | Operator | - | [Version of the agent software](specs/agent-software-version.md) |
 | Rename an agent | Operator | - | [Name](specs/changing-agents.md#name) |
 | Delete an agent that is not connected | Operator | - | [Delete](specs/changing-agents.md#delete) |
 | Move an agent to another desk, after seeing how many conversations that closes | Operator | - | [Moving](specs/first-release.md#rules-for-the-parts) |
