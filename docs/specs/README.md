@@ -40,6 +40,7 @@ built, or that it is not built or not reviewed yet.
 | [putting-an-instruction-back](putting-an-instruction-back.md) | accepted | Putting the last instruction back into the message field after a failed turn |
 | [agent-conversations](agent-conversations.md) | accepted | Listing conversations between agents and closing one at a time |
 | [connected-clients](connected-clients.md) | accepted | Which clients are connected to the server now |
+| [users](users.md) | accepted | Listing the registered users and changing a display name |
 | [resetting-a-desk](resetting-a-desk.md) | accepted | Closing the conversations of a team and giving its agents new sessions |
 | [usage-limits](usage-limits.md) | accepted | How much of the limits of its account an agent has used |
 | [changing-agents](changing-agents.md) | accepted | Name and deletion of one agent |
