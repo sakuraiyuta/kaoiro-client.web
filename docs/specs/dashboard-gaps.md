@@ -145,8 +145,8 @@ one switch. There it is **off until turned on**: a missing stored value means of
 by hand plays the sound of a stopped agent once. The stored key is today's; the address has
 storage of its own.
 
-**What counts.** While Sound is on and the operator signed in, the page keeps observing, also
-with the focus or muted:
+**What counts.** While an operator is signed in, the page keeps observing even with Sound off
+or with the focus. Turning Sound on or losing focus never replays an observed event.
 
 - For each look at the waiting list, the first [new entry](notifications.md#what-is-new) whose
   row has Sound on is one candidate.
@@ -201,15 +201,19 @@ Fails with a first value of on.
 
 3.2. With Sound on, a fresh event of each row and a due turn end sound once while the page has no
 focus. With the notification stored off a row still sounds; with its sound off it does not.
-Losing focus later replays nothing. Fails if the Notification box is read or the focus is
-ignored.
+Check silence at a focused event and again after focus leaves. Use separate looks outside the
+interval. Fails if the Notification box decides or the focus is ignored.
 
-3.3. At a secure address the page plays nothing by itself, checked with no service worker, ready
-audio, no focus and a fresh enabled row. Fails if "no notifications" decides in place of the
+3.3. At a secure address the page plays nothing by itself, checked with no service worker, Sound
+on, a prior local press, ready audio and no focus. Use a fresh enabled row that sounds at an
+insecure address. Fails if "no notifications" decides in place of the
 address.
 
 3.4. In one group, starts at 0 and 3000 ms play and ones at 2000 and 2999 ms do not; the other
-group plays at 2000 ms. Fails with one clock for both, timing from arrival, or keeping a dropped
+group plays at 2000 ms. Repeat without the last event and check silence past 3000 ms. Separately,
+with audio unlocked, delay the first playback from 0 to 200 ms. Fresh waits at 3000 and 3200 ms
+then give silence and a start, respectively. Check turn ends arriving over 3 seconds apart but due
+less than 3 seconds apart. Fails with one clock for both, timing from arrival or keeping a dropped
 candidate.
 
 ## 4. The words that say why
