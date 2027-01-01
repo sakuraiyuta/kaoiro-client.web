@@ -1,7 +1,9 @@
 import { CookieSession, takeLoginError, type CookieProvider } from "./auth/cookie-session";
+import { CookiePush } from "./auth/cookie-push";
 import { SERVER } from "./config";
 import { Notifier } from "./notifier.svelte";
 import { cookieSpritePath } from "./personas.svelte";
+import { Push } from "./push.svelte";
 import type { OpenTransport, TicketResult } from "./protocol/connection";
 import { retryDelay } from "./protocol/connection";
 import type { CookieLoginFailure, CookieLoginView } from "./ui/CookieLogin.svelte";
@@ -18,6 +20,11 @@ export class CookieApp extends WorkspaceApp {
   signedIn = $state(false);
   serverVersion = $state<string>();
   readonly notifier = new Notifier(storage("localStorage"), "/web/");
+  #pushSession = new CookiePush(
+    () => this.unauthorized(),
+    () => this.demoted(),
+  );
+  readonly push = new Push(this.#pushSession, this.notifier);
   #news = new News();
   #everLive = $state(false);
   #session = new CookieSession(SERVER);
@@ -27,6 +34,7 @@ export class CookieApp extends WorkspaceApp {
   #user?: string;
   #firstCheck = true;
   #checkingTicket = false;
+  #switchingUser = false;
   #failure: CookieLoginFailure | undefined;
   #methodsPending = false;
   #methodsFailures = 0;
@@ -56,13 +64,17 @@ export class CookieApp extends WorkspaceApp {
     }
     this.startWorkspaceListeners(lifetime.signal);
     this.notifier.start(lifetime.signal);
+    window.addEventListener("focus", () => void this.#focus(), { signal: lifetime.signal });
     window.addEventListener("storage", (event) => this.notifier.onStorage(event), {
       signal: lifetime.signal,
     });
     window.addEventListener(
       "pageshow",
       (event) => {
-        if (event.persisted && this.signedIn) this.connection.replace();
+        if (event.persisted && this.signedIn) {
+          this.connection.replace();
+          void this.#verifyOwner(() => this.push.visit("restore"));
+        }
       },
       { signal: lifetime.signal },
     );
@@ -89,6 +101,9 @@ export class CookieApp extends WorkspaceApp {
     const changed = this.signedIn && this.#user !== user;
     if (this.signedIn && !changed) return false;
     if (changed) {
+      this.#switchingUser = true;
+      this.#pushSession.stop("owner");
+      this.push.reset();
       this.#clearNotices();
       this.#resetRequests();
       this.clearWorkspace();
@@ -96,6 +111,8 @@ export class CookieApp extends WorkspaceApp {
     }
     this.#user = user;
     this.signedIn = true;
+    this.#pushSession.begin(user);
+    void this.push.visit("open");
     this.#failure = undefined;
     this.openWorkspace((path) => cookieSpritePath(path, SERVER));
     void this.#slide(this.#scope.signal);
@@ -112,21 +129,56 @@ export class CookieApp extends WorkspaceApp {
 
   protected unauthorized(): void {
     this.#firstCheck = false;
+    if (!this.signedIn) void this.push.visit("open");
     this.#signedOut(this.signedIn ? "ended" : this.#failure);
+  }
+
+  async #focus() {
+    void this.push.retryStops();
+    await this.#verifyOwner(() => this.push.visit("focus", false));
+  }
+
+  async confirmPush(): Promise<boolean> {
+    return this.#verifyOwner(() => {});
+  }
+
+  async #verifyOwner(next: () => void): Promise<boolean> {
+    if (!this.signedIn) return false;
+    const login = this.#pushSession.login;
+    const signal = this.#scope.signal;
+    const result = await this.#session.ticket(signal);
+    if (signal.aborted || login !== this.#pushSession.login) return false;
+    if (result.kind === "unauthorized") this.unauthorized();
+    else if (result.kind === "ticket" && result.user !== this.#user) this.connection.replace();
+    else if (result.kind === "ticket") {
+      next();
+      return true;
+    }
+    return false;
   }
 
   get initialOutage(): boolean {
     return !this.#everLive;
   }
 
+  get session() {
+    return this.signedIn
+      ? { kind: "logged_in" as const, kept: true, expiresAt: Infinity }
+      : { kind: "logged_out" as const };
+  }
+
   protected override demoted(): void {
     this.#clearNotices();
+    this.push.joined(false);
   }
 
   protected override linkChanged(becameLive: boolean, revoked: boolean): void {
     if (revoked) this.notifier.closeAll();
+    if (revoked && !this.#switchingUser) this.push.joined(false);
+    this.#switchingUser = false;
     this.#tell();
     if (becameLive) {
+      this.push.joined(this.operator);
       this.#everLive = true;
       this.#readVersion();
     }
@@ -208,6 +260,8 @@ export class CookieApp extends WorkspaceApp {
 
   #clearLogin(): void {
     const ended = this.signedIn;
+    this.#pushSession.stop("all");
+    this.push.reset();
     this.#clearNotices();
     this.#resetRequests();
     this.#checkingTicket = false;
@@ -252,7 +306,10 @@ export class CookieApp extends WorkspaceApp {
     const response = await this.#session.refresh(signal);
     if (signal.aborted) return;
     if (response?.status === 401) this.unauthorized();
-    else this.#refreshTimer = setTimeout(() => void this.#slide(signal), REFRESH_MS);
+    else {
+      if (response?.status === 204) void this.#verifyOwner(() => this.push.sync());
+      this.#refreshTimer = setTimeout(() => void this.#slide(signal), REFRESH_MS);
+    }
   }
 
   #clearNotices(): void {
@@ -268,6 +325,6 @@ export class CookieApp extends WorkspaceApp {
     const [first] = this.#news.look(lobby, waiting);
     if (waiting.length === 0) this.notifier.closeOwn();
     if (first === undefined || document.hasFocus()) return;
-    this.notifier.tell(noticeOf(lobby, first, waiting.length, false));
+    this.notifier.tell(noticeOf(lobby, first, waiting.length, this.push.active));
   }
 }

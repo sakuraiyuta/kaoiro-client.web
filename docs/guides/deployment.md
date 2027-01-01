@@ -86,7 +86,8 @@ command only creates the local archive and its checksum. See the
 [server contract](../specs/server-bundle.md#what-a-server-that-ships-this-client-provides)
 for the archive layout and the versioned URL to pin. Its `THIRD-PARTY-NOTICES.txt`
 has the license of every package in the page and in its workers. The bundle includes
-`/web/notifications.js` for page notifications; closed-tab push is not yet bundled.
+`/web/notifications.js` for page and closed-tab notifications. Configure Web Push
+on the server for closed-tab notifications, as described above.
 
 On publication day, configure the version-tag ruleset and immutable
 releases with the operator's approval. The operator tags the reviewed

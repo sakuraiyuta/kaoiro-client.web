@@ -186,15 +186,16 @@ each live connection. Existing device-mode wording stays in use there.
 ## Coexistence
 
 Use existing `kaoiro-client-ng.*` preferences and per-tab navigation
-keys. Cookie-mode pages neither read nor write device login or push
-records. A shared origin gives both clients access to the same cookie
-and storage authority. Path separation keeps their files and worker
-scopes apart.
+keys. Cookie-mode pages do not read or write device login records. If both
+clients share an origin, their push records share browser storage. Path
+separation keeps their files and worker scopes apart, not their storage.
 
-The bundled page offers its notification switch with `/web/notifications.js`
-and scope `/web/`. Closed-tab push and its controls are not yet available in the
-bundle; the dashboard retains its own `/notification-worker/` registration.
-[bundled notifications](bundled-notifications.md) specifies the next unit.
+The bundled page offers page and closed-tab notifications through
+`/web/notifications.js` and scope `/web/`. The dashboard retains its own
+`/notification-worker/` registration; an explicit successful On press in
+the bundle attempts to remove the dashboard subscription. A push-stop failure
+warning appears in the bar, including on the login page.
+[Bundled notifications](bundled-notifications.md) specifies the differences.
 Separate-origin kaoiro-client.web notifications stay as deployed.
 
 ## What a server that ships this client provides

@@ -63,6 +63,7 @@ let beforeOpen: () => void | Promise<void>;
 let beforeRead: () => void | Promise<void>;
 let beforeList: () => void | Promise<void>;
 let beforeShow: () => void;
+let startBundle: () => Promise<void>;
 const skipWaiting = vi.fn(async () => {});
 
 function pause() {
@@ -211,9 +212,35 @@ beforeEach(() => {
     },
   };
   fetchWait.mockReset();
+  startBundle = async () => {
+    const bundle = await notificationScript(null);
+    new Function("self", "indexedDB", "fetch", "navigator", "location", bundle)(
+      self,
+      { open },
+      fetchWait,
+      { languages: ["en"] },
+      { origin: server },
+    );
+  };
   new Function("self", "indexedDB", "fetch", "navigator", code)(self, { open }, fetchWait, {
     languages: ["de", "ja-JP"],
   });
+});
+
+it("uses the cookie and stored digest for the bundled worker's push lookup", async () => {
+  await startBundle();
+  const generation = await enroll("~");
+  expect(await call({ ...save(generation), waitToken: digest }, "~")).toEqual({ kind: "saved" });
+  fetchWait.mockResolvedValueOnce(reply());
+  await push();
+  expect(fetchWait).toHaveBeenCalledWith(
+    server + "/api/push/wait",
+    expect.objectContaining({
+      credentials: "same-origin",
+      headers: { "X-Push-Device": digest },
+    }),
+  );
+  expect(shown).toMatchObject([notice]);
 });
 
 const fire = (name: string, event: object) =>
@@ -435,6 +462,42 @@ it("commits removal before reading, ignores old stamps on stops and never return
   await enroll("B");
   await call({ ...visit, kept: false }, "");
   expect(sub).toBeNull();
+});
+
+it("erases shared-token consent during an all-owner stop", async () => {
+  await enroll("~");
+  expect(await call({ ...stop, mode: "all", erase: true }, "~")).toEqual({
+    kind: "stopped",
+    digest,
+  });
+  expect((await check("~", state)).choices).toBeUndefined();
+  expect(sub).toBeNull();
+  await enroll("~");
+  expect(await call({ ...visit, kept: false }, "")).toEqual({ kind: "stopped", digest: undefined });
+  expect((await check("~", state)).choices).toBeUndefined();
+});
+
+it.each(["off", "shared logout"])("erases consent after a failed %s", async (cause) => {
+  const user = cause === "off" ? "A" : "~";
+  await enroll(user);
+  remove = async () => false;
+  const first = cause === "off" ? off : { ...stop, mode: "all", erase: true };
+  expect(await call(first, user)).toEqual({ kind: "failed" });
+  remove = async () => {
+    sub = null;
+    return true;
+  };
+  const retry = cause === "off" ? off : { ...stop, erase: true };
+  expect(await call(retry, user)).toMatchObject({ kind: "stopped" });
+  expect((await check(user, state)).choices).toBeUndefined();
+  expect(sub).toBeNull();
+});
+
+it("keeps the new owner's subscription and consent on the old owner's stop", async () => {
+  await enroll("B");
+  expect(await call(stop, "A")).toEqual({ kind: "different" });
+  expect(await check("B", state)).toMatchObject({ choices, matches: true });
+  expect(sub).toBe(endpoint);
 });
 
 it("replays failed cleanup before replying and releases the queue only after removal", async () => {

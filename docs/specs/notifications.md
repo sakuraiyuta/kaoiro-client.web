@@ -36,7 +36,7 @@ desks or agents, the end of a turn, a preview of texts, and an arrangement betwe
 tabs about which one tells.
 
 The server accepts Web Push registrations from trusted web clients.
-In the separate-origin build, use [Notifications with tabs closed](closed-notifications.md)
+In either build, use [Notifications with tabs closed](closed-notifications.md)
 beside the page switch to set up Web Push independently.
 
 ## The title
@@ -147,8 +147,9 @@ answers their click, and looks before it shows one whether a page of the client 
 answer before the next one. These operations never wait for storage or a subscription.
 
 It never intercepts network requests. Showing and closing page notifications and handling
-clicks need no saved record or server. The separate-origin worker also handles [Web Push](closed-notifications.md),
-including storage and lookup with a limited key. The bundle does not yet do this.
+clicks need no saved record or server. Both workers handle
+[Web Push](closed-notifications.md); the separate-origin worker uses a limited
+key, while the bundle uses its cookie and digest.
 A new version asks the browser not to wait until the pages of the old one are closed; when it
 takes over is up to the browser. It looks at every open page of the client for the focus, also
 at one that was there before it.
