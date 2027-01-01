@@ -68,7 +68,7 @@ of digest and expiry, not a PushWait token. Never store credentials in the worke
 | R5 | Keep lost-binding detection and the new-press requirement. |
 | R6 | Keep read and generation checks. After each successful session refresh, read and save the server's actual expiry for the current binding; never renew from a closed worker. |
 | R7 | Keep ordering and invalidate old attempts on stop, logout or a new login. |
-| R8 | Retry stops on focus, narrowing only `all` to `owner` and never directly unsubscribing on retry. Keep fallback unsubscribe on the first failure and the existing warning, including on the login screen. Never retain a credential for retry. |
+| R8 | Retry stops on focus, narrowing only `all` to `owner` and never directly unsubscribing on retry. Keep fallback unsubscribe on the first failure and the warning as a fault mark in the bar, including on the login screen. Never retain a credential for retry. |
 | R9 | Finish pending removal before new work; failed cleanup still shows generic push text. |
 | R10 | Keep generation, digest, expiry and deadline checks, one display and generic fallback; look up with cookie and digest. |
 

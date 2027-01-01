@@ -193,7 +193,8 @@ separation keeps their files and worker scopes apart, not their storage.
 The bundled page offers page and closed-tab notifications through
 `/web/notifications.js` and scope `/web/`. The dashboard retains its own
 `/notification-worker/` registration; an explicit successful On press in
-the bundle attempts to remove the dashboard subscription.
+the bundle attempts to remove the dashboard subscription. A push-stop failure
+warning appears in the bar, including on the login page.
 [Bundled notifications](bundled-notifications.md) specifies the differences.
 Separate-origin kaoiro-client.web notifications stay as deployed.
 
