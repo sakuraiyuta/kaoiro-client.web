@@ -24,12 +24,13 @@ A desk has one open matter at a time. **Edit the matter** changes both later.
 
 ## Where it stands
 
-When the lead of the team has sent a report, the desk shows **Where it stands**: what was reached, what comes next and
-the **Course**. The agent wrote it, and nobody checked it. While there is no report, the lead's status line is there
-instead. A desk without a lead has neither: [choose one](set-up-a-team.md#choose-a-lead).
+When the lead of the team has sent a report, the desk shows **Where it stands**: what was reached and, if given, what
+comes next and the **Course**. The agent wrote it, and nobody checked it. While there is no report, the lead's status
+line is there instead. A desk without a lead has neither: [choose one](set-up-a-team.md#choose-a-lead).
 
 **What the others say they do** opens the status lines and reports of the other agents. **History** beside a status line
-shows the earlier ones, the newest first. You can also choose there how many are kept, and erase them. Reports need kaoiro://agents
+shows the earlier ones. How many are kept applies to all agents, and a lower number removes the rest at once. **Erase
+the history** clears the present status line of that agent too. Neither can be undone. Reports need kaoiro://agents
 `v2026.12.29.1`.
 
 ## Panels
@@ -61,9 +62,9 @@ sessions stay as they are. If you tick **Then reset this desk**, a confirmation 
 
 ## Read the reports of all desks
 
-**Reports of all desks** is on the list of desks and, in a narrow window, under **Actions and order**. Only an operator has
-it. It lists the reports and panels of every desk and of the waiting room, the lead first. The name of a desk leads there.
-To reply to a report, go to its desk.
+**Reports of all desks** is on the list of desks and, in a narrow window, under **Actions and order**. Only an operator
+has it. It lists the reports and panels of every desk and of the waiting room, the lead first. The name of a desk leads
+there. To reply to a report, go to its desk.
 
 ![The window Reports of all desks: for each desk its matter and the reports of its agents, the lead first, with what was
 reached, what comes next and the course](../images/site-reports-en.png)

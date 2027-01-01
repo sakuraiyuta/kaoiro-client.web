@@ -32,33 +32,30 @@ order**, or under **Start, lead and reset** in the waiting room.
 ## Restore an agent
 
 To bring back an agent that is not connected, select **Restore** under its name plate, or next to its name where it is
-listed by name only. The host has to be connected. It is asked to continue the last saved session, or to start a new
-one if none was saved. With two or more such agents,
-**Restore offline agents** asks for them together, after one confirmation in which you can leave some out. It is at a
-desk and on the list of desks. On the list, a narrow window shows it under **Actions and order**.
+listed by name only. The host has to be connected. It is asked to continue the last saved session, or to start a new one
+if none was saved. With two or more such agents, **Restore offline agents** asks for them together, after one
+confirmation in which you can leave some out. It is at a desk and on the list of desks, there under **Actions and
+order** in a narrow window.
 
 ![A desk where two agents are not connected, each with the buttons Restore and Delete under its name
 plate](../images/site-offline-en.png)
 
 ## Continue an older session
 
-To start a new agent from a saved session, choose **Continue an older session** after selecting
-the host's directory and engine. Choose a session and select **Start**.
+With an engine that supports it, you can start a new agent from a saved session. Choose the directory and the engine, then
+**Continue an older session**. Choose a session and select **Start**.
 
 ![The window Start an agent with Continue an older session chosen: the sessions that the host reported, each with its
 summary and time](../images/site-older-en.png)
 
-For an existing agent, open **Settings** and select **Continue an older session**. Choose a
-session and select **Continue this session**. When the agent is connected, confirm the switch.
-The conversation follows the selected session and keeps your unsent message. Sessions in use
-on that host cannot be selected.
-
-For a disconnected agent whose engine is unknown, the server looks up its saved engine.
-The list shows the engine that the host reported.
+For an existing agent, open **Settings**, select **Continue an older session**, choose a session and select **Continue
+this session**. A connected agent asks for a confirmation: the switch interrupts work under way, can lose unsaved
+content and ends approvals for the session. The conversation then shows the selected session and keeps your unsent
+message.
 
 ## Restart an agent
 
-If the process of an agent has to begin anew while its conversation goes on, open its conversation, select **Settings**,
+To start an agent anew and try to continue the same conversation, open its conversation, select **Settings**,
 then **Restart the agent** and confirm. Work under way and instructions that wait are lost, and approvals for the
 session end. The session goes on if the host can continue it. The model and the effort can go back to the values the
 agent was started with.

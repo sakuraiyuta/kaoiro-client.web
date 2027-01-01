@@ -41,7 +41,7 @@ client hosted at another address.
 |----------|-------|-----|-----------------------|------|
 | Log in with the shared token | Bundle | Both | The server offers the token login | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
 | Log in with a Google, GitHub or Nextcloud account | Bundle | Both | The server offers that service | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
-| Stay logged in after the tab is closed, until three days without opening the client or the legacy dashboard, or 30 days in all | Bundle | Both | - | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
+| Stay logged in after the tab is closed, until neither the client nor the legacy dashboard was open for three days, or 30 days after the login | Bundle | Both | - | [Opening and signing in](specs/server-bundle.md#opening-and-signing-in) |
 | Log out, which also ends the login of the legacy dashboard in this browser | Bundle | Both | - | [Session changes and logout](specs/server-bundle.md#session-changes-and-logout) |
 | Log in with a code that is approved on a page of the server | Separate origin | Both | - | [Login](specs/connection.md#login) |
 | Stay logged in on this browser, or only in this tab | Separate origin | Both | - | [The life of a login](specs/connection.md#the-life-of-a-login) |

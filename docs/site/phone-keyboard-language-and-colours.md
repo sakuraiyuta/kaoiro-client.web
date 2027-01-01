@@ -9,11 +9,10 @@ last_updated: 2027-01-01
 
 [日本語](ja/phone-keyboard-language-and-colours.md)
 
-The same web page works on a phone and on a computer. This page is for everybody.
+The same page works on a phone and on a computer. This page is for everybody.
 
-**In short:** after the login the logout and the language are under **Menu** at every width, a narrow
-window folds more controls away, you can use the client with the keyboard alone, and light or
-dark follows your system.
+**In short:** in a narrow window more controls are folded away. You can use the client with the keyboard alone, and light
+or dark follows your system.
 
 ![A desk on a narrow window: the bar with what waits and Menu, the fold Actions and order, the people in a row that
 scrolls, and below them what waits](../images/site-phone-en.png)
@@ -34,8 +33,8 @@ In a narrow window, more controls are folded away or moved:
 ## On the home screen
 
 You can install the client as an app on a phone or a computer. Open it in the browser and use the command of the browser
-for that, such as **Add to Home Screen** or **Install**. The app opens in a window of its own. It needs the network as
-before. On an iPhone or iPad, expect to log in once more in it.
+for that, such as **Add to Home Screen** or **Install**. The app opens in a window of its own. On an iPhone or iPad,
+expect to log in once more in it.
 
 ## With the keyboard
 

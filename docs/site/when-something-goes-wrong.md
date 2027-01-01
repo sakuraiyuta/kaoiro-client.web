@@ -32,9 +32,9 @@ Under **Waiting for you**, the entry says **Ended with an error**, with details 
 that was reached. It goes when you select a tab or window that has the agent's conversation open, or when the agent
 finishes a later turn.
 
-To try again, open the conversation and select **Put the last instruction back in the field** at that turn. The text of
-the instruction before it is then in the field. Files do not come back. Check that it is the one you mean, then select
-**Send**. The button can be used while the field is empty.
+To try again, open the conversation and select **Put the last instruction back in the field** below the error, if it is
+there. It restores only the text of the last instruction before the error, not its files. Check that it is the one you
+mean, then select **Send**. The button can be used while the field is empty.
 
 ## Permission settings must be reapplied
 
@@ -42,14 +42,13 @@ An agent can stop because its permission setting could not be confirmed or appli
 that it cannot go on until the settings are applied again.
 
 1. Select **Open permission settings**.
-2. If **Reapply the same permission settings** is there, select it. If not, choose from the values offered and select
-   **Apply**. If none are offered, follow what the window says.
-3. Send your instruction again if it was cancelled.
+2. Read the values and warnings, and do the checks that the window asks for. Then select **Reapply the same permission
+   settings**. If that button is not there, choose from the values offered and select **Apply**. Otherwise follow the
+   window.
+3. Send a cancelled instruction again if you still need it.
 
 ![The settings of an agent that is stopped: the values to reapply and the button to reapply the same permission
 settings](../images/site-recovery-en.png)
-
-This needs kaoiro://agents `v2026.12.28.1`.
 
 ## Details
 

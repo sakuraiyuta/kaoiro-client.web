@@ -11,8 +11,8 @@ last_updated: 2027-01-01
 
 This page is for an **operator**. None of what it describes can be taken back.
 
-**In short:** **Reset this desk** asks for new sessions for a team, **Reset all desks** for all teams, **Delete the desk** removes a desk, and **Agent
-conversations** closes one conversation between agents.
+**In short:** to begin new sessions, use **Reset this desk** or **Reset all desks**. **Delete the desk** removes a desk,
+and **Agent conversations** closes one conversation at a time.
 
 ![The window Reset Booking site: the number of conversations to be closed, a row for each connected agent with a tick,
 what a reset does, Cancel and Reset](../images/site-reset-en.png)
@@ -33,13 +33,14 @@ The matter, the lead and your unsent text stay. The sessions of agents that are 
 
 ## Reset all desks
 
-**Reset all desks** is at the end of the list of desks and, in a narrow window, under **Actions and order**. It does the same
-for every desk and the waiting room in one go.
+If there is a desk besides the waiting room, **Reset all desks** is at the end of the list of desks and, in a narrow
+window, under **Actions and order**. It does the same for every desk and the waiting room in one go.
 
-1. The window says how many agents and conversations it is about and lists the connected agents by desk, all ticked. Untick
-   those that should keep their session. The conversations are closed all the same.
+1. The window says how many agents and conversations it is about and lists the connected agents by desk, all ticked.
+   Untick those that should keep their session. The conversations are closed all the same.
 2. Select the red button. It says how many agents it resets and how many conversations it closes.
-3. The window stays until all requests are answered and then says what became of each agent. What came up after the window
+3. You cannot close the window while requests are in progress. When the run ends or stops early, it says what became of
+   each agent. What came up after the window
    opened is left as it is.
 
 ![The window Reset all desks: the numbers of desks, agents and open conversations, the connected agents by desk, each with
@@ -60,7 +61,7 @@ of the desk stays open, on the list of desks.
 ![The list of conversations between agents: who talks to whom, the number of turns and the start, with a button to close
 each one](../images/site-conversations-en.png)
 
-A closed conversation cannot be opened again. This needs kaoiro://agents `v2026.12.28.1`.
+A closed conversation cannot be opened again.
 
 ## Details
 

@@ -34,7 +34,7 @@ not seen it** and select **Allow this once without seeing it**.
 
 ## Allow or deny
 
-1. If you like, write a **Message with your decision**. An agent run by Codex takes none.
+1. If you like, fill in **Message with your decision (optional)**. An agent run by Codex takes none.
 2. Select **Allow this once** or **Deny**.
 
 Some requests also offer **Do not ask again in this session**. Before you tick it, read the text and the list below it:

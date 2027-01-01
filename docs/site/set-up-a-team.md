@@ -26,8 +26,8 @@ both are under **Actions and order**.
 
 1. Select an agent at its desk or in the waiting room, then **Settings**.
 2. Choose the desk under **Move to**.
-3. Read the line **Agents that move: … Conversations that close: …**. A move can close conversations between agents, and
-   the numbers can change until you confirm.
+3. Read the line, such as "Agents that move: 1. Conversations that close: 2." A move can close conversations between
+   agents, and the numbers can change until you confirm.
 4. Select **Apply**.
 
 ## Choose a lead

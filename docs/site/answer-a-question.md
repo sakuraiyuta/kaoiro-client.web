@@ -12,7 +12,7 @@ last_updated: 2027-01-01
 A **desk** is the place of one team of agents. This page is for an **operator**. A viewer sees the agents and their
 states, but nothing that waits and no matter.
 
-**In short:** after the [login](../specs/connection.md#login), open a desk by its name and, under **Waiting for you**,
+**In short:** after the [login](get-started.md), open a desk by its name and, under **Waiting for you**,
 select **Answer**.
 
 ![The desk of the made-up team Booking site: four agents behind it, one of them stopped for an answer. Below them the
@@ -28,17 +28,16 @@ waiting for you" ("2 waiting" on a narrow window), and leads to the list; from a
 
 - **The agents** sit behind the desk, each with its state. A filled red mark means that the agent is stopped until you
   act.
-- **Moving points above a face** are tasks that the agent has running beside its own work, such as subagents, one point for
-  each. Its conversation lists them under **Running work**. Not every agent reports them.
+- **Points above a face** are tasks that run beside the agent's own work, such as subagents. There are at most eight;
+  with more you also see the total. **Running work** in the conversation can list other work as well. Not every agent
+  reports it.
 - **Waiting for you** is what needs you at this desk. What has stopped an agent comes first.
 - **The matter** is what the team works on, with its goal.
-- **Where it stands** is the report of the lead: what is reached, what comes next and the course. The agent wrote it,
-  and nobody checked it. It needs kaoiro://agents `v2026.12.29.1`. While the lead has no report, the lead's status line
-  is there instead. **Reply to this report** starts a message to its author with a line that names the report. Nothing
-  is sent until you select **Send**.
+- **Where it stands** is the report of the lead: what is reached and, if given, what comes next and the course. The
+  agent wrote it, and nobody checked it. It needs kaoiro://agents `v2026.12.29.1`. While the lead has no report, the
+  lead's status line is there instead. **Reply to this report**, if it is there, starts a message to its author with a
+  line that names the report. Nothing is sent until you select **Send**.
 - **What the others say they do** opens the rows of the other agents.
-
-On a phone, what waits comes above the matter.
 
 ## Answer a question
 
