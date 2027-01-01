@@ -786,6 +786,28 @@ it.each(["focus", "restore", "dialog", "refresh"])(
   },
 );
 
+it("checks the cookie when opening the dialog even with a saved state", async () => {
+  browser("default");
+  try {
+    ticket = async () => reply("A");
+    const app = start();
+    render(CookieRoot, { app });
+    await flush();
+    joined(transports.at(-1)!, "a", true);
+    await flush();
+    app.push.state = { kind: "state", generation: "a", matches: true };
+    const confirm = vi.spyOn(app, "confirmPush");
+    ticket = async () => reply("B");
+    await fireEvent.click(screen.getByText("Menu"));
+    await fireEvent.click(screen.getByText("Notifications with tabs closed"));
+    await flush();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "Notifications with tabs closed" })).toBeNull();
+  } finally {
+    noBrowser();
+  }
+});
+
 it("stops on privilege loss after changing users", async () => {
   ticket = async () => reply("A");
   const app = start();

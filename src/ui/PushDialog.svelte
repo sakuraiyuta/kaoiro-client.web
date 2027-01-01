@@ -47,7 +47,7 @@
   let preparing = $state(false);
   async function prepare() {
     preparing = true;
-    if (!("confirmPush" in app) || (await app.confirmPush())) await push.prepare();
+    await push.prepare();
     preparing = false;
   }
   // Also when the connection or the permission comes back while the dialog is open.
