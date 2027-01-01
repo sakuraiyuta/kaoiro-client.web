@@ -79,7 +79,7 @@ messages of the worker get no such answer. A failure of the sound changes nothin
 | Use | English | Japanese |
 |-----|---------|----------|
 | Switch | Sound | 通知音 |
-| Explanation | To hear the sound, press something on this page. | 音を鳴らすには、このページを操作してください。 |
+| Explanation | After this page is loaded, sounds can stay silent until you press something on it. | ページを読み込んだ後は、何か操作するまで音が鳴らないことがあります。 |
 
 ## Differences from the bundled dashboard
 

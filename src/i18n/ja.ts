@@ -106,7 +106,7 @@ export const ja: Messages = {
       unavailable: "このブラウザでは使えません。",
     },
     sound: "通知音",
-    soundNote: "音を鳴らすには、このページを操作してください。",
+    soundNote: "ページを読み込んだ後は、何か操作するまで音が鳴らないことがあります。",
     title: (name, what) => `${name}: ${what}`,
     body: (count) => `対応待ち: ${count} 件`,
     kinds: {

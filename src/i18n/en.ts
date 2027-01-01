@@ -109,7 +109,7 @@ export const en = {
       unavailable: "Not available in this browser",
     },
     sound: "Sound",
-    soundNote: "To hear the sound, press something on this page.",
+    soundNote: "After this page is loaded, sounds can stay silent until you press something on it.",
     title: (name: string, what: string) => `${name}: ${what}`,
     body: (count: number) => `${count} waiting for you`,
     kinds: {
