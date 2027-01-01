@@ -676,9 +676,8 @@ describe("delivery during a turn", () => {
     notice({ policy: "off", revision: 5, confirmed: true, pending: false, applied_revision: 5 });
     await tick();
     expect(words()).toContain(t.applied);
-    await reply({ kind: "ok", reply: { revision: 99, delivery_policy: view() } });
+    await reply({ kind: "ok", reply: { revision: 5, status: "pending" } });
     expect(requests()).toEqual([...previous, "set_delivery_policy", "get_delivery_policy"]);
-    expect(words()).toContain(t.accepted);
     await read({
       policy: "off",
       revision: 5,
@@ -688,9 +687,6 @@ describe("delivery during a turn", () => {
     });
     expect(box().checked).toBe(false);
     expect(draft.value).toBe("beta");
-    notice({ policy: "on", revision: 6 });
-    await tick();
-    expect(words()).not.toContain(t.accepted);
     await fireEvent.click(button(en.matters.cancel));
     expect(requests()).toEqual([...previous, "set_delivery_policy", "get_delivery_policy"]);
     await openSettings();
@@ -721,32 +717,44 @@ describe("delivery during a turn", () => {
     },
   );
 
-  it.each(["failed post-save read", "refresh", "connection loss"])(
-    "clears the save message after %s",
-    async (reason) => {
-      await page();
-      await openSettings();
-      await read();
-      box().click();
-      notice({ revision: 5, policy: "off" });
-      await reply({ kind: "ok", reply: {} });
-      expect(words()).toContain(t.accepted);
-      if (reason === "failed post-save read") {
-        await reply({ kind: "timeout" });
-        expect(words()).toContain(t.readFailed);
-      } else {
-        await read({ revision: 5, policy: "off" });
-        expect(words()).toContain(t.accepted);
-        if (reason === "refresh") await fireEvent.click(button(en.past.refresh));
-        else {
-          last().on.ended();
-          await tick();
-          expect(words()).toContain(t.connection);
-        }
-      }
-      expect(words()).not.toContain(t.accepted);
-    },
-  );
+  it("uses the notification after a save reply and keeps switch focus", async () => {
+    await page();
+    await openSettings();
+    await read({ confirmed: true, pending: false, applied_revision: 4 });
+    const section = within(settings()).getByRole("region", { name: t.title });
+    const status = within(section).getByRole("status");
+    const input = box();
+    input.focus();
+    input.click();
+    await reply({ kind: "ok", reply: { revision: 5, status: "pending" } });
+    expect(requests()).toEqual([
+      "get_delivery_policy",
+      "set_delivery_policy",
+      "get_delivery_policy",
+    ]);
+    expect(input.checked).toBe(true);
+    expect(status.textContent).toContain(t.saved(t.on));
+    expect(status.textContent).toContain(t.applied);
+
+    notice({ policy: "off", revision: 5, applied_revision: 4 });
+    await tick();
+    expect(input.checked).toBe(false);
+    expect(status.textContent).toContain(t.saved(t.off));
+    expect(status.textContent).toContain(t.pending);
+    expect(status.textContent).not.toContain(t.applied);
+    expect(document.activeElement).toBe(input);
+
+    await read({
+      policy: "off",
+      revision: 5,
+      confirmed: true,
+      pending: false,
+      applied_revision: 5,
+    });
+    expect(input.checked).toBe(false);
+    expect(status.textContent).toContain(t.applied);
+    expect(document.activeElement).toBe(input);
+  });
 
   it("restores the server value and keeps switch focus when a save is refused", async () => {
     await page();

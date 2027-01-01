@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import { i18n } from "../i18n/index.svelte";
-  import type { Outcome } from "../protocol/connection";
   import Explanation from "./Explanation.svelte";
   import { useApp } from "./context";
   let {
@@ -18,11 +17,9 @@
   const control = $derived(app.operator && app.link.capabilities.delivery_policy_control === "v1");
   const view = $derived(app.link.lobby?.deliveryPolicies.get(agentId));
   const abilities = $derived(view?.abilities);
-  let readOn = $state<number>();
-  const reading = $derived(readOn !== app.generation);
-  let failedAt = $state.raw<{ view: typeof view } | null>(null);
-  let message = $state.raw<Outcome | null>(null);
-  let savedAt = $state<number | null>();
+  let readResult = $state.raw<{ generation: number; blocked?: { view: typeof view } }>();
+  const reading = $derived(readResult?.generation !== app.generation);
+  let refusal = $state<string | null>(null);
   const changes = untrack(() => app.changes);
   let destroyed = false;
   const owns = () =>
@@ -36,7 +33,7 @@
     if (!control) return t.unavailable;
     if (saving || reading) return i18n.t.launch.sending;
     if (otherBusy) return i18n.t.launch.previous;
-    if (failedAt !== null && failedAt.view === view) return t.readFailed;
+    if (readResult?.blocked && readResult.blocked.view === view) return t.readFailed;
     if (view?.support === false) return t.cannotSwitch;
     if (abilities && Object.values(abilities).every((mode) => mode === "none")) return t.queueOnly;
     return view?.revision == null || abilities == null ? t.unknown : null;
@@ -44,14 +41,13 @@
 
   async function read(refresh = false) {
     if (!owns() || !live || !control || (refresh && reading)) return;
-    if (refresh) message = null;
+    if (refresh) refusal = null;
     const channel = app.channel();
     const current = () => owns() && live && control && channel?.current() === true;
-    readOn = undefined;
+    readResult = undefined;
     const ok = await app.readDeliveryPolicy(agentId, current);
     if (!current()) return;
-    failedAt = ok ? null : { view };
-    readOn = app.generation;
+    readResult = { generation: app.generation, blocked: ok ? undefined : { view } };
   }
   $effect(() => {
     // The window can stay open through a new connection.
@@ -59,8 +55,7 @@
     if (live && control) untrack(() => void read());
   });
   $effect(() => {
-    if (!live || !present || (message?.kind === "done" && (savedAt !== view?.revision || failedAt)))
-      message = null;
+    if (!live || !present) refusal = null;
   });
   onDestroy(() => (destroyed = true));
 
@@ -70,7 +65,7 @@
     if (why || !owns() || !changes || !view?.revision || view.policy === policy) return;
     const channel = app.channel();
     saving = true;
-    message = null;
+    refusal = null;
     const outcome = await changes.send(
       "set_delivery_policy",
       { agent_id: agentId, policy, expected_revision: view.revision },
@@ -79,8 +74,7 @@
     if (destroyed) return;
     saving = false;
     if (!owns() || channel?.current() !== true || outcome.kind === "unconfirmed") return;
-    savedAt = view?.revision;
-    message = outcome;
+    if (outcome.kind === "refused") refusal = outcome.reason;
     if (outcome.kind === "done" || outcome.reason === "revision_conflict") void read();
   }
 </script>
@@ -97,9 +91,8 @@
       <p>{t.stop}: {t[abilities?.stop ?? "unknown"]}</p>
     {/if}
     {#if why !== null}<p id="{id}-why">{why}</p>{/if}
-    {#if message?.kind === "done"}<p>{t.accepted}</p>
-    {:else if message?.kind === "refused"}<p>
-        {message.reason === "revision_conflict" ? t.conflict : i18n.reason(message.reason)}
+    {#if refusal !== null}<p>
+        {refusal === "revision_conflict" ? t.conflict : i18n.reason(refusal)}
       </p>{/if}
   </div>
   {#if present && view?.support !== false}
@@ -144,5 +137,8 @@
     gap: 8px;
     align-items: center;
     min-height: 40px;
+  }
+  input[aria-disabled="true"]:not(:focus-visible) {
+    opacity: 0.5;
   }
 </style>

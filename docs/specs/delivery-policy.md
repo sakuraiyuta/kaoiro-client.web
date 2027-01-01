@@ -68,7 +68,7 @@ a fresh view arrives. Refresh makes no new connection.
 For the same agent on the same connection, ignore an event or read
 result only if its known revision is below the one currently displayed.
 Accept equal revisions and unknowns. A new connection starts without
-a comparison. Keep no revision from a save reply.
+a comparison. The comparison uses only views from reads and notifications.
 
 ## Saving
 
@@ -80,10 +80,9 @@ a comparison. Keep no revision from a save reply.
    as `expected_revision`. Never use zero to create a row.
    Hold Settings and block its other actions during the request. Keep
    keyboard focus on the switch during saving and the following read.
-2. On `ok` show Saved and read once more. Clear Saved when the displayed
-   revision changes, reading fails, the agent or client disconnects, or
-   the operator saves or refreshes again. The saved value and application
-   come from reads and events.
+2. On `ok` read once more. Show the saved value and application state
+   from reads and notifications, in the same polite status region. These
+   lines provide feedback regardless of when the notification arrives.
 3. On `revision_conflict` read again and require a fresh choice. Show the
    usual reason for other refusals.
 4. In `src/protocol/connection.ts`, add one rule beside `set_permission`.
@@ -112,7 +111,7 @@ Explain each mode before its name here.
 | --- | --- | --- |
 | Heading | Delivery during a turn | 作業中の配達 |
 | Switch | Allow delivery during a turn. | 作業中の配達を許可する |
-| Switch note | Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting. | オフにすると、作業中に新しい便を割り込ませません。適用・キャンセルでは変わりません。 |
+| Switch note | Turning off blocks new requests during a turn. Apply and Cancel have no effect on this setting. | オフにすると、作業中に新しい便を割り込ませません。『反映』と『キャンセル』では変わりません。 |
 | Saved | Saved setting: On / Off / Unknown | 保存した設定はオン / オフ / 不明 |
 | State | Applied / Awaiting confirmation / Waiting for connection | 反映済み / 反映の確認待ち / 接続待ち |
 | Limits | Queue only / Cannot switch / Cannot change this setting on this connection. | 順番待ちのみ / 切り替え非対応 / この接続では設定を変えられません |
@@ -123,7 +122,6 @@ Explain each mode before its name here.
 | Early `none` | unsupported | 非対応 |
 | Stop `tool_boundary` / `none` | at tool boundary / unsupported | ツール境界 / 非対応 |
 | [Help](standing-explanations.md) | Messages can still queue. Accepted requests may still run. | 通常の便は順番を待ちます。受け付け済みの要求は実行されることがあります。 |
-| Accepted | Saved. | 保存しました。 |
 | Read failed (including `policy_unknown` on read) | Could not read the setting. Refresh to try again. | 設定を取得できません。更新してください。 |
 | Conflict (`revision_conflict`) | The setting changed. Check it and choose again. | 設定が変わりました。確認して選び直してください。 |
 | Unconfirmed (including `policy_unknown` and `persistence_failed` on save) | Save not confirmed. Check the current setting. | 保存を確認できません。現在の設定を確かめてください。 |
@@ -138,7 +136,7 @@ changing the same agent.
 | Check | Negative control |
 | --- | --- |
 | Viewer, old join, agent offline, no mechanisms, only one available, legacy with confirmed true, pending off | Use the join marker alone or show Applied for a legacy wrapper |
-| Pre-snapshot event, late read, confirmation before save reply, one read after success | Let a stale read win or claim application on acceptance |
+| Pre-snapshot event, late read, notifications before and after the save reply, one read after success | Let a stale read win or claim application on acceptance |
 | Older events and reads, equal revision with confirmation, unknown, lower revision after reconnect | Let an older view win, reject an equal or unknown revision or keep a revision across reconnects |
 | Each of `policy_unknown` and `persistence_failed` on save gives unconfirmed, one reconnect and no resend | Remove either case, reconnect twice or repeat a write |
 | Conflict, failed read, lost link, deletion, repeated click and Cancel with a draft | Reconnect on read failure, retry a write or send the draft |

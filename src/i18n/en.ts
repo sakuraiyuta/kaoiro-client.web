@@ -557,7 +557,6 @@ export const en = {
     hook: "Through a hook (hook)",
     none: "unsupported",
     tool_boundary: "at tool boundary",
-    accepted: "Saved.",
     readFailed: "Could not read the setting. Refresh to try again.",
     conflict: "The setting changed. Check it and choose again.",
     unconfirmed: "Save not confirmed. Check the current setting.",
