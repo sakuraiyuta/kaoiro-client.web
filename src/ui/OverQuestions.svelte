@@ -25,7 +25,7 @@
             {#if question.matter !== undefined}
               <p class="sub">{matterLine(question.matter)}</p>
             {/if}
-            <p class="sub">{nameOf(lobby, question.agentId)} · {i18n.time(endedAt(question))}</p>
+            <p class="sub">{nameOf(lobby, question.agentId)} · {i18n.moment(endedAt(question))}</p>
             <p>{overWords(question)}</p>
             <button class="btn" onclick={() => app.questions?.show(question.id)}>
               {i18n.t.waiting.open}

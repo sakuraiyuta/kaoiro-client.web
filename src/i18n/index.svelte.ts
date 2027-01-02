@@ -1,3 +1,4 @@
+import { now } from "../ui/clock.svelte";
 import { en, type Messages } from "./en";
 import { ja } from "./ja";
 
@@ -51,13 +52,11 @@ export const i18n = {
   },
   /** The time, with the day unless it is today. */
   moment(at: number | string): string {
-    const today = new Date(at).toDateString() === new Date().toDateString();
-    return today ? i18n.time(at) : `${i18n.day(at)} ${i18n.time(at)}`;
+    return isToday(at) ? i18n.time(at) : `${i18n.day(at)} ${i18n.time(at)}`;
   },
   /** As `moment`, with few letters for the day, for a line that must not wrap. */
   shortMoment(at: string): string {
-    const today = new Date(at).toDateString() === new Date().toDateString();
-    return today ? i18n.time(at) : i18n.dayTime(Date.parse(at));
+    return isToday(at) ? i18n.time(at) : i18n.dayTime(Date.parse(at));
   },
   day(at: number | string): string {
     return format(at, { month: "long", day: "numeric", weekday: "short" });
@@ -101,6 +100,11 @@ export const i18n = {
     return Object.hasOwn(reasons, code) ? reasons[code]! : unknownReason(code);
   },
 };
+
+/** Asked of the one clock, so that what a page left open shows follows the day. */
+function isToday(at: number | string): boolean {
+  return new Date(at).toDateString() === new Date(now()).toDateString();
+}
 
 function format(at: number | string, options: Intl.DateTimeFormatOptions): string {
   const date = new Date(at);
