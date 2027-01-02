@@ -57,8 +57,8 @@ export function waitingCardTitle(item: WaitingCard, t: Messages["waiting"]): str
 }
 
 /**
- * What waits for the person, first the agents that cannot go on. `seenErrors` has the
- * keys of the errors that the person has looked at.
+ * What waits for the person, first the agents that cannot go on, and in each group the
+ * oldest first. `seenErrors` has the keys of the errors that the person has looked at.
  */
 export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): Waiting[] {
   const stopped: Waiting[] = [];
@@ -98,7 +98,31 @@ export function waitingOf(lobby: LobbyState, seenErrors: ReadonlySet<string>): W
     asked
       .filter((question) => question.content.waiting === waiting)
       .map((question) => ({ kind: "question", agentId: question.agentId, question }));
-  return [...stopped, ...entries(true), ...marks, ...entries(false), ...errors];
+  return [
+    ...oldest(stopped),
+    ...entries(true),
+    ...oldest(marks),
+    ...entries(false),
+    ...oldest(errors),
+  ];
+}
+
+/** Since when it waits; null if nothing tells. */
+export function waitingSince(waiting: Waiting): string | null {
+  if (waiting.kind === "card") return waiting.card.since;
+  if (waiting.kind === "question") return waiting.question.askedAt;
+  return "since" in waiting ? waiting.since : null;
+}
+
+/** One without a time goes last, and those of one time by their agent and mark. */
+function oldest(items: Waiting[]): Waiting[] {
+  const time = (item: Waiting) => {
+    const since = Date.parse(waitingSince(item) ?? "");
+    return Number.isNaN(since) ? Infinity : since;
+  };
+  const name = (item: Waiting) => `${agentOf(item)} ${item.kind === "mark" ? item.id : ""}`;
+  // Two without a time differ by NaN, which goes on to the names.
+  return items.sort((a, b) => time(a) - time(b) || name(a).localeCompare(name(b)));
 }
 
 /** The questions of the list, the oldest first. */

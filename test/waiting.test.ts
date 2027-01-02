@@ -107,6 +107,47 @@ describe("what waits for the person", () => {
     expect(new Set(items.map(waitingKey)).size).toBe(4);
   });
 
+  it("has the oldest first in each group, and one without a time last", () => {
+    const markers = (...rows: [string, number][]) =>
+      rows.map(([id, second]) => ({ id, reason: "look", updated_at: at(second) }));
+    const state = run(
+      [
+        ["history", { agents: { e: [result("e", 2, true)], z: [result("z", 1, true)] } }],
+        [
+          "action_marker_snapshot",
+          {
+            agents: { m: markers(["3", 3], ["1", 3]), n: markers(["2", 2]) },
+            requests: { r: [{ kind: "permission_recovery" }] },
+          },
+        ],
+      ],
+      agents(
+        permission("new", "p", { ts: at(9) }),
+        permission("none", "p", { ts: undefined }),
+        permission("b", "p", { ts: at(4) }),
+        permission("a", "p", { ts: at(4) }),
+        permission("old", "p", { ts: at(2) }),
+      ),
+    );
+    const order = waiting(state).map((item) =>
+      item.kind === "mark" ? `${item.agentId}${item.id}` : waitingKey(item),
+    );
+    const card = (id: string) => expect.stringContaining(`"agentId":"${id}"`) as unknown as string;
+    expect(order).toEqual([
+      card("old"),
+      card("a"),
+      card("b"),
+      card("new"),
+      card("none"),
+      "recovery r",
+      "n2",
+      "m1",
+      "m3",
+      expect.stringMatching(/^error .*z/),
+      expect.stringMatching(/^error .*e/),
+    ]);
+  });
+
   it("shows an error until the person saw it or a later turn went well", () => {
     const failed = run([["history", { agents: { a: [result("a", 1, true)] } }]]);
     const [error] = waiting(failed);
