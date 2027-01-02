@@ -319,6 +319,12 @@ export const ja: Messages = {
     // The word for the unnamed room takes no space before "の".
     actionsFor: (name, unnamed) => `${name}${unnamed === true ? "" : " "}の操作`,
     deskFold: "操作と並び順",
+    moreSeats: (count) => `ほか ${count} 人を表示`,
+    oneRow: "1 段に戻す",
+    hiddenFault: "エラー",
+    hiddenWaiting: "待ち",
+    hiddenAway: "切断",
+    hiddenCare: "警告",
     all: "すべての机",
     listFold: "操作と並び順",
     lobbyFold: "起動・まとめ役・リセット",

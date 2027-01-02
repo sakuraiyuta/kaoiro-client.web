@@ -33,69 +33,67 @@ The use of the context and the [limits](usage-limits.md) are in the
 usage is in one of these places at a time, also when the window changes while the dialog is open.
 It is not sent to a viewer ([usage limits](usage-limits.md)).
 
-The section has two states and no second step.
+### Closed and open
+
+The section has two states and no second step, in every window. The operator asked for this for a
+wide window on 2027-01-02 ([issue 106](https://github.com/sakuraiyuta/kaoiro-client.web/issues/106)),
+as it was already where there is little room.
 
 - **Closed**, as at first: one line with a fold button **Work status / 作業状況** that looks and
   works like the folds of the home page, the time written if there is one, and **History** outside
   the button. No text of the line is shown, also a short one. The time is short: the time of day
   for today, else the short month and day and the time, without "Written" / 「に記入」, so that the
   line does not wrap at the standard text size.
-- **Open**: the parts and everything after them, with no Show all. The same button closes it.
+- **Open**: the parts and everything after them, with no Show all. The same button closes it. In a
+  window that is not narrow the text alone is at most 40 percent of the window high and scrolls.
 - The long sample at 390 by 844, standard text size and empty field, fits without scrolling.
 
 The [measures](phone-layout.md#measure) of a closed section hold in a narrow window: 340 and
 300 pixels of log. A wide window of 620 pixels height or more holds the send button on screen.
 
-### Room
-
-The section has the heading **Work status / 作業状況**, the time as at a desk, History and the
-line.
-
-| Line | Closed, as at first |
-|------|---------------------|
-| First line read in parts | The parts: state, target, for, next |
-| Any other line | The first three lines of its source |
-| More than that | Also **Show all / すべて表示**, then **Show less / 折りたたむ** |
-
-In a window that is not narrow the text alone, without the heading and Show all, is at most 40
-percent of the window high, open or closed, and scrolls.
-
-### In both
+### Either state
 
 The field for a message and the send button stay on the screen also while the section is open:
 the text scrolls inside the section and leaves 120 pixels to the transcript and its running work;
 beyond that the [rule of the whole view](phone-layout.md#measure) applies. A window too low for
 the head, the filters, 120 pixels of log and the field scrolls as a whole.
 
-It keeps open or closed through updates and resizing; nothing is stored. Hidden text and links
-leave the reading and tab order, the transcript keeps its reading place, and updates are not read
-aloud. **Read all** is separate from opening, and an older answer is ignored. History is there
-for a written or cleared line ([rules](status-line-history.md#where)), for a viewer too where the
-server allows it.
+It is one of the [folds](places.md#folds): it keeps open or closed through updates and resizing,
+it is closed when the conversation opens, and a [reload](places.md#after-a-reload) that comes
+back to the conversation opens it again. Hidden text and links leave the reading and tab order,
+the transcript keeps its reading place, and updates are not read aloud. **Read all** is separate
+from opening, and an older answer is ignored. History is there for a written or cleared line
+([rules](status-line-history.md#where)), for a viewer too where the server allows it.
 
-No line, or a list that did not arrive: the words of the desk, at once where there is room and
-when opened where there is little. An old line has no mark of its own: the time says it.
+No line, or a list that did not arrive: the words of the desk when it is opened. An old line has
+no mark of its own: the time says it.
 
 | | Dashboard | Here | Why |
 |---|---|---|---|
-| Little room, closed | Three lines and 全文を表示 | One line, no text | The operator asked for fully closed or fully open |
-| Room, closed | Three lines of the text | The parts | The desk shows parts, and no line is cut in half |
+| Closed | Three lines and 全文を表示 | One line, no text | The operator asked for fully closed or fully open |
 | No line | 未設定 | The words of the desk | One component |
 | Heading | 状況表示 | 作業状況 | The word this client uses |
 
 Promises, with the checks and what has to make them fail:
 
-1.1. In the agent view, operators and viewers see the line, its time and History of the desk, at
-both widths. Fails if the section is missing; the check does not look at the desk behind it.
+1.1. In the agent view, operators and viewers have the section at both widths. Closed it has its
+fold button, and the time and History as below; the line itself shows once the button is pressed.
+Fails if the section is missing, if the line cannot be opened, or if closing takes the time or
+History away; the check does not look at the desk behind it.
 
-1.2. Room: closed shows the parts and nothing after them, and Show all only if there is more.
-Little room: closed shows no text, open shows all with no further button. Check a long first line that
-wraps with a paragraph below, a one-line line and a missing one. Measure closed at 360 by 575,
-idle and working, in English and Japanese with an older line, open at 390 by 844, closed and
-open at 1280 by 720, 1366 by 650 and 1440 by 900, and resize across 640 pixels of width and 800
-of height. Fails with closing by height, text in the closed state with little room, Show all
-there when open, a wrapped closed line, or an open section that pushes the send button off a
-screen that holds it closed, and if the usage is in two places or in none.
+| Status line | Closed | Opened |
+|-------------|--------|--------|
+| Written, short or long | The button, the time and History | The line |
+| Cleared | The button and History | The words of the desk |
+| Never written, or the list did not arrive | The button alone | The words of the desk |
+
+1.2. In every window closed shows no text, and open shows all with no further button. Check a
+long first line that wraps with a paragraph below, a one-line line and a missing one. Measure
+closed at 360 by 575, idle and working, in English and Japanese with an older line, open at 390
+by 844, closed and open at 1280 by 720, 1366 by 650 and 1440 by 900, and resize across 640
+pixels of width and 800 of height. Fails with text in the closed state, Show all when open, a
+wrapped closed line, or an open section that pushes the send button off a screen that holds it
+closed, and if the usage is in two places or in none.
 
 1.3. Markup of the line becomes markup of the page only through the Markdown reader. Check a cut
 and a whole line with HTML and an allowed link (its address and host label). Fails if the head
@@ -103,6 +101,10 @@ is written into the page as HTML.
 
 1.4. History opens over the view; Escape returns to that button of the view, with the button of
 the desk behind it present. Fails if focus goes elsewhere or the view closes.
+
+1.5. Open it and reload: it is open. Close the conversation and open it again, or open that of
+another agent: it is closed. Fails if a reload closes it or if opening a conversation finds it
+open.
 
 ## 2. The first effort of a start
 

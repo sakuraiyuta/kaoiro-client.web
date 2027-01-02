@@ -5,7 +5,7 @@
   import { useApp } from "./context";
   import HistoryButton from "./HistoryButton.svelte";
   import Markdown from "./Markdown.svelte";
-  import { firstThree, partsOf } from "./status-parts";
+  import { partsOf } from "./status-parts";
 
   /** The status line of an agent: in its own words, or with its first line in parts. */
   let {
@@ -13,15 +13,12 @@
     agentId,
     inParts,
     bare = false,
-    brief = false,
   }: {
     lobby: LobbyState;
     agentId: string;
     inParts?: boolean;
     /** Without the time and History, for a place that shows them in its heading. */
     bare?: boolean;
-    /** Only the parts, or the first three lines of another line. */
-    brief?: boolean;
   } = $props();
 
   const app = useApp();
@@ -70,7 +67,7 @@
     </p>
   {/if}
   <div class="said">
-    {#if read?.text != null && !brief}
+    {#if read?.text != null}
       <Markdown text={read.text} />
     {:else}
       {#if parts !== null}
@@ -82,7 +79,7 @@
         <p class="part">{@html parts.target}</p>
         {#if parts.work !== null}<p class="part">{t.forWhom} {@html parts.work}</p>{/if}
         {#if parts.next !== null}<p class="part">{t.next} {@html parts.next}</p>{/if}
-        {#if !brief && parts.rest.trim() !== ""}
+        {#if parts.rest.trim() !== ""}
           {#if line.truncated}
             <!-- Without the empty lines between it and the first line. -->
             <p class="cut">{parts.rest.replace(/^\s*\n/, "")}…</p>
@@ -92,11 +89,11 @@
         {/if}
       {:else if line.truncated}
         <!-- A cut text can end inside a link or a mark, so it is not read as Markdown. -->
-        <p class="cut">{brief ? firstThree(line.head) : line.head}…</p>
+        <p class="cut">{line.head}…</p>
       {:else}
-        <Markdown text={brief ? firstThree(line.head) : line.head} />
+        <Markdown text={line.head} />
       {/if}
-      {#if line.truncated && !brief}
+      {#if line.truncated}
         <button class="link" onclick={readAll}>{t.readAll}</button>
         {#if read !== null}<p class="note" role="status">{t.readFailed}</p>{/if}
       {/if}

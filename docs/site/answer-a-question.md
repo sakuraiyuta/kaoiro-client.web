@@ -28,6 +28,8 @@ waiting for you" ("2 waiting" on a narrow window), and leads to the list; from a
 
 - **The agents** sit behind the desk, each with its state. A filled red mark means that the agent is stopped until you
   act.
+- In a wide window **one row of agents** is shown at first. **Show N more** below the desk shows the others, and its
+  marks say whether one of them has an error, waits, is not connected or has a warning.
 - **Points above a face** are tasks that run beside the agent's own work, such as subagents. There are at most eight;
   with more you also see the total. **Running work** in the conversation can list other work as well. Not every agent
   reports it.

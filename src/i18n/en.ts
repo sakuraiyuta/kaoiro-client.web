@@ -323,6 +323,12 @@ export const en = {
     /** `_unnamed` is for the waiting room without a name of its own, a word of this client. */
     actionsFor: (name: string, _unnamed?: boolean) => `Actions for ${name}`,
     deskFold: "Actions and order",
+    moreSeats: (count: number) => `Show ${count} more`,
+    oneRow: "Show one row",
+    hiddenFault: "Errors",
+    hiddenWaiting: "Waiting",
+    hiddenAway: "Not connected",
+    hiddenCare: "Warnings",
     all: "All desks",
     listFold: "Actions and order",
     lobbyFold: "Start, lead and reset",
