@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
+import type { Json } from "../src/protocol/types";
 import Root from "../src/ui/Root.svelte";
 import { wire } from "./envelope";
 import { FakeApp } from "./fake-app.svelte";
@@ -52,7 +53,7 @@ const resize = async (to: number) => {
   await tick();
 };
 
-function desk(agents: Record<string, object>, operator = true): FakeApp {
+function desk(agents: Record<string, Json>, operator = true): FakeApp {
   const ids = Object.keys(agents);
   const app = new FakeApp(
     "#/desk/r1",
