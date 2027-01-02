@@ -49,6 +49,8 @@
   --fs-small: 14px;
   /* The state and the marks on a seat. */
   --fs-seat: 14px;
+  /* Latin faces first: a Japanese one that is the default for code draws `\` as a yen sign. */
+  --font-code: Consolas, Menlo, "DejaVu Sans Mono", "Liberation Mono", monospace;
   /* What the surface around gives to what lies on it. */
   --edge: var(--paper-edge);
 }
@@ -149,6 +151,12 @@ small,
 pre,
 code {
   font-size: var(--fs-small);
+}
+pre,
+code,
+kbd,
+samp {
+  font-family: var(--font-code);
 }
 ::placeholder {
   color: var(--sub);

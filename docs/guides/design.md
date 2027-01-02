@@ -75,7 +75,9 @@ The levels and which button or state has which: [look](../specs/look.md).
 
 The client uses the fonts of the system and loads none. The policy of the page allows no foreign source, and a
 Japanese font is large. The order is in `base.css`: a Japanese face with even strokes first (Hiragino
-Sans, BIZ UDPGothic, Noto Sans JP), then what the system has. Code uses the monospaced font of the browser.
+Sans, BIZ UDPGothic, Noto Sans JP), then what the system has. Code names Latin monospaced faces before the one of
+the browser, because a Japanese one that is the default draws a backslash as a yen sign: with Consolas, Menlo,
+DejaVu Sans Mono or Liberation Mono on the computer, `\` is drawn as `\`.
 
 There are five kinds of text:
 
