@@ -28,7 +28,10 @@ The agent then writes no layout, which keeps cards consistent across engines.
 - A2UI over MCP Apps for hosts that support it.
 
 For the first two, what the agent writes is a second choice: only the content of
-a known card type, or a free layout from the catalog.
+a known card type, or a free layout from the catalog. For the conversation page the
+operator chose the free layout on 2027-01-02, with the log always on the page
+([ADR-0009](../adr/0009-log-always-on-the-conversation-page.md)). For cards such as
+a question it is open.
 
 ## Impact
 
@@ -40,6 +43,8 @@ or both).
 
 - kaoiro protocol owners' view on adding message types.
 - Catalog scope ([initial-catalog](initial-catalog.md)).
+- The specification of the conversation page, to be settled with the operator next
+  ([issue 2277](https://github.com/sakuraiyuta/kaoiro/issues/2277)).
 
 ## Interim policy
 
