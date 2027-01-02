@@ -46,7 +46,7 @@
   }
 </script>
 
-<div class="place">
+<div class="place" data-seat={agent.agentId}>
   <a
     class={["seat", { waits }]}
     href={placeLink({ desk, agent: agent.agentId })}

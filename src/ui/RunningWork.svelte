@@ -1,11 +1,21 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { i18n } from "../i18n/index.svelte";
   import type { RunningTask } from "../protocol/types";
   import { now } from "./clock.svelte";
+  import { useApp } from "./context";
 
-  let { tasks }: { tasks: ReadonlyMap<string, RunningTask> | undefined } = $props();
+  let { tasks, agentId }: { tasks: ReadonlyMap<string, RunningTask> | undefined; agentId: string } =
+    $props();
   const t = $derived(i18n.t.runningWork);
-  let open = $state(true);
+  // A fold of the page: closed when the conversation opens, open again after a reload.
+  const page = useApp().router.page;
+  const fold = $derived(`running:${agentId}`);
+  onDestroy(() => page.folds.delete(fold));
+  function keep(open: boolean): void {
+    if (open) page.folds.add(fold);
+    else page.folds.delete(fold);
+  }
   let wakes = $state(0);
   const at = $derived.by(() => {
     void wakes;
@@ -57,7 +67,7 @@
 </script>
 
 {#if rows.length !== 0}
-  <details class="running-work" bind:open>
+  <details class="running-work" bind:open={() => page.isOpen(fold), keep}>
     <summary>{t.list(rows.length)}</summary>
     <ul role="list">
       {#each rows as [id, task] (id)}
@@ -90,12 +100,14 @@
     flex-shrink: 100;
     min-height: 97px;
   }
+  /* The heading has its own ground, over the whole width, so that a folded list is noticed. */
   summary {
     position: sticky;
     top: 0;
     min-height: 40px;
-    padding-block: 9px;
-    background: var(--paper);
+    margin-inline: -16px;
+    padding: 9px 16px;
+    background: var(--running);
     font-weight: 700;
     cursor: pointer;
   }

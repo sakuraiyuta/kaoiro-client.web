@@ -89,14 +89,25 @@ describe("the section of the line", () => {
     ["an operator in a low window", true, [LOW]],
     ["a viewer", false, []],
     ["a viewer in a narrow window", false, [NARROW]],
-  ])("shows the line, its time and History to %s", async (_, operator, media) => {
+  ])("shows %s one line while closed, and everything once opened", async (_, operator, media) => {
     changeMedia(...media);
-    open({ a: line(PARTS) }, operator);
-    if (media.length > 0) await press(t.workStatus);
-    for (const words of ["Working", "The target", "Sam", "Run the tests"])
-      expect(said()).toContain(words);
-    expect(section().querySelector("time")!.dateTime).toBe(at(1));
+    open({ a: line(PARTS + REST) }, operator);
+    expect(expanded()).toBe("false");
+    expect(section().querySelector("time")!.textContent!.trim()).toBe(i18n.shortMoment(at(1)));
+    expect(said()).not.toContain("Written");
     expect(button(/History/i)).not.toBeNull();
+    for (const words of ["Working", "The target", "one thing done", "Run the tests"])
+      expect(said()).not.toContain(words);
+    expect(hrefs()).toEqual([]);
+    await press(t.workStatus);
+    expect(expanded()).toBe("true");
+    for (const words of ["Working", "The target", "Sam", "Run the tests", "one thing done"])
+      expect(said()).toContain(words);
+    expect(hrefs()).toEqual(["https://example.org/issues/12"]);
+    expect(button(t.showAll)).toBeNull();
+    expect(section().querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
+    await press(t.workStatus);
+    expect(said()).not.toContain("The target");
   });
 
   it("stands between the head and the filters", () => {
@@ -107,79 +118,25 @@ describe("the section of the line", () => {
     expect(after(section(), view().querySelector(".tools")!)).toBe(true);
   });
 
-  it("shows the parts alone while closed, all after Show all, and says nothing aloud", async () => {
-    open({ a: line(PARTS + REST) });
-    await settle();
-    expect(said()).toContain("The target");
-    expect(said()).not.toContain("one thing done");
-    expect(hrefs()).toEqual([]);
-    expect(within(section()).getByRole("heading", { name: t.workStatus })).toBeTruthy();
-    expect(said()).toContain(en.desk.written(i18n.moment(at(1))));
-    expect(section().querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
-    await press(t.showAll);
-    expect(said()).toContain("one thing done");
-    expect(hrefs()).toEqual(["https://example.org/issues/12"]);
-    expect(button(t.showLess)!.getAttribute("aria-expanded")).toBe("true");
-    await press(t.showLess);
-    expect(said()).not.toContain("one thing done");
-  });
-
-  it.each([
-    ["a first line alone", line(PARTS), false],
-    ["a first line with blank lines after it", line(PARTS + "\n\n"), false],
-    ["a cut first line", cut(PARTS + "\nmore"), true],
-    ["a line that is not in parts of three lines", line("\n\none\ntwo\nthree\n\n"), false],
-    ["a line that is not in parts of four", line("one\ntwo\nthree\nfour"), true],
-    ["a cut line that is not in parts", cut("Reading the code"), true],
-  ])("offers Show all for %s only if there is more", async (_, value, more) => {
-    open({ a: value });
-    await settle();
-    expect(button(t.showAll) !== null).toBe(more);
-  });
-
-  it.each([
-    ["a whole line", line],
-    ["a cut line", (head: string) => cut(head)],
-  ])("shows the first three lines of the source of %s", async (_, make) => {
-    open({ a: make(`one\ntwo\nthree\nfour ${LINK}`) });
-    await settle();
-    expect(said()).toContain("three");
-    expect(said()).not.toContain("four");
-    expect(hrefs()).toEqual([]);
-    await press(t.showAll);
-    expect(said()).toContain("four");
-  });
-
-  it("keeps a code block that the three lines leave open a code block", () => {
-    open({ a: line("```\none\ntwo\nthree\n```") });
-    expect(section().querySelector("pre")!.textContent).toBe("one\ntwo\n");
-  });
-
-  it.each([
-    ["a narrow window", NARROW],
-    ["a low window", LOW],
-  ])("shows no text while closed in %s, and all when open", async (_, media) => {
-    changeMedia(media);
-    open({ a: line(PARTS + REST) });
-    for (const words of ["Working", "The target", "one thing done", "Run the tests"])
-      expect(said()).not.toContain(words);
-    expect(hrefs()).toEqual([]);
-    expect(expanded()).toBe("false");
-    expect(section().querySelector("time")!.textContent!.trim()).toBe(i18n.shortMoment(at(1)));
-    expect(said()).not.toContain("Written");
-    await press(t.workStatus);
-    expect(expanded()).toBe("true");
-    expect(said()).toContain("one thing done");
-    expect(button(t.showAll) ?? button(t.showLess)).toBeNull();
-    await press(t.workStatus);
-    expect(said()).not.toContain("The target");
-  });
-
   it("writes an older time with its month and no weekday", () => {
     const short = i18n.shortMoment("2020-03-05T12:34:00.000Z");
     expect(short).toContain("Mar 5");
     expect(short).not.toContain("Thu");
     expect(i18n.shortMoment(new Date().toISOString())).not.toMatch(/[A-Z][a-z]{2} \d/);
+  });
+
+  it("is closed when the conversation opens again, and open when the page kept it", async () => {
+    const first = open({ a: line(PARTS) });
+    await press(t.workStatus);
+    expect(first.router.page.isOpen("status:a")).toBe(true);
+    cleanup();
+    expect(first.router.page.isOpen("status:a")).toBe(false);
+    const again = new FakeApp("#/desk/r1/agent/a", events({ a: line(PARTS) }), {}, request);
+    again.router.page.folds.add("status:a");
+    render(Root, { app: again.app });
+    await settle();
+    expect(expanded()).toBe("true");
+    expect(said()).toContain("The target");
   });
 
   it("stays open through a new line and another width", async () => {
@@ -190,7 +147,7 @@ describe("the section of the line", () => {
     expect(said()).toContain("one more");
     await width(false);
     expect(said()).toContain("one more");
-    await press(t.showLess);
+    await press(t.workStatus);
     await width(true);
     expect(expanded()).toBe("false");
     expect(said()).not.toContain("The target");
@@ -201,13 +158,11 @@ describe("the section of the line", () => {
     ["no line", {}, en.desk.noLine, false],
     ["a list that did not arrive", null, en.desk.linesUnknown, false],
     ["a cleared line, which keeps History", cleared, en.desk.noLine, true],
-  ])("has the words of the desk for %s", async (_, lines, words, history) => {
+  ])("has the words of the desk for %s once opened", async (_, lines, words, history) => {
     open(lines);
-    expect(said()).toContain(words);
+    expect(said()).not.toContain(words);
     expect(button(/History/i) !== null).toBe(history);
     expect(section().querySelector("time")).toBeNull();
-    await width(true);
-    expect(said()).not.toContain(words);
     await press(t.workStatus);
     expect(said()).toContain(words);
   });
@@ -218,14 +173,10 @@ describe("the section of the line", () => {
     const fake = open({ a: cut(PARTS) });
     await settle();
     expect(button(en.desk.readAll)).toBeNull();
-    await press(t.showAll);
+    await press(t.workStatus);
     expect(request.mock.calls.filter(([event]) => event === "status_line_history")).toEqual([]);
     await press(en.desk.readAll);
     expect(said()).toContain("the whole rest");
-    await press(t.showLess);
-    expect(said()).not.toContain("the whole rest");
-    expect(said()).toContain("The target");
-    await press(t.showAll);
     await push(fake, line(PARTS, { truncated: true, seq: 2, updated_at: at(2) }));
     expect(said()).not.toContain("the whole rest");
   });
@@ -234,7 +185,7 @@ describe("the section of the line", () => {
     i18n.locale = "ja";
     open({ a: line(PARTS + REST) });
     const region = within(view()).getByRole("region", { name: ja.agent.workStatus });
-    expect(within(region).getByRole("button", { name: ja.agent.showAll })).toBeTruthy();
+    expect(within(region).getByRole("button", { name: ja.agent.workStatus })).toBeTruthy();
   });
 });
 
@@ -255,8 +206,7 @@ describe("markup in the line", () => {
       await width(narrow);
       open({ a: line(head) });
       await settle();
-      if (narrow) await press(t.workStatus);
-      else if (button(t.showAll)) await press(t.showAll);
+      await press(t.workStatus);
       expect(read()).toEqual({
         made: 0,
         links: ["https://example.org/p"],
@@ -271,9 +221,9 @@ describe("markup in the line", () => {
     // Read as Markdown, the address that the cut ended would be a link of its own.
     open({ a: cut(`${HTML} https://example.or`) });
     await settle();
+    await press(t.workStatus);
     expect(read()).toEqual({ made: 0, links: [], where: [] });
     expect(said()).toContain("<b>bold</b>");
-    await press(t.showAll);
     expect(read()).toEqual({ made: 0, links: [], where: [] });
   });
 });

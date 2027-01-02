@@ -66,7 +66,7 @@ it.each([
   expect(points(0)).toHaveLength(0);
 });
 
-it("shows work as plain text and keeps a closed fold closed if the list goes away", async () => {
+it("starts closed and keeps an opened fold open if the list goes away", async () => {
   const unsafe = "<em data-probe>do not render tags</em>";
   const app = open({
     a: {
@@ -83,15 +83,18 @@ it("shows work as plain text and keeps a closed fold closed if the list goes awa
   expect(panel().getByText(t.missing)).toBeDefined();
   expect(panel().getByText(t.list(3))).toBeDefined();
   expect(panel().getByRole("img", { name: t.points(2) })).toBeDefined();
-  expect(fold().open).toBe(true);
-  fold().open = false;
+  expect(fold().open).toBe(false);
+  fold().open = true;
   await fireEvent(fold(), new Event("toggle"));
   app.push(["task_snapshot", { tasks: {} }]);
   await tick();
   expect(panel().queryByText(/^Running work/)).toBeNull();
   app.push(["envelope", child("a", "returns")]);
   await tick();
-  expect(fold().open).toBe(false);
+  expect(fold().open).toBe(true);
+  expect(app.router.page.isOpen("running:a")).toBe(true);
+  cleanup();
+  expect(app.router.page.isOpen("running:a")).toBe(false);
 });
 
 it("reveals a pending command at ten seconds without a new report", async () => {
