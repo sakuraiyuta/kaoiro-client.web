@@ -2,7 +2,7 @@
 title: Question card
 description: What a question card contains, how the operator answers it, and how it is revised.
 status: draft
-last_updated: 2026-12-30
+last_updated: 2027-01-02
 related_adrs: [1, 3, 4]
 related_specs: [first-release, later-questions, look]
 ---
@@ -51,6 +51,9 @@ the log.
   operator.
 - An answer belongs to the revision that was shown. If the card changed in the
   meantime, the draft is kept and has to be confirmed again.
+- On the card of a request that holds a turn open, Enter on a radio button or
+  checkbox does not send an answer. A [question for
+  later](later-questions.md#answering) has the same rule.
 
 What this client does with a question that the agent does not wait for, including asking back, is specified in
 [questions for later](later-questions.md).

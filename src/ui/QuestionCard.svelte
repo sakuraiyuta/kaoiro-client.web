@@ -40,6 +40,9 @@
     workspace.answers.set(key, { chosen, words: draft.words.with(question, text) });
   }
 
+  // The browser would send the answer for Enter on a choice.
+  const optionKey = (event: KeyboardEvent) => event.key === "Enter" && event.preventDefault();
+
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     if (answers !== null) void workspace.answer(card, answers);
@@ -60,6 +63,7 @@
           <input
             type={question.multiple ? "checkbox" : "radio"}
             name="{id}-{index}"
+            onkeydown={optionKey}
             disabled={closed}
             checked={draft.chosen[index]?.includes(position)}
             onchange={(event) => choose(index, position, event.currentTarget.checked)}

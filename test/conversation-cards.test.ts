@@ -170,6 +170,35 @@ describe("opening a waiting card from a conversation", () => {
     expect(fake.request).toHaveBeenCalledTimes(2);
   });
 
+  it("sends nothing for Enter on a choice of a question card", async () => {
+    const choices = (question: string, multiSelect: boolean, ...labels: string[]) => ({
+      question,
+      header: "",
+      multiSelect,
+      options: labels.map((label) => ({ label, description: "" })),
+    });
+    const questions = [
+      choices("Which way?", false, "First"),
+      choices("Which files?", true, "b.ts"),
+    ];
+    const fake = enter([agents(question("a", "tool-q", { questions }))]);
+    await press(`${t.answerQuestion}, ${t.stopped}`);
+    const card = within(top());
+    const radio = card.getByRole("radio", { name: /First/ });
+    const box = card.getByRole("checkbox", { name: /b\.ts/ });
+    // A key that the page keeps for itself is a key that the browser does not turn into a send.
+    const enterOn = (node: Element) => fireEvent.keyDown(node, { key: "Enter" });
+    await fireEvent.click(radio);
+    expect(await enterOn(radio)).toBe(false);
+    expect(await enterOn(box)).toBe(false);
+    expect(await fireEvent.keyDown(box, { key: " " })).toBe(true);
+    // Own words and the buttons keep Enter.
+    expect(await enterOn(card.getAllByRole("textbox")[0]!)).toBe(true);
+    expect(await enterOn(card.getByRole("button", { name: c.answer }))).toBe(true);
+    expect(await enterOn(card.getByRole("button", { name: c.decline }))).toBe(true);
+    expect(fake.request).not.toHaveBeenCalled();
+  });
+
   it("keeps only this agent's answerable entries in waiting-list order", async () => {
     const fake = enter([
       agents(permission("a", "p1"), permission("b", "p-other")),
