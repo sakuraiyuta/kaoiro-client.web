@@ -134,9 +134,9 @@ describe("back with a window open", () => {
     expect(location.hash).toBe("#/desk/r3");
     nav.move(2);
     nav.move(1);
-    router.closeAgent();
+    router.replace({ desk: "r2" });
     nav.move(0);
-    expect(nav.back).not.toHaveBeenCalled();
+    expect(location.hash).toBe("#/");
   });
 
   it("ends once, whether the traversal is refused or settles before the report", async () => {
