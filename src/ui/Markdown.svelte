@@ -87,10 +87,12 @@
     padding: 3px 10px;
     border: 1px solid var(--line);
     text-align: left;
-    /* A column must not shrink to one letter: the table scrolls instead. Japanese has no
-       space between words, so where the browser can, it breaks by phrase. */
+    /* A column must not shrink to a letter or two: an English word stays whole, and as
+       Japanese breaks between any two characters, a cell keeps room for three of them,
+       not counting its padding. The table scrolls when its columns do not fit. */
+    box-sizing: content-box;
+    min-width: 3em;
     overflow-wrap: normal;
-    word-break: auto-phrase;
   }
   /* A character in the text of a link must not reorder what stands after it. */
   .md :global(a) {

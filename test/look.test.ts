@@ -69,7 +69,9 @@ describe("a table in the text of an agent", () => {
     expect(of(".md :global(:is(td, th))")).toEqual(
       expect.arrayContaining([
         { property: "overflow-wrap", value: "normal" },
-        { property: "word-break", value: "auto-phrase" },
+        // Three characters of the text itself, so not the border box of the page.
+        { property: "box-sizing", value: "content-box" },
+        { property: "min-width", value: "3em" },
       ]),
     );
     expect(of(".md :global(table)")).toContainEqual({ property: "overflow-x", value: "auto" });
