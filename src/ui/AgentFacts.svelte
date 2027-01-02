@@ -4,6 +4,7 @@
   import { useApp } from "./context";
   import { contextUse, isPresent, modelOf } from "./desks";
   import { permissionOf, type Permission } from "./launch";
+  import { reportOf } from "./permission";
   import { CONTEXT_WARNING } from "./levels";
   import UsageLines from "./UsageLines.svelte";
 
@@ -28,19 +29,33 @@
   const permission = $derived.by(() => {
     if (!app.operator || agent === undefined || !isPresent(agent)) return null;
     const t = i18n.t.launch;
-    const reported = permissionOf(agent);
-    return reported === null ? t.reportsNone : `${t.permission}: ${wordsOf(reported).join(" · ")}`;
+    const report = reportOf(agent);
+    const nested = report?.inForce;
+    const reported =
+      permissionOf(agent) ??
+      (nested && (nested.sandbox !== null || nested.approval !== null) ? nested : null);
+    if (reported !== null) return `${t.permission}: ${wordsOf(reported).join(" · ")}`;
+    if (report?.setting.status === "pending") {
+      const words = wordsOf(report.setting.requested, true);
+      if (words.length > 0)
+        return i18n.t.permission.setting(words.join(" · "), i18n.t.permission.states.pending!);
+    }
+    return t.reportsNone;
   });
-  function wordsOf(reported: Permission): string[] {
+  function wordsOf(reported: Permission, partial = false): string[] {
     const t = i18n.t.launch;
     if ("mode" in reported) return [t.modes[reported.mode] ?? reported.mode];
     const { sandbox, approval, network, advisory } = reported;
-    return [
+    const words = [
       ...(sandbox === null ? [] : [t.sandboxes[sandbox] ?? sandbox]),
-      network === null ? t.networkUnknown : network ? t.networkOn : t.networkOff,
+      ...(network === null
+        ? partial
+          ? []
+          : [t.networkUnknown]
+        : [network ? t.networkOn : t.networkOff]),
       ...(approval === null ? [] : [t.approvals[approval] ?? approval]),
-      ...(advisory ? [t.advisory] : []),
     ];
+    return [...words, ...(advisory && words.length > 0 ? [t.advisory] : [])];
   }
   /** A use of the context that asks for attention has its mark. */
   const facts = $derived(
