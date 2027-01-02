@@ -3,7 +3,7 @@
   import { i18n } from "../i18n/index.svelte";
   import type { Room } from "../protocol/types";
   import { useApp } from "./context";
-  import { byName, member, nameOf } from "./desks";
+  import { byName, listedName, member, nameOf } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Lead from "./Lead.svelte";
 
@@ -26,6 +26,8 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
   const valid = $derived(choice === null || choices.some((row) => row.agentId === choice));
+  /** Of one who cannot be chosen now, for example after a move to another desk. */
+  const chosenName = $derived(choice !== null && lobby ? listedName(lobby, choice) : null);
   const ready = $derived(
     valid && !busy && app.operator && app.link.phase === "live" && current?.lead !== undefined,
   );
@@ -56,7 +58,14 @@
   </div>
   <div {@attach (list) => list.querySelector(":checked:enabled")?.setAttribute("autofocus", "")}>
     {#if !valid}
-      <label><input type="radio" name="lead" checked disabled />{t.unverified} ({choice})</label>
+      <label>
+        <input type="radio" name="lead" checked disabled />
+        {#if chosenName === null}
+          {t.unverified} ({choice})
+        {:else}
+          <span><bdi>{chosenName}</bdi> (<bdi>{choice}</bdi>) · {t.unverified}</span>
+        {/if}
+      </label>
     {/if}
     <label>
       <input type="radio" name="lead" disabled={busy} value={null} bind:group={choice} />{t.noLead}
