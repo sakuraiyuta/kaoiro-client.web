@@ -126,8 +126,8 @@ There are five kinds of text:
   narrow, and it has to work from 360.
 - **Nothing is left out on a phone.** It moves or folds: the controls of a desk and the choices of an order fold,
   because they are used rarely; what waits, the people and the matter do not.
-- A wide window shows [one row of seats](../specs/places.md#seats-of-a-desk) at first. What only a folded seat would
-  tell is marked on the button of the fold.
+- A wide window shows [one row of seats](../specs/places.md#seats-of-a-desk) at first. The button of the fold marks
+  what the folded seats show.
 - The page never scrolls sideways. Wide content, such as code, scrolls in itself.
 - A window over the page is wide where something is read, chosen or written, and small where it confirms an act or asks
   for a name ([sizes](../specs/look.md#windows-over-the-page)).

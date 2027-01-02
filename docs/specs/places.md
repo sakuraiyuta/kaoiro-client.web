@@ -134,18 +134,19 @@ that is not narrow. The list of desks does not change, and neither does a narrow
 - **Something to fold.** The seats after the first row and the empty seat are not shown: a screen reader and the Tab key
   do not reach them. Below the wall, at its right end, is the [button](#folds) of the fold. Closed it says how many
   agents are folded away; open it offers one row again. Open, all seats are shown, and the empty seat after them.
-- **What a folded seat alone would tell.** While closed, the button has a mark for each kind below that a folded seat
+- **What the folded seats show.** While closed, the button has a mark for each kind below that a folded seat
   shows, with the number of such seats. A seat counts in each kind that it has.
 
 | Mark | A folded seat counts if | Shape |
 |------|-------------------------|-------|
 | Errors | its state is an error, or a limit of it is used up | ▲ |
+| Waiting | its state is one that the seat shows as stopped: it waits for a permission or an answer | ■ |
 | Not connected | its agent is not connected | – |
 | Warnings | its context is used to 80 percent or more, a limit is nearly used up, or the client does not know its state | ◆ |
 
   The words and the shapes are [those of a seat](look.md), so the mark is never a colour alone. A viewer gets the kinds
-  that the seats of a viewer show. A seat that waits for an answer or a permission gets no mark: what waits for the
-  person is [listed below the seats](#pages), whether its seat is shown or not.
+  that the seats of a viewer show. A seat that waits counts also when no request of it has arrived, and also when
+  [what waits](#pages) lists it: the list and the mark may then say it twice.
 
 - **Changes.** Another width of the window, another order, an answer that moves a seat when they are ordered by it, a
   member that comes or goes, and a new state can move a seat into or out of the first row and change the number and
@@ -164,9 +165,13 @@ that is not narrow. The list of desks does not change, and neither does a narrow
 |------|--------|------------------|
 | 15 agents, 1610, 1440, 901 and 700 wide; open and close | One row with the lead first, the number of the others on the button; open, all seats and the empty one; one row again | Take a fixed number for a row, or show the empty seat while closed |
 | Agents that fill the row exactly, and one fewer | No button. The empty seat goes to the next row, or stays in the first | Offer to show none |
-| Folded agents: an error, one not connected, 80 percent of the context, a limit nearly used up, an unknown state, one that waits for a permission; operator and viewer | A mark and the number for each kind, and none for the one that waits | Count the shown seats too, or mark the one that waits |
+| Folded agents, one each: an error, a permission awaited with its request, an answer awaited with no request arrived, not connected, 80 percent of the context, a limit nearly used up, an unknown state; operator and viewer | A mark and the number for each kind that the seats of that person show, in the order of the table | Leave out a waiting seat because its request is listed, or because none arrived |
+| One folded agent that waits and has 80 percent of the context, one that waits with a limit used up, one with an error and a limit used up | The first counts in Waiting and Warnings, the second in Waiting and Errors, the third once in Errors | Count a seat in one kind only, or drop the other kinds of a waiting seat |
+| The same state on a seat of the first row and on a folded one | The number counts the folded one alone | Count the shown seats too |
+| Change the lead, so that a folded agent comes first | The first row, the number and the marks follow | Keep the row of the former lead |
 | Resize, change the order, add and remove an agent, let an answer move a seat | The first row, the number and the marks follow, and the page does not scroll | Decide the first row once, when the page is drawn |
 | Focus on the last seat of the first row, then narrow the window so that it folds | The focus is on the button | Leave the focus on the page body |
+| Focus on the button, then the last folded seat comes into the first row: a member leaves, or the window widens | The button goes, and the focus follows the rule | Leave the focus on the page body |
 | Closed, Tab through the wall, and read it with a screen reader | Folded seats are not reached | Hide them from sight only |
 | Open, then reload; open, go to another desk and back; narrow to 640 and widen | Open after the reload, closed at the other desk and on the way back, open after the width changes | Lose it on a reload, or keep one choice for all desks |
 | 360 and 640 wide | One row that scrolls sideways, no button | Fold a narrow window |
@@ -208,7 +213,7 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client.web
   measured 174.56 px in English (77.97 and 88.59 px) and 130.03 px in
   Japanese (52.02 and 70.02 px), including the 8 px gap in both totals.
   With the usual 14 px padding the English pair took 198.56 px.
-- There is no second list or fold for these seats. Agents known only by
+- There is no second list or fold for Restore and Delete. Agents known only by
   name keep their count, state, links and individual controls below the
   seats. A notice after Restore there can move a seat, another name
   or a different action under
@@ -379,6 +384,7 @@ If the width changes while a control has the focus, the same rule holds.
 | Show N more | ほか N 人を表示 |
 | Show one row | 1 段に戻す |
 | Errors N | エラー N |
+| Waiting N | 待ち N |
 | Not connected N | 切断 N |
 | Warnings N | 警告 N |
 
