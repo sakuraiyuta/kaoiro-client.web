@@ -145,6 +145,10 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
   agent reports it now, or that it has not reported any. Codex reports it from its first turn
   on. For a sandbox this names the network as well (used, not used, not reported), and says if
   the report calls itself advisory: then only the engine itself keeps to it.
+- Without an observed permission, a pending setting with known requested values is shown in that
+  line as the last reported setting waiting for the next work. Only the supplied values are named;
+  they are not asserted to be in force. An observed permission takes precedence. Other setting
+  states and missing requested values keep the existing report. Viewers do not see the line.
 
 ## What is known after a request
 

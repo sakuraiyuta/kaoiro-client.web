@@ -1559,6 +1559,118 @@ it("shows no notes while the person is not an operator", async () => {
 });
 
 describe("the facts of an agent", () => {
+  it("shows a pending requested setting only until an observed report arrives", async () => {
+    const fake = open("#/desk/r1/agent/pc.a");
+    const requested = { sandbox: "workspace-write", network_access: false, approval: "never" };
+    const pending = { requested, status: "pending" };
+    const setting = en.permission.setting(
+      `${t.sandboxes["workspace-write"]} · ${t.networkOff} · ${t.approvals.never}`,
+      en.permission.states.pending!,
+    );
+    const push = async (ext: Json, state = "idle") => {
+      fake.push(["envelope", wire("pc.a", { state, ext })]);
+      await tick();
+    };
+    await push({ permission_control: pending });
+    expect(screen.getByText(setting)).toBeTruthy();
+    expect(screen.queryByText(t.reportsNone)).toBeNull();
+
+    // A saved observation is not a current report.
+    await push({
+      permission_control: { ...pending, last_effective: { permission: { sandbox: "read-only" } } },
+    });
+    expect(screen.getByText(setting)).toBeTruthy();
+
+    const observed = { sandbox: "read-only", approval: "never" };
+    const line = `${t.permission}: ${t.sandboxes["read-only"]} · ${t.networkOff} · ${t.approvals.never}`;
+    for (const ext of [
+      {
+        permission_control: {
+          ...pending,
+          effective: { permission: observed, network_access: false },
+        },
+      },
+      { permission_control: pending, permission: observed, effective: { network_access: false } },
+    ]) {
+      await push(ext);
+      expect(screen.getByText(line)).toBeTruthy();
+      expect(screen.queryByText(setting)).toBeNull();
+    }
+
+    await push({ permission_control: pending }, "disconnected");
+    expect(screen.queryByText(setting)).toBeNull();
+  });
+
+  it("omits empty or invalid requests and settings that are not pending", async () => {
+    const fake = open("#/desk/r1/agent/pc.a");
+    for (const control of [
+      { status: "failed", requested: { sandbox: "read-only" } },
+      { status: "unknown", requested: { sandbox: "read-only" } },
+      { status: "applying", requested: { sandbox: "read-only" } },
+      { status: "pending", requested: {} },
+      { status: "pending", requested: "invalid" },
+      {
+        status: "pending",
+        requested: { sandbox: 1, approval: false },
+        constraints: { enforcement: "advisory" },
+      },
+    ]) {
+      fake.push(["envelope", wire("pc.a", { ext: { permission_control: control } })]);
+      await tick();
+      expect(screen.getByText(t.reportsNone)).toBeTruthy();
+      expect(document.body.textContent).not.toContain("Setting last reported:");
+    }
+    fake.push([
+      "envelope",
+      wire("pc.a", {
+        ext: { permission_control: { status: "pending", requested: { approval: "never" } } },
+      }),
+    ]);
+    await tick();
+    expect(
+      screen.getByText(en.permission.setting(t.approvals.never!, en.permission.states.pending!)),
+    ).toBeTruthy();
+    fake.push([
+      "envelope",
+      wire("pc.a", {
+        ext: {
+          permission_control: {
+            status: "pending",
+            requested: { sandbox: "workspace-write", network_access: false },
+          },
+        },
+      }),
+    ]);
+    await tick();
+    expect(
+      screen.getByText(
+        en.permission.setting(
+          `${t.sandboxes["workspace-write"]} · ${t.networkOff}`,
+          en.permission.states.pending!,
+        ),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not show the pending setting to a viewer", () => {
+    const pending = { status: "pending", requested: { sandbox: "read-only" } };
+    open(
+      "#/desk/r1/agent/pc.a",
+      [
+        agents({
+          "pc.a": wire("pc.a", {
+            ext: { permission_control: pending },
+          }),
+        }),
+        rooms(),
+        hosts(),
+      ],
+      false,
+    );
+    expect(document.body.textContent).not.toContain("Setting last reported:");
+    expect(screen.queryByText(t.reportsNone)).toBeNull();
+  });
+
   it("tell the permission that it reports while it is connected", async () => {
     const fake = open("#/desk/r1/agent/pc.a");
     expect(screen.getByText(t.reportsNone)).toBeTruthy();
