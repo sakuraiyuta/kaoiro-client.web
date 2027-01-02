@@ -2,7 +2,7 @@
 title: Resetting a desk
 description: Closing the conversations inside one team and giving its agents new sessions, in one dialog.
 status: accepted
-last_updated: 2026-12-29
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [desk, connection, first-release]
 ---
@@ -103,6 +103,19 @@ It promises nothing about a reset that was accepted: how it ends is said by [the
 [has no footing any more](#when-it-has-no-footing-any-more) before the person presses it, it says that it has to
 be opened again.
 
+### Names
+
+A choice belongs to the id of an agent, and the person makes it by the name. So every name in the dialog is the present
+one, from the lists of the page, also during the run and in the result. Where no list has the agent any more, or the
+connection of the dialog has ended, the last known name stays. Where two agents that the dialog names have the same
+name, both show the id behind it: `Twin (host.1)`. That follows the present names too.
+
+**A new name of any row before the run ends the confirmation**, whether the row is taken or not, also if the agent gets
+its old name back. Nothing is requested. The rows stay and show the present names, nothing can be chosen, and the dialog
+says "An agent was renamed. Close this and open it again." (エージェントの名前が変わりました。閉じて開き直してください。)
+"Before the run" includes the wait for the second look at the targets. After that a new name changes only what is shown,
+since the person has confirmed by then. A name that the page does not know at the moment is no new name.
+
 ### When it has no footing any more
 
 That is so if the connection is not the one the dialog was opened on or is not live, if the person is no operator
@@ -173,8 +186,15 @@ desks is no such end: the dialog stays in front, and the run goes on.
     `session_reset` is sent;
   - an agent that was started in the waiting room after the list of the desks arrived: a desk can be reset without it,
     and the waiting room with it, but not while the list is cut or if its move to another desk is heard between the two;
-  - between the two, an agent that begins to work, a new name and another order of the desks, and a move between
-    two other desks: the run begins;
+  - between the two, an agent that begins to work, another order of the desks, and a move between two other desks: the
+    run begins;
+  - a new name of a row that is taken and of one that is left out, two names exchanged, and one changed and changed
+    back: before "Reset", and heard only between "Reset" and the second reply. Nothing is requested, and the rows show the
+    present names. A new name of an agent without a row: the run begins;
+  - a new name during the run and after it: every request goes to the confirmed ids, and the rows and the lists of names in
+    the result show the new name. A deletion and the end of the connection: the last known name stays;
+  - two equal names from the start, and names that become equal before the run and during it: each of the two shows its id,
+    and no other row does;
   - each line of the table, for the first and the last request of its kind, that the next one follows, and the
     order of the requests;
   - each way to lose the footing, before the person presses "Reset", before a request, and while one waits and
@@ -193,4 +213,4 @@ desks is no such end: the dialog stays in front, and the run goes on.
     no reset is offered;
   - the keyboard alone, 360 px and a finger, and 40 agents.
 - With a real server and runner before it lands: a desk of three agents with one conversation inside, one
-  with another desk, and one agent at work.
+  with another desk, and one agent at work. Rename one of them in another tab while the dialog is open.

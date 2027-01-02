@@ -2,7 +2,7 @@
 title: Restoring agents together
 description: One confirmation for the offline agents of one desk or all desks.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_specs: [starting-agents, places, connection]
 ---
 
@@ -32,8 +32,12 @@ scope, including agents whose hosts are away. Enable it only while live.
 
 Focus the [dialog title](places.md#dialogs-of-these-controls), which says
 the scope. Name the desk or group the rows by desk on the list. Use the
-usual desk labels. Label each checkbox with the agent's name, adding the
-id for equal names. Keep the initial ids, grouping and order. No new rows.
+usual desk labels. Label each checkbox with the agent's present name, adding
+the id for equal names, also when they become equal while the dialog is
+open. Keep the last known name while no list has the agent. A new name
+changes only the label: a choice stays with its id, and the confirmation
+goes on, since a restored agent can be ended again. Keep the initial ids,
+grouping and order. No new rows.
 Show the effect of Restore (`launch.restoreHint`) before confirmation.
 No standing explanation beside the button.
 
@@ -171,6 +175,10 @@ Reuse the effect, host, deletion, refusal and close messages.
   both scopes, failed starts, unanswered requests and each way the
   restore wait ends. A newly started agent that connected and then
   disconnected is immediately selectable even with a start note.
+- Rename a chosen and an excluded agent, exchange two names and make two
+  equal, while choosing and while sending, in both scopes. Labels and ids
+  follow. Choices and the ids of the calls stay. Lose the client connection
+  after a rename: the new name stays. Check the names on the paper.
 - Hold the first reply, change the next row as in the table, then release
   it. Check the confirmed count and which rows say “Asked.” while sending.
   Assert the exact ordered calls. Check double press, ordinary refusal,
@@ -191,7 +199,8 @@ Reuse the effect, host, deletion, refusal and close messages.
   paper, visible reasons and one Close. Keep pending requests, then
   report a late failure. Check the empty paper disappears. Check
   one announcement and the presence of its region before closing.
-- Negative controls, each detected separately: send an unchecked id,
+- Negative controls, each detected separately: keep the names of the
+  opening, compare those for equal names, send an unchecked id,
   omit the await, the host, channel or closed-dialog check, ignore
   `forbidden`, remove the one-minute limit, treat acceptance as
   connection, or add a live region per row.

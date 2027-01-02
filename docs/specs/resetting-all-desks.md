@@ -2,7 +2,7 @@
 title: Resetting all desks
 description: Closing the conversations between agents and giving every connected agent a new session, in one dialog.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [resetting-a-desk, restoring-agents, places, look, connection]
 ---
@@ -64,9 +64,11 @@ in **both** lists and is still chosen. Without targets the second time, nothing 
 | A conversation was closed | Not asked for, and not counted |
 | A conversation was opened, or an agent connected, also one that is left out because a desk is not known | Left as it is, and said in the result |
 | An agent went away | Its row says that it is not connected |
+| A row has a [new name](resetting-a-desk.md#names) | Nothing is asked for, as for a desk |
 
 For one desk any difference ends the act. With all desks there is nearly always some agent that opens a conversation
-while the person reads, and the act would rarely begin. Nothing that the person did not confirm is touched in either case.
+while the person reads, and the act would rarely begin. Nothing that the person did not confirm is touched in either case. Only a
+person renames an agent, and seldom, so a new name ends the act here too.
 
 ## What the person confirms
 
@@ -137,5 +139,6 @@ Everything else is that of the desk.
 | A refusal and a missing answer in the middle: the next one follows. The connection, the role and a list lost or cut in the middle: nothing follows | Go on after the loss |
 | Two presses, a desk's reset while this is open, and the other way round: one run | Keep two dialogs |
 | The numbers on the button with rows left out, and none | Take the numbers of the opening |
+| Names exchanged between two desks; equal names at two desks and among those left out | Keep the names of the opening; compare the names of one desk only |
 | In the browser: 40 agents at 8 desks, 360 and 1440 pixels, both languages, light and dark, keyboard alone | - |
 | With a real server, runner and Claude Code: two desks, a conversation at one of them, one agent at work, one started after the page connected | - |
