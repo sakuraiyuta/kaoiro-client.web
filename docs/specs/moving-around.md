@@ -94,8 +94,8 @@ browser does to the window on top what Escape does, and the page under it stays.
 
 The browser moves first; the client then goes back to the entry that it showed and closes the
 window. It adds no entry to the history. What can be seen of it: the address is the one before
-for a moment, and a scrolled page can be drawn at its top for one frame. The way back took
-about 14 ms in Chrome, at most 20 ms in Firefox and 62 ms in WebKit, ten tries each on one desktop.
+for a moment, and a scrolled page can be drawn at its top for one frame. The way back took at
+most 47 ms in Chrome, 22 ms in Firefox and 73 ms in WebKit, in two runs of ten tries each on one desktop.
 
 One limit: in Chrome, a reload within the way back leaves the address of the page before in
 the entry of the page that was shown, so that "forward" no longer leads there.
