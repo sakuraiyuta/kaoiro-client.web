@@ -59,6 +59,30 @@ const sizeOf = ({ property, value }: Declaration): boolean =>
   (property === "font-size" && !/^(var\(--fs-[\w-]+\)|inherit)$/.test(value)) ||
   (property === "font" && /\d(px|pt|em|rem|%|vw|vh)/.test(value));
 
+// The page never scrolls sideways; wide content scrolls in itself (docs/guides/design.md).
+// jsdom lays nothing out, so this pins the rules that a browser needs for it.
+describe("a table in the text of an agent", () => {
+  const rules = rulesOf(styleOf(read("Markdown.svelte")));
+  const of = (selector: string) => rules.find((rule) => rule.selector === selector)!.declarations;
+
+  it("keeps the words of its cells whole and scrolls in itself", () => {
+    expect(of(".md :global(:is(td, th))")).toEqual(
+      expect.arrayContaining([
+        { property: "overflow-wrap", value: "normal" },
+        { property: "word-break", value: "auto-phrase" },
+      ]),
+    );
+    expect(of(".md :global(table)")).toContainEqual({ property: "overflow-x", value: "auto" });
+  });
+
+  it("does not widen what stands around it", () => {
+    expect(of(".md:has(:global(table))")).toEqual([
+      { property: "display", value: "grid" },
+      { property: "grid-template-columns", value: "minmax(0, 1fr)" },
+    ]);
+  });
+});
+
 describe("the one style sheet", () => {
   it.each(components)("has every size of text and colour that %s uses", (_, source) => {
     const own = declarations(styleOf(source));
