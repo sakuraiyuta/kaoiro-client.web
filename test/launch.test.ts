@@ -1590,6 +1590,7 @@ describe("the facts of an agent", () => {
     const line = `${t.permission}: ${t.sandboxes["read-only"]} · ${t.networkOff} · ${t.approvals.never}`;
     for (const ext of [
       {
+        permission: { sandbox: "danger-full-access" },
         permission_control: {
           ...pending,
           effective: { permission: observed, network_access: false },
@@ -1601,6 +1602,14 @@ describe("the facts of an agent", () => {
       expect(screen.getByText(line)).toBeTruthy();
       expect(screen.queryByText(setting)).toBeNull();
     }
+
+    await push({
+      permission_control: {
+        ...pending,
+        effective: { permission: { ...observed, enforcement: "mode" } },
+      },
+    });
+    expect(screen.getByText(setting)).toBeTruthy();
 
     await push({ permission_control: pending }, "disconnected");
     expect(screen.queryByText(setting)).toBeNull();
