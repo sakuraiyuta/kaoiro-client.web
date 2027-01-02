@@ -863,6 +863,7 @@ export const en = {
     },
     sending: "Asking the server…",
     passedOn: "The host was asked. Nothing is known yet.",
+    hostAsked: "The host was asked.",
     arrived: "It was started and connected.",
     deleted: "The agent was deleted.",
     endPassedOn:

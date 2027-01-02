@@ -850,6 +850,7 @@ export const ja: Messages = {
     },
     sending: "サーバーに依頼しています…",
     passedOn: "ホストに依頼しました。結果はまだ分かりません。",
+    hostAsked: "ホストに依頼しました。",
     arrived: "起動して接続しました。",
     deleted: "このエージェントは削除されました。",
     endPassedOn:

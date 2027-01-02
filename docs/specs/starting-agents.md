@@ -2,7 +2,7 @@
 title: Starting agents
 description: Starting, stopping, restarting and restoring one agent.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [connection, desk, first-release]
 ---
@@ -191,7 +191,9 @@ always close it.
 - A report of the host is worded as such, with its time: "The host reported: the directory does
   not exist". It is about the agent and never said to be about the own request, also not for a
   new agent: somebody else may have tried to restore it already. After a
-  [restart](#after-a-restart-was-asked-for) it is told without its time.
+  [restart](#after-a-restart-was-asked-for) it is told without its time. Once the reply says that the request was passed
+  on, the note of a start or of a restore that shows a report says "The host was asked." (ホストに依頼しました。) and no
+  longer that nothing is known yet.
 - Reports and states are kept by the id of the agent for the connection, so that one that
   arrives before the reply is not lost. After a new connection there are no earlier reports;
   a note whose end was not seen says that the result is not known. A report that a note

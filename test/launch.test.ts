@@ -712,6 +712,49 @@ describe("the note of a start", () => {
     expect(button(t.go, dialog()).disabled).toBe(false);
   });
 
+  it.each([
+    ["a failure", false],
+    ["a start", true],
+  ])("no longer says that nothing is known beside a report of %s", async (_, ok) => {
+    const fake = open();
+    replies(fake, { spawn: started() });
+    await fill();
+    await go();
+    expect(screen.getByText(t.passedOn)).toBeTruthy();
+    fake.push(["spawn_result", { agent_id: "pc.new", ok, ...(ok ? {} : { reason: "error" }) }]);
+    await tick();
+    expect(screen.getByText(t.hostAsked)).toBeTruthy();
+    expect(screen.queryByText(t.passedOn)).toBeNull();
+  });
+
+  it("says nothing about a reply that has not come beside an early report", async () => {
+    const fake = open();
+    let answer = (_: Outcome) => {};
+    fake.request.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await fireEvent.click(button(t.restoreNamed("PC.OFF")));
+    fake.push(["spawn_result", { agent_id: "pc.off", ok: false, reason: "error" }]);
+    await tick();
+    expect(screen.getByText(new RegExp(t.reports.error!))).toBeTruthy();
+    expect(screen.getByText(t.sending)).toBeTruthy();
+    expect(screen.queryByText(t.hostAsked)).toBeNull();
+    answer({ kind: "done", reply: {} });
+    await settle();
+    expect(screen.getByText(t.hostAsked)).toBeTruthy();
+    expect(screen.queryByText(t.passedOn)).toBeNull();
+  });
+
+  it("does not claim a request without an answer to have reached the host", async () => {
+    const fake = open();
+    replies(fake, { restore: { kind: "unconfirmed" } });
+    await fireEvent.click(button(t.restoreNamed("PC.OFF")));
+    await settle();
+    fake.push(["spawn_result", { agent_id: "pc.off", ok: false, reason: "error" }]);
+    await tick();
+    expect(screen.getByText(new RegExp(t.reports.error!))).toBeTruthy();
+    expect(screen.getByText(t.unconfirmed)).toBeTruthy();
+    expect(screen.queryByText(t.hostAsked)).toBeNull();
+  });
+
   it("offers no other start for a failure from before a new connection, but keeps it", async () => {
     const fake = open();
     replies(fake, { spawn: started() });

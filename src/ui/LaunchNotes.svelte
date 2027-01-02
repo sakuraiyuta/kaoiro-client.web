@@ -54,7 +54,12 @@
       if (reply === "passed_on") return restartWords(note);
     } else if (arrived) return t.arrived;
     if (reply === "waiting") return t.sending;
-    if (reply === "passed_on") return action === "end" ? t.endPassedOn : t.passedOn;
+    if (reply === "passed_on") {
+      if (action === "end") return t.endPassedOn;
+      // With what the host reported below it, this line does not say that nothing is known.
+      const reported = note.report !== null && (action === "start" || action === "restore");
+      return reported ? t.hostAsked : t.passedOn;
+    }
     return action === "start" ? t.unconfirmedStart(roomName(draft?.room ?? LOBBY)) : t.unconfirmed;
   }
 
