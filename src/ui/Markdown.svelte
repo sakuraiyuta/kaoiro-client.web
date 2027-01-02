@@ -46,6 +46,12 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* A table keeps its words whole (below), so it must not widen what stands around it: the
+     column of this grid gives nothing to the smallest width of an ancestor. */
+  .md:has(:global(table)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
   .md :global(:is(p, ul, ol, pre, figure, blockquote, table, h1, h2, h3, h4, h5, h6) + *) {
     margin-top: 0.6em;
   }
@@ -81,6 +87,10 @@
     padding: 3px 10px;
     border: 1px solid var(--line);
     text-align: left;
+    /* A column must not shrink to one letter: the table scrolls instead. Japanese has no
+       space between words, so where the browser can, it breaks by phrase. */
+    overflow-wrap: normal;
+    word-break: auto-phrase;
   }
   /* A character in the text of a link must not reorder what stands after it. */
   .md :global(a) {
