@@ -341,7 +341,7 @@ describe("the desk", () => {
   it("is needed with a name, a row and nothing open", () => {
     const { copy, fake } = attempt();
     expect(copy.canStart).toBe(true);
-    for (const name of ["", "  ", "a\tb"]) {
+    for (const name of ["", "  ", "a\tb", "\u200b", " \u200d "]) {
       copy.name = name;
       expect(copy.canStart).toBe(false);
     }

@@ -596,6 +596,7 @@ export const ja: Messages = {
     goalHint: "4,096 バイトまで",
     long: "長すぎます。",
     control: "使えない文字が含まれています。",
+    invisible: "見える文字を 1 つ以上入れてください。",
     opened: (day) => `${day} に開きました`,
     close: "案件を閉じる",
     closeHeading: "この案件を閉じますか?",

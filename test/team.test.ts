@@ -177,11 +177,18 @@ describe("a session reset that was asked for here", () => {
 });
 
 describe("the limits of names and goals", () => {
-  it("takes a name of invisible characters alone as blank, and keeps a joiner in a visible one", () => {
-    expect(nameProblem("\u200b")).toBe("blank");
-    expect(nameProblem(" \u200b\u200d ")).toBe("blank");
-    expect(nameProblem("\u200d")).toBe("blank");
-    expect(nameProblem("\ufe0f")).toBe("blank");
+  it("takes a name of invisible characters alone as invisible, and keeps a joiner in a visible one", () => {
+    expect(nameProblem("\u200b")).toBe("invisible");
+    expect(nameProblem(" \u200b\u200d ")).toBe("invisible");
+    expect(nameProblem("\u200d")).toBe("invisible");
+    expect(nameProblem("\ufe0f")).toBe("invisible");
+    // Letters that show nothing, and the blank braille cell.
+    expect(nameProblem("\u3164")).toBe("invisible");
+    expect(nameProblem("\uffa0")).toBe("invisible");
+    expect(nameProblem("\u115f\u1160")).toBe("invisible");
+    expect(nameProblem("\u2800")).toBe("invisible");
+    // An empty name is blank, not invisible.
+    expect(nameProblem("")).toBe("blank");
     // A joiner between visible characters stays part of the name.
     expect(nameProblem("👨\u200d👩")).toBeNull();
     expect(nameProblem("a\u200db")).toBeNull();

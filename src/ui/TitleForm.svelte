@@ -48,7 +48,12 @@
   const said = $derived(remark(typedName));
   const goalWrong = $derived(goal === null ? null : goalProblem(typedGoal));
   // Whether a text is too long is left to the server, which may count characters otherwise.
-  const invalid = $derived(problem === "blank" || problem === "control" || goalWrong === "control");
+  const invalid = $derived(
+    problem === "blank" ||
+      problem === "invisible" ||
+      problem === "control" ||
+      goalWrong === "control",
+  );
   const ready = $derived(!sending && !blocked && !invalid && app.link.phase === "live");
 
   async function submit(event: SubmitEvent): Promise<void> {
@@ -79,6 +84,7 @@
       {t.nameHint}
       {#if problem === "long"}<strong>{t.long}</strong>{/if}
       {#if problem === "control"}<strong>{t.control}</strong>{/if}
+      {#if problem === "invisible"}<strong>{t.invisible}</strong>{/if}
     </p>
     {#if goal !== null}
       <label for={goalId}>{t.goalLabel}</label>

@@ -261,6 +261,22 @@ describe("the matter on a desk", () => {
     });
   });
 
+  it("drops a refusal of the goal once the goal changes, and keeps the typed goal", async () => {
+    const fake = open("#/desk/r1", [agents(), rooms(), matters()]);
+    fake.request.mockResolvedValue({ kind: "refused", reason: "invalid_goal" });
+    await fireEvent.click(button(en.matters.open));
+    await type(en.matters.titleLabel, "Next");
+    await type(en.matters.goalLabel, "first");
+    await fireEvent.click(button(en.matters.open, dialog()));
+    await settle();
+    expect(within(dialog()).getByText(en.reasons.invalid_goal!)).toBeTruthy();
+    await type(en.matters.goalLabel, "first\nthen");
+    expect(within(dialog()).queryByText(en.reasons.invalid_goal!)).toBeNull();
+    expect(within(dialog()).getByLabelText<HTMLTextAreaElement>(en.matters.goalLabel).value).toBe(
+      "first\nthen",
+    );
+  });
+
   it("keeps what was typed and says why when the server refuses", async () => {
     const fake = open("#/desk/r1", [agents(), rooms(), matters()]);
     answers(fake, { open_matter: { kind: "refused", reason: "matter_already_open" } });

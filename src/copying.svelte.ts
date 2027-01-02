@@ -111,7 +111,7 @@ export class TeamCopy {
   );
   readonly isNameWrong = $derived.by(() => {
     const problem = nameProblem(this.name);
-    return problem === "blank" || problem === "control";
+    return problem === "blank" || problem === "invisible" || problem === "control";
   });
   /** Whether nothing was asked for yet, or only a desk that was refused. */
   readonly isOpen = $derived.by(() => this.desk.kind === "none" || this.desk.kind === "refused");

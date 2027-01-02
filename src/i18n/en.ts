@@ -605,6 +605,7 @@ export const en = {
     goalHint: "Up to 4,096 bytes",
     long: "Too long.",
     control: "Contains a character that cannot be used.",
+    invisible: "Use at least one visible character.",
     opened: (day: string) => `Opened ${day}`,
     close: "Close the matter",
     closeHeading: "Close this matter?",

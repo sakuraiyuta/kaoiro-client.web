@@ -1095,6 +1095,16 @@ describe("renaming an agent", () => {
     expect(sent(fake, "rename_agent")).toEqual([]);
   });
 
+  it("says why a name of invisible characters alone cannot be saved, and nothing for an empty one", async () => {
+    await begin();
+    await type("\u200b");
+    expect(within(dialog()).getByText(en.matters.invisible)).toBeTruthy();
+    expect(save().disabled).toBe(true);
+    await type("");
+    expect(within(dialog()).queryByText(en.matters.invisible)).toBeNull();
+    expect(save().disabled).toBe(true);
+  });
+
   it("drops a refusal once the name changes, and keeps what was typed", async () => {
     const fake = await begin();
     fake.request.mockResolvedValue(no("invalid_name"));

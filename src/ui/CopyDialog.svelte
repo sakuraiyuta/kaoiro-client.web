@@ -92,6 +92,7 @@
       {i18n.t.matters.nameHint}
       {#if problem === "long"}<strong>{i18n.t.matters.long}</strong>{/if}
       {#if problem === "control"}<strong>{i18n.t.matters.control}</strong>{/if}
+      {#if problem === "invisible"}<strong>{i18n.t.matters.invisible}</strong>{/if}
     </p>
     <ul>
       {#each copy.rows as row (row.agentId)}<li><CopyRow {copy} {row} {reads} /></li>{/each}
