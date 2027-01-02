@@ -111,9 +111,11 @@ export function watchFocus(signal: AbortSignal): void {
     "focusout",
     ({ target }) => {
       // Browsers also tell this while the page removes or moves the element, which the
-      // observer sees first. Only a person who leaves it lets go of it.
+      // observer sees first, and when they take the focus from a control that becomes
+      // disabled, which can go away later. Only a person who leaves it lets go of it.
       setTimeout(() => {
-        if (!signal.aborted && held?.element === target && free()) held = null;
+        const left = free() && !(target as Element).matches(":disabled");
+        if (!signal.aborted && held?.element === target && left) held = null;
       });
     },
     { signal },
