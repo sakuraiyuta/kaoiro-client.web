@@ -683,6 +683,19 @@ describe("the focus", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("does not follow a disabled control that the person pressed away from", async () => {
+    const fake = open("#/agent/a", [working, ROOMS], () => new Promise(() => {}));
+    const stop = screen.getByRole<HTMLButtonElement>("button", { name: en.agent.stop });
+    stop.focus();
+    await fireEvent.click(stop);
+    await leftByTheBrowser(stop);
+    await fireEvent.pointerDown(document.body);
+    fake.push(["envelope", wire("a", { state: "waiting_input" })]);
+    await new Promise((done) => setTimeout(done));
+    expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("goes to the heading of the page, not of something above it", async () => {
     const fake = open("#/", [snapshot(permission("a", "p1"), question("b", "q1")), ROOMS]);
     const button = screen.getByRole("button", { name: en.waiting.look });
