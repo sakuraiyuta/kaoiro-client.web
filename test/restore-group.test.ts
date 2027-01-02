@@ -690,6 +690,12 @@ it.each([true, false])("follows names and keeps the choice with its id, desk %s"
   fake.push(named("Twin", "Twin"));
   await tick();
   expect(labels()).toEqual(["Twin (pc.a)", "Twin (pc.b)"]);
+  fake.push(named("pc.a", "pc.a"));
+  await tick();
+  expect(labels()).toEqual(["pc.a (pc.a)", "pc.a (pc.b)"]);
+  fake.push(named("pc.a", "B"));
+  await tick();
+  expect(labels()).toEqual(["pc.a", "B"]);
   expect(marks()).toEqual([true, false]);
   await submit(1);
   await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.a")));
