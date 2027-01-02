@@ -1578,7 +1578,11 @@ describe("the facts of an agent", () => {
 
     // A saved observation is not a current report.
     await push({
-      permission_control: { ...pending, last_effective: { permission: { sandbox: "read-only" } } },
+      permission_control: {
+        ...pending,
+        effective: { permission: { sandbox: 1 } },
+        last_effective: { permission: { sandbox: "read-only" } },
+      },
     });
     expect(screen.getByText(setting)).toBeTruthy();
 
