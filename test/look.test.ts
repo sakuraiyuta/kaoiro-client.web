@@ -192,6 +192,11 @@ it("keeps two lines for the names on a tile of the list of desks", () => {
   expect(source.match(/class="sub who"/g)).toHaveLength(1);
 });
 
+it("writes the quiet marks on the button of the folded seats in a colour of paper", () => {
+  const rule = rulesOf(styleOf(read("Desk.svelte"))).find(({ selector }) => selector === ".more");
+  expect(rule?.declarations).toContainEqual({ property: "--dim", value: "var(--sub)" });
+});
+
 it("applies the desk layout rules for scroll anchoring unconditionally", () => {
   const source = read("Desk.svelte");
   const { css } = parse(source, { modern: true });

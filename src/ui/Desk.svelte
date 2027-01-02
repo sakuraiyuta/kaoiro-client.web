@@ -563,6 +563,8 @@
     gap: 14px 20px;
   }
   .more {
+    /* The button has the ground of paper on the board, and so have the marks on it. */
+    --dim: var(--sub);
     display: flex;
     margin-bottom: 12px;
   }
