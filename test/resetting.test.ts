@@ -661,6 +661,7 @@ describe("a new name", () => {
     ["that is taken back", [{ b: "Bea" }, {}]],
   ])("ends the confirmation before the run and at the second look: %s", async (_, names) => {
     for (const isRunning of [false, true]) {
+      const at = isRunning ? "at the second look" : "before the run";
       const { reset, fake, answer } = await ready([...EVENTS, named()]);
       row(reset, "a").taken = false;
       if (isRunning) void reset.run();
@@ -669,10 +670,20 @@ describe("a new name", () => {
         fake.push(named(one));
       }
       if (isRunning) await answer(listed());
-      expect([reset.phase, reset.canReset]).toEqual(["ready", false]);
+      expect([reset.phase, reset.canReset], at).toEqual(["ready", false]);
       await reset.run();
-      expect(changes(fake)).toEqual([]);
+      expect(changes(fake), at).toEqual([]);
     }
+  });
+
+  it("is seen at the second look also when the effect has not run yet", async () => {
+    const { reset, fake, answer } = await ready([...EVENTS, named()]);
+    stops.pop()!();
+    void reset.run();
+    fake.push(named({ b: "Bea" }));
+    await answer(listed());
+    expect([reset.phase, reset.renamed]).toEqual(["ready", true]);
+    expect(changes(fake)).toEqual([]);
   });
 
   it("matters for the rows only, and does not stop a run", async () => {
@@ -884,6 +895,9 @@ describe("the dialog", () => {
     expect(boxes()).toEqual(["C · Lead Ready", "Twin (a) Idle", "Twin (b) Thinking"]);
     await fireEvent.click(button(t.go, dialog()));
     await reply(server, listed());
+    server.fake.push(named({ a: "a", b: "a" }));
+    await tick();
+    expect(boxes()).toEqual(["C · Lead Ready", "a (a) Idle", "a (b) Thinking"]);
     server.fake.push(named({ a: "C" }));
     await tick();
     expect(boxes()).toEqual(["C (c) · Lead Ready", "C (a) Idle", "B Thinking"]);

@@ -156,8 +156,8 @@ export function labelsOf(
   const all = [...names.values()];
   return (id) => {
     const name = names.get(id) ?? id;
-    const isSure = present(id) !== null && all.indexOf(name) === all.lastIndexOf(name);
-    return isSure || name === id ? name : `${name} (${id})`;
+    const isOnly = all.indexOf(name) === all.lastIndexOf(name);
+    return isOnly && (present(id) !== null || name === id) ? name : `${name} (${id})`;
   };
 }
 
