@@ -153,6 +153,19 @@ export function isOpenList(target: EventTarget | null): boolean {
 
 const DRAG = 10;
 
+/** What "back" closes as Escape does: the window on top, unless its address keeps it. */
+export function backCloses(): (() => void) | null {
+  const dialog = dialogs.at(-1);
+  if (!dialog?.open || "address" in dialog.dataset) return null;
+  const note = document.querySelector<HTMLElement>(help);
+  return () => {
+    // Only what was on top when "back" was pressed.
+    if (dialogs.at(-1) !== dialog || document.querySelector(help) !== note) return;
+    if (note) note.hidePopover();
+    else dialog.dispatchEvent(new Event("dismiss"));
+  };
+}
+
 /**
  * Shows a dialog as long as it is on the page, and gives the focus back afterwards.
  * A click beside it closes it if `light` allows that at the moment of the release.
@@ -223,6 +236,8 @@ export function modal(light: () => boolean, held: () => boolean = () => false) {
       },
       { signal },
     );
+
+    dialog.addEventListener("dismiss", () => held() || dialog.close(), { signal });
 
     document.querySelector<HTMLElement>(help)?.hidePopover();
     dialogs.push(dialog);

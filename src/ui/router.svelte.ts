@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import { backCloses } from "./focus";
 import { PageState } from "./page.svelte";
 
 /** What a reload comes back to, a line each: the address, `pageTop`, and the open folds. */
@@ -45,12 +46,21 @@ function decode(value: string): string {
   }
 }
 
+/** A "back" that a window takes: the entry to return to, and how that window closes. */
+type Trip = { key: string; close: () => void };
+
 export class Router {
   place = $state.raw<Place>(parsePlace(location.hash));
   /** What the last load left, until the page is there again or the person does something. */
   #left: string[] | null = null;
   #page = new PageState();
   #drawnAt = 0;
+  /** Chosen for the move that is about to happen. */
+  #next: Trip | null = null;
+  /** The way back to the entry, while it is under way. */
+  #trip: Trip | null = null;
+  /** A move that was asked for during the way back; the latest wins. */
+  #later: (() => unknown) | null = null;
 
   start(signal: AbortSignal, store: Storage | null = null): void {
     const [load] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
@@ -83,6 +93,19 @@ export class Router {
     // The browser puts a page back to its scrolled place after this event and before
     // `hashchange`. The page has to be the new one by then.
     addEventListener("popstate", () => this.#moved(), { signal });
+    // A way back that is still under way ends with the router.
+    signal.addEventListener("abort", () => (this.#trip = this.#later = null));
+    // Told before the move, while its entry is current: what is on top is chosen here.
+    window.navigation?.addEventListener(
+      "navigate",
+      ({ navigationType, destination, info }) => {
+        const from = window.navigation!.currentEntry!;
+        const back = navigationType === "traverse" && destination.index < from.index;
+        const close = back && info !== "own" ? backCloses() : null;
+        this.#next = close && { key: from.key, close };
+      },
+      { signal },
+    );
   }
 
   /** The state of a page that opens. */
@@ -105,6 +128,37 @@ export class Router {
   }
 
   #moved(): void {
+    const next = this.#next;
+    this.#next = null;
+    // Whatever moves ends a way back that is under way.
+    if (this.#trip) return this.#end(this.#trip);
+    if (!next) return this.#show();
+    // The page stays, and the history returns to it.
+    this.#trip = next;
+    const end = () => this.#end(next);
+    void window.navigation!.traverseTo(next.key).committed!.then(end, end);
+  }
+
+  /** The window closes only at its own entry. Then the move that waited is made. */
+  #end(trip: Trip): void {
+    if (this.#trip !== trip) return;
+    this.#trip = null;
+    if (window.navigation!.currentEntry!.key === trip.key) trip.close();
+    this.#show();
+    const later = this.#later;
+    this.#later = null;
+    later?.();
+  }
+
+  /** Keeps a move until the way back ends. It is not made from another place than now. */
+  #waits(move: () => void): boolean {
+    if (!this.#trip) return false;
+    const { desk, agent } = this.place;
+    this.#later = () => this.place.desk === desk && this.place.agent === agent && move();
+    return true;
+  }
+
+  #show(): void {
     const { desk, agent } = this.place;
     const next = parsePlace(location.hash);
     // A link to where the person is comes here too, and nothing is to start again.
@@ -123,12 +177,15 @@ export class Router {
 
   /** Goes somewhere without a new entry in the history. */
   replace(place: Partial<Place>): void {
+    if (this.#waits(() => this.replace(place))) return;
     location.replace(placeLink(place));
   }
 
   /** Back to where the conversation was opened, or to its desk. */
   closeAgent(): void {
-    if (history.state?.opened === true) history.back();
-    else this.replace({ desk: this.place.desk });
+    if (this.#waits(() => this.closeAgent())) return;
+    if (history.state?.opened !== true) this.replace({ desk: this.place.desk });
+    else if (!window.navigation) history.back();
+    else void window.navigation.back({ info: "own" }).committed!.catch(() => {});
   }
 }

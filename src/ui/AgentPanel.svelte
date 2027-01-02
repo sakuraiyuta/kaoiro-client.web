@@ -260,6 +260,7 @@
     id={id + "-conversation"}
     aria-labelledby={id}
     style:--preferred-width="{preferred}px"
+    data-address
     {@attach openConversation}
     {onclose}
   >
