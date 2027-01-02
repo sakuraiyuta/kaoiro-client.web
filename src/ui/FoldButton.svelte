@@ -18,8 +18,7 @@
   aria-controls={controls}
   onclick={() => page.flip(name)}
 >
-  {label}
-  {@render children?.()}
+  {label}{#if children}{" "}{@render children()}{/if}
 </button>
 
 <style>
