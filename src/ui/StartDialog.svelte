@@ -40,6 +40,8 @@
 
   const first = untrack(() => from ?? firstDraft(hosts, room, directories.read));
   let resuming = $state(untrack(() => older));
+  // The session mode it opened with. A change of it keeps the dialog open, as a draft does.
+  const openedResuming = untrack(() => older);
   const choice = new LaunchChoice(
     first,
     () => ({ hosts, rooms }),
@@ -170,7 +172,12 @@
   }
 </script>
 
-<Dialog title={t.title} busy={sending} light={choice.untouched && picked === null} {onclose}>
+<Dialog
+  title={t.title}
+  busy={sending}
+  light={choice.untouched && picked === null && resuming === openedResuming}
+  {onclose}
+>
   {#if hosts === null}
     <p role="status">{t.hostsUnknown}</p>
   {:else if hosts.hosts.size === 0 && !hosts.incomplete}

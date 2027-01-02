@@ -1088,11 +1088,30 @@ describe("renaming an agent", () => {
 
   it("sends nothing for a name that cannot be", async () => {
     const fake = await begin();
-    for (const wrong of ["", "  ", "a\tb"]) {
+    for (const wrong of ["", "  ", "a\tb", "\u200b", " \u200d "]) {
       await type(wrong);
       expect(save().disabled).toBe(true);
     }
     expect(sent(fake, "rename_agent")).toEqual([]);
+  });
+
+  it("drops a refusal once the name changes, and keeps what was typed", async () => {
+    const fake = await begin();
+    fake.request.mockResolvedValue(no("invalid_name"));
+    await type("x".repeat(65));
+    await fireEvent.click(save());
+    await settle();
+    expect(within(dialog()).getByText(en.reasons.invalid_name!)).toBeTruthy();
+    await type("Corrected0");
+    expect(within(dialog()).queryByText(en.reasons.invalid_name!)).toBeNull();
+    expect(field().value).toBe("Corrected0");
+    fake.request.mockResolvedValue(DONE);
+    await fireEvent.click(save());
+    await settle();
+    expect(sent(fake, "rename_agent").at(-1)).toEqual({
+      agent_id: "pc.a",
+      display_name: "Corrected0",
+    });
   });
 
   it("is sent whatever the lists say, and shows what the server says", async () => {

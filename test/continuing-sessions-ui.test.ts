@@ -467,3 +467,24 @@ it("keeps a selected session on a click outside an otherwise untouched start", a
   await clickOutside();
   expect(start.close).not.toHaveBeenCalled();
 });
+
+it("keeps the start open while its session mode differs from the opening one", async () => {
+  const fake = new FakeApp("#/", events(), {});
+  render(Root, { app: fake.app });
+  await fireEvent.click(button(en.launch.open));
+  const start = screen.getByRole<HTMLDialogElement>("dialog", { name: en.launch.title });
+  const outside = { isPrimary: true, button: 0, clientX: 800, clientY: 800 };
+  const clickOutside = async () => {
+    await fireEvent.pointerDown(start, outside);
+    await fireEvent.click(start, outside);
+  };
+  start.close = vi.fn();
+  const fields = within(start);
+  await fireEvent.click(fields.getByRole("radio", { name: t.older }));
+  await clickOutside();
+  expect(start.close).not.toHaveBeenCalled();
+  // Back at the opening mode, nothing differs any more.
+  await fireEvent.click(fields.getByRole("radio", { name: t.newMode }));
+  await clickOutside();
+  expect(start.close).toHaveBeenCalledOnce();
+});

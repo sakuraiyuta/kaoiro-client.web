@@ -68,7 +68,13 @@
 <Dialog title={heading} busy={sending} light={untouched} compact={goal === null} {onclose}>
   <form onsubmit={submit}>
     <label for={nameId}>{label}</label>
-    <input id={nameId} readonly={sending} bind:value={typedName} aria-describedby="{nameId}-hint" />
+    <input
+      id={nameId}
+      readonly={sending}
+      bind:value={typedName}
+      oninput={() => (refused = null)}
+      aria-describedby="{nameId}-hint"
+    />
     <p class="hint" id="{nameId}-hint">
       {t.nameHint}
       {#if problem === "long"}<strong>{t.long}</strong>{/if}
@@ -81,6 +87,7 @@
         rows="6"
         readonly={sending}
         bind:value={typedGoal}
+        oninput={() => (refused = null)}
         aria-describedby="{goalId}-hint"></textarea>
       <p class="hint" id="{goalId}-hint">
         {t.goalHint}

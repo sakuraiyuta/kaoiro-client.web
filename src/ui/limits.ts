@@ -8,10 +8,15 @@ const GOAL_CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
 const bytes = (value: string) => new TextEncoder().encode(value).length;
 export const characters = (value: string) => [...new Intl.Segmenter().segment(value)].length;
 
+/** A letter, a digit, a punctuation mark or a symbol: what a person can see. */
+const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
 export function nameProblem(value: string): Problem | null {
   const name = trimmed(value);
   if (name === "") return "blank";
   if (CONTROL.test(name)) return "control";
+  // A name of format characters alone, such as U+200B, is as empty as a blank one.
+  if (!VISIBLE.test(name)) return "blank";
   return characters(name) > 64 || bytes(name) > 256 ? "long" : null;
 }
 

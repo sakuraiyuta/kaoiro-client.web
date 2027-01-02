@@ -177,6 +177,16 @@ describe("a session reset that was asked for here", () => {
 });
 
 describe("the limits of names and goals", () => {
+  it("takes a name of invisible characters alone as blank, and keeps a joiner in a visible one", () => {
+    expect(nameProblem("\u200b")).toBe("blank");
+    expect(nameProblem(" \u200b\u200d ")).toBe("blank");
+    expect(nameProblem("\u200d")).toBe("blank");
+    expect(nameProblem("\ufe0f")).toBe("blank");
+    // A joiner between visible characters stays part of the name.
+    expect(nameProblem("👨\u200d👩")).toBeNull();
+    expect(nameProblem("a\u200db")).toBeNull();
+  });
+
   it("counts a name in characters and bytes, without the spaces around it", () => {
     expect(nameProblem("   ")).toBe("blank");
     expect(nameProblem(` ${"a".repeat(64)} `)).toBeNull();
