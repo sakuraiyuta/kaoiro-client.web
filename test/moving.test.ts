@@ -696,6 +696,21 @@ describe("the focus", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("still follows what keeps the focus through a press elsewhere", async () => {
+    const fake = open("#/desk/r1", [ALL, ROOMS]);
+    screen.getByRole("link", { name: en.agent.openTalk("B") }).focus();
+    // A change of the page while something has the focus spends what a test before left
+    // of a closed dialog, which would lead to the heading by itself.
+    document.body.append(document.createElement("i"));
+    await tick();
+    // As on a list of choices beside a field, the press takes no focus from it.
+    await fireEvent.pointerDown(document.body);
+    fake.push(["agent_deleted", { agent_id: "b" }]);
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Zebra" })),
+    );
+  });
+
   it("goes to the heading of the page, not of something above it", async () => {
     const fake = open("#/", [snapshot(permission("a", "p1"), question("b", "q1")), ROOMS]);
     const button = screen.getByRole("button", { name: en.waiting.look });

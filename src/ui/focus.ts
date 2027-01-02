@@ -120,9 +120,9 @@ export function watchFocus(signal: AbortSignal): void {
     },
     { signal },
   );
-  // A press on blank space leaves a control too, and no focus event tells of it.
+  // A press elsewhere leaves a control that had lost the focus already, and no event tells it.
   const leave = ({ target }: Event) => {
-    if (!held?.element.contains(target as Node)) held = null;
+    if (free() && !held?.element.contains(target as Node)) held = null;
   };
   document.addEventListener("pointerdown", leave, { signal, capture: true });
   const observer = new MutationObserver((records) => {
