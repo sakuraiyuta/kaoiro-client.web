@@ -112,7 +112,7 @@ name, both show the id behind it: `Twin (host.1)`. That follows the present name
 
 **A new name of any row before the run ends the confirmation**, whether the row is taken or not, also if the agent gets
 its old name back. Nothing is requested. The rows stay and show the present names, nothing can be chosen, and the dialog
-says "An agent was renamed. Close this and open it again." (エージェントの名前が変わりました。閉じて開き直してください。)
+says "An agent was renamed. Close this and open it again." (エージェントの名前が変わりました。閉じて、開き直してください。)
 "Before the run" includes the wait for the second look at the targets. After that a new name changes only what is shown,
 since the person has confirmed by then. A name that the page does not know at the moment is no new name.
 
