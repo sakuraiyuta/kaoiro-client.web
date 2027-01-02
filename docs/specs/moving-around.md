@@ -1,8 +1,8 @@
 ---
 title: Moving around
-description: How dialogs close, how desks and agents are ordered, where a conversation opens and how it is resized, and how to go from one desk to the next.
+description: How dialogs close, also what "back" does while a window is open, how desks and agents are ordered, where a conversation opens and how it is resized, and how to go from one desk to the next.
 status: accepted
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [desk, first-release]
 ---
@@ -52,6 +52,7 @@ A click beside a dialog closes it if nothing is lost by that.
 - It sends nothing to the server and answers nothing.
 - The close and cancel buttons and Escape work as before. While a dialog cannot be dismissed,
   or first asks, Escape closes neither it nor one below, however often it is pressed.
+  [Back](#back-with-a-window-open) does what Escape does.
 - When the conversation fills the [available width](#conversation-width), there is no
   outside to click. Use the close button.
 
@@ -60,6 +61,80 @@ so that a long one is read from the top and no button that answers it has the fi
 
 After any dialog the focus goes back to what opened it, by the rule below if that is gone
 or cannot take the focus.
+
+## Back with a window open
+
+On a phone "back" is the usual way to close what lies on top of a page
+([issue 102](https://github.com/sakuraiyuta/kaoiro-client.web/issues/102)). While a
+[window](look.md#windows-over-the-page) is open, the back button or the back gesture of the
+browser does to the window on top what Escape does, and the page under it stays.
+
+- The window on top closes as by Escape, with what was typed in it where Escape drops that.
+  The page and its address stay. A further "back" is for the next window. Once no window is
+  left, "back" leaves the page as before.
+- A window that cannot be dismissed now, or first asks, stays or asks as with Escape, however
+  often "back" is used.
+- An open [explanation](standing-explanations.md#the-mark) is closed alone, as by Escape.
+- The conversation with an agent is no window here: "back" closes it as before, after the
+  windows over it.
+- What closes is what was on top when "back" was pressed, before the history moved. If it is
+  gone or covered by the time the client is back, nothing closes. With no window at that
+  time, "back" leaves the page, whatever opens right after.
+- A conversation or a desk that the client is asked to leave while it is on its way back, for
+  example because the agent was deleted, is left once it is back, if the page still shows it.
+  Of several such moves the last one is made.
+- If the history moves again in the moment before the client is back, for example by a second
+  "back", the browsers differ: the window may close or stay, and the page may go one step
+  back or not. At most the window that was chosen closes, the address and the page agree, and
+  the next "back" works as usual.
+- Without a window, and for "forward", nothing changes.
+- A conversation that the client closes itself, for example because its agent was deleted,
+  closes no window.
+- "Back" sends nothing to the server and answers nothing.
+
+The browser moves first; the client then goes back to the entry that it showed and closes the
+window. It adds no entry to the history. What can be seen of it: the address is the one before
+for a moment, and a scrolled page can be drawn at its top for one frame. The way back took
+about 14 ms in Chrome, at most 20 ms in Firefox and 62 ms in WebKit, ten tries each on one desktop.
+
+One limit: in Chrome, a reload within the way back leaves the address of the page before in
+the entry of the page that was shown, so that "forward" no longer leads there.
+
+"Back" leaves the page as before where the client cannot act:
+
+- The page before belongs to another document, as for the first page after the client was
+  opened by an address or reached from another site.
+- The browser has no Navigation API.
+
+The HTML standard says that an open window takes a "close request" before the history does.
+Whether a browser on Android turns the system "back" into a close request is a matter of that
+browser, and was not checked on a device. Nor was the swipe "back" of iOS.
+
+### Checks for "back"
+
+Press the button of the browser itself. `history.back()` and the automation's "go back" are
+cancellable and user-initiated under other conditions, and do not stand for it.
+
+| Case | Expect | Negative control |
+| --- | --- | --- |
+| Open a desk from the list, edit the matter, type, press back, then back again | The dialog closes and the desk stays with the same address. The second shows the list | Do not return to the entry: the list shows at the first |
+| Conversation, then Settings, then a confirmation; back three times without touching the page | The confirmation, Settings and the conversation close in this order; the desk stays | Take the conversation for a window |
+| A window with a request under way; back twice | It stays both times. After the request, back works as before | Close without asking whether it can be dismissed |
+| The copy dialog with rows that could not start; back | The question that Escape shows | Close it without asking |
+| An explanation open in a window; back | The explanation alone closes | Close the window with it |
+| The agent is deleted while a window outside its conversation is open | The conversation goes, the window stays | Let the window take the client's own return |
+| A window open after a step back; forward | Goes forward as before | Act on every move in the history |
+| Reload, open a window, back | The window closes | Forget the entry on a reload |
+| Another window takes the place of the top one before the client is back | Nothing closes | Close what is on top at that time |
+| The history moves elsewhere before the client is back: a second "back", a link, a removed entry | At most the chosen window closes; the address and the page agree; later moves work as usual | Keep waiting for the entry |
+| A window opens, or another takes its place, between the move and its report | Nothing new closes; with no window before the move, "back" leaves the page | Choose what is on top after the move |
+| The agent is deleted from the server while the client is on its way back; then back, forward and reload | The conversation goes once the client is back, and the address says so | Drop the move that was asked for |
+| Another desk is asked for on the way back | That desk is shown once the client is back | Drop the move that was asked for |
+| Open the client by the address of a desk, open a window, back | Leaves the page as before | - |
+| A desk scrolled far down; open a window, back | The desk is at the same place afterwards | Render the other page in between |
+
+Make the entries of a check by real clicks. The back button of Firefox skips entries that
+were added without one.
 
 ## Pressing a button
 

@@ -27,7 +27,7 @@ built, or that it is not built or not reviewed yet.
 | [review-card](review-card.md) | draft | Reviewing a version of a document with paragraph comments |
 | [later-questions](later-questions.md) | accepted | Seeing, answering and asking back about a question that holds no turn open |
 | [ordered-answers](ordered-answers.md) | accepted | Ranking the options and seeing the matter attached to a question |
-| [moving-around](moving-around.md) | accepted | Closing dialogs, order of desks and agents, going from desk to desk |
+| [moving-around](moving-around.md) | accepted | Closing dialogs (also with "back"), order of desks and agents, going from desk to desk |
 | [look](look.md) | accepted | Colours for dangerous actions and urgent states, the sizes of text and of windows over the page |
 | [faces-after-a-turn](faces-after-a-turn.md) | accepted | How long a face keeps the picture of a turn that ended |
 | [own-css](own-css.md) | accepted | A person's own CSS for this browser, and the address that opens the page without it |
