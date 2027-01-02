@@ -140,7 +140,7 @@ it("requires a named member, even for the lobby, but accepts cut lists", async (
   expect(radio("B (c)").checked).toBe(true);
   app.push(rooms("d", { ...members, c: "r2" }));
   await tick();
-  expect(radio(t.unverified + " (c)").disabled).toBe(true);
+  expect(radio("B (c) · " + t.unverified).disabled).toBe(true);
   expect(save().disabled).toBe(true);
   await fireEvent.click(radio(t.noLead));
   expect(save().disabled).toBe(false);
@@ -157,7 +157,9 @@ it.each(["x", "w"])("shows an unverified ID %s and permits replacing it", async 
   expect(screen.getByText(id)).toBeTruthy();
   expect(field()).toBeNull();
   await choose();
-  expect(radio(t.unverified + " (" + id + ")").disabled).toBe(true);
+  // "w" is in a list, so its name is known; "x" is in none.
+  const row = id === "w" ? "W (w) · " + t.unverified : t.unverified + " (x)";
+  expect(radio(row).disabled).toBe(true);
   expect(save().disabled).toBe(true);
   await fireEvent.click(radio("B (b)"));
   expect(save().disabled).toBe(false);

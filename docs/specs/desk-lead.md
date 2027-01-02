@@ -2,7 +2,7 @@
 title: One lead per room
 description: Choosing a lead for every device and addressing the right agent.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-02
 related_adrs: [5]
 related_specs: [desk, desk-sheet, team-work, attachments, connection]
 ---
@@ -60,8 +60,9 @@ row or inside the lobby fold on a phone. Use the same dialog in both.
   Offer radio buttons for No lead (まとめ役なし) and every confirmed
   member, including disconnected and directory-only agents, by name
   then ID. Show both, wrapping long IDs. An unverified selection remains
-  visible but disabled. Save (保存) requires a valid selection or an
-  explicit null and a live operator with this field still available.
+  visible, with its name if the client knows it, but disabled. Save (保存)
+  requires a valid selection or an explicit null and a live operator with
+  this field still available.
 - Refresh candidates. Show "Current lead" and the value separately
   only while it differs from the one at opening. Keep the selection.
   Saving can replace another person's choice. The last successful
