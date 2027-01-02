@@ -39,7 +39,8 @@ export function renderMarkdown(text: string, wrapped = false): string | null {
 /**
  * Markdown of an agent as safe HTML, or null if it has to be shown as plain text.
  * The text is untrusted: only the tags above survive, only links have an attribute,
- * and what stands after a link to say where it leads is made here.
+ * and what stands after a link to say where it leads, and the box around a table, are
+ * made here.
  */
 export function readMarkdown(
   text: string,
@@ -62,6 +63,13 @@ export function readMarkdown(
     });
     if (fragment === null) return null;
     for (const link of fragment.querySelectorAll("a")) secure(link);
+    // A box of its own keeps the width of a table from what stands around it.
+    for (const table of fragment.querySelectorAll("table")) {
+      const box = document.createElement("div");
+      box.className = "table-box";
+      table.replaceWith(box);
+      box.append(table);
+    }
     const holder = document.createElement("div");
     holder.append(fragment);
     if (wrapped) join(holder);

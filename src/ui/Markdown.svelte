@@ -46,13 +46,11 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  /* A table keeps its words whole (below), so it must not widen what stands around it: the
-     column of this grid gives nothing to the smallest width of an ancestor. */
-  .md:has(:global(table)) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .md :global(:is(p, ul, ol, pre, figure, blockquote, table, h1, h2, h3, h4, h5, h6) + *) {
+  /* `:where` keeps the weight of this rule that of a tag, so the rules below still win. */
+  .md
+    :global(
+      :is(p, ul, ol, pre, figure, blockquote, :where(.table-box), h1, h2, h3, h4, h5, h6) + *
+    ) {
     margin-top: 0.6em;
   }
   .md :global(:is(h1, h2, h3, h4, h5, h6)) {
@@ -77,6 +75,13 @@
     margin-left: 0;
     padding-left: 12px;
     border-left: 3px solid var(--line);
+  }
+  /* A table keeps its words whole (below), so its smallest width must not reach what stands
+     around it: the column of this grid passes none on, and a bubble or a goal that is as wide
+     as what it holds still gets the width of the table. */
+  .md :global(.table-box) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .md :global(table) {
     display: block;

@@ -78,10 +78,15 @@ describe("a table in the text of an agent", () => {
   });
 
   it("does not widen what stands around it", () => {
-    expect(of(".md:has(:global(table))")).toEqual([
+    expect(of(".md :global(.table-box)")).toEqual([
       { property: "display", value: "grid" },
       { property: "grid-template-columns", value: "minmax(0, 1fr)" },
     ]);
+    // The text itself stays a block: in a grid a ruled line is a dot and margins add up.
+    const body = rules.filter(({ selector }) => /(^|,\s*)\.md(:[^\s,]*)?\s*(,|$)/.test(selector));
+    expect(body.length).toBeGreaterThan(0);
+    const given = body.flatMap(({ declarations }) => declarations.map(({ property }) => property));
+    expect(given).not.toContain("display");
   });
 });
 

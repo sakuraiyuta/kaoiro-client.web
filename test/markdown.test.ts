@@ -18,6 +18,18 @@ describe("text of agents", () => {
     expect(result.textContent).toContain("<script>alert(1)</script>");
   });
 
+  it("puts each table in a box of its own", () => {
+    const result = dom("| a |\n|---|\n| b |\n\n- item\n\n  | c |\n  |---|\n  | d |");
+    const boxes = [...result.querySelectorAll("table")].map(({ parentElement: box }) => [
+      box!.className,
+      box!.childElementCount,
+    ]);
+    expect(boxes).toEqual([
+      ["table-box", 1],
+      ["table-box", 1],
+    ]);
+  });
+
   it("loads no image", () => {
     const result = dom("![a <b>plan</b>](https://tracker.test/x.png)");
     expect(result.querySelector("img, b")).toBeNull();
