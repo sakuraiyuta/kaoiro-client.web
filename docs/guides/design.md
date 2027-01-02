@@ -2,7 +2,7 @@
 title: Design principles
 description: The rules behind the look and the behaviour of the pages - what the screen is, what colours, type and shapes mean, and what every new part has to keep.
 status: draft
-last_updated: 2026-12-31
+last_updated: 2027-01-02
 ---
 
 # Design principles
@@ -32,6 +32,8 @@ and each paper is one subject. Decoration that says nothing stays away from the 
 ## Honest about what is known
 
 - The page says only what the server told it. "Not known", "not confirmed" and "none" are three different words.
+- An old time is not shown as if it were of today: a time that is shown with its day when it is not of today also gets
+  it on a page that stays open, within about a minute of the change of day while the page is visible.
 - What an agent wrote about itself is marked as its own words, with the time, and is never turned into a number or a
   percentage.
 - "Passed on" is not "done". An outcome that is not known stays as a note until the person closes it.

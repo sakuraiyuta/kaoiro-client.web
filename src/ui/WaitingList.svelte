@@ -62,7 +62,7 @@
 </script>
 
 {#snippet who(agentId: string, at: string | null)}
-  {[nameOf(lobby, agentId), room?.(agentId), at === null ? null : i18n.time(at)]
+  {[nameOf(lobby, agentId), room?.(agentId), at === null ? null : i18n.moment(at)]
     .filter((part) => part != null)
     .join(" · ")}
 {/snippet}

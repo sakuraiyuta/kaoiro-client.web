@@ -2,7 +2,7 @@
 title: Questions for later
 description: How the operator sees, answers and asks back about a question that an agent left without holding its turn open.
 status: accepted
-last_updated: 2026-12-30
+last_updated: 2027-01-02
 related_adrs: [3, 4]
 related_specs: [question-card, question-delivery, first-release, notifications, places, look]
 ---
@@ -73,8 +73,8 @@ The [agent's conversation](conversation-cards.md) opens the same dialog.
 
 - The order: requests and permission settings as today, then questions that are "stopped", the oldest first; then the
   marks of the agents, the other questions, the oldest first, and the errors. "Oldest" is by `asked_at`, then by id.
-- An entry has the face, the name, the desk and the time as today, then the decision, and for one that is not stopped
-  "Needed by:" and that text. One button, "Answer", opens the dialog.
+- An entry has the face, the name, the desk and the time, with the day unless it is today, then the decision, and for
+  one that is not stopped "Needed by:" and that text. One button, "Answer", opens the dialog.
 - `needed_by` is a text of the agent. It orders nothing and nothing happens when a date in it has passed.
 
 **Asked back** ones stand below these entries on the same paper, under the heading "Waiting for the agent's reply",
@@ -100,7 +100,7 @@ about reading; the numbers count only the entries.
 On the list of desks, at the very end of the matters, below the link to all closed matters: a button "Questions that
 are over (12)", which opens and closes the list below it, closed when the page opens. It is there if there is such a
 question. It counts as nothing in the first column, like the link. In a row: the decision, the agent, the time it
-ended, and what became of it:
+ended, with the day unless it is today, and what became of it:
 
 | State | Delivery | Words |
 |-------|----------|-------|

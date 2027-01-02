@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { flushSync, tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import type { Json } from "../src/protocol/types";
@@ -18,6 +18,7 @@ import {
   wire,
 } from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
+import { watch } from "./watch.svelte";
 
 beforeEach(() => {
   i18n.locale = "en";
@@ -26,7 +27,10 @@ beforeEach(() => {
     this.open = true;
   };
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const t = en.waiting;
 const CAPABILITIES = { action_marker: "v1", matters: "v1", operator_questions: "v1" };
@@ -596,6 +600,58 @@ describe("the questions that are over", () => {
     );
     open([list(...many)]);
     expect(screen.getByRole("button", { name: words.over(60) })).toBeTruthy();
+  });
+});
+
+describe("the day of a time in the lists", () => {
+  /** A time of this device, so that "today" is the same in every time zone. */
+  const local = (day: number, hour: number, minute = 0) =>
+    new Date(2027, 0, day, hour, minute).toISOString();
+  const lineOf = (title: string) =>
+    [...document.querySelectorAll("li")]
+      .find((item) => item.querySelector(".title")?.textContent === title)!
+      .querySelector(".kind, .sub")!
+      .textContent!.replace(/\s+/g, " ");
+
+  it("is there for what is not of today, in what waits and in what is over", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 2, 12) });
+    const [before, today] = [local(1, 23), local(2, 10)];
+    open([
+      list(
+        later("old", { asked_at: before }),
+        later("new", { asked_at: today }),
+        answeredRow("old-over", { final_at: before }),
+        answeredRow("new-over", { final_at: today }),
+      ),
+    ]);
+    await fireEvent.click(screen.getByRole("button", { name: words.over(2) }));
+    for (const [title, at] of [
+      ["Decide old", before],
+      ["Decide old-over", before],
+    ] as const) {
+      expect(lineOf(title)).toContain(`${i18n.day(at)} ${i18n.time(at)}`);
+    }
+    for (const title of ["Decide new", "Decide new-over"]) {
+      expect(lineOf(title)).toContain(i18n.time(today));
+      expect(lineOf(title)).not.toContain(i18n.day(today));
+    }
+  });
+
+  it("comes to a page that stays open over midnight, with the next look of the clock", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 2, 23, 59) });
+    const asked = local(2, 23);
+    open([list(later("q", { asked_at: asked }))]);
+    const short: string[] = [];
+    const stop = watch(() => short.push(i18n.shortMoment(asked)));
+    flushSync();
+    expect(lineOf("Decide q")).not.toContain(i18n.day(asked));
+    expect(short.at(-1)).toBe(i18n.time(asked));
+    vi.setSystemTime(new Date(2027, 0, 3, 0, 0, 30));
+    await vi.advanceTimersByTimeAsync(60_000);
+    flushSync();
+    expect(lineOf("Decide q")).toContain(`${i18n.day(asked)} ${i18n.time(asked)}`);
+    expect(short.at(-1)).toBe(i18n.dayTime(Date.parse(asked)));
+    stop();
   });
 });
 

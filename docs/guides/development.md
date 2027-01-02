@@ -2,7 +2,7 @@
 title: Development
 description: Commands, the structure of the source, and the rules for tests.
 status: accepted
-last_updated: 2026-12-27
+last_updated: 2027-01-02
 ---
 
 # Development
@@ -34,7 +34,7 @@ The kaoiro server has to list `http://localhost:5173` in
 |--------|----------|---------|
 | `src/protocol/` | Types, checks at the entry, the state, the connection | Nothing of the others |
 | `src/auth/` | Login, its storage, the HTTP calls | `protocol/` |
-| `src/i18n/` | Texts in English and Japanese | — |
+| `src/i18n/` | Texts in English and Japanese | `ui/clock.svelte.ts` |
 | `src/workspace-app.svelte.ts` | Shared connection, workspace and page lifecycle | All |
 | `src/app.svelte.ts` | Device login and notifications, with the shared workspace | All |
 | `src/cookie-app.svelte.ts` | Same-origin login and its lifecycle, with the shared workspace | All |
