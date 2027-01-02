@@ -618,6 +618,71 @@ describe("the focus", () => {
     );
   });
 
+  /** A browser takes the focus from a control that becomes disabled; jsdom leaves it there. */
+  async function leftByTheBrowser(button: HTMLButtonElement) {
+    expect(button.disabled).toBe(true);
+    button.disabled = false;
+    button.blur();
+    button.disabled = true;
+    await new Promise((done) => setTimeout(done));
+    expect(document.activeElement).toBe(document.body);
+  }
+
+  const working = snapshot(wire("a", { state: "thinking" }));
+
+  it("goes on after a pressed button that the browser left, once the button is gone", async () => {
+    let answer!: (outcome: Outcome) => void;
+    const fake = open("#/agent/a", [working, ROOMS], () => new Promise((done) => (answer = done)));
+    const stop = screen.getByRole<HTMLButtonElement>("button", { name: en.agent.stop });
+    stop.focus();
+    await fireEvent.click(stop);
+    await leftByTheBrowser(stop);
+    // The reply can come first and enable the button again.
+    answer({ kind: "done", reply: {} });
+    await tick();
+    fake.push(["envelope", wire("a", { state: "waiting_input" })]);
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialogs()[0]!.querySelector("h2")));
+  });
+
+  it("goes to the heading of the page when a pressed mark is gone", async () => {
+    const marks = (...ids: string[]): [string, unknown] => [
+      "action_marker_snapshot",
+      {
+        agents: { a: ids.map((id) => ({ id, reason: "look", updated_at: at(1) })) },
+        requests: {},
+      },
+    ];
+    const fake = new FakeApp(
+      "#/",
+      [ALL, ROOMS, marks("m1")],
+      { action_marker: "v1", action_marker_clear: "v1" },
+      vi.fn(() => new Promise<Outcome>(() => {})),
+    );
+    render(Root, { app: fake.app });
+    const done = screen.getByRole<HTMLButtonElement>("button", { name: en.waiting.clear });
+    done.focus();
+    await fireEvent.click(done);
+    await leftByTheBrowser(done);
+    fake.push(marks());
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 1, name: en.desks.title }),
+      ),
+    );
+  });
+
+  it("does not follow a control that the person left", async () => {
+    const fake = open("#/agent/a", [working, ROOMS]);
+    const stop = screen.getByRole<HTMLButtonElement>("button", { name: en.agent.stop });
+    stop.focus();
+    stop.blur();
+    await new Promise((done) => setTimeout(done));
+    fake.push(["envelope", wire("a", { state: "waiting_input" })]);
+    await new Promise((done) => setTimeout(done));
+    expect(screen.queryByRole("button", { name: en.agent.stop })).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("goes to the heading of the page, not of something above it", async () => {
     const fake = open("#/", [snapshot(permission("a", "p1"), question("b", "q1")), ROOMS]);
     const button = screen.getByRole("button", { name: en.waiting.look });
