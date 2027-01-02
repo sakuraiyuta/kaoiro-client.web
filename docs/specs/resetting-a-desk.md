@@ -106,15 +106,17 @@ be opened again.
 ### Names
 
 A choice belongs to the id of an agent, and the person makes it by the name. So every name in the dialog is the present
-one, from the lists of the page, also during the run and in the result. Where no list has the agent any more, or the
-connection of the dialog has ended, the last known name stays. Where two agents that the dialog names have the same
-name, both show the id behind it: `Twin (host.1)`. That follows the present names too.
+one, from the lists of the page, also during the run and in the result. Where two agents that the dialog names have the
+same name, both show the id behind it: `Twin (host.1)`. That follows the present names too. An agent that no list has
+now, as after a deletion, is named as it was when the dialog first named it, and **always** with its id. That name can
+be an old one, and the id says who is meant.
 
 **A new name of any row before the run ends the confirmation**, whether the row is taken or not, also if the agent gets
 its old name back. Nothing is requested. The rows stay and show the present names, nothing can be chosen, and the dialog
 says "An agent was renamed. Close this and open it again." (エージェントの名前が変わりました。閉じて、開き直してください。)
-"Before the run" includes the wait for the second look at the targets. After that a new name changes only what is shown,
-since the person has confirmed by then. A name that the page does not know at the moment is no new name.
+"Before the run" includes the wait for the second look at the targets, and covers the names that this page has received by
+then. One that arrives later changes only what is shown, even if it was given earlier. A name that the page does not know
+at the moment is no new name.
 
 ### When it has no footing any more
 
@@ -189,10 +191,11 @@ desks is no such end: the dialog stays in front, and the run goes on.
   - between the two, an agent that begins to work, another order of the desks, and a move between two other desks: the
     run begins;
   - a new name of a row that is taken and of one that is left out, two names exchanged, and one changed and changed
-    back: before "Reset", and heard only between "Reset" and the second reply. Nothing is requested, and the rows show the
-    present names. A new name of an agent without a row: the run begins;
+    back: before "Reset", and received between "Reset" and the second reply. Nothing is requested, also no
+    `close_conversation`, and the rows show the present names. A new name of an agent without a row: the run begins;
   - a new name during the run and after it: every request goes to the confirmed ids, and the rows and the lists of names in
-    the result show the new name. A deletion and the end of the connection: the last known name stays;
+    the result show the new name. A new name and then a deletion, of a row, of one that is left out because its desk is not
+    known and of one that came up since: the name of the beginning with the id, also if another agent has that name now;
   - two equal names from the start, and names that become equal before the run and during it: each of the two shows its id,
     and no other row does;
   - each line of the table, for the first and the last request of its kind, that the next one follows, and the
