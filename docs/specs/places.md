@@ -1,6 +1,6 @@
 ---
 title: Places
-description: Where things are on the pages, which controls fold away and at which width, how the bar at the top stays, and what a reload comes back to.
+description: Where things are on the pages, how many seats a desk shows at first, which controls fold away and at which width, how the bar at the top stays, and what a reload comes back to.
 status: accepted
 last_updated: 2027-01-02
 related_adrs: [5]
@@ -14,7 +14,8 @@ papers on it. The operator chose this on 2026-12-28 together with the [look](loo
 to its dangerous buttons, and wanted the controls of a desk and the choices of an order folded away on a phone.
 
 The lead stays first, and the orders are those of [moving around](moving-around.md).
-The work of the other agents folds at every width. Nothing is left out in a narrow window.
+The work of the other agents folds at every width. In a wide window a desk shows
+[one row of seats](#seats-of-a-desk) at first. Nothing is left out in a narrow window.
 
 "Narrow" is up to 640 pixels, as in [phone layout](phone-layout.md). Two columns need more than 900 pixels.
 
@@ -106,9 +107,10 @@ IME composition stay, as long as the same addressee can be written to and the sa
 the page two things are done: the state shown is not replaced before the start is there, and the papers with the
 reports keep their height [for a time](desk-sheet.md#when-there-are-no-rows).
 
-**The seats.** In a wide window they go on in a new row if they do not fit, and each row but the last stands on a
-thin edge of the board. In a narrow one they stay in one row that scrolls sideways, as today, so that ten agents
-take the height of three. A seat is wide enough for "Context 91%" and "5 hours: used up" in one line.
+**The seats.** In a wide window a desk shows [one row of them at first](#seats-of-a-desk). Opened, they go on in new
+rows, and each row but the last stands on a thin edge of the board. In a narrow window they stay in one row that
+scrolls sideways, so that ten agents take the height of three. A seat is wide enough for "Context 91%" and
+"5 hours: used up" in one line.
 The empty seat is drawn as an outline with a plus and its words. If it cannot be pressed, its words and outline are
 grey.
 
@@ -117,6 +119,62 @@ other; in one with [little](dashboard-gaps.md#little-room) they are where [usage
 [Agent settings](agent-settings.md) open in a dialog above the conversation.
 Below those limits, above the Settings button and the filters, stands the
 [work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view); where the limits are not there it follows the head.
+
+## Seats of a desk
+
+With many agents the seats filled a wide window and pushed the reports below it. The operator decided on 2027-01-02,
+after pictures of the result, that a desk shows one row at first
+([issue 106](https://github.com/sakuraiyuta/kaoiro-client.web/issues/106)). This holds for every desk page in a window
+that is not narrow. The list of desks does not change, and neither does a narrow window, whose one row scrolls sideways.
+
+- **One row.** It holds the seats that would stand in the first row if all were shown: the lead first, then the others
+  in the [chosen order](moving-around.md#order-of-desks-and-agents), as many as fit side by side, and at least one.
+- **Nothing to fold.** If the seat of every agent stands in the first row, there is no button. The empty seat for
+  starting an agent follows as always, in the next row if it does not fit.
+- **Something to fold.** The seats after the first row and the empty seat are not shown: a screen reader and the Tab key
+  do not reach them. Below the wall, at its right end, is the [button](#folds) of the fold. Closed it says how many
+  agents are folded away; open it offers one row again. Open, all seats are shown, and the empty seat after them.
+- **What the folded seats show.** While closed, the button has a mark for each kind below that a folded seat
+  shows, with the number of such seats. A seat counts in each kind that it has.
+
+| Mark | A folded seat counts if | Shape |
+|------|-------------------------|-------|
+| Errors | its state is an error, or a limit of it is used up | ▲ |
+| Waiting | its state is one that the seat shows as stopped: it waits for a permission or an answer | ■ |
+| Not connected | its agent is not connected | – |
+| Warnings | its context is used to 80 percent or more, a limit is nearly used up, or the client does not know its state | ◆ |
+
+  The words and the shapes are [those of a seat](look.md), so the mark is never a colour alone. A viewer gets the kinds
+  that the seats of a viewer show. A seat that waits counts also when no request of it has arrived, and also when
+  [what waits](#pages) lists it: the list and the mark may then say it twice.
+
+- **Changes.** Another width of the window, another order, an answer that moves a seat when they are ordered by it, a
+  member that comes or goes, and a new state can move a seat into or out of the first row and change the number and
+  the marks. The page does not scroll for it, and nothing is announced.
+- **Focus.** Pressing the button leaves the focus on it. If the seat that has the focus is folded away, by a narrower
+  window, another order or another member, the focus goes to the button. If the button goes away because all seats fit,
+  the rule for [where the focus goes](moving-around.md#where-the-focus-goes) holds.
+- **Under a folded seat.** Its [Restore and Delete](#buttons-under-a-name-plate) are reached by showing the rows. The
+  Restore of the offline agents of a desk, on the board, stays as it is.
+- **Kept.** It is one of the [folds](#folds) of the page: closed when a desk opens, kept while it is open, also through
+  a narrow window, and open again after [a reload](#after-a-reload).
+
+### Checks for the row of seats
+
+| Case | Expect | Negative control |
+|------|--------|------------------|
+| 15 agents, 1610, 1440, 901 and 700 wide; open and close | One row with the lead first, the number of the others on the button; open, all seats and the empty one; one row again | Take a fixed number for a row, or show the empty seat while closed |
+| Agents that fill the row exactly, and one fewer | No button. The empty seat goes to the next row, or stays in the first | Offer to show none |
+| Folded agents, one each: an error, a permission awaited with its request, an answer awaited with no request arrived, not connected, 80 percent of the context, a limit nearly used up, an unknown state; operator and viewer | A mark and the number for each kind that the seats of that person show, in the order of the table | Leave out a waiting seat because its request is listed, or because none arrived |
+| One folded agent that waits and has 80 percent of the context, one that waits with a limit used up, one with an error and a limit used up | The first counts in Waiting and Warnings, the second in Waiting and Errors, the third once in Errors | Count a seat in one kind only, or drop the other kinds of a waiting seat |
+| The same state on a seat of the first row and on a folded one | The number counts the folded one alone | Count the shown seats too |
+| Change the lead, so that a folded agent comes first | The first row, the number and the marks follow | Keep the row of the former lead |
+| Resize, change the order, add and remove an agent, let an answer move a seat | The first row, the number and the marks follow, and the page does not scroll | Decide the first row once, when the page is drawn |
+| Focus on the last seat of the first row, then narrow the window so that it folds | The focus is on the button | Leave the focus on the page body |
+| Focus on the button, then the last folded seat comes into the first row: a member leaves, or the window widens | The button goes, and the focus follows the rule | Leave the focus on the page body |
+| Closed, Tab through the wall, and read it with a screen reader | Folded seats are not reached | Hide them from sight only |
+| Open, then reload; open, go to another desk and back; narrow to 640 and widen | Open after the reload, closed at the other desk and on the way back, open after the width changes | Lose it on a reload, or keep one choice for all desks |
+| 360 and 640 wide | One row that scrolls sideways, no button | Fold a narrow window |
 
 ## Buttons under a name plate
 
@@ -155,7 +213,7 @@ even at a full desk ([issue 20](https://github.com/sakuraiyuta/kaoiro-client.web
   measured 174.56 px in English (77.97 and 88.59 px) and 130.03 px in
   Japanese (52.02 and 70.02 px), including the 8 px gap in both totals.
   With the usual 14 px padding the English pair took 198.56 px.
-- There is no second list or fold for these seats. Agents known only by
+- There is no second list or fold for Restore and Delete. Agents known only by
   name keep their count, state, links and individual controls below the
   seats. A notice after Restore there can move a seat, another name
   or a different action under
@@ -228,10 +286,15 @@ today.
 | Of the lobby | "Start, lead and reset" | At the end of the line of its heading |
 | Of the lead's status line | "Status line of NAME" | In that heading at every width, while "Where it stands" is shown |
 | Of the other agents at a desk | "What the others say they do" | In the heading of their paper at every width |
+| Of the [seats](#seats-of-a-desk) in a wide window | "Show N more", open "Show one row" | Below the wall, at its right end |
+| Of the [work status](dashboard-gaps.md#1-the-status-line-in-the-agent-view) in a conversation | "Work status" | In the line of that section |
+| Of the [running work](running-work.md#where-and-when) in a conversation | "Running work (N)" | The heading of the list |
 
-- The controls open below the line of the button, inside the page, and push the rest down. The buttons to reset and
-  delete come last, after a line and the name of the desk, or "All desks" in the fold of the list.
-- What waits, the people, the matter and a conversation are never folded.
+- The controls of a desk, of the list and of the lobby open below the line of the button, inside the page, and push the
+  rest down. The buttons to reset and delete come last, after a line and the name of the desk, or "All desks" in the
+  fold of the list.
+- What waits, the matter and the messages of a conversation are never folded. Of the people, a desk in a wide window
+  shows one row at first.
   A [permission recovery row](permission-recovery.md#where-to-act) opens an agent's settings
   and focuses the permission heading.
 - Only operators see the [lead's paper](desk-sheet.md#the-lead). Its status line
@@ -242,13 +305,15 @@ today.
 - A fold is closed when a page opens. The only exception is [a reload](#after-a-reload) that opens again what was open.
   After that only its button changes it. It keeps its state while the page is
   open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
-  desk is another page.
+  desk is another page. The two folds of a conversation are closed whenever the conversation opens. They belong to it
+  and not to the page: a change of desk under a conversation that stays open leaves them as they are, and a reload
+  opens them again.
 - Each lead has a separate fold on that page. The first report for that
   lead shows the button closed, unless a reload opened this fold again. A change of lead uses the new lead's fold.
   Returning to a previous lead or getting the report back after a reconnect
   restores the choice for that lead.
-- The button says whether it is open, also to a screen reader, and its controls follow it in the order of the Tab
-  key. Escape does not close it, because it covers nothing.
+- The button says whether it is open, also to a screen reader. What it opens follows it in the order of the Tab key,
+  but for the seats, which stand before their button. Escape does not close it, because it covers nothing.
 - The outcome of an action is told where it is told today, outside the fold.
 
 ## After a reload
@@ -260,7 +325,8 @@ the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, 
 
 **What the person sees.**
 
-- The [folds](#folds) that were open are open again as soon as the page is drawn.
+- The [folds](#folds) that were open are open again as soon as the page is drawn, also those of a conversation that
+  the address names. Which seats are folded is settled before the page goes to its place.
 - Then each line is where it was in the window, as far as the page is the same. A bar that has another height than
   before the reload, as with a notice, makes no difference. A page that is shorter now shows its end.
 - The page goes there once: when the reports of the desk, on the list those of the lobby, are no longer awaited, and
@@ -276,7 +342,7 @@ the browser tells the page so (`document.wasDiscarded`, as Chrome does). Below, 
   with the press of a new login, the folds stay closed too. After that they are open already and stay so.
 - Another reload before the page is there keeps the place of the first.
 - If the address names an open conversation, the page behind it comes back. The conversation opens
-  [at its end](moving-around.md#where-a-conversation-opens), as always.
+  [at its end](moving-around.md#where-a-conversation-opens), as always, with its folds as they were.
 
 **What is kept.** The address, how far the page was from the top of the window, and the names of the open folds: ids and
 a number, no text of a person or an agent. It is written when the page is left, into the `sessionStorage` of the tab,
@@ -317,6 +383,12 @@ If the width changes while a control has the focus, the same rule holds.
 | Actions and order | 操作と並び順 |
 | Start, lead and reset | 起動・まとめ役・リセット |
 | N not connected | 未接続 N 人 |
+| Show N more | ほか N 人を表示 |
+| Show one row | 1 段に戻す |
+| Errors N | エラー N |
+| Waiting N | 待ち N |
+| Not connected N | 切断 N |
+| Warnings N | 警告 N |
 
 A waiting room without a name of its own is "ロビー" in Japanese, and there its last row says "ロビーの操作", without a
 space before の.

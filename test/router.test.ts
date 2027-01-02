@@ -21,6 +21,11 @@ describe("the history", () => {
     history.replaceState(null, "", "#/");
   });
 
+  it("hands what lies over a page the state of that page", () => {
+    const page = router.open();
+    expect(router.page).toBe(page);
+  });
+
   it("closing a conversation goes back to where it was opened", async () => {
     await visit("#/desk/r1");
     const { length } = history;

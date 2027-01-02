@@ -63,6 +63,9 @@ shape too.
 
 - One exception: in a table of [assignments](../specs/assignments.md#a-stage) the green, yellow and grey discs and the red
   ring are the marks of the stages. The word is beside each. They stand nowhere else.
+- Another: the heading of [running work](../specs/running-work.md#where-and-when) in a conversation has its own light
+  yellow ground, which the operator chose so that work that runs is noticed. It is no mark of attention and has no
+  shape.
 - The surfaces are the board (dark green), the wall and the paper. Each brings its own text, edge and ring, so a part
   uses the names of its surface and not a fixed colour.
 - Light and dark follow the system. A new colour gets a name in `base.css` with a value for both, and a place in the
@@ -123,6 +126,8 @@ There are five kinds of text:
   narrow, and it has to work from 360.
 - **Nothing is left out on a phone.** It moves or folds: the controls of a desk and the choices of an order fold,
   because they are used rarely; what waits, the people and the matter do not.
+- A wide window shows [one row of seats](../specs/places.md#seats-of-a-desk) at first. The button of the fold marks
+  what the folded seats show.
 - The page never scrolls sideways. Wide content, such as code, scrolls in itself.
 - A window over the page is wide where something is read, chosen or written, and small where it confirms an act or asks
   for a name ([sizes](../specs/look.md#windows-over-the-page)).

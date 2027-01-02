@@ -47,9 +47,20 @@ At a desk, put the points in the space above the seat's face, without covering t
 waiting card. The same indication is at the face in the conversation. One point represents one
 counted root. For more than eight, show eight points and the full number beside them.
 
-In the agent's conversation put an initially open fold "Running work ({n})" between the
+In the agent's conversation put a fold "Running work ({n})", closed at first, between the
 conversation controls and the transcript. Its count is the number of listed rows, which can differ from the points. Hide the fold if no row
-is shown, and keep the person's open / closed choice while it is absent. Each row has its kind,
+is shown, and keep the person's open / closed choice while it is absent. It is one of the
+[folds](places.md#folds): closed when the conversation opens, and open again after a
+[reload](places.md#after-a-reload) that comes back to the conversation.
+
+The heading has a ground of its own, light yellow, over the whole width of the conversation, so
+that work that runs is noticed while its list is closed. The operator chose the colour on
+2027-01-02 ([issue 106](https://github.com/sakuraiyuta/kaoiro-client.web/issues/106)). It has its
+own name in `base.css`, `--running`, with a value for light (`#fcefc0`) and for dark
+(`#453b17`), and does not take the name of the warnings, so that either can change alone. The
+heading has no shape of a mark. Text on it keeps 4.5 to 1.
+
+Each row has its kind,
 description or "No description", optional subagent type or workflow name, and how long it has
 run when a time can be read. A subagent may also show its last tool name. A description is the
 agent's own text and may contain sensitive information; it is not a command line supplied by
@@ -101,6 +112,7 @@ number beside eight points sits lower without moving the points.
 | Many roots | One dot for each | At most eight dots and the full number | Keep the face and controls legible at 360 px |
 | Description | Two lines with a tooltip | Wrap up to three lines | A touch screen has no tooltip |
 | Lost connection | Purges on the session's teardown | Hides the count immediately | A retained page must not present old work as live |
+| The list at first | Open | Closed, with a ground of its own | The operator wants less room taken, and running work still noticed |
 
 ## Checked
 
@@ -110,6 +122,7 @@ number beside eight points sits lower without moving the points.
 | Selection | Every excluded type, unknown type, `skip_transcript`, retired pair; commands at 9.999 s and 10 s with unchanged input; updated snapshot rows, future or unreadable starts | Count `local_bash`, hide an unknown type, omit the duration from the start, or remove the recheck |
 | Roles and data | Operator, admin, viewer, role loss; mismatched ids, untrusted description and long text | Show retained tasks to a viewer; render description as markup |
 | Shared box, in Chrome | At all four viewport sizes, with an empty or five-line draft and the list open or closed, the heading stays operable and the transcript can scroll to its last line. The box has no scroll range. Compare eight and nine points in the conversation. | Restore the closed transcript's minimum or move the points when the count appears |
+| The fold, in Chrome | Closed at first in light and dark, the ground over the whole width; open and reload; close the conversation and open it again | Start open, use the warning colour by its name, or lose the choice on a reload |
 | Page, in Chrome | 0, 1, 8 and 9 roots; both languages; 1440×900, 1280×600, 720×450 and 360×420; composer height, reading position, portrait focus, keyboard and viewer | Restore the portrait replacement, hide the full count, forget the transcript adjustment or let the list push the composer out |
 | Point motion, in Chrome | Seat and conversation at 360 and 1440 px, light and dark, 1, 8 and 9 roots; fixed layout and still dots with reduced motion | Animate with reduced motion |
 

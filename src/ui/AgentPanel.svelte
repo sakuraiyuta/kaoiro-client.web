@@ -342,7 +342,7 @@
           <AgentSettings {lobby} {agentId} {renameButton} bind:open={settingsOpen} />
         {/snippet}
         {#snippet work()}
-          <RunningWork {tasks} />
+          <RunningWork {tasks} {agentId} />
         {/snippet}
       </Transcript>
       {#if naming !== null}

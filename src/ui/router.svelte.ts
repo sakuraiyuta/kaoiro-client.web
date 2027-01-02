@@ -8,6 +8,8 @@ const KEY = "kaoiro-client-ng.place";
 const reloads = ({ key = "", ctrlKey, metaKey }: Partial<KeyboardEvent>) =>
   /^(F5|Control|Meta|Shift)$/.test(key) || ((ctrlKey || metaKey) && /^r$/i.test(key));
 const pageTop = () => document.querySelector("main")!.getBoundingClientRect().top;
+/** The folds of a conversation, which go with it and not with the page under it. */
+const ofTalk = (fold: string) => /^(status|running):/.test(fold);
 
 /** Where the person is. The address keeps it, so that "back" and a reload work. */
 export interface Place {
@@ -54,6 +56,8 @@ export class Router {
   /** What the last load left, until the page is there again or the person does something. */
   #left: string[] | null = null;
   #page = new PageState();
+  /** The folds of the conversation that is open, for as long as it is. */
+  readonly talk = new PageState();
   #drawnAt = 0;
   /** Chosen for the move that is about to happen. */
   #next: Trip | null = null;
@@ -68,7 +72,11 @@ export class Router {
     try {
       const kept = store?.getItem(KEY)?.split("\n") ?? [];
       store?.removeItem(KEY);
-      if (again && kept[1]?.trim() && isFinite(Number(kept[1]))) this.#left = kept;
+      if (again && kept[1]?.trim() && isFinite(Number(kept[1]))) {
+        this.#left = kept;
+        if (kept[0] === location.hash)
+          for (const fold of kept.slice(2).filter(ofTalk)) this.talk.folds.add(fold);
+      }
     } catch {
       // Storage can refuse, as it can hold anything. This is then a load like any other.
     }
@@ -76,7 +84,8 @@ export class Router {
     for (const act of ["wheel", "pointerdown", "keydown"])
       addEventListener(act, acted, { signal, capture: true, passive: true });
     const leave = () => {
-      const left = this.#left ?? [location.hash, pageTop(), ...this.#page.folds];
+      const open = [...this.#page.folds, ...this.talk.folds];
+      const left = this.#left ?? [location.hash, pageTop(), ...open];
       try {
         store?.setItem(KEY, left.join("\n"));
       } catch {
@@ -111,7 +120,13 @@ export class Router {
   /** The state of a page that opens. */
   open(): PageState {
     const [hash, , ...folds] = this.#left ?? [];
-    return (this.#page = new PageState(hash === location.hash ? folds : []));
+    const own = hash === location.hash ? folds.filter((fold) => !ofTalk(fold)) : [];
+    return (this.#page = new PageState(own));
+  }
+
+  /** The state of the page that is open, for what lies over it. */
+  get page(): PageState {
+    return this.#page;
   }
 
   /** The page is drawn, and `whole` once none of its reports is awaited. */
@@ -163,6 +178,8 @@ export class Router {
     const next = parsePlace(location.hash);
     // A link to where the person is comes here too, and nothing is to start again.
     if (next.desk !== desk || next.agent !== agent) this.place = next;
+    // Also if its folds were never drawn, as after a reload that is left at once.
+    if (next.agent !== agent) this.talk.folds.clear();
     // An entry that has a state was visited before. A new one remembers whether the page
     // that a conversation was opened from is right before it.
     if (history.state != null) return;

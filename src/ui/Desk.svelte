@@ -8,10 +8,11 @@
   import Composer from "./Composer.svelte";
   import { useApp } from "./context";
   import CopyTeam from "./CopyTeam.svelte";
-  import { leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
+  import { contextUse, leadOf, emptiness, isPresent, nameOf, roomLabel } from "./desks";
   import Fold from "./Fold.svelte";
   import FoldButton from "./FoldButton.svelte";
   import { focusDraft, focusOn } from "./focus";
+  import { CONTEXT_WARNING, stateLevel } from "./levels";
   import Lead from "./Lead.svelte";
   import LastRow from "./LastRow.svelte";
   import MatterSheet from "./MatterSheet.svelte";
@@ -28,6 +29,7 @@
   import { placeLink } from "./router.svelte";
   import { narrow } from "./screen";
   import Seat from "./Seat.svelte";
+  import { seatMark } from "./usage-words";
   import StartAgent from "./StartAgent.svelte";
   import StatusText from "./StatusText.svelte";
   import { watchSwipes } from "./swipe";
@@ -72,6 +74,74 @@
   const othersId = `${id}-others`;
   const othersOpen = $derived(page.isOpen("others"));
   const others = $derived(team?.seats.filter((agent) => agent !== lead) ?? []);
+  // One row of seats at first, as many as fit the width. See docs/specs/places.md#seats-of-a-desk.
+  const seats = $derived(lead ? [lead, ...others] : others);
+  const seatsId = `${id}-seats`;
+  let row = $state<HTMLElement>();
+  let fits = $state(Infinity);
+  $effect(() => {
+    const box = row;
+    if (!box) return;
+    const measure = () => {
+      const drawn = box.querySelectorAll<HTMLElement>(":scope > .place, :scope > .empty");
+      const width = Math.max(0, ...[...drawn].map((seat) => seat.offsetWidth));
+      if (width === 0) return;
+      const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+      fits = Math.max(1, Math.floor((box.clientWidth + gap) / (width + gap)));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    // At once, so that a reload finds the page at its height.
+    measure();
+    return () => observer.disconnect();
+  });
+  const folds = $derived(!narrow.current && seats.length > fits);
+  const folded = $derived(folds && !page.isOpen("seats"));
+  const shownSeats = $derived(folded ? seats.slice(0, fits) : seats);
+  /** What the folded seats show. A seat counts in each kind that it has. */
+  const alarms = $derived.by(() => {
+    if (!folded) return [];
+    const hidden = seats.slice(fits).map((agent) => ({
+      state: stateLevel(agent.state),
+      limit: seatMark(agent, app.operator)?.level,
+      full: (contextUse(agent) ?? 0) >= CONTEXT_WARNING,
+    }));
+    const count = (has: (seat: (typeof hidden)[number]) => boolean) => hidden.filter(has).length;
+    return [
+      {
+        level: "fault",
+        words: t.desks.hiddenFault,
+        count: count((seat) => seat.state === "fault" || seat.limit === "fault"),
+      },
+      {
+        level: "stopped",
+        words: t.desks.hiddenWaiting,
+        count: count((seat) => seat.state === "stopped"),
+      },
+      { level: "away", words: t.desks.hiddenAway, count: count((seat) => seat.state === "away") },
+      {
+        level: "attention",
+        words: t.desks.hiddenCare,
+        count: count(
+          (seat) => seat.state === "attention" || seat.limit === "attention" || seat.full,
+        ),
+      },
+    ].filter((alarm) => alarm.count > 0);
+  });
+
+  // A seat with the focus that is folded away passes the focus to the button of the fold.
+  let lost = false;
+  $effect.pre(() => {
+    const ids = new Set(shownSeats.map((agent) => agent.agentId));
+    const focused = row?.querySelector(":focus")?.closest<HTMLElement>("[data-seat], .empty");
+    const seat = focused?.dataset.seat;
+    lost = !!focused && (seat === undefined ? folded : !ids.has(seat));
+  });
+  $effect(() => {
+    void shownSeats;
+    if (lost) document.querySelector<HTMLElement>(`[aria-controls="${seatsId}"]`)?.focus();
+    lost = false;
+  });
   /** Null if the server offers this person no sheets, or the connection is lost. */
   const sheet = $derived(
     app.link.phase === "live" && hasSheets(app.link.capabilities) ? sheetOf(lobby, roomId) : null,
@@ -269,14 +339,14 @@
       </div>
     {/if}
     {#if team !== undefined}
-      <div class="seats">
-        {#each lead ? [lead, ...others] : others as agent (agent.agentId)}
+      <div class="seats" id={seatsId} bind:this={row}>
+        {#each shownSeats as agent (agent.agentId)}
           <Seat {agent} desk={roomId} lead={agent === lead} {lobby} />
         {/each}
         {#if team.seats.length === 0 && team.absent.length === 0}
           <p>{t.desks[emptiness(team, teams.incomplete)]}</p>
         {/if}
-        {#if !narrow.current}
+        {#if !narrow.current && !folded}
           {#key roomId}<StartAgent {page} room={roomId} seat />{/key}
         {/if}
       </div>
@@ -285,6 +355,20 @@
 </div>
 <div class="column board">
   {#if team !== undefined}
+    {#if folds}
+      <div class="more">
+        <FoldButton
+          {page}
+          name="seats"
+          label={folded ? t.desks.moreSeats(seats.length - fits) : t.desks.oneRow}
+          controls={seatsId}
+        >
+          {#each alarms as alarm (alarm.level)}
+            <span class="mark" data-level={alarm.level}>{alarm.words} {alarm.count}</span>
+          {/each}
+        </FoldButton>
+      </div>
+    {/if}
     <RestoreGroup {page} teams={[team]} />
     <AbsentAgents {lobby} ids={team.absent} desk={roomId} />
   {/if}
@@ -477,6 +561,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 14px 20px;
+  }
+  .more {
+    /* The button has the ground of paper on the board, and so have the marks on it. */
+    --dim: var(--sub);
+    display: flex;
+    margin-bottom: 12px;
   }
   /* Each row stands on an edge of the board. That of the last one is on the edge of the wall. */
   .seats > :global(*) {

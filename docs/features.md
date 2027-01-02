@@ -65,7 +65,7 @@ A desk is the place of a team, which is a room of kaoiro. Agents without a team 
 
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
-| See who sits at the desk and what state each agent is in | Both | - | [Pages](specs/places.md#pages) |
+| See who sits at the desk and what state each agent is in, one row at first in a wide window, with marks on the button for the folded seats | Both | - | [Seats of a desk](specs/places.md#seats-of-a-desk) |
 | See in a face that an agent waits for an answer; an operator also that its context is filling up | Both | - | [Faces](specs/faces.md) |
 | See in a face for about three minutes that a turn is done or ended with an error | Both | - | [Faces after a turn](specs/faces-after-a-turn.md) |
 | See on a seat that the context of an agent is nearly full, or a usage limit nearly or fully used | Operator | - | [Usage limits](specs/usage-limits.md#where-it-is-shown) |
@@ -109,8 +109,8 @@ page.
 | Function | Who | Needs from the server | Spec |
 |----------|-----|-----------------------|------|
 | Open an agent and see its name, state and id | Both | - | [Conversation](specs/phone-layout.md#conversation) |
-| Read the status line of the agent there, closed to its parts or, in a narrow or low window, to one line | Both | - | [Work status](specs/dashboard-gaps.md#1-the-status-line-in-the-agent-view) |
-| See points for running child tasks at the seat and in the conversation, and open the list of running work | Operator | `task_snapshot`, `task` | [Running work](specs/running-work.md) |
+| Read the status line of the agent there, closed to one line until it is opened | Both | - | [Work status](specs/dashboard-gaps.md#1-the-status-line-in-the-agent-view) |
+| See points for running child tasks at the seat and in the conversation, and open the list of running work, closed at first | Operator | `task_snapshot`, `task` | [Running work](specs/running-work.md) |
 | Resize the conversation from the left edge of a wide window | Both | - | [Conversation width](specs/moving-around.md#conversation-width) |
 | Open a waiting card from its agent's conversation | Operator | - | [Waiting cards in a conversation](specs/conversation-cards.md) |
 | Read the conversation, from the newest entry back | Operator | - | [Where a conversation opens](specs/moving-around.md#where-a-conversation-opens) |

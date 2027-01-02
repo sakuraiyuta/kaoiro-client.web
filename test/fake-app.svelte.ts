@@ -29,7 +29,16 @@ function routerAt(hash: string) {
   const place = parsePlace(hash);
   const link = (change: Partial<Place>) => placeLink({ ...place, ...change });
   const open = () => new PageState();
-  return { place, link, open, drawn: vi.fn(), replace: vi.fn(), closeAgent: vi.fn() };
+  return {
+    place,
+    link,
+    open,
+    page: new PageState(),
+    talk: new PageState(),
+    drawn: vi.fn(),
+    replace: vi.fn(),
+    closeAgent: vi.fn(),
+  };
 }
 
 /** A stand-in for App whose connection can change while a page is open. */

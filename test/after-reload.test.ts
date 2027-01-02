@@ -6,7 +6,7 @@ import { en } from "../src/i18n/en";
 import { i18n } from "../src/i18n/index.svelte";
 import Root from "../src/ui/Root.svelte";
 import { Router } from "../src/ui/router.svelte";
-import { wire } from "./envelope";
+import { child, wire } from "./envelope";
 import { FakeApp, type Events } from "./fake-app.svelte";
 import { changeMedia, matching } from "./setup";
 
@@ -138,6 +138,68 @@ describe("what is kept", () => {
   });
 });
 
+describe("the folds of a conversation", () => {
+  const TALK = "#/desk/r1/agent/a";
+  const events: Events = [...EVENTS, ["task_snapshot", { tasks: { a: { t: child("a", "t") } } }]];
+  const visit = async (hash: string) => {
+    const done = new Promise((moved) => addEventListener("hashchange", moved, { once: true }));
+    location.hash = hash;
+    await done;
+    await tick();
+  };
+  const draw = async (router: Router) => {
+    const app = new FakeApp("", events, { action_marker: "v1" });
+    app.router = router as never;
+    render(Root, { app: app.app });
+    await tick();
+  };
+  const status = () => screen.getByRole("button", { name: en.agent.workStatus });
+  const running = () => document.querySelector<HTMLDetailsElement>("details.running-work")!;
+  const state = () => [status().getAttribute("aria-expanded"), running().open];
+  const press = async () => {
+    await fireEvent.click(status());
+    running().open = true;
+    await fireEvent(running(), new Event("toggle"));
+  };
+
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+  });
+
+  it("stay over a change of desk, come back after a reload and close with it", async () => {
+    const first = load("navigate", TALK);
+    await draw(first);
+    await press();
+    const field = document.querySelector<HTMLTextAreaElement>("dialog textarea")!;
+    await fireEvent.input(field, { target: { value: "half written" } });
+    await visit("#/desk/r2/agent/a");
+    expect(state()).toEqual(["true", true]);
+    expect(field.isConnected && field.value).toBe("half written");
+    leave();
+    expect(written()).toEqual(expect.arrayContaining(["status:a", "running:a"]));
+    const lines = sessionStorage.getItem(KEY)!;
+    cleanup();
+    sessionStorage.setItem(KEY, lines);
+    await draw(load("reload", "#/desk/r2/agent/a"));
+    expect(state()).toEqual(["true", true]);
+    await visit("#/desk/r2");
+    leave();
+    expect(written()).not.toContain("status:a");
+    await visit("#/desk/r2/agent/a");
+    expect(state()).toEqual(["false", false]);
+  });
+
+  it("are gone if it is left before a reload has drawn it", async () => {
+    kept(TALK, -844, "status:a");
+    const router = load("reload", TALK);
+    expect(router.talk.isOpen("status:a")).toBe(true);
+    await visit("#/desk/r1");
+    expect(router.talk.folds.size).toBe(0);
+  });
+});
+
 describe("a reload", () => {
   it("opens the folds with the page, and goes once when the reports are there", async () => {
     kept(DESK, -844, "others", "lead:a");
@@ -169,9 +231,10 @@ describe("a reload", () => {
     ["back from another site", "back_forward", DESK],
     ["at another address", "reload", "#/desk/r2"],
   ])("does nothing for a page %s", async (_, type, hash) => {
-    kept(DESK, -844, "others");
+    kept(DESK, -844, "others", "status:a");
     const router = load(type, hash);
     expect(router.open().folds.size).toBe(0);
+    expect(router.talk.folds.size).toBe(0);
     await whole(router);
     expect(scrollBy).not.toHaveBeenCalled();
   });
