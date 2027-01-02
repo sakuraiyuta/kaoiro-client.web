@@ -76,8 +76,16 @@ no mark of its own: the time says it.
 
 Promises, with the checks and what has to make them fail:
 
-1.1. In the agent view, operators and viewers see the line, its time and History of the desk, at
-both widths. Fails if the section is missing; the check does not look at the desk behind it.
+1.1. In the agent view, operators and viewers have the section at both widths. Closed it has its
+fold button, and the time and History as below; the line itself shows once the button is pressed.
+Fails if the section is missing, if the line cannot be opened, or if closing takes the time or
+History away; the check does not look at the desk behind it.
+
+| Status line | Closed | Opened |
+|-------------|--------|--------|
+| Written, short or long | The button, the time and History | The line |
+| Cleared | The button and History | The words of the desk |
+| Never written, or the list did not arrive | The button alone | The words of the desk |
 
 1.2. In every window closed shows no text, and open shows all with no further button. Check a
 long first line that wraps with a paragraph below, a one-line line and a missing one. Measure
