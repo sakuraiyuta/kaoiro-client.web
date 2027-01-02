@@ -30,9 +30,9 @@ In a narrow window, more controls are folded away or moved:
   **Settings**. The checkboxes read **Messages** and **Tools**.
 - Swipe left or right on an empty part of a desk to go to the next or previous desk. The seats scroll sideways.
 
-On a phone, tap **Work status** in a conversation to read it. An operator
-can check context use and limits under **Settings**. Work status and usage
-appear in the same places in a wide window if it is 800 px high or less.
+On a phone, tap **Work status** in a conversation to read it, as on a
+computer. An operator can check context use and limits under **Settings**,
+also in a wide window if it is 800 px high or less.
 
 ## On the home screen
 

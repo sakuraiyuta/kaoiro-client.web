@@ -28,12 +28,11 @@ The conversation opens at the newest entry. **Show earlier entries** brings olde
 or **Tools and system** to see those too.
 
 The top of the conversation shows the agent's state, model, context use
-and limits. **Work status** shows what the agent wrote about its work.
-Select **History** to see earlier entries.
+and limits. Select **Work status** to read what the agent wrote about its
+work, and **History** to see earlier entries.
 
-- If the window is 640 px wide or less, or 800 px high or less, select the
-  **Work status** row to open it. Look under **Settings** for context use
-  and limits.
+- If the window is 640 px wide or less, or 800 px high or less, look under
+  **Settings** for context use and limits.
 - Only in a narrow window (640 px or less) does the model also move to
   **Settings**. The checkboxes then read **Messages** and **Tools**.
 

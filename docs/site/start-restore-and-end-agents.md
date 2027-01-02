@@ -20,7 +20,8 @@ may do, first message and desk](../images/site-start-en.png)
 
 ## Start an agent
 
-In a wide window, **Start an agent** is the empty seat after the last one. In a narrow window it is under **Actions and
+In a wide window, **Start an agent** is the empty seat after the last one. If the desk shows one row of agents with a
+button below it, select **Show N more** first. In a narrow window it is under **Actions and
 order**, or under **Start, lead and reset** in the waiting room.
 
 1. Choose what the window asks for, such as **Persona**, **Directory** and **Engine**. A name and a first message are
