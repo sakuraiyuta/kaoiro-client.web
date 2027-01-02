@@ -114,6 +114,11 @@ export class Router {
     return (this.#page = new PageState(hash === location.hash ? folds : []));
   }
 
+  /** The state of the page that is open, for what lies over it. */
+  get page(): PageState {
+    return this.#page;
+  }
+
   /** The page is drawn, and `whole` once none of its reports is awaited. */
   drawn(whole: boolean): void {
     this.#drawnAt ||= performance.now();

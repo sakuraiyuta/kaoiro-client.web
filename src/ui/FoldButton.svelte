@@ -1,8 +1,15 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { PageState } from "./page.svelte";
 
-  type Props = { page: PageState; name: string; label: string; controls?: string };
-  let { page, name, label, controls }: Props = $props();
+  type Props = {
+    page: PageState;
+    name: string;
+    label: string;
+    controls?: string;
+    children?: Snippet;
+  };
+  let { page, name, label, controls, children }: Props = $props();
 </script>
 
 <button
@@ -12,6 +19,7 @@
   onclick={() => page.flip(name)}
 >
   {label}
+  {@render children?.()}
 </button>
 
 <style>

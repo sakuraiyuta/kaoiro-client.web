@@ -1,57 +1,41 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
   import type { LobbyState } from "../protocol/types";
+  import { onDestroy } from "svelte";
+  import { useApp } from "./context";
   import FoldButton from "./FoldButton.svelte";
   import HistoryButton from "./HistoryButton.svelte";
-  import { PageState } from "./page.svelte";
-  import { cramped } from "./screen";
-  import { leavesOut } from "./status-parts";
   import StatusText from "./StatusText.svelte";
 
   /** The status line in the view of one agent. See docs/specs/dashboard-gaps.md. */
   let { lobby, agentId }: { lobby: LobbyState; agentId: string } = $props();
 
+  const app = useApp();
   const id = $props.id();
   const t = $derived(i18n.t.agent);
-  /** Open or closed lasts as long as the view, and is not stored. */
-  const page = new PageState();
-  const open = $derived(page.isOpen("status"));
-  /** With little room nothing of the line is shown until it is opened. */
-  const shown = $derived(!cramped.current || open);
+  // A fold of the page: closed when the conversation opens, open again after a reload.
+  const page = app.router.page;
+  const fold = $derived(`status:${agentId}`);
+  const open = $derived(page.isOpen(fold));
+  onDestroy(() => page.folds.delete(fold));
   const line = $derived(lobby.statusLines?.get(agentId));
   /** Only a written line has a time to say; a cleared one has History alone. */
   const written = $derived(line?.head == null ? null : line.updatedAt);
-  const more = $derived(line !== undefined && leavesOut(line));
 </script>
 
 <section aria-label={t.workStatus}>
   <div class="row">
-    {#if cramped.current}
-      <FoldButton {page} name="status" label={t.workStatus} controls={shown ? id : undefined} />
-    {:else}
-      <h3>{t.workStatus}</h3>
-    {/if}
+    <!-- One line in every window: the text comes only when it is asked for. -->
+    <FoldButton {page} name={fold} label={t.workStatus} controls={open ? id : undefined} />
     {#if written !== null}
-      <time datetime={written}>
-        {cramped.current ? i18n.shortMoment(written) : i18n.t.desk.written(i18n.moment(written))}
-      </time>
+      <time datetime={written}>{i18n.shortMoment(written)}</time>
     {/if}
     <HistoryButton {lobby} {agentId} />
   </div>
-  {#if shown}
+  {#if open}
     <div class="text" {id}>
-      <StatusText {lobby} {agentId} inParts bare brief={!open} />
+      <StatusText {lobby} {agentId} inParts bare />
     </div>
-    {#if !cramped.current && (open || more)}
-      <button
-        class="link more"
-        aria-expanded={open}
-        aria-controls={id}
-        onclick={() => page.flip("status")}
-      >
-        {open ? t.showLess : t.showAll}
-      </button>
-    {/if}
   {/if}
 </section>
 
@@ -75,7 +59,6 @@
     gap: 4px 10px;
     align-items: center;
   }
-  h3,
   time {
     font-size: var(--fs-small);
   }
@@ -96,9 +79,6 @@
     min-height: 1.5em;
     max-height: 40dvh;
     overflow-y: auto;
-  }
-  .more {
-    align-self: flex-start;
   }
   @media (max-width: 640px) {
     section {

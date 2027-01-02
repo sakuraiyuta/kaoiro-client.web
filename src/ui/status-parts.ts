@@ -1,4 +1,3 @@
-import type { StatusLine } from "../protocol/types";
 import { renderMarkdown } from "./markdown";
 
 const TOKEN = /^(IDLE|WORKING|COORDINATING|WAITING|BLOCKED|DONE)(?=$|: )/;
@@ -51,21 +50,6 @@ export function partsOf(text: string, cut: boolean): Parts | null {
     next: next === "next: none" ? null : then,
     rest,
   };
-}
-
-const written = (head: string) => head.replace(/^\s*\n/, "").trimEnd();
-
-/**
- * The first three lines of the source, for a brief view of a line that is not read in parts. What
- * is behind them never reaches the page. See docs/specs/dashboard-gaps.md.
- */
-export const firstThree = (head: string) => written(head).split("\n").slice(0, 3).join("\n");
-
-/** Whether the brief view of a line leaves something out. */
-export function leavesOut({ head, truncated }: StatusLine): boolean {
-  if (head === null) return false;
-  const parts = partsOf(head, truncated);
-  return truncated || (parts ? parts.rest.trim() !== "" : firstThree(head) !== written(head));
 }
 
 /** The four parts of a first line that has the form, before any of them is read. */
