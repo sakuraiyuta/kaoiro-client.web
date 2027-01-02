@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { DeskReset, type ResetRow } from "../resetting.svelte";
   import { useApp } from "./context";
-  import { leadOf, nameOf, roomLabel } from "./desks";
+  import { labelsOf, leadOf, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import Face from "./Face.svelte";
   import { stateLevel } from "./levels";
@@ -63,17 +63,18 @@
       : [{ name: null, rows: reset.rows }],
   );
   const taken = $derived(reset.rows.filter((row) => row.taken).length);
-  const leftOut = $derived(
-    lobby ? (reset.targets?.leftOut ?? []).map((id) => nameOf(lobby, id)).join(", ") : "",
-  );
+  const label = $derived(labelsOf(lobby, reset.names));
+  const listed = (ids: readonly string[] = []) => ids.map(label).join(", ");
+  const leftOut = $derived(listed(reset.targets?.leftOut));
   const stay = $derived(reset.targets?.stay?.length ?? 0);
 
   const unasked = $derived({
     conversations: (reset.targets?.conversations.length ?? 0) - reset.closed - reset.unconfirmed,
-    names: reset.rows
-      .filter(({ taken, answer }) => taken && answer === null)
-      .map(({ name }) => name)
-      .join(", "),
+    names: listed(
+      reset.rows
+        .filter(({ taken, answer }) => taken && answer === null)
+        .map(({ agentId }) => agentId),
+    ),
   });
 
   /**
@@ -130,7 +131,11 @@
           {const said = $derived(told(row))}
           <li>
             <label>
-              <input type="checkbox" disabled={reset.phase !== "ready"} bind:checked={row.taken} />
+              <input
+                type="checkbox"
+                disabled={reset.phase !== "ready" || reset.renamed}
+                bind:checked={row.taken}
+              />
               <Face
                 persona={row.persona}
                 state={agent?.state ?? "disconnected"}
@@ -138,7 +143,7 @@
                 height={40}
               />
               <span class="who">
-                {row.name}{isLead(row.agentId) ? ` · ${i18n.t.desk.lead}` : ""}
+                {label(row.agentId)}{isLead(row.agentId) ? ` · ${i18n.t.desk.lead}` : ""}
                 {#if agent !== undefined}
                   <span class="mark" data-level={stateLevel(agent.state)}>
                     {i18n.t.states[agent.state] ?? agent.state}
@@ -166,7 +171,9 @@
           <li>{t.alsoLeftOut(count)}</li>
         {/if}
       </ul>
-      {#if reset.stop() !== null}<p role="alert"><strong>{t.reopen}</strong></p>{/if}
+      {#if reset.stop() !== null || reset.renamed}
+        <p role="alert"><strong>{reset.renamed ? t.renamed : t.reopen}</strong></p>
+      {/if}
     {:else if reset.phase === "over"}
       <div role="status">
         <p>{t.closed(reset.closed)}</p>
@@ -176,7 +183,7 @@
           <p>{t.unasked(unasked.conversations, unasked.names)}</p>
         {/if}
         {#if reset.since !== null && reset.since.conversations + reset.since.agents.length > 0}
-          <p>{t.since(reset.since.conversations, reset.since.agents.join(", "))}</p>
+          <p>{t.since(reset.since.conversations, listed(reset.since.agents))}</p>
         {/if}
       </div>
     {/if}

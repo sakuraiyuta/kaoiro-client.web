@@ -260,7 +260,7 @@ it.each(["connected", "deleted", "unknown", "moved", "across"])(
     expect(sent(fake)).toEqual(ids(...(change === "across" ? both : ["pc.a"])));
     if (change === "connected") expect(screen.queryByText(/PC.B: /)).toBeNull();
     if (change === "unknown") expect(screen.getByText("PC.B: " + t.unsure)).toBeTruthy();
-    if (change === "deleted") expect(screen.getByText("PC.B: " + t.deleted)).toBeTruthy();
+    if (change === "deleted") expect(screen.getByText("PC.B (pc.b): " + t.deleted)).toBeTruthy();
     if (change === "moved") expect(screen.getByText("PC.B: " + t.moved)).toBeTruthy();
   },
 );
@@ -672,3 +672,52 @@ it.each(["individual", "group"])(
     expect(within(paper()).getByText(t.pending(1))).toBeTruthy();
   },
 );
+
+const named = (...names: string[]) => {
+  const entries = names.map((n, i) => [both[i], { display_name: n, persona: wire(n).persona }]);
+  return ["directory", { entries: Object.fromEntries(entries) }] as const;
+};
+const labels = () =>
+  check().map((box) => box.closest("label")!.textContent!.replace(/\s+/g, " ").trim());
+
+it.each([true, false])("follows names and keeps the choice with its id, desk %s", async (desk) => {
+  const fake = open(events(), desk);
+  await show();
+  await fireEvent.click(check()[1]!);
+  fake.push(named("B", "A"));
+  await tick();
+  expect(labels()).toEqual(["B", "A"]);
+  fake.push(named("Twin", "Twin"));
+  await tick();
+  expect(labels()).toEqual(["Twin (pc.a)", "Twin (pc.b)"]);
+  expect(marks()).toEqual([true, false]);
+  await submit(1);
+  await vi.waitFor(() => expect(sent(fake)).toEqual(ids("pc.a")));
+});
+
+it("shows a deleted agent by its name of the opening and its id", async () => {
+  const fake = open();
+  const reply = await hold(fake);
+  fake.push(named("PC.B", "Bea"), ["agent_deleted", { agent_id: "pc.b" }]);
+  await tick();
+  expect(labels()).toEqual([`PC.B (pc.a) · ${t.asked}`, `PC.B (pc.b) · ${t.deleted}`]);
+  await reply();
+  expect(sent(fake)).toEqual(ids("pc.a"));
+  expect(within(paper()).getByText("PC.B (pc.b): " + t.deleted)).toBeTruthy();
+});
+
+it("tells equal names apart in the opened notes, but not in an individual one", async () => {
+  const fake = open();
+  await (
+    await hold(fake)
+  )();
+  const notes = () => [...paper().querySelectorAll("details strong")].map((n) => n.textContent);
+  expect(notes()).toEqual(both.map((id) => t.notes.restore(id.toUpperCase())));
+  fake.push(named("Twin", "Twin"), failure("pc.b"));
+  await tick();
+  expect(notes()).toEqual(both.map((id) => t.notes.restore(`Twin (${id})`)));
+  expect(within(paper()).getByText(/^Twin \(pc\.b\): /)).toBeTruthy();
+  fake.router.place.agent = "pc.a";
+  await tick();
+  expect(screen.getAllByText(t.notes.restore("Twin")).length).toBeGreaterThan(0);
+});

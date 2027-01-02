@@ -77,6 +77,19 @@ const STARTED = agents({ ...STATES, y: "idle" });
 const CUT_AGENTS = agents(STATES, { snapshot_incomplete: true });
 const CUT_DESKS = rooms(AT, { snapshot_incomplete: true });
 
+/** The directory, as the server sends it after a rename. */
+const named = (names: Json = {}): [string, unknown] => [
+  "directory",
+  {
+    entries: Object.fromEntries(
+      Object.keys({ ...STATES, ...names }).map((id) => [
+        id,
+        { display_name: names[id] ?? id.toUpperCase(), persona: { id: "mio", name: "Mio" } },
+      ]),
+    ),
+  },
+];
+
 interface Call {
   answer: (outcome: Outcome) => void;
 }
@@ -317,14 +330,13 @@ describe("the targets", () => {
     expect(changes(server.fake)).toEqual([]);
   });
 
-  it("stay the same when an agent works, is renamed or another desk changes", async () => {
+  it("stay the same when an agent works or another desk changes", async () => {
     const server = await ready();
     void server.reset.run();
-    server.fake.push(
-      agents({ ...STATES, a: "tool_running" }),
-      ["envelope", wire("b", { display_name: "Bea" })],
-      ["rooms_snapshot", { rooms: [...ROOMS].reverse(), memberships: { ...AT, x: "lobby" } }],
-    );
+    server.fake.push(agents({ ...STATES, a: "tool_running" }), [
+      "rooms_snapshot",
+      { rooms: [...ROOMS].reverse(), memberships: { ...AT, x: "lobby" } },
+    ]);
     await server.answer(listed([TALKS[1], TALKS[0], TALKS[2]]));
     expect(changes(server.fake)).toEqual(["close k1"]);
   });
@@ -641,6 +653,41 @@ describe("the run", () => {
   });
 });
 
+describe("a new name", () => {
+  it.each([
+    ["of a taken row", [{ b: "Bea" }]],
+    ["of a row that is left out", [{ a: "Ann" }]],
+    ["exchanged with another", [{ b: "C", c: "B" }]],
+    ["that is taken back", [{ b: "Bea" }, {}]],
+  ])("ends the confirmation before the run and at the second look: %s", async (_, names) => {
+    for (const isRunning of [false, true]) {
+      const { reset, fake, answer } = await ready([...EVENTS, named()]);
+      row(reset, "a").taken = false;
+      if (isRunning) void reset.run();
+      for (const one of names) {
+        await settle();
+        fake.push(named(one));
+      }
+      if (isRunning) await answer(listed());
+      expect([reset.phase, reset.canReset]).toEqual(["ready", false]);
+      await reset.run();
+      expect(changes(fake)).toEqual([]);
+    }
+  });
+
+  it("matters for the rows only, and does not stop a run", async () => {
+    const server = await ready();
+    server.fake.push(named({ x: "Xi", d: "Dee" }));
+    await settle();
+    void server.reset.run();
+    await server.answer(listed());
+    server.fake.push(named({ a: "C", c: "A" }));
+    await finish(server);
+    const resets = ["a", "b", "c"].map((id) => `session_reset clear ${id}`);
+    expect(changes(server.fake)).toEqual(["close k1", "close k2", ...resets]);
+  });
+});
+
 describe("an accepted reset", () => {
   const event = (name: string, id: string, more: Json = {}): [string, unknown] => [
     name,
@@ -810,6 +857,40 @@ describe("the dialog", () => {
     await fireEvent.click(button(t.close, dialog()));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(server.fake.reconnect).not.toHaveBeenCalled();
+  });
+
+  it("shows a new name and has to be opened again", async () => {
+    const server = page();
+    await openFromDesk(server);
+    server.fake.push(named({ a: "B", b: "A" }));
+    await tick();
+    expect(boxes()).toEqual(["C · Lead Ready", "B Idle", "A Thinking"]);
+    expect(within(dialog()).getByRole("alert").textContent).toBe(t.renamed);
+    const all = within(dialog()).getAllByRole<HTMLInputElement>("checkbox");
+    expect([button(t.go, dialog()), ...all].every(({ disabled }) => disabled)).toBe(true);
+    await fireEvent.click(button(en.matters.cancel, dialog()));
+    await openFromDesk(server);
+    for (const box of within(dialog()).getAllByRole("checkbox", { name: /^[BC]/ }))
+      await fireEvent.click(box);
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    while (server.calls.length > 0) await reply(server);
+    expect(changes(server.fake)).toEqual(["close k1", "close k2", "session_reset clear b"]);
+  });
+
+  it("tells equal names and a deleted agent apart by the id", async () => {
+    const server = page("#/desk/r1", [...EVENTS, named({ a: "Twin", b: "Twin" })]);
+    await openFromDesk(server);
+    expect(boxes()).toEqual(["C · Lead Ready", "Twin (a) Idle", "Twin (b) Thinking"]);
+    await fireEvent.click(button(t.go, dialog()));
+    await reply(server, listed());
+    server.fake.push(named({ a: "C" }));
+    await tick();
+    expect(boxes()).toEqual(["C (c) · Lead Ready", "C (a) Idle", "B Thinking"]);
+    const gone: [string, unknown] = ["agent_deleted", { agent_id: "b" }];
+    server.fake.push(named({ b: "Bea", a: "Twin" }), gone, CUT_AGENTS);
+    await reply(server);
+    expect(text()).toContain(t.unasked(1, "C, Twin (a), Twin (b)"));
   });
 
   it("says why the run stopped and what was not asked for", async () => {
@@ -1075,7 +1156,7 @@ describe("all desks", () => {
       ...["k2", "k3", "k5"].map((id) => `close ${id}`),
       ...["a", "b", "x", "y"].map((id) => `session_reset clear ${id}`),
     ]);
-    expect(server.reset.since).toEqual({ conversations: 2, agents: ["D"] });
+    expect(server.reset.since).toEqual({ conversations: 2, agents: ["d"] });
     expect(row(server.reset, "c").answer).toEqual({ kind: "away" });
     expect(server.reset.targets!.conversations).toEqual(["k2", "k3", "k5"]);
   });
@@ -1085,7 +1166,7 @@ describe("all desks", () => {
       [agents({ ...MORE, v: "idle" }), rooms({ ...AT, z: "zz", v: "zz" })],
       [...ALL, talk("k9", "a", "v"), talk("k10", "a", "ghost")],
     );
-    expect(server.reset.since).toEqual({ conversations: 2, agents: ["V"] });
+    expect(server.reset.since).toEqual({ conversations: 2, agents: ["v"] });
     expect(changes(server.fake)).toHaveLength(9);
   });
 
@@ -1212,6 +1293,24 @@ describe("all desks", () => {
     await fireEvent.click(checks[0]!);
     expect(go().textContent!.trim()).toBe("Close 4 conversations");
     expect(go().disabled).toBe(false);
+  });
+
+  it("names those without a row by the same rule", async () => {
+    const server = await openAll([]);
+    server.fake.push(named({ x: "X", z: "Zed" }));
+    await tick();
+    expect(text()).toContain(t.leftOut("Zed"));
+    server.fake.push(["agent_deleted", { agent_id: "z" }]);
+    await tick();
+    expect(text()).toContain(t.leftOut("Z (z)"));
+    await fireEvent.click(go());
+    server.fake.push(agents({ ...MORE, v: "idle" }), rooms({ ...AT, v: "r2" }));
+    await reply(server, listed([]));
+    while (server.calls.length > 0) await reply(server);
+    expect(text()).toContain(t.since(0, "V"));
+    server.fake.push(named({ v: "Vee", x: "V" }), ["agent_deleted", { agent_id: "v" }]);
+    await tick();
+    expect(text()).toContain(t.since(0, "V (v)"));
   });
 
   it("says nothing of closing without a conversation", async () => {

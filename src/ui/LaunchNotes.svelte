@@ -3,7 +3,7 @@
   import { isListed, isPlaced, type LaunchNote } from "../launches.svelte";
   import { useApp } from "./context";
   import DeleteAgent from "./DeleteAgent.svelte";
-  import { listedName, LOBBY, roomLabel } from "./desks";
+  import { labelsOf, listedName, LOBBY, roomLabel } from "./desks";
   import EndAgent from "./EndAgent.svelte";
   import type { Draft } from "./launch";
   import StartDialog from "./StartDialog.svelte";
@@ -136,18 +136,19 @@
     {const rows = $derived(notes.filter((n) => n.group === group))}
     {const problems = $derived(rows.filter((n) => problem(n) !== null))}
     {const count = $derived(rows.length - problems.length)}
+    {const label = $derived(
+      labelsOf(lobby, new Map(rows.map((n) => [n.agentId!, n.name ?? n.agentId!]))),
+    )}
     {const sent = $derived(rows.filter((n) => n.reply !== "skipped"))}
     <div class="paper note">
       {#if sent.length}
         <details>
           <summary>{count ? t.pending(count) : t.group}</summary>
-          {#each sent as note (note.key)}{@render individual(note, true)}{/each}
+          {#each sent as note (note.key)}{@render individual(note, label(note.agentId!))}{/each}
         </details>
       {:else}<strong>{t.group}</strong>{/if}
       {#each problems as note (note.key)}
-        {const name = $derived(nameFor(note))}
-        {const same = $derived(rows.some((n) => n !== note && nameFor(n) === name))}
-        <p>{name}{same ? ` (${note.agentId})` : ""}: {problem(note)}</p>
+        <p>{label(note.agentId!)}: {problem(note)}</p>
       {/each}
       {#if problems.length}
         <div class="actions">
@@ -161,17 +162,18 @@
 {/if}
 {#each notes as note (note.key)}
   {#if note.reply !== "skipped" && (!note.group || agentId !== null)}
-    {@render individual(note, false)}
+    {@render individual(note, null)}
   {/if}
 {/each}
-{#snippet individual(note: LaunchNote, grouped: boolean)}
+{#snippet individual(note: LaunchNote, label: string | null)}
+  {const grouped = $derived(label !== null)}
   {const failed = $derived(note.report?.ok === false)}
   {const toRepeat = $derived(isToRepeat(note))}
   {const where = $derived(place(note))}
   {const report = $derived(told(note))}
   <div class={grouped ? undefined : "paper note"}>
     <div role={grouped ? undefined : "status"}>
-      <p><strong>{t.notes[note.action](nameFor(note))}</strong></p>
+      <p><strong>{t.notes[note.action](label ?? nameFor(note))}</strong></p>
       <p>{words(note)}</p>
       {#if note.gone}
         {#if note.reply === "refused"}<p>{t.deleted}</p>{/if}

@@ -4,7 +4,7 @@
   import { i18n } from "../i18n/index.svelte";
   import { connected, type Skip } from "../launches.svelte";
   import { useApp } from "./context";
-  import { deskOf, listedName, roomLabel } from "./desks";
+  import { deskOf, labelsOf, listedName, roomLabel } from "./desks";
   import Dialog from "./Dialog.svelte";
   import { hostOf, waitWords } from "./launch";
   import type { Asked } from "./page.svelte";
@@ -47,6 +47,7 @@
   }
 
   const choices = $derived(rows.map((row) => ({ ...row, reason: why(row.id) })));
+  const label = $derived(labelsOf(app.link.lobby, new Map(rows.map((r) => [r.id, r.name]))));
   const chosen = $derived(choices.filter((row) => !omitted.has(row.id)));
   const count = $derived(chosen.filter((row) => !row.reason).length);
 
@@ -92,7 +93,7 @@
 
 <Dialog title={desk === null ? t.across : t.atDesk} focusTitle {onclose}>
   <p>{t.restoreHint}</p>
-  {#each choices as { id, name, reason, room }, i (id)}
+  {#each choices as { id, reason, room }, i (id)}
     {#if room !== rows[i - 1]?.room}
       <h3>{roomLabel(room, i18n.t.desks.waitingRoom, app.link.lobby?.rooms?.rooms)}</h3>
     {/if}
@@ -109,7 +110,7 @@
         }}
       />
       <span>
-        {name}{rows.some((r) => r.name === name && r.id !== id) ? ` (${id})` : ""}
+        {label(id)}
         {#if asked.has(id)}
           · {t.asked}{:else if reason}
           · {reason === "previous" && wait !== null ? waitWords(wait, t) : t[reason]}{/if}

@@ -1086,6 +1086,7 @@ export const en = {
     checkedOnce:
       "Who is at the desk is checked once more after you press Reset, by what this page has heard until then. If somebody moves an agent after that check, or this page has not heard of it, the requests can still reach it at its new desk.",
     reopen: "The connection or a list has changed. Close this and open it again.",
+    renamed: "An agent was renamed. Close this and open it again.",
     go: "Reset",
     close: "Close",
     closed: (count: number) => `Conversations closed: ${count}`,
