@@ -7,7 +7,14 @@
   import Face from "./Face.svelte";
   import { matterLine } from "./later";
   import { waitingLevel } from "./levels";
-  import { agentOf, isStopped, waitingCardTitle, waitingKey, type Waiting } from "./waiting";
+  import {
+    agentOf,
+    isStopped,
+    waitingCardTitle,
+    waitingKey,
+    waitingSince,
+    type Waiting,
+  } from "./waiting";
 
   /**
    * `room` names the desk of an agent; without it the list belongs to one desk. `asked` waits
@@ -47,12 +54,6 @@
     }
   }
 
-  function since(item: Waiting): string | null {
-    if (item.kind === "card") return item.card.since;
-    if (item.kind === "question") return item.question.askedAt;
-    return "since" in item ? item.since : null;
-  }
-
   function openPermission(event: MouseEvent, agentId: string): void {
     if (!app.operator || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (app.workspace) app.workspace.permissionFocus = agentId;
@@ -82,7 +83,7 @@
     <ul hidden={items.length === 0}>
       {#each items as item (waitingKey(item))}
         {const agentId = $derived(agentOf(item))}
-        {const at = $derived(since(item))}
+        {const at = $derived(waitingSince(item))}
         <li class={{ stopped: isStopped(item) }}>
           {@render face(agentId)}
           <div>

@@ -71,8 +71,10 @@ The [agent's conversation](conversation-cards.md) opens the same dialog.
 | `true` | "Stopped", as for a request | Yes, in the bar, on the card of the desk and in the order of the desks |
 | `false` | "Asks for you", as for a mark of an agent | No |
 
-- The order: requests and permission settings as today, then questions that are "stopped", the oldest first; then the
-  marks of the agents, the other questions, the oldest first, and the errors. "Oldest" is by `asked_at`, then by id.
+- The order, group by group: requests and permission settings, the questions that are "stopped", the marks of the
+  agents, the other questions, and the errors. In each group the oldest is first. A question's time is `asked_at`, then
+  its id; for the others equal times go by the agent's id, and marks then by their own id. An entry without a time, as a
+  request that cannot be shown or a permission setting, is last in its group.
 - An entry has the face, the name, the desk and the time, with the day unless it is today, then the decision, and for
   one that is not stopped "Needed by:" and that text. One button, "Answer", opens the dialog.
 - `needed_by` is a text of the agent. It orders nothing and nothing happens when a date in it has passed.
