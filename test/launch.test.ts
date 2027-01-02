@@ -22,6 +22,7 @@ import Root from "../src/ui/Root.svelte";
 import { isChanged, learned, targetOf, type Target } from "../src/ui/target";
 import { wire } from "./envelope";
 import { FakeApp, state, type Events } from "./fake-app.svelte";
+import { changeMedia } from "./setup";
 
 const t = en.launch;
 beforeEach(() => {
@@ -1669,6 +1670,30 @@ describe("the facts of an agent", () => {
     );
     expect(document.body.textContent).not.toContain("Setting last reported:");
     expect(screen.queryByText(t.reportsNone)).toBeNull();
+  });
+
+  it("shows the pending setting once in narrow Settings", async () => {
+    changeMedia("max-width: 640px");
+    try {
+      const pending = {
+        status: "pending",
+        requested: { sandbox: "workspace-write", network_access: false, approval: "never" },
+      };
+      open("#/desk/r1/agent/pc.a", [
+        agents({ "pc.a": wire("pc.a", { ext: { permission_control: pending } }) }),
+        rooms(),
+        hosts(),
+      ]);
+      await fireEvent.click(button(en.settings.title));
+      const setting = en.permission.setting(
+        `${t.sandboxes["workspace-write"]} · ${t.networkOff} · ${t.approvals.never}`,
+        en.permission.states.pending!,
+      );
+      expect(screen.getAllByText(setting)).toHaveLength(1);
+      expect(screen.queryByText(t.reportsNone)).toBeNull();
+    } finally {
+      changeMedia();
+    }
   });
 
   it("tell the permission that it reports while it is connected", async () => {

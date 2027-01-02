@@ -14,12 +14,14 @@
     agentId,
     limits = true,
     use = true,
+    pendingSetting = true,
   }: {
     lobby: LobbyState;
     agentId: string;
     limits?: boolean;
     /** Says the use of the context, unless it stands below the head. */
     use?: boolean;
+    pendingSetting?: boolean;
   } = $props();
 
   const agent = $derived(lobby.agents.get(agentId));
@@ -37,8 +39,11 @@
     if (reported !== null) return `${t.permission}: ${wordsOf(reported).join(" · ")}`;
     if (report?.setting.status === "pending") {
       const words = wordsOf(report.setting.requested, true);
-      if (words.length > 0)
-        return i18n.t.permission.setting(words.join(" · "), i18n.t.permission.states.pending!);
+      if (words.length > 0) {
+        return pendingSetting
+          ? i18n.t.permission.setting(words.join(" · "), i18n.t.permission.states.pending!)
+          : null;
+      }
     }
     return t.reportsNone;
   });
