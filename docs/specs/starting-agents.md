@@ -148,7 +148,9 @@ sandbox and for the approval, each on its own, the page tells three cases apart:
 - Without an observed permission, a pending setting with known requested values is shown in that
   line as the last reported setting waiting for the next work. Only the supplied values are named;
   they are not asserted to be in force. An observed permission takes precedence. Other setting
-  states and missing requested values keep the existing report. Viewers do not see the line.
+  states and missing requested values keep the existing report. A current `effective` report
+  takes priority over an outer permission report. Viewers do not see the line. At narrow widths,
+  the permission section of Settings shows the setting once.
 
 ## What is known after a request
 

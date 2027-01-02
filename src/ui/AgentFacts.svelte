@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../i18n/index.svelte";
+  import { isRecord } from "../protocol/parse";
   import type { LobbyState } from "../protocol/types";
   import { useApp } from "./context";
   import { contextUse, isPresent, modelOf } from "./desks";
@@ -32,10 +33,13 @@
     if (!app.operator || agent === undefined || !isPresent(agent)) return null;
     const t = i18n.t.launch;
     const report = reportOf(agent);
-    const nested = report?.inForce;
+    const control = agent.ext.permission_control;
+    const effective = isRecord(control) && isRecord(control.effective) ? control.effective : null;
+    const mode = isRecord(effective?.permission) && effective.permission.enforcement === "mode";
+    const nested = mode ? null : report?.inForce;
     const reported =
-      permissionOf(agent) ??
-      (nested && (nested.sandbox !== null || nested.approval !== null) ? nested : null);
+      (nested && (nested.sandbox !== null || nested.approval !== null) ? nested : null) ??
+      permissionOf(agent);
     if (reported !== null) return `${t.permission}: ${wordsOf(reported).join(" · ")}`;
     if (report?.setting.status === "pending") {
       const words = wordsOf(report.setting.requested, true);
