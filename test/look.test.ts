@@ -59,6 +59,25 @@ const sizeOf = ({ property, value }: Declaration): boolean =>
   (property === "font-size" && !/^(var\(--fs-[\w-]+\)|inherit)$/.test(value)) ||
   (property === "font" && /\d(px|pt|em|rem|%|vw|vh)/.test(value));
 
+// A Japanese face that is the default for monospace draws `\` as a yen sign (docs/guides/design.md).
+describe("code", () => {
+  it("names Latin faces before the monospace of the browser", () => {
+    const stack = declarations(uncommented(sheet)).find(
+      ({ property }) => property === "--font-code",
+    );
+    expect(stack?.value).toBe('Consolas, Menlo, "DejaVu Sans Mono", "Liberation Mono", monospace');
+    const rule = rulesOf(uncommented(sheet)).find(({ selector }) =>
+      selector.endsWith("pre,\ncode,\nkbd,\nsamp"),
+    );
+    expect(rule?.declarations).toEqual([{ property: "font-family", value: "var(--font-code)" }]);
+  });
+
+  it("has no monospace of a component of its own", () => {
+    const own = components.filter(([, source]) => styleOf(source).includes("monospace"));
+    expect(own.map(([name]) => name)).toEqual([]);
+  });
+});
+
 // The page never scrolls sideways; wide content scrolls in itself (docs/guides/design.md).
 // jsdom lays nothing out, so this pins the rules that a browser needs for it.
 describe("a table in the text of an agent", () => {

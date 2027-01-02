@@ -53,7 +53,7 @@
     border: 1.5px solid var(--edge);
     border-radius: 6px;
     background: var(--paper);
-    font-family: ui-monospace, monospace;
+    font-family: var(--font-code);
     resize: vertical;
   }
   .actions {

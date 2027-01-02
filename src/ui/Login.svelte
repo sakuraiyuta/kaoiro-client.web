@@ -55,9 +55,7 @@
     padding: 28px 32px;
   }
   .code {
-    font:
-      700 var(--fs-code) / 1.4 ui-monospace,
-      monospace;
+    font: 700 var(--fs-code) / 1.4 var(--font-code);
     letter-spacing: 0.06em;
   }
   a.btn {
