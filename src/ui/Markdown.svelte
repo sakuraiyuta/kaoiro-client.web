@@ -84,7 +84,7 @@
     border-collapse: collapse;
   }
   .md :global(:is(td, th)) {
-    padding: 3px 10px;
+    padding: 3px 6px;
     border: 1px solid var(--line);
     text-align: left;
     /* A column must not shrink to a letter or two: an English word stays whole, and as
