@@ -34,10 +34,10 @@ Focus the [dialog title](places.md#dialogs-of-these-controls), which says
 the scope. Name the desk or group the rows by desk on the list. Use the
 usual desk labels. Label each checkbox with the agent's present name, adding
 the id for equal names, also when they become equal while the dialog is
-open. Keep the last known name while no list has the agent. A new name
-changes only the label: a choice stays with its id, and the confirmation
-goes on, since a restored agent can be ended again. Keep the initial ids,
-grouping and order. No new rows.
+open. While no list has the agent, use its name from the opening, always
+with the id. A new name changes only the label: a choice stays with its
+id, and the confirmation goes on, since a restored agent can be ended
+again. Keep the initial ids, grouping and order. No new rows.
 Show the effect of Restore (`launch.restoreHint`) before confirmation.
 No standing explanation beside the button.
 
@@ -111,7 +111,9 @@ a sent request or resume a stopped run.
 Above the page show **one paper per run** while anything remains. Count
 requests awaiting a reply or connection on the first line. Below it
 show one row per problem in the original order, with name and reason.
-Include the id for equal names on the paper.
+Use present names. Include the id for equal names on the paper, in the
+problem rows and in the notes that the count opens. Name an agent that no
+list has now as it was known for this run, always with the id.
 Keep these out of the count:
 
 - refusal, host failure, deletion, silence after a minute, loss of
@@ -177,8 +179,11 @@ Reuse the effect, host, deletion, refusal and close messages.
   disconnected is immediately selectable even with a start note.
 - Rename a chosen and an excluded agent, exchange two names and make two
   equal, while choosing and while sending, in both scopes. Labels and ids
-  follow. Choices and the ids of the calls stay. Lose the client connection
-  after a rename: the new name stays. Check the names on the paper.
+  follow. Choices and the ids of the calls stay. Rename and then delete an
+  agent in the queue, and one on the paper, while another agent takes its
+  old name: each is shown with its id. Make two pending agents equal and
+  let one fail: both ids in the opened notes, the same id in the problem
+  row. The note of an individual request stays as it is.
 - Hold the first reply, change the next row as in the table, then release
   it. Check the confirmed count and which rows say “Asked.” while sending.
   Assert the exact ordered calls. Check double press, ordinary refusal,
@@ -200,7 +205,8 @@ Reuse the effect, host, deletion, refusal and close messages.
   report a late failure. Check the empty paper disappears. Check
   one announcement and the presence of its region before closing.
 - Negative controls, each detected separately: keep the names of the
-  opening, compare those for equal names, send an unchecked id,
+  opening, compare those for equal names, omit the id of a deleted agent
+  or in the opened notes, send an unchecked id,
   omit the await, the host, channel or closed-dialog check, ignore
   `forbidden`, remove the one-minute limit, treat acceptance as
   connection, or add a live region per row.
