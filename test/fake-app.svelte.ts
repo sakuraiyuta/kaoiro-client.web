@@ -34,6 +34,7 @@ function routerAt(hash: string) {
     link,
     open,
     page: new PageState(),
+    talk: new PageState(),
     drawn: vi.fn(),
     replace: vi.fn(),
     closeAgent: vi.fn(),

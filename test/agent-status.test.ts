@@ -128,11 +128,11 @@ describe("the section of the line", () => {
   it("is closed when the conversation opens again, and open when the page kept it", async () => {
     const first = open({ a: line(PARTS) });
     await press(t.workStatus);
-    expect(first.router.page.isOpen("status:a")).toBe(true);
+    expect(first.router.talk.isOpen("status:a")).toBe(true);
     cleanup();
-    expect(first.router.page.isOpen("status:a")).toBe(false);
+    expect(first.router.talk.isOpen("status:a")).toBe(false);
     const again = new FakeApp("#/desk/r1/agent/a", events({ a: line(PARTS) }), {}, request);
-    again.router.page.folds.add("status:a");
+    again.router.talk.folds.add("status:a");
     render(Root, { app: again.app });
     await settle();
     expect(expanded()).toBe("true");

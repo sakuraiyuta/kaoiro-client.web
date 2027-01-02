@@ -92,9 +92,9 @@ it("starts closed and keeps an opened fold open if the list goes away", async ()
   app.push(["envelope", child("a", "returns")]);
   await tick();
   expect(fold().open).toBe(true);
-  expect(app.router.page.isOpen("running:a")).toBe(true);
+  expect(app.router.talk.isOpen("running:a")).toBe(true);
   cleanup();
-  expect(app.router.page.isOpen("running:a")).toBe(false);
+  expect(app.router.talk.isOpen("running:a")).toBe(false);
 });
 
 it("reveals a pending command at ten seconds without a new report", async () => {

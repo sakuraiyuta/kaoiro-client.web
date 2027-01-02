@@ -305,7 +305,9 @@ today.
 - A fold is closed when a page opens. The only exception is [a reload](#after-a-reload) that opens again what was open.
   After that only its button changes it. It keeps its state while the page is
   open, also while the button is not there: the window is wide, or a new connection has no list of desks yet. Another
-  desk is another page. The two folds of a conversation are closed whenever the conversation opens.
+  desk is another page. The two folds of a conversation are closed whenever the conversation opens. They belong to it
+  and not to the page: a change of desk under a conversation that stays open leaves them as they are, and a reload
+  opens them again.
 - Each lead has a separate fold on that page. The first report for that
   lead shows the button closed, unless a reload opened this fold again. A change of lead uses the new lead's fold.
   Returning to a previous lead or getting the report back after a reconnect

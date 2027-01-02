@@ -8,8 +8,8 @@
   let { tasks, agentId }: { tasks: ReadonlyMap<string, RunningTask> | undefined; agentId: string } =
     $props();
   const t = $derived(i18n.t.runningWork);
-  // A fold of the page: closed when the conversation opens, open again after a reload.
-  const page = useApp().router.page;
+  // A fold of the conversation: closed when it opens, open again after a reload.
+  const page = useApp().router.talk;
   const fold = $derived(`running:${agentId}`);
   onDestroy(() => page.folds.delete(fold));
   function keep(open: boolean): void {

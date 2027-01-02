@@ -13,8 +13,8 @@
   const app = useApp();
   const id = $props.id();
   const t = $derived(i18n.t.agent);
-  // A fold of the page: closed when the conversation opens, open again after a reload.
-  const page = app.router.page;
+  // A fold of the conversation: closed when it opens, open again after a reload.
+  const page = app.router.talk;
   const fold = $derived(`status:${agentId}`);
   const open = $derived(page.isOpen(fold));
   onDestroy(() => page.folds.delete(fold));

@@ -11,7 +11,7 @@ import { changeMedia } from "./setup";
 
 /** "Seats of a desk" in docs/specs/places.md. A seat is 190 wide, and the row as given. */
 let width = 1000;
-const resized: (() => void)[] = [];
+const resized: ((entries: never[]) => void)[] = [];
 
 beforeEach(() => {
   i18n.locale = "en";
@@ -49,11 +49,12 @@ afterEach(() => {
 
 const resize = async (to: number) => {
   width = to;
-  resized.forEach((callback) => callback());
+  // The observer of `bind:clientWidth` reads its entries; the row of seats does not.
+  resized.forEach((callback) => callback([]));
   await tick();
 };
 
-function desk(agents: Record<string, Json>, operator = true): FakeApp {
+function desk(agents: Record<string, Json>, operator = true, lead?: string): FakeApp {
   const ids = Object.keys(agents);
   const app = new FakeApp(
     "#/desk/r1",
@@ -62,7 +63,7 @@ function desk(agents: Record<string, Json>, operator = true): FakeApp {
       [
         "rooms_snapshot",
         {
-          rooms: [{ id: "r1", name: "Team" }],
+          rooms: [{ id: "r1", name: "Team", representative_agent_id: lead ?? null }],
           memberships: Object.fromEntries(ids.map((id) => [id, "r1"])),
         },
       ],
@@ -148,6 +149,69 @@ describe("the row of seats", () => {
     await resize(2000);
     expect(fold()).toBeNull();
     expect(shown()).toHaveLength(8);
+  });
+
+  const rooms = (ids: string[], lead: string | null = null) =>
+    [
+      "rooms_snapshot",
+      {
+        rooms: [{ id: "r1", name: "Team", representative_agent_id: lead }],
+        memberships: Object.fromEntries(ids.map((id) => [id, "r1"])),
+      },
+    ] as const;
+  const eight = { ...plain(7), a8: { state: "error" } };
+  const ids = Object.keys(eight);
+
+  it("follows a change of the lead: the first row, the number and the marks", async () => {
+    const app = desk(eight, true, "a1");
+    await tick();
+    expect(marks()).toEqual(["Errors 1"]);
+    app.push(rooms(ids, "a8"));
+    await tick();
+    expect(shown()).toEqual(["a8", "a1", "a2", "a3", "a4"]);
+    expect(marks()).toEqual([]);
+    expect(fold()!.textContent!.trim()).toBe(en.desks.moreSeats(3));
+  });
+
+  it("follows a change of the order, and an answer that moves a seat", async () => {
+    const app = desk(eight);
+    app.push([
+      "history",
+      { agents: {}, clear_watermarks: {}, projection_epoch: "e", history_incomplete: false },
+    ]);
+    await tick();
+    expect(marks()).toEqual(["Errors 1"]);
+    app.orders.choose({ agents: "answer" });
+    app.push(["envelope", wire("a8", { type: "result", seq: 2 })]);
+    await tick();
+    expect(shown()).toEqual(["a8", "a1", "a2", "a3", "a4"]);
+    expect(marks()).toEqual([]);
+  });
+
+  it("follows a member that comes or goes", async () => {
+    const app = desk(plain(8));
+    await tick();
+    app.push(["envelope", wire("a0", { state: "disconnected" })]);
+    app.push(rooms(["a0", ...Object.keys(plain(8))]));
+    await tick();
+    expect(shown()).toEqual(["a0", "a1", "a2", "a3", "a4"]);
+    expect(fold()!.textContent!.trim()).toBe(en.desks.moreSeats(4));
+    app.push(["agent_deleted", { agent_id: "a0" }]);
+    await tick();
+    expect(shown()).toEqual(["a1", "a2", "a3", "a4", "a5"]);
+  });
+
+  it.each([
+    ["the window widens", () => resize(2000)],
+    ["a member leaves", async (app: FakeApp) => app.push(["agent_deleted", { agent_id: "a6" }])],
+  ])("gives the focus of the button that goes to the heading: %s", async (_, change) => {
+    const app = desk(plain(6));
+    await tick();
+    fold()!.focus();
+    await change(app);
+    await tick();
+    expect(fold()).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector("main h1"));
   });
 
   it("does not fold a narrow window, and keeps the choice through one", async () => {
