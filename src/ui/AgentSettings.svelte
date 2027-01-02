@@ -497,7 +497,7 @@
     <fieldset disabled={busy}>
       {@render notices()}
       {#if cramped.current}
-        <div class="sub"><AgentFacts {lobby} {agentId} /></div>
+        <div class="sub"><AgentFacts {lobby} {agentId} pendingSetting={false} /></div>
       {/if}
       <!-- A narrow window has it here; a wider one beside the name. -->
       {#if narrow.current}{@render renameButton()}{/if}
