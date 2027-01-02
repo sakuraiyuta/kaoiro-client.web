@@ -53,7 +53,7 @@ closed by hand.
 - The lead has a fixed seat. The other seats keep their order, so that a place
   stands for a person, unless the operator orders them by the latest answer
   ([moving around](moving-around.md)).
-- When not everyone fits, the seats go on as said in [places](places.md#pages).
+- When not everyone fits, a wide window shows [one row of seats](places.md#seats-of-a-desk) at first.
   Ordered by the latest answer, seats move when one arrives. Ordered by name, no answer
   moves them, only a new name or another member.
 - A question lies as a paper in front of the agent who asked. The face and the
