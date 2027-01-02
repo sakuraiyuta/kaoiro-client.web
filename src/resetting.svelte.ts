@@ -1,7 +1,7 @@
 import type { Channel, ConnectionView, Outcome } from "./protocol/connection";
 import { isRecord } from "./protocol/parse";
 import type { Json, LobbyState, Persona, ResetRun } from "./protocol/types";
-import { LOBBY, isPresent, nameOf } from "./ui/desks";
+import { LOBBY, isPresent, listedName, nameOf } from "./ui/desks";
 
 /** What a reset of a desk is about, as three lists of ids in ascending order. */
 export interface Targets {
@@ -119,7 +119,6 @@ export class ResetRow {
   readonly agentId: string;
   /** Its desk when the dialog opened. */
   readonly roomId: string;
-  readonly name: string;
   readonly persona: Persona | null;
   taken = $state(true);
   /** Null until its turn. */
@@ -131,7 +130,6 @@ export class ResetRow {
   constructor(lobby: LobbyState, agentId: string) {
     this.agentId = agentId;
     this.roomId = placesOf(lobby).get(agentId)!;
-    this.name = nameOf(lobby, agentId);
     this.persona = lobby.agents.get(agentId)?.persona ?? null;
   }
 }
@@ -154,9 +152,13 @@ export class DeskReset {
   targets = $state.raw<Targets | null>(null);
   deskCount = $state(0);
   rows = $state.raw<readonly ResetRow[]>([]);
+  /** The names by which the dialog first showed its agents, also those without a row. */
+  names = $state.raw<ReadonlyMap<string, string>>(new Map());
+  /** A row got another name before the run. The choice was made by the old one. */
+  renamed = $state(false);
   closed = $state(0);
   unconfirmed = $state(0);
-  /** Only of all desks: what came up after the dialog opened, and is left as it is. */
+  /** Only of all desks: what came up after the dialog opened, by id, and is left as it is. */
   since = $state.raw<{ conversations: number; agents: readonly string[] } | null>(null);
   /** Why the run ended before its last request. */
   stopped = $state.raw<Stop | null>(null);
@@ -165,6 +167,8 @@ export class DeskReset {
   readonly #ports: ResetPorts;
   /** The connection on which the dialog was opened. All requests are bound to it. */
   readonly #channel: Channel | null;
+  /** The second look is over, and the requests go out. */
+  #begun = false;
   #timedOut = false;
   #ended = false;
 
@@ -191,6 +195,8 @@ export class DeskReset {
     () =>
       this.phase === "ready" &&
       this.stop() === null &&
+      !this.renamed &&
+      !this.#hasNewName() &&
       (this.targets!.conversations.length > 0 || this.rows.some(({ taken }) => taken)),
   );
 
@@ -211,6 +217,7 @@ export class DeskReset {
     this.rows = [...targets.agents]
       .sort((a, b) => at(a) - at(b))
       .map((agentId) => new ResetRow(lobby, agentId));
+    this.#name([...targets.agents, ...(targets.leftOut ?? [])], lobby);
     this.targets = targets;
     this.phase = "ready";
   }
@@ -227,6 +234,13 @@ export class DeskReset {
       this.phase = "none";
       return;
     }
+    // Looked at here as well, since an effect can come later.
+    this.renamed ||= this.#hasNewName();
+    if (this.renamed) {
+      this.phase = "ready";
+      return;
+    }
+    this.#begun = true;
     const conversations = this.#inBoth(first, second);
     const taken = this.rows.filter(
       ({ taken, agentId }) => taken && second.agents.includes(agentId),
@@ -268,18 +282,32 @@ export class DeskReset {
     const talks = ({ conversations, stay = [] }: Targets) => [...conversations, ...stay];
     const everybody = ({ agents, leftOut = [] }: Targets) => [...agents, ...leftOut];
     const isNew = (before: readonly string[]) => (id: string) => !before.includes(id);
+    const agents = everybody(second).filter(isNew(everybody(first)));
+    if (lobby !== null) this.#name(agents, lobby);
     this.since = {
       conversations: talks(second).filter(isNew(talks(first))).length,
-      agents: everybody(second)
-        .filter(isNew(everybody(first)))
-        .map((id) => (lobby === null ? id : nameOf(lobby, id))),
+      agents,
     };
     return conversations;
   }
 
-  /** Follows the resets of the rows for as long as the connection lasts. */
+  #name(ids: readonly string[], lobby: LobbyState): void {
+    this.names = new Map([...this.names, ...ids.map((id) => [id, nameOf(lobby, id)] as const)]);
+  }
+
+  /** Whether a row is called otherwise now. A name that no list has is no new one. */
+  #hasNewName(): boolean {
+    const { lobby } = this.#ports.link();
+    return this.rows.some(({ agentId }) => {
+      const now = lobby && listedName(lobby, agentId);
+      return now !== null && now !== this.names.get(agentId);
+    });
+  }
+
+  /** Follows the names until the run, and the resets of the rows, while the connection lasts. */
   observe(): void {
     if (!this.live()) return;
+    if (!this.#begun && this.#hasNewName()) this.renamed = true;
     const runs = this.#ports.link().lobby?.resetRuns;
     for (const row of this.rows) {
       if (row.answer === null) continue;

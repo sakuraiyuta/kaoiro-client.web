@@ -142,6 +142,25 @@ export function nameOf(lobby: LobbyState, agentId: string): string {
   return listedName(lobby, agentId) ?? agentId;
 }
 
+/**
+ * What to call each of the agents that are shown together, given by id with an earlier name.
+ * It is the present name, with the id behind it where two are the same. One that no list has
+ * keeps the earlier name, which can be old, and so always shows its id.
+ */
+export function labelsOf(
+  lobby: LobbyState | null,
+  shown: ReadonlyMap<string, string>,
+): (agentId: string) => string {
+  const present = (id: string) => lobby && listedName(lobby, id);
+  const names = new Map([...shown].map(([id, earlier]) => [id, present(id) ?? earlier]));
+  const all = [...names.values()];
+  return (id) => {
+    const name = names.get(id) ?? id;
+    const isSure = present(id) !== null && all.indexOf(name) === all.lastIndexOf(name);
+    return isSure || name === id ? name : `${name} (${id})`;
+  };
+}
+
 export function personaOf(lobby: LobbyState, agentId: string): Persona | null {
   return lobby.agents.get(agentId)?.persona ?? lobby.directory?.get(agentId)?.persona ?? null;
 }
